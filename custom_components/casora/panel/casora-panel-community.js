@@ -11,7 +11,7 @@
   const tr = (x) => (W.casoraI18n && W.casoraI18n.t ? W.casoraI18n.t(x) : x);
   const fill = (s, o) => String(s).replace(/\{(\w+)\}/g, (m, k) => (o && o[k] !== undefined ? o[k] : m));
 
-  const REPO = "SH1FT-W/casora";
+  const REPO = "Hermie-Wormie/Hestara";
   const LABEL_WISH = "kartenwunsch";
   if (!(W.casoraCommunityOn instanceof Set)) W.casoraCommunityOn = new Set();
 

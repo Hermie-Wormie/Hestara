@@ -76,7 +76,7 @@ await page.evaluate(({ E, URL_HACS }) => {
 // The Marketplace's entry knows the same newest version as Casora's list (the usual case).
 const NEWEST = await page.evaluate(async () => (await document.querySelector('home-assistant').hass.callWS({ type: 'casora/updates/list', force: false, language: 'de' })).latest);
 const hacsEntry = (latest) => fakeStates(page, { [E]: { state: latest === 'v1.0.0' ? 'off' : 'on', attributes: { friendly_name: 'Casora Update', installed_version: 'v1.0.0',
-  latest_version: latest, in_progress: false, supported_features: 23, release_url: 'https://github.com/SH1FT-W/casora/releases/' + latest } } },
+  latest_version: latest, in_progress: false, supported_features: 23, release_url: 'https://github.com/Hermie-Wormie/Hestara/releases/' + latest } } },
 { sticky: true });
 await hacsEntry('v' + NEWEST);
 

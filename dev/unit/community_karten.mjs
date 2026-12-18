@@ -66,7 +66,7 @@ assert.ok(!/wohnzimmer|Mein Volvo|latitude/.test(w.body), 'nichts Persönliches'
 assert.ok(w.body.includes('<!-- casora-id:abc123 -->'));
 assert.deepEqual(w.plat, ['volvo']);
 const u = C.issueUrl('Kartenwunsch: Volvo', w.body, ['kartenwunsch']);
-assert.ok(u.startsWith('https://github.com/SH1FT-W/casora/issues/new?'));
+assert.ok(u.startsWith('https://github.com/Hermie-Wormie/Hestara/issues/new?'));
 
 // Jede mitgelieferte Community-Karte hat ein Vorschaubild (sonst leere Fläche in der Community-Liste).
 const typesSrc = read('casora-panel-types.js');

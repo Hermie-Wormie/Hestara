@@ -20,8 +20,7 @@
 # YY.M.k of the current month, N is at least k (an already published k
 # counts through the releases anyway).
 #
-# Shared copy for all SH1FT-W repos (source: repo-vorlagen/vorlagen/next-version,
-# byte-identical in every repo as tools/next-version; sync: repo-vorlagen/vorlagen/abgleich.sh).
+# Taken over from Casora; the repo to count releases in comes from the origin remote.
 # Version file without --file: custom_components/*/manifest.json, else
 # frontend/package.json or package.json, else Info.plist.
 # Usage:  next-version [--prefix P] [--file F] [--app] [--pre] [--tag] [--month YYYY-MM] [--no-fetch]

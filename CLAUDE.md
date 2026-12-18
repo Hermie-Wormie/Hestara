@@ -61,6 +61,8 @@ Adressen, Zugangsdaten) in Code, Tests, Commits oder PR-Texten.
 ## Nicht anfassen
 - Version (`manifest.json`), `CHANGELOG*.md`, „Neu“-Popup (`casora-panel-welcome.js`, WHATS_NEW),
   Vorschaubilder unter `assets/themes/`, `.github/`, Versionszeile in `docs/index.html` – das gehört zum Release.
+- Exception while Casora is being turned into Hestara: the phases in `HESTARA-BRIEF.md` (local file) may change these where
+  a phase names them. Outside such a step the list above still applies.
 
 ## Pull Requests
 - Issues immer mit „Refs #N“ nennen, nie „Fixes #N“: geschlossen wird nach der Beta von Hand (siehe oben).

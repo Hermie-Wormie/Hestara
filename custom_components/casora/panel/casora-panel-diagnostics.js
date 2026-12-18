@@ -23,7 +23,7 @@
 (() => {
   const W = typeof window !== "undefined" ? window : globalThis;
   const tr = (x) => (W.casoraI18n && W.casoraI18n.t ? W.casoraI18n.t(x) : x);
-  const ISSUES = "https://github.com/SH1FT-W/casora/issues";
+  const ISSUES = "https://github.com/Hermie-Wormie/Hestara/issues";
 
   // Integrations Casora's tiles and finders know by name (scripts/local/*.js, casora-panel-types.js).
   // Only these are named; every other integration is just counted – a custom integration's domain

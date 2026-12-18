@@ -22081,8 +22081,8 @@ class CasoraPanel extends HTMLElement {
   // ⋯ → Hilfe: die Einführung von Casora (Willkommen-Bildschirm), Neuerungen der
   // Version, die Anleitung und das Melden eines Fehlers auf GitHub.
   _helpMenu(anchor) {
-    const DOCS = "https://github.com/SH1FT-W/casora#readme";
-    const ISSUES = "https://github.com/SH1FT-W/casora/issues";
+    const DOCS = "https://github.com/Hermie-Wormie/Hestara#readme";
+    const ISSUES = "https://github.com/Hermie-Wormie/Hestara/issues";
     const news = typeof window.casoraWelcomeShow === "function";
     this._menuAt(anchor, [
       // E20 (test 2): short answers in the Studio first; the guide on GitHub stays below.

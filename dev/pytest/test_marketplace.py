@@ -91,7 +91,7 @@ async def test_overview_marketplace_link_and_restart(hass: HomeAssistant) -> Non
     a, b, c = (int(x) for x in VERSION.split("b")[0].split(".")[:3])
     new = f"{a}.{b}.{c + 1}"
     hass.states.async_set(eid, "on", {"latest_version": "v" + new, "installed_version": "v" + VERSION, "in_progress": False,
-                                      "release_url": f"https://github.com/SH1FT-W/casora/releases/tag/v{new}"})
+                                      "release_url": f"https://github.com/{update.UPDATE_REPO}/releases/tag/v{new}"})
     d = await _overview(hass)
     assert d["entity_id"] == eid and d["via"] == "hacs" and d["store"] == "marketplace"
     # The Studio navigates inside the frontend: the Marketplace's route, not /hacs/ (a server redirect only).

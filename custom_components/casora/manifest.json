@@ -9,7 +9,7 @@
     "camera"
   ],
   "codeowners": [
-    "@SH1FT-W"
+    "@Hermie-Wormie"
   ],
   "config_flow": true,
   "dependencies": [
@@ -22,10 +22,10 @@
     "input_text",
     "lovelace"
   ],
-  "documentation": "https://github.com/SH1FT-W/casora",
+  "documentation": "https://github.com/Hermie-Wormie/Hestara",
   "integration_type": "service",
   "iot_class": "local_push",
-  "issue_tracker": "https://github.com/SH1FT-W/casora/issues",
+  "issue_tracker": "https://github.com/Hermie-Wormie/Hestara/issues",
   "requirements": [],
   "version": "26.12.35"
 }

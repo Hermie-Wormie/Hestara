@@ -5,7 +5,7 @@
   <img src="docs/images/readme-title-light.webp" alt="Casora: a calm dashboard for Home Assistant, room by room. Sets itself up. Visual studio. No YAML." />
 </picture>
 
-[![Version](https://img.shields.io/badge/dynamic/json?url=https%3A%2F%2Fraw.githubusercontent.com%2FSH1FT-W%2Fcasora%2Fmain%2Fcustom_components%2Fcasora%2Fmanifest.json&query=%24.version&label=version&style=flat-square&color=94603B&labelColor=3A322B)](https://github.com/SH1FT-W/casora/releases/latest)
+[![Version](https://img.shields.io/badge/dynamic/json?url=https%3A%2F%2Fraw.githubusercontent.com%2FHermie-Wormie%2FHestara%2Fmain%2Fcustom_components%2Fcasora%2Fmanifest.json&query=%24.version&label=version&style=flat-square&color=94603B&labelColor=3A322B)](https://github.com/Hermie-Wormie/Hestara/releases/latest)
 [![Home Assistant](https://img.shields.io/badge/Home%20Assistant-2026.9%2B-94603B?style=flat-square&labelColor=3A322B&logo=homeassistant&logoColor=white)](https://www.home-assistant.io)
 [![Marketplace](https://img.shields.io/badge/Marketplace-default-94603B?style=flat-square&labelColor=3A322B)](https://hacs.xyz)
 
@@ -60,7 +60,7 @@ Every change, release by release, is in the [changelog](CHANGELOG.md).
 <a id="get-started"></a><a id="install"></a><a id="set-up"></a>
 ## Get started
 
-[![Open in the Marketplace](https://my.home-assistant.io/badges/hacs_repository.svg)](https://my.home-assistant.io/redirect/hacs_repository/?owner=SH1FT-W&repository=casora&category=integration)
+[![Open in the Marketplace](https://my.home-assistant.io/badges/hacs_repository.svg)](https://my.home-assistant.io/redirect/hacs_repository/?owner=Hermie-Wormie&repository=Hestara&category=integration)
 
 You need **Home Assistant 2026.9** or newer, [UI eXtension](https://github.com/Lint-Free-Technology/uix) (the successor to card-mod; use it instead of card-mod, not both) and [button-card](https://github.com/custom-cards/button-card). An **AI task** in Home Assistant is optional, for the AI features.
 
@@ -75,7 +75,7 @@ Casora creates its helpers and registers its dashboard resources itself; nothing
 <details>
 <summary>Install by hand</summary>
 
-1. Download the [latest release](https://github.com/SH1FT-W/casora/releases) and copy its `custom_components/casora` folder into `/config/custom_components/`.
+1. Download the [latest release](https://github.com/Hermie-Wormie/Hestara/releases) and copy its `custom_components/casora` folder into `/config/custom_components/`.
 2. Install UIX and button-card if you don't have them yet, then restart Home Assistant.
 
 To update, replace the folder with the new release and restart. New versions show up under **Settings > Updates**.
@@ -168,7 +168,7 @@ Rooms, tiles, badges and popups, changed in place with a live preview for deskto
 - **A tile says "Device missing".** The device behind it no longer exists in Home Assistant. See the [guide](docs/guide.md#when-a-device-is-missing).
 - **Layout looks wrong on one device.** Open the dashboard there with `?casora_diag` added to the address (or tap the page title five times quickly) and copy the display diagnosis.
 
-When you open an [issue](https://github.com/SH1FT-W/casora/issues), add the diagnostics from the Studio (**⋯ > Help > Copy diagnostics**): versions and counts only, no names. More answers in the [FAQ](docs/guide.md#faq-and-troubleshooting).
+When you open an [issue](https://github.com/Hermie-Wormie/Hestara/issues), add the diagnostics from the Studio (**⋯ > Help > Copy diagnostics**): versions and counts only, no names. More answers in the [FAQ](docs/guide.md#faq-and-troubleshooting).
 
 </details>
 

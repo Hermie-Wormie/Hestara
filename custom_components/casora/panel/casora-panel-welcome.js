@@ -23,7 +23,7 @@
   const SEEN_BEFORE = (() => { try { return localStorage.getItem(SEEN_KEY); } catch (e) { return null; } })();
   // Keys only the Studio writes once someone has been in it: its intro (casora-panel-b-plus.js) or welcome (casora-panel.js).
   const STUDIO_USED = /^casora\.(studio\.intro|welcomed)$/;
-  const CHANGELOG_URL = "https://github.com/SH1FT-W/casora/blob/main/CHANGELOG.md";
+  const CHANGELOG_URL = "https://github.com/Hermie-Wormie/Hestara/blob/main/CHANGELOG.md";
 
   const TEXT = {
     de: {

@@ -10,7 +10,7 @@ als installiert führt – das legt der Test neben die Konfiguration. Ohne Datei
 """
 from __future__ import annotations
 
-REPO = "SH1FT-W/casora"
+REPO = "Hermie-Wormie/Hestara"
 EID = "update.casora_update"
 
 
