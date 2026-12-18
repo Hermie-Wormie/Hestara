@@ -200,6 +200,9 @@
         { k: "basis", personal: ["basis"], title: "New dashboards",
           plain: "Which room a new dashboard starts with and what it gets filled with.",
           kw: "neue dashboards standardraum vorlagen anlegen" },
+        { k: "casora", casora: true, title: "Move from Casora",
+          plain: "Copy your dashboards and settings from Casora. Casora stays as it is.",
+          kw: "casora umzug übernehmen kopieren import wechsel move copy switch" },
         { k: "umzug", personal: ["umzug"], title: "Hemma dashboards", adv: true,
           plain: "Whether Hestara looks for old Hemma dashboards to take over.",
           kw: "hemma umzug übernehmen import" },
@@ -447,6 +450,69 @@
     return out;
   };
   const PERS = () => window.hestaraPersonal || { normalize: clone, prune: (x) => x, fileSettings: async () => null, CSS: "" };
+
+  // Move from Casora: the question and the result in words (casora_move.py gives the facts).
+  const casoraAreas = (ids) => {
+    const names = { home: t("Home and devices"), ai: t("AI and its schedules"), push: t("Phone notifications"), fuel: t("Fuel prices and charging") };
+    return (ids || []).map((x) => names[x] || x).join(", ");
+  };
+  const casoraFiles = (f) => {
+    return [[t("Photos: {1}"), f.photos], [t("Icons: {1}"), f.icons], [t("Fonts: {1}"), f.fonts], [t("Other files: {1}"), f.other]]
+      .filter((x) => x[1]).map((x) => x[0].replace("{1}", x[1])).join(" · ");
+  };
+  // The question, row by row; rows with "on" get a checkbox.
+  const casoraRows = (st) => {
+    const rows = [];
+    const s = st.settings || {}, f = st.files || {};
+    (st.dashboards || []).forEach((d) => rows.push({ id: "dashboard", url: d.url_path, on: !d.copied_to, title: d.title, sub: [
+      t("New dashboard: {1}").replace("{1}", d.new_title + " (/" + d.target + ")") + (d.mobile ? " · " + t("with phone layout") : ""),
+      d.copied_to ? t("Already copied: {1}").replace("{1}", "/" + d.copied_to) : null].filter(Boolean).join("\n") }));
+    const design = st.theme && st.theme.taken ? t("Design: {1}").replace("{1}", st.theme.name) : null;
+    const kept = [casoraAreas(s.kept), st.theme && !st.theme.taken ? t("Design") : ""].filter(Boolean).join(", ");
+    if ((s.taken || []).length || design) {
+      rows.push({ id: "settings", on: true, title: t("Settings"), sub: [casoraAreas(s.taken) || null, design,
+        kept ? t("Already set in Hestara and kept: {1}").replace("{1}", kept) : null].filter(Boolean).join("\n") });
+    }
+    const files = casoraFiles(f);
+    if (files) rows.push({ id: "files", tone: "ok", title: t("Photos, icons and fonts"), sub: files + "\n" + t("Nothing is overwritten.") });
+    if ((st.twice || []).length) {
+      rows.push({ id: "twice", tone: "warn", title: t("Runs twice while Casora is switched on"),
+        sub: t("Notifications arrive twice and AI checks run twice, which can cost extra. Once you have checked the copies, switch Casora off in Home Assistant under Devices & services.") });
+    }
+    if ((st.yaml || []).length) rows.push({ id: "yaml", tone: "info", title: t("Set up in YAML – can't be copied"), sub: st.yaml.join("\n") });
+    if ((f.stays || []).length) rows.push({ id: "stays", tone: "info", title: t("Stays: folders an automation writes to"), sub: f.stays.map((x) => "www/casora/" + x).join("\n") });
+    const m = st.mentions || [];
+    if (m.length) {
+      rows.push({ id: "mentions", tone: "info", title: t("These still use Casora"),
+        sub: t("They keep working as long as Casora is installed. Change them yourself before you remove it.") + "\n" + m.slice(0, 8).map((x) => x.name).join("\n")
+          + (m.length > 8 ? "\n" + t("… and {1} more").replace("{1}", m.length - 8) : "") });
+    }
+    return rows;
+  };
+  // The result, step by step.
+  const casoraSteps = (r) => {
+    return (r.steps || []).map((s) => {
+      const tone = s.ok ? "ok" : "";
+      const failed = (s.failed || []).map((x) => (x.title || x.file) + ": " + x.error);
+      const join = (...x) => x.filter(Boolean).join("\n") || null;
+      switch (s.step) {
+        case "backup":
+          return { tone, title: s.ok ? t("Backup saved") : t("Backup failed – nothing was changed"), sub: s.ok ? s.path : s.error };
+        case "files":
+          return { tone, title: s.ok ? t("Photos, icons and fonts") : t("Some files were not copied"), sub: join(casoraFiles(s),
+            (s.renamed || []).length ? t("Saved under a new name, the old one was taken: {1}").replace("{1}", s.renamed.join(", ")) : null, ...failed) };
+        case "settings":
+          return { tone, title: s.ok ? t("Settings copied") : t("Settings not copied"), sub: join(casoraAreas(s.areas), s.error) };
+        case "theme":
+          return { tone, title: s.ok ? t("Design: {1}").replace("{1}", s.name) : t("Design not copied"), sub: s.ok ? null : s.name };
+        case "dashboards":
+          return { tone, title: s.ok ? t("Dashboards copied") : t("Some dashboards were not copied"),
+            sub: join(...(s.made || []).map((x) => x.title + " (/" + x.url_path + ")"), ...failed) };
+      }
+      return { tone, title: s.step, sub: s.error || null };
+    });
+  };
+  window.hestaraCasora = { rows: casoraRows, steps: casoraSteps };
 
   void customElements.whenDefined("hestara-panel").then(() => {
     const P = customElements.get("hestara-panel").prototype;
@@ -1501,6 +1567,7 @@
       if (b.page === "live") { if (typeof this._csFillLive === "function") this._csFillLive(box); dedupe(box); return; }
       if (b.fuel) { this._csFillTanken(box); dedupe(box); return; }
       if (b.charging) { this._csFillCharging(box); dedupe(box); return; }
+      if (b.casora) { this._csCasoraGroup(box); if (!box.querySelector(".fgroup")) box.remove(); else dedupe(box); return; }
       if (b.hemma) { this._csHemmaGroup(box); if (!box.querySelector(".fgroup")) box.remove(); else dedupe(box); return; }
       if (b.personal) {
         if (typeof this._hestaraPersonalGroups === "function") this._hestaraPersonalGroups(box, cs.S, b.personal, rerender);
@@ -2224,6 +2291,95 @@
       if (this._flowMode) this._exitFlow(false);
       history.pushState(null, "", path);
       window.dispatchEvent(new CustomEvent("location-changed", { detail: { replace: false } }));
+    };
+
+    // ── Move from Casora (casora_move.py) ────────────────────────────────────
+    // Only visible while something of Casora is there. Copies; Casora itself is never changed.
+    P._csCasoraLoad = async function (force) {
+      const cs = this._cs = this._cs || {};
+      if (!force && cs.casora !== undefined && Date.now() - (cs.casoraAt || 0) < 60000) return cs.casora;
+      try { cs.casora = await this._hass.callWS({ type: "hestara/casora/status" }); } catch (e) { cs.casora = null; }
+      cs.casoraAt = Date.now();
+      return cs.casora;
+    };
+
+    P._csCasoraGroup = function (host) {
+      const cs = this._cs;
+      if (!cs || !this._hass) return;
+      if (cs.casora === undefined) {
+        if (!cs.casoraLoading) {
+          cs.casoraLoading = true;
+          void this._csCasoraLoad().then((c) => { cs.casoraLoading = false; if (c && c.present) this._csRepaint(); });
+        }
+        return;
+      }
+      const c = cs.casora;
+      if (!c || !c.present) return;
+      const g = this._flowGroup(host, { header: "Casora",
+        footer: t("You see first what is copied, and can leave things out.") });
+      const n = (c.dashboards || []).length;
+      ctlRow(this, g, t("Casora was found"), n === 1 ? t("1 dashboard") : t("{1} dashboards").replace("{1}", n),
+        [btn(t("Copy from Casora…"), () => this._hestaraCasoraCopy())]);
+    };
+
+    // Show what would be copied → copy → result, then load the page again with the new settings and design.
+    P._hestaraCasoraCopy = async function () {
+      css(this);
+      // An open draft would write its old settings over the copied ones.
+      if (this._csOwnDirty() || (this._state && this._isDirty && this._isDirty())) {
+        this._status(t("Save or discard your changes first."), "err");
+        return;
+      }
+      const st = await this._csCasoraLoad(true);
+      if (!st || !st.present) { this._status(t("Casora wasn't found."), "err"); return; }
+      const rows = casoraRows(st);
+      const boards = new Set(rows.filter((r) => r.id === "dashboard" && r.on).map((r) => r.url));
+      let settings = rows.some((r) => r.id === "settings");
+      const go = await this._ask({
+        title: t("Copy from Casora?"),
+        message: t("Casora stays as it is. Hestara first saves a backup of its own settings to hestara_sicherungen."),
+        confirmLabel: t("Copy"), wide: true,
+        extend: ({ box, acts, ok }) => {
+          const list = el("div", "chr-list chr-mix");
+          list.setAttribute("data-no-i18n", "");
+          const check = () => { ok.disabled = !boards.size && !settings; };
+          rows.forEach((r) => {
+            if (r.on === undefined) { item(list, r.tone, r.title, r.sub); return; }
+            const line = checkItem(list, r.on, r.title, r.sub, (on) => {
+              if (r.id === "settings") settings = on;
+              else if (on) boards.add(r.url); else boards.delete(r.url);
+              check();
+            });
+            line.querySelector("input").style.accentColor = "var(--accent)";
+          });
+          check();
+          box.insertBefore(list, acts);
+        },
+      });
+      if (!go) return;
+      this._status(t("Copying from Casora…"), "ok");
+      let r;
+      try {
+        r = await this._hass.callWS({ type: "hestara/casora/copy", dashboards: [...boards], settings });
+      } catch (e) {
+        await this._ask({ title: t("The copy didn't work"), message: (e && e.message) || String(e), confirmLabel: t("OK") });
+        return;
+      }
+      await this._ask({
+        title: r.ok ? t("Copied from Casora") : t("Not everything was copied"),
+        message: t("Casora still works as before. Look at the copies before you switch it off."),
+        confirmLabel: t("Reload Studio"), wide: true,
+        extend: ({ box, acts, cancel }) => {
+          cancel.remove();
+          resultMark(box, r.ok ? "ok" : "warn");
+          const list = el("div", "chr-list");
+          list.setAttribute("data-no-i18n", "");
+          casoraSteps(r).forEach((s) => item(list, s.tone, s.title, s.sub));
+          box.insertBefore(list, acts);
+        },
+      });
+      // The Studio still holds the settings from before; saving them would undo the copy.
+      location.reload();
     };
 
     // ── Remove Hemma (hemma_cleanup.py) ──────────────────────────────────────

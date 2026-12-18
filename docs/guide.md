@@ -10,6 +10,7 @@ Everything the [README](../README.md) leaves out: setting up, the Studio, moving
 - [Looks and fonts](#looks-and-fonts)
 - [Screensaver](#screensaver)
 - [What Hestara recognises](#what-hestara-recognises)
+- [Moving from Casora](#moving-from-casora)
 - [Moving from Hemma](#moving-from-hemma)
 - [Removing Hemma](#removing-hemma)
 - [Using the dashboard](#using-the-dashboard)
@@ -50,7 +51,7 @@ The first time you open Hestara Studio, it greets you with a short welcome. The 
 1. **Choose your look.** *Hestara* is the default: warm linen, soft shadows and big round corners. *Hestara Nebel* is the same design in cool gray with a teal accent, *Hestara Glas* puts frosted glass over your room photos, and *Hestara Salbei*, *Hestara Marine*, *Hestara Dämmerung* and *Hestara Farbe* recolor Hestara. The look is applied the moment you pick it. More in [Looks and fonts](#looks-and-fonts).
 2. **Choose your font.** *Inter* is Hestara's font. *Hanken Grotesk* is a little rounder, and *System font* uses the device's own (SF Pro on Apple devices). Each option shows a large specimen.
 3. **Smooth on every screen.** *Automatic* lets each device choose for itself, *All effects* keeps glass, blur and depth everywhere, and *Reduced effects* uses clear panels for older tablets. With *Automatic*, older wall tablets switch to reduced effects on their own.
-4. **Existing dashboard found.** This page only appears if Hestara finds something to bring along: a Hemma dashboard (*Take over from Hemma*, see [Moving from Hemma](#moving-from-hemma)) or a Hestara dashboard in YAML (*Import YAML dashboard*). Each is shown as a live preview. *Start from scratch* continues with the steps below.
+4. **Existing dashboard found.** This page only appears if Hestara finds something to bring along: a Hemma dashboard (*Take over from Hemma*, see [Moving from Hemma](#moving-from-hemma)) or a Hestara dashboard in YAML (*Import YAML dashboard*). Each is shown as a live preview. *Start from scratch* continues with the steps below. If Hestara finds Casora, this page comes first, so that your design can move too (see [Moving from Casora](#moving-from-casora)).
 5. **Choose your rooms.** Each room gets its own page, and *Home* is always included. The list comes from your Home Assistant areas. If you have none yet, Hestara suggests a few to start with. You also name the dashboard here.
 6. **Fill your rooms.**
    - **Set up automatically:** your devices go into their rooms, sorted and grouped.
@@ -82,7 +83,7 @@ Everything after the first setup happens in the Studio: rooms and room photos, t
 | **Home & devices** | One block per topic, folded until you open it: **Security** (smoke, water and motion detectors, which blinds and gates count as open at night), **Doors and windows** (group, rename or hide them), **Batteries** (the ones the bell should not warn about), **Scenes** (the scene buttons of this dashboard and scenes never to offer), **Music and players**, **Waste collection** (your names for the bins), **Cameras** (per camera, the sensors and events that count as a detection), **Calendars** (the ones the calendar tiles show), **Other devices** and **Room climate** (how each room's temperature and humidity are rated). |
 | **Weather, power & fuel** | This dashboard's weather source and chart values, outdoor temperature and humidity, your electricity price and fuel prices for the car popup. Leave the price empty and Hestara uses the grid price from Home Assistant's Energy dashboard. |
 | **AI** | Which AI Hestara uses, hints for the AI and a schedule for each AI feature. |
-| **Updates & setup** | The installed version and every version with its release notes (see [Updates](#updates)), and how Hestara fills a new dashboard. Advanced: Hemma dashboards and [removing Hemma](#removing-hemma). |
+| **Updates & setup** | The installed version and every version with its release notes (see [Updates](#updates)), [moving from Casora](#moving-from-casora), and how Hestara fills a new dashboard. Advanced: Hemma dashboards and [removing Hemma](#removing-hemma). |
 
 The AI, outdoor and electricity price settings and the ventilation, alarm and version pushes are also in Home Assistant under Settings → Devices & services → Hestara → **Configure**.
 
@@ -137,6 +138,20 @@ A new dashboard sorts devices into their rooms (lights, then heating, air, blind
 Hestara ships room photos for 31 room types, by day and by night, for rooms without photos of their own. It follows Home Assistant's language: English, German, Spanish, French, Italian, Dutch, Polish, Portuguese and Norwegian.
 
 **Known limits.** The e-bike tile is for bikes with the Bosch Smart System and reads the Bosch eBike integration (Marketplace: Xunil99/ha-bosch-ebike); other e-bikes show no values. The aquarium tile is not found automatically: add it in the Studio and pick the light, light profile, dosing pump buttons and sensors in its advanced fields.
+
+## Moving from Casora
+
+Hestara copies your dashboards and settings from Casora. Casora itself is only read: it stays installed and works as before, so you can compare the two and go back at any time.
+
+1. **Make a backup** in Home Assistant.
+2. **Install Hestara** as described [above](#install) and restart. Leave Casora installed.
+3. **Open Hestara Studio.** On a new installation it offers **Move from Casora** right away. Later you find it under **Settings › Updates & setup**.
+4. **Check the list** and untick what you don't want. Click **Copy**. Hestara first saves its own settings to `hestara_sicherungen/`.
+5. **Look at the copies.** Then switch Casora off in Home Assistant under Settings → Devices & services. While both are on, notifications arrive twice and AI checks run twice, which can cost extra.
+
+**What comes along:** dashboards with their phone layouts, tiles you changed yourself, settings, AI tasks and schedules, your design, and your own photos, icons and fonts. What you have already set in Hestara stays. If a photo has the same name as one in Hestara, the copy gets `-casora` added to its name.
+
+**What doesn't:** dashboards set up in YAML, earlier dashboard versions, running timers, and what a browser remembers for itself, such as the last page you viewed. Automations, scripts and YAML files that mention Casora are listed, not changed. Folders in `www/casora` that an automation writes to stay where they are, and the copies keep using them. Move those yourself before you uninstall Casora.
 
 ## Moving from Hemma
 

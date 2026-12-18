@@ -830,7 +830,7 @@ def _untouched(hass: HomeAssistant, entity_id: str, spec: dict) -> bool:
     return False
 
 
-async def _carry_values(hass: HomeAssistant) -> list[str]:
+async def _carry_values(hass: HomeAssistant, old: str = HEMMA_DOMAIN) -> list[str]:
     """Werte der Hemma-Helfer auf die Hestara-Helfer übertragen, bevor die Hemma-Helfer gehen.
     Nur, wo Hestara noch den Ausgangswert hat (der Umzug hat es dann noch nicht getan) –
     Glocke „gelesen“: der spätere Zeitpunkt gewinnt."""
@@ -841,7 +841,7 @@ async def _carry_values(hass: HomeAssistant) -> list[str]:
         spec = {}
     for k in CARRY:
         dom, name = k.split(".", 1)
-        src, dst = hass.states.get(f"{dom}.hemma_{name}"), hass.states.get(f"{dom}.hestara_{name}")
+        src, dst = hass.states.get(f"{dom}.{old}_{name}"), hass.states.get(f"{dom}.hestara_{name}")
         if not src or not dst or src.state in ("unknown", "unavailable", "") or src.state == dst.state:
             continue
         v, eid = src.state, dst.entity_id

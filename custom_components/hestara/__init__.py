@@ -41,6 +41,7 @@ from .ai_jobs import async_remove_ai_jobs, async_setup_ai_jobs, async_unload_ai_
 from .setup_overview import async_setup_setup_overview
 from .setup_plan import async_setup_setup_plan
 from .umstellen import async_setup_umstellen
+from .casora_move import async_setup_casora_move
 from .hemma_cleanup import async_hemma_present, async_keep_own_modules, async_setup_hemma_cleanup, is_own_module
 from .fonts import HestaraFontsView
 from .images import HestaraImagesView, HestaraPhotoView, async_migrate_rooms, async_setup_photos_ws
@@ -379,6 +380,8 @@ async def _async_setup_entry(hass: HomeAssistant, entry: ConfigEntry) -> bool:
     async_setup_options(hass)
     # Studio → „Einstellungen“ → Hemma: alte Integration entfernen, Dateien übernehmen.
     async_setup_hemma_cleanup(hass)
+    # Same page: copy dashboards and settings from Casora (casora_move.py).
+    async_setup_casora_move(hass)
     # Nach einem Update: unveränderte Vorlagen der Dashboards erneuern (template_refresh.py).
     async_setup_template_refresh(hass)
     # An entity ID changed in HA: the dashboards and settings follow it (entity_renames.py, #206).

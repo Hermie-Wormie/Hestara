@@ -125,29 +125,30 @@ def hash_str(s: str) -> str:
 
 # ─── Fingerabdruck ohne die je Dashboard umgeschriebenen Teile ───────────────
 
-def _derived_keys(o: Any) -> tuple:
-    if isinstance(o, dict) and o.get("type") == NAV:
+def _derived_keys(o: Any, nav: str = NAV) -> tuple:
+    if isinstance(o, dict) and o.get("type") == nav:
         return ("routes",) + SCENE_KEYS
     return ("routes",)
 
 
-def without_derived(t: Any, name: str | None) -> Any:
+def without_derived(t: Any, name: str | None, nav: str = NAV, row: str = SCENE_ROW) -> Any:
+    """nav/row: Hestara's names; casora_import.py passes the ones of the dashboards it copies."""
     def walk(o):
         if isinstance(o, list):
             return [walk(v) for v in o]
         if not isinstance(o, dict):
             return o
-        drop = _derived_keys(o)
+        drop = _derived_keys(o, nav)
         return {k: walk(v) for k, v in o.items() if k not in drop}
 
     out = walk(t)
-    if name == SCENE_ROW and isinstance(out, dict) and out.get("variables"):
+    if name == row and isinstance(out, dict) and out.get("variables"):
         out["variables"] = {k: v for k, v in out["variables"].items() if k not in SCENE_KEYS}
     return out
 
 
-def template_print(t: Any, name: str | None) -> str:
-    return hash_str(stable(without_derived(t, name)))
+def template_print(t: Any, name: str | None, nav: str = NAV, row: str = SCENE_ROW) -> str:
+    return hash_str(stable(without_derived(t, name, nav, row)))
 
 
 def fingerprint_of(templates: dict) -> dict:

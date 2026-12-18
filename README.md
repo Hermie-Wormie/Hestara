@@ -83,6 +83,19 @@ To update, replace the folder with the new release and restart. New versions sho
 </details>
 
 <details>
+<summary>Coming from Casora</summary>
+
+Hestara copies your Casora dashboards, settings, design, photos, icons and fonts. You see the list first, and Casora stays installed and unchanged.
+
+1. **Make a backup** in Home Assistant.
+2. **Install Hestara** next to Casora and open the Studio. Choose **Move from Casora**.
+3. **Look at the copies**, then switch Casora off so that notifications don't arrive twice.
+
+More in the [guide](docs/guide.md#moving-from-casora).
+
+</details>
+
+<details>
 <summary>Coming from Hemma</summary>
 
 Hestara finds your Hemma dashboards, Hemma 1 (YAML) and Hemma 2 (Hemma Studio), and carries over rooms, tiles, the phone layout and your own cards.

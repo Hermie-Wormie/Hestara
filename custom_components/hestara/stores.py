@@ -11,11 +11,13 @@ STORE_KEYS = (
     "hestara.update_push",
     "hestara.hazard_push",
     "hestara.setup_plan",
+    "hestara.casora_copy",
     "hestara.tanken",
     "hestara.tanken_verlauf",
     "hestara.charging",
     "hestara_media_pause",
     "hestara_timers",
+    "hestara_vacuum_rooms",
     "hestara_notify_hidden",
     "hestara_waste_out",
 )
