@@ -1,14 +1,14 @@
-// Englische Phrasen im Dashboard (casora-i18n.js aus translations/dashboard/phrases/en.json).
+// Englische Phrasen im Dashboard (hestara-i18n.js aus translations/dashboard/phrases/en.json).
 //   node dev/unit/phrasen_en.mjs
 import fs from 'node:fs';
 import assert from 'node:assert/strict';
 import { phrases } from './lib/i18n_phrases.mjs';
-const src = fs.readFileSync(new URL('../../custom_components/casora/scripts/casora-i18n.js', import.meta.url), 'utf8');
-const win = { __casoraI18nPhrases: phrases() };
+const src = fs.readFileSync(new URL('../../custom_components/hestara/scripts/hestara-i18n.js', import.meta.url), 'utf8');
+const win = { __hestaraI18nPhrases: phrases() };
 const doc = { querySelector: (q) => (q === 'home-assistant' ? { hass: { locale: { language: 'en' } } } : null), addEventListener() {} };
 try { new Function('window', 'document', 'customElements', 'MutationObserver', src)(win, doc, { whenDefined: () => new Promise(() => {}), get: () => null }, class { observe() {} }); } catch (e) { /* DOM-Wächter ohne Browser */ }
-const tr = win.casoraTr;
-assert.ok(tr, 'casoraTr geladen');
+const tr = win.hestaraTr;
+assert.ok(tr, 'hestaraTr geladen');
 const EXPECT = [
   // DP-20 (10.10.2026): Modus „Auto“ wurde zu „Car“ – direkt (Thermostat, Luftreiniger, Sauger, eBike)
   // und über die Kette Automatik → Auto → Car (DOM-Wächter übersetzt das Ergebnis erneut).
@@ -17,7 +17,7 @@ const EXPECT = [
   ['Fahrzeug', 'Vehicle'],
   // B-TPL-05: zwei verschmolzene Muster
   ['3 Termine heute', '3 events today'],
-  ['Neu: Casora 1.0.11', 'New: Casora 1.0.11'],
+  ['Neu: Hestara 1.0.11', 'New: Hestara 1.0.11'],
   // B-TPL-09: Updates-Kachel
   ['2 Verfügbar', '2 available'],
   // B-TPL-10: Energie-Unterzeile und Rezept-Titel
@@ -64,7 +64,7 @@ const EXPECT = [
   ['Akku 62 %', 'Battery 62%'],
   ['62 % aus Solar und Akku', '62% from solar and battery'],
   ['Am niedrigsten: Werkraum 12 %', 'Lowest: Werkraum 12%'],
-  // T17 (test 2): every room name Casora picks itself is English too (the nav said "Briefkasten").
+  // T17 (test 2): every room name Hestara picks itself is English too (the nav said "Briefkasten").
   ['Briefkasten', 'Mailbox'],
   ['Mo 8:45 PM · bei Cagliari', 'Mon 8:45 PM · at Cagliari'],
   ['Keller', 'Basement'],
@@ -81,18 +81,18 @@ const EXPECT = [
 ];
 for (const [de, en] of EXPECT) assert.equal(tr(de), en, de);
 // Kein Englisch-Muster mit „ %“ mehr; CSS-artige Werte ohne Leerzeichen bleiben unberührt.
-const PH = JSON.parse(fs.readFileSync(new URL('../../custom_components/casora/translations/dashboard/phrases/en.json', import.meta.url), 'utf8'));
+const PH = JSON.parse(fs.readFileSync(new URL('../../custom_components/hestara/translations/dashboard/phrases/en.json', import.meta.url), 'utf8'));
 assert.deepEqual(PH.patterns.filter((p) => / %/.test(p[1])).map((p) => p[1]), [], 'en-Muster ohne Leerzeichen vor %');
 assert.equal(tr('width:100%'), 'width:100%');
 // Auto-Popup: Türen/Fenster „Geschlossen“ (nicht „Zu“ = Knopf „Close“), Schloss „Entriegelt“ (nicht „Offen“).
-const pop = fs.readFileSync(new URL('../../custom_components/casora/scripts/local/03-popups.js', import.meta.url), 'utf8');
+const pop = fs.readFileSync(new URL('../../custom_components/hestara/scripts/local/03-popups.js', import.meta.url), 'utf8');
 assert.ok(!/r\.known \? 'Zu'/.test(pop) && (pop.match(/r\.known \? 'Geschlossen'/g) || []).length === 2, 'Auto: Geschlossen statt Zu');
 assert.ok(pop.includes("r.locked ? 'Verriegelt' : 'Entriegelt'"), 'Auto: Entriegelt statt Offen');
 console.log('ok phrasen_en');
 // Keine Kette: Was eine Übersetzung liefert, darf kein anderer deutscher Schlüssel sein
 // (sonst übersetzt der DOM-Wächter das Ergebnis ein zweites Mal, z. B. Automatik → Auto → Car).
 {
-  const ex = JSON.parse(fs.readFileSync(new URL('../../custom_components/casora/translations/dashboard/phrases/en.json', import.meta.url), 'utf8')).exact;
+  const ex = JSON.parse(fs.readFileSync(new URL('../../custom_components/hestara/translations/dashboard/phrases/en.json', import.meta.url), 'utf8')).exact;
   const chains = Object.entries(ex).filter(([k, v]) => v !== k && ex[v] !== undefined && ex[v] !== v).map(([k, v]) => k + ' → ' + v + ' → ' + ex[v]);
   assert.deepEqual(chains, [], 'Übersetzungsketten');
 }

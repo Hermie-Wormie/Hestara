@@ -1,17 +1,17 @@
 // @zustand: arbeit
 // @parallel: ui
-// @deckt: custom_components/casora/scripts/local/18-ziele.js custom_components/casora/scripts/local/23-frigate.js custom_components/casora/scripts/local/47-media-extra.js custom_components/casora/scripts/casora-core.js#casoraTap
+// @deckt: custom_components/hestara/scripts/local/18-ziele.js custom_components/hestara/scripts/local/23-frigate.js custom_components/hestara/scripts/local/47-media-extra.js custom_components/hestara/scripts/hestara-core.js#hestaraTap
 // #307: click-only tap targets inside popups, checked with a finger. A popup may cancel the touchend; Chromium on
 // Android then sends no click and a click-only target does nothing (#306). Each target here is tapped with
 // page.touchscreen.tap in touch Chromium (isMobile, hasTouch, Android user agent, 1280x800); the test counts whether
 // the tap reached the target (a click, or the target's own touch path) and whether its action ran:
-//   - „Gerät“ row on a sensor's measure page (18-ziele.js, data-casora-zdev) → device page
-//   - Frigate camera popup: live picture (23-frigate.js casora-frigate-live .fr) → big live view
-//   - Frigate detection: „Favorit“ (casora-frigate-clip .fv); recording: play/pause (casora-frigate-rec .pp)
+//   - „Gerät“ row on a sensor's measure page (18-ziele.js, data-hestara-zdev) → device page
+//   - Frigate camera popup: live picture (23-frigate.js hestara-frigate-live .fr) → big live view
+//   - Frigate detection: „Favorit“ (hestara-frigate-clip .fv); recording: play/pause (hestara-frigate-rec .pp)
 //   - camera popup timeline strip (47-media-extra.js .ctl-strip) → nearest event shown
-// Made-up states and registry entries only in the browser; the Frigate mock (dev/casora_mock/frigate.py) as in r531.
+// Made-up states and registry entries only in the browser; the Frigate mock (dev/hestara_mock/frigate.py) as in r531.
 // R948_MEASURE=1: only print what reached the targets, no verdict (to measure the state before a fix).
-import { open, casoraDashboard, dashboard, check, need, finish, stable, fakeStates, usePage, BASE } from './lib.mjs';
+import { open, hestaraDashboard, dashboard, check, need, finish, stable, fakeStates, usePage, BASE } from './lib.mjs';
 import { tokens } from '../ws.mjs';
 
 const ANDROID = 'Mozilla/5.0 (Linux; Android 14; Tablet) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/131.0.0.0 Safari/537.36';
@@ -19,10 +19,10 @@ const TOUCH = { width: 1280, height: 800, mobile: true, touch: true, userAgent: 
 const MEASURE = process.env.R948_MEASURE === '1';
 const results = [];
 const tok = await tokens();
-const svc = (name, data) => fetch(BASE + '/api/services/casora_mock/' + name,
+const svc = (name, data) => fetch(BASE + '/api/services/hestara_mock/' + name,
   { method: 'POST', headers: { Authorization: 'Bearer ' + tok.access_token, 'Content-Type': 'application/json' }, body: JSON.stringify(data || {}) });
-const dash = await casoraDashboard();
-await need('a Casora dashboard', dash);
+const dash = await hestaraDashboard();
+await need('a Hestara dashboard', dash);
 
 // Counts clicks that reach the element `window.__qaTarget` (set by locate) and notes whether the touchend was cancelled.
 const arm = (page) => page.evaluate(() => {
@@ -68,7 +68,7 @@ const verdict = async (r) => {
   await check(r.label + ': a finger tap runs the action', r.acted === true, r);
 };
 const popupKey = () => {
-  const p = window.casoraPopup;
+  const p = window.hestaraPopup;
   const e = p && p.element;
   return p && p.shown ? String((e && e._headerTitle && e._headerTitle.textContent) || '') + '|' + JSON.stringify((p.current || {})._frigView || '') : 'closed';
 };
@@ -86,11 +86,11 @@ const popupKey = () => {
     ha._updateHass({ devices: { ...h.devices, qa_r948_dev: { id: 'qa_r948_dev', name: 'QA Gerät', model: 'QA 1', area_id: area } },
       entities: { ...h.entities, [W]: { entity_id: W, platform: 'qa', device_id: 'qa_r948_dev' } } });
   }, W);
-  const opened = await page.evaluate((W) => !!(window._casoraZiele && window._casoraZiele.openMeasure(W, '24h', null)), W);
+  const opened = await page.evaluate((W) => !!(window._hestaraZiele && window._hestaraZiele.openMeasure(W, '24h', null)), W);
   await need('measure page opens', opened);
   const r = await tapTarget(page, 'measure page „Gerät“ row', () => {
-    const S = window.casoraPopup && window.casoraPopup.surface;
-    const n = S && window.__pierce('[data-casora-zdev]', S).find((x) => x.getBoundingClientRect().width > 0);
+    const S = window.hestaraPopup && window.hestaraPopup.surface;
+    const n = S && window.__pierce('[data-hestara-zdev]', S).find((x) => x.getBoundingClientRect().width > 0);
     if (!n) return null;
     window.__qaTarget = n;
     n.scrollIntoView({ block: 'center' });
@@ -105,7 +105,7 @@ const popupKey = () => {
 {
   await svc('frigate_proxy', { notifications: true, vod: true, reviews: true, stream: false, clips: true, streams: true, zuruecksetzen: true });
   const ID = 'camera.testhof';
-  const { page } = await open({ ...TOUCH, theme: 'Casora' });
+  const { page } = await open({ ...TOUCH, theme: 'Hestara' });
   usePage(page);
   await dashboard(page, dash.url, 3);
   await need('Frigate test camera (mock)', await page.evaluate((id) => !!document.querySelector('home-assistant').hass.states[id], ID));
@@ -115,7 +115,7 @@ const popupKey = () => {
     const h = await window.loadCardHelpers();
     let el = ha.shadowRoot.querySelector('.qa-r948');
     if (!el) {
-      el = h.createCardElement({ type: 'custom:button-card', template: 'casora_frigate', entity: id, name: 'Hofkamera', variables: {} });
+      el = h.createCardElement({ type: 'custom:button-card', template: 'hestara_frigate', entity: id, name: 'Hofkamera', variables: {} });
       el.classList.add('qa-r948');
       el.hass = ha.hass;
       el.style.cssText = 'position:fixed;left:400px;top:300px;width:290px;height:200px;z-index:99990;';
@@ -129,8 +129,8 @@ const popupKey = () => {
   const tile = await openCamPopup();
   await page.touchscreen.tap(tile.x, tile.y);
   const live = await stable(page, () => {
-    const pop = window.__pierce('casora-popup').find((x) => x.hasAttribute('open'));
-    const el = pop && window.__pierce('casora-frigate-live', pop.shadowRoot)[0];
+    const pop = window.__pierce('hestara-popup').find((x) => x.hasAttribute('open'));
+    const el = pop && window.__pierce('hestara-frigate-live', pop.shadowRoot)[0];
     return !!(el && el.shadowRoot && el.shadowRoot.querySelector('.fr'));
   }, null, { max: 20000, until: (v) => v });
   await need('Frigate popup with the live picture', live);
@@ -138,15 +138,15 @@ const popupKey = () => {
 
   // A detection of this camera: open its page through the popup's own row hook (frigate-ev / frigate-rv).
   const detail = await page.evaluate(async (id) => {
-    const F = window._casoraFrigate;
+    const F = window._hestaraFrigate;
     const ha = document.querySelector('home-assistant');
     const c = F && F.find(ha.hass, id);
     if (!c) return 'no camera';
     for (let i = 0; i < 40; i++) {
-      const rows = window.__pierce('[data-casora-mi^="frigate-ev:"], [data-casora-mi^="frigate-rv:"]', window.casoraPopup.surface || document);
+      const rows = window.__pierce('[data-hestara-mi^="frigate-ev:"], [data-hestara-mi^="frigate-rv:"]', window.hestaraPopup.surface || document);
       if (rows.length) {
-        const mid = rows[0].getAttribute('data-casora-mi');
-        (window._casoraMiHooks || []).some((fn) => fn(mid));
+        const mid = rows[0].getAttribute('data-hestara-mi');
+        (window._hestaraMiHooks || []).some((fn) => fn(mid));
         return mid;
       }
       await new Promise((res) => setTimeout(res, 250));
@@ -154,15 +154,15 @@ const popupKey = () => {
     return 'no detection row';
   }, ID);
   const clip = await stable(page, () => {
-    const pop = window.__pierce('casora-popup').find((x) => x.hasAttribute('open'));
-    const el = pop && window.__pierce('casora-frigate-clip', pop.shadowRoot)[0];
+    const pop = window.__pierce('hestara-popup').find((x) => x.hasAttribute('open'));
+    const el = pop && window.__pierce('hestara-frigate-clip', pop.shadowRoot)[0];
     return !!(el && el.shadowRoot && el.shadowRoot.querySelector('.fv'));
   }, null, { max: 15000, until: (v) => v });
   if (clip) {
     await page.waitForTimeout(1200);
     r = await tapTarget(page, 'Frigate detection „Favorit“', () => {
-      const pop = window.__pierce('casora-popup').find((x) => x.hasAttribute('open'));
-      const el = pop && window.__pierce('casora-frigate-clip', pop.shadowRoot)[0];
+      const pop = window.__pierce('hestara-popup').find((x) => x.hasAttribute('open'));
+      const el = pop && window.__pierce('hestara-frigate-clip', pop.shadowRoot)[0];
       const b0 = el && el.shadowRoot.querySelector('.fv');
       if (!b0) return null;
       window.__qaTarget = b0;
@@ -170,8 +170,8 @@ const popupKey = () => {
       const b = b0.getBoundingClientRect();
       return b.width ? { x: b.x + b.width / 2, y: b.y + b.height / 2 } : null;
     }, null, { read: () => {
-      const pop = window.__pierce('casora-popup').find((x) => x.hasAttribute('open'));
-      const el = pop && window.__pierce('casora-frigate-clip', pop.shadowRoot)[0];
+      const pop = window.__pierce('hestara-popup').find((x) => x.hasAttribute('open'));
+      const el = pop && window.__pierce('hestara-frigate-clip', pop.shadowRoot)[0];
       const b0 = el && el.shadowRoot.querySelector('.fv');
       return b0 ? b0.getAttribute('aria-pressed') + '|' + b0.className + '|' + b0.textContent.trim() : null;
     }, done: (a, b) => !!b && b !== a });
@@ -183,17 +183,17 @@ const popupKey = () => {
   }
 
   // The recordings page (newest day with recordings), as the camera popup's „Aufnahmen“ row opens it.
-  const rec = await page.evaluate((id) => (window._casoraFrigate.recView(id, null, null, null) ? 'ok' : 'recView refused'), ID);
+  const rec = await page.evaluate((id) => (window._hestaraFrigate.recView(id, null, null, null) ? 'ok' : 'recView refused'), ID);
   const recEl = await stable(page, () => {
-    const pop = window.__pierce('casora-popup').find((x) => x.hasAttribute('open'));
-    const el = pop && window.__pierce('casora-frigate-rec', pop.shadowRoot)[0];
+    const pop = window.__pierce('hestara-popup').find((x) => x.hasAttribute('open'));
+    const el = pop && window.__pierce('hestara-frigate-rec', pop.shadowRoot)[0];
     return !!(el && el.shadowRoot && el.shadowRoot.querySelector('.pp'));
   }, null, { max: 15000, until: (v) => v });
   if (recEl) {
     await page.waitForTimeout(1500);
     r = await tapTarget(page, 'Frigate recording play/pause', () => {
-      const pop = window.__pierce('casora-popup').find((x) => x.hasAttribute('open'));
-      const el = pop && window.__pierce('casora-frigate-rec', pop.shadowRoot)[0];
+      const pop = window.__pierce('hestara-popup').find((x) => x.hasAttribute('open'));
+      const el = pop && window.__pierce('hestara-frigate-rec', pop.shadowRoot)[0];
       const b0 = el && el.shadowRoot.querySelector('.pp');
       if (!b0) return null;
       window.__qaTarget = b0;
@@ -201,8 +201,8 @@ const popupKey = () => {
       const b = b0.getBoundingClientRect();
       return b.width ? { x: b.x + b.width / 2, y: b.y + b.height / 2 } : null;
     }, null, { read: () => {
-      const pop = window.__pierce('casora-popup').find((x) => x.hasAttribute('open'));
-      const el = pop && window.__pierce('casora-frigate-rec', pop.shadowRoot)[0];
+      const pop = window.__pierce('hestara-popup').find((x) => x.hasAttribute('open'));
+      const el = pop && window.__pierce('hestara-frigate-rec', pop.shadowRoot)[0];
       const b0 = el && el.shadowRoot.querySelector('.pp');
       const v = el && el._video;
       return b0 ? (b0.getAttribute('aria-label') || '') + '|' + b0.innerHTML.length + '|' + (v ? String(v.paused) : 'no video') + '|' + (el._wantPlay ? 1 : 0) : null;
@@ -215,18 +215,18 @@ const popupKey = () => {
   }
 
   // The camera popup again: its live picture opens the big live view.
-  await page.evaluate(() => { const p = window.casoraPopup; if (p && p.shown) p.close(); });
+  await page.evaluate(() => { const p = window.hestaraPopup; if (p && p.shown) p.close(); });
   await page.waitForTimeout(1500);
   await page.touchscreen.tap(tile.x, tile.y);
   await stable(page, () => {
-    const pop = window.__pierce('casora-popup').find((x) => x.hasAttribute('open'));
-    const el = pop && window.__pierce('casora-frigate-live', pop.shadowRoot)[0];
+    const pop = window.__pierce('hestara-popup').find((x) => x.hasAttribute('open'));
+    const el = pop && window.__pierce('hestara-frigate-live', pop.shadowRoot)[0];
     return !!(el && el.shadowRoot && el.shadowRoot.querySelector('.fr') && !(el._cfg && el._cfg.big));
   }, null, { max: 20000, until: (v) => v });
   await page.waitForTimeout(1500);
   r = await tapTarget(page, 'Frigate live picture', () => {
-    const pop = window.__pierce('casora-popup').find((x) => x.hasAttribute('open'));
-    const el = pop && window.__pierce('casora-frigate-live', pop.shadowRoot)[0];
+    const pop = window.__pierce('hestara-popup').find((x) => x.hasAttribute('open'));
+    const el = pop && window.__pierce('hestara-frigate-live', pop.shadowRoot)[0];
     const fr = el && el.shadowRoot && el.shadowRoot.querySelector('.fr');
     if (!fr || (el._cfg && el._cfg.big)) return null;
     window.__qaTarget = fr;
@@ -237,20 +237,20 @@ const popupKey = () => {
   await page.context().close();
 }
 
-// ── 3. camera popup timeline (general camera popup, casora_camera) ──
+// ── 3. camera popup timeline (general camera popup, hestara_camera) ──
 {
-  const { page } = await open({ ...TOUCH, theme: 'Casora' });
+  const { page } = await open({ ...TOUCH, theme: 'Hestara' });
   usePage(page);
   await dashboard(page, dash.url, 3);
   const cam = await page.evaluate(() => {
     const h = document.querySelector('home-assistant').hass;
-    const F = window._casoraFrigate;
+    const F = window._hestaraFrigate;
     return Object.keys(h.states).find((id) => /^camera\./.test(id) && !(F && F.is && F.is(h, id))) || null;
   });
   await need('a non-Frigate camera in the test house', cam);
   // Today's events, made up in the browser: the timeline's sources and loader return them.
   await page.evaluate((cam) => {
-    const C = window._casoraCamTimeline;
+    const C = window._hestaraCamTimeline;
     const now = Date.now();
     C.sources = () => [{ id: 'binary_sensor.qa_r948_motion', kind: 'motion' }];
     C.media = () => null;
@@ -259,16 +259,16 @@ const popupKey = () => {
   const opened = await page.evaluate(async (cam) => {
     const ha = document.querySelector('home-assistant');
     const h = await window.loadCardHelpers();
-    const el = h.createCardElement({ type: 'custom:button-card', template: 'casora_camera', entity: cam, name: 'QA Kamera', variables: {} });
+    const el = h.createCardElement({ type: 'custom:button-card', template: 'hestara_camera', entity: cam, name: 'QA Kamera', variables: {} });
     el.hass = ha.hass;
     el.style.cssText = 'position:fixed;left:400px;top:300px;width:290px;height:200px;z-index:99990;';
     ha.shadowRoot.appendChild(el);
     await new Promise((res) => setTimeout(res, 1500));
     el.addEventListener('hass-action', (ev) => { const act = ev.detail && ev.detail.config && ev.detail.config.tap_action;
-      if (act && act.casora_popup && window.casoraPopup) { ev.stopPropagation(); window.casoraPopup.open(Object.assign({}, act.casora_popup, { src: el })); } }, { capture: true, once: true });
+      if (act && act.hestara_popup && window.hestaraPopup) { ev.stopPropagation(); window.hestaraPopup.open(Object.assign({}, act.hestara_popup, { src: el })); } }, { capture: true, once: true });
     el._handleAction({ detail: { action: 'tap' } }, { isIcon: false });
     for (let i = 0; i < 40; i++) {
-      if (window.casoraPopup && window.casoraPopup.surface && window.__pierce('.ctl-strip', window.casoraPopup.surface).length) return true;
+      if (window.hestaraPopup && window.hestaraPopup.surface && window.__pierce('.ctl-strip', window.hestaraPopup.surface).length) return true;
       await new Promise((res) => setTimeout(res, 250));
     }
     return false;
@@ -276,7 +276,7 @@ const popupKey = () => {
   if (opened) {
     await page.waitForTimeout(1000);
     const r = await tapTarget(page, 'camera popup timeline strip', () => {
-      const s = window.__pierce('.ctl-strip', window.casoraPopup.surface).find((x) => x.getBoundingClientRect().width > 0);
+      const s = window.__pierce('.ctl-strip', window.hestaraPopup.surface).find((x) => x.getBoundingClientRect().width > 0);
       if (!s) return null;
       window.__qaTarget = s;
       s.scrollIntoView({ block: 'center' });
@@ -284,7 +284,7 @@ const popupKey = () => {
       const b = (m || s).getBoundingClientRect();
       return { x: b.x + b.width / 2, y: s.getBoundingClientRect().y + s.getBoundingClientRect().height / 2 };
     }, null, { read: () => {
-      const s = window.__pierce('.ctl-strip', window.casoraPopup.surface)[0];
+      const s = window.__pierce('.ctl-strip', window.hestaraPopup.surface)[0];
       const sel = s && s.querySelector('.ctl-m.sel');
       const t = s && s.parentNode.querySelector('.ctl-t');
       return (sel ? sel.getAttribute('data-at') : 'none') + '|' + (t ? t.textContent : '');

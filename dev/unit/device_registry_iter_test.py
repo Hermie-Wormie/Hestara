@@ -1,10 +1,10 @@
-"""Casora reads the device registry without its deprecated mapping use (static scan, no HA needed).
+"""Hestara reads the device registry without its deprecated mapping use (static scan, no HA needed).
 
   python3 dev/unit/device_registry_iter_test.py
 
 HA 2026.10 made `DeviceRegistry.devices` a view whose iteration yields the device entries; using it as a mapping
 (`.values()`, `.get()`, `[id]`, `id in ...devices`) logs a warning for custom integrations at every start and
-stops working in HA 2027.9 (found 13.11.2026 in the test HA's log: update.py store_of). Casora iterates it and
+stops working in HA 2027.9 (found 13.11.2026 in the test HA's log: update.py store_of). Hestara iterates it and
 looks single devices up with `async_get`. docs/ha-annahmen.md "Geräte-Registry".
 """
 
@@ -15,7 +15,7 @@ import re
 import sys
 
 ROOT = os.path.dirname(os.path.dirname(os.path.dirname(os.path.abspath(__file__))))
-PKG = os.path.join(ROOT, "custom_components", "casora")
+PKG = os.path.join(ROOT, "custom_components", "hestara")
 # A registry's devices used as a mapping: .devices.values()/.get()/.items()/.keys()/[…], or membership by id.
 MAPPING = re.compile(r"\.devices\s*(\.\s*(values|get|items|keys|get_entry)\s*\(|\[)")
 MEMBER = re.compile(r"\bin\s+[\w.()]*\.devices\b")

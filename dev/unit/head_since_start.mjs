@@ -5,7 +5,7 @@ import fs from 'node:fs';
 import assert from 'node:assert/strict';
 import { loadCoreSince } from './lib/core_clock.mjs';
 
-const core = fs.readFileSync(new URL('../../custom_components/casora/scripts/casora-core.js', import.meta.url), 'utf8');
+const core = fs.readFileSync(new URL('../../custom_components/hestara/scripts/hestara-core.js', import.meta.url), 'utf8');
 const now = Date.now(), iso = (ms) => new Date(ms).toISOString();
 const start = now - 3 * 3600000;
 const states = {};
@@ -13,10 +13,10 @@ for (let i = 0; i < 40; i++) states['sensor.s' + i] = { last_changed: iso(start 
 for (let i = 0; i < 10; i++) states['sensor.t' + i] = { last_changed: iso(now - (i + 2) * 3600000 - 7 * 60000) };
 globalThis.window = {};
 globalThis.document = { querySelector: () => ({ hass: { states } }) };
-// The start-time rule lives in the shared casoraSinceMs (issue 106: head and stages say the same time).
+// The start-time rule lives in the shared hestaraSinceMs (issue 106: head and stages say the same time).
 const since = loadCoreSince(window, document);
 assert.equal(since({ last_changed: iso(start + 5000) }), '', 'the restart minute: no „Seit“');
-assert.equal(window.casoraSinceMs({ last_changed: iso(start + 5000) }), null, 'stages get no time for the restart minute either');
+assert.equal(window.hestaraSinceMs({ last_changed: iso(start + 5000) }), null, 'stages get no time for the restart minute either');
 assert.match(since({ last_changed: iso(now - 11 * 60000) }), /^Vor 11 Min\.$/, 'under an hour: „Vor 11 Min.“');
 assert.match(since({ last_changed: iso(now - 5 * 3600000) }), /^Seit /, 'a real change hours ago: „Seit …“');
 assert.match(core, /\(seit\|zuletzt\|vor \\d\|gerade eben\)\/i\.test\(stageAll\)/, 'the head drops its part when the stage says a time');

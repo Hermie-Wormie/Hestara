@@ -10,24 +10,24 @@ import { loadLightCount } from './lib/light_popup_env.mjs';
 import { testhaus } from './lib/testhaus.mjs';
 
 const read = (p) => fs.readFileSync(new URL('../../' + p, import.meta.url), 'utf8');
-const src = read('custom_components/casora/scripts/local/03-popups.js');
-const a = src.lastIndexOf('(function () {', src.indexOf('if (window._casoraLightSoft) return;'));
+const src = read('custom_components/hestara/scripts/local/03-popups.js');
+const a = src.lastIndexOf('(function () {', src.indexOf('if (window._hestaraLightSoft) return;'));
 const b = src.indexOf('\n})();', a) + 6;
 const stages = [], quicks = [];
 const listeners = {}, calls = [];
 const UI = { stage: (t, o) => { stages.push(o); if (typeof o.moons === 'function') o.moons(); return ''; },
   quick: (items) => { quicks.push(items); return ''; }, settings: () => '', esc: (x) => String(x), page: () => {} };
-const pop = { variant: 'v3', getAttribute(k) { return k === 'data-casora-pv' ? this.variant : null; } };
+const pop = { variant: 'v3', getAttribute(k) { return k === 'data-hestara-pv' ? this.variant : null; } };
 const states = {};
 const hass = { states, entities: {}, devices: {}, areas: { office: { area_id: 'office', name: 'Office' } },
   callService: (...args) => calls.push(args) };
-globalThis.window = { addEventListener: (name, fn) => { (listeners[name] ||= []).push(fn); }, _casoraUI: UI,
-  casoraPopup: { element: pop, shown: pop } };
+globalThis.window = { addEventListener: (name, fn) => { (listeners[name] ||= []).push(fn); }, _hestaraUI: UI,
+  hestaraPopup: { element: pop, shown: pop } };
 globalThis.document = { querySelector: () => ({ hass }), documentElement: {}, addEventListener: () => {} };
 globalThis.getComputedStyle = () => ({ getPropertyValue: () => 'soft' });
 new Function('window', 'document', src.slice(a, b))(window, document);
 loadLightCount(window);
-const S = window._casoraLightSoft;
+const S = window._hestaraLightSoft;
 
 const iso = (msAgo) => new Date(Date.now() - msAgo).toISOString();
 const lamp = (id, modes, attrs, changedAgo) => {
@@ -186,8 +186,8 @@ assert.equal(o.ringColor, 'rgb(255,30,30)', 'black group next to a red lamp: the
 assert.equal(o.ringColors, null, 'no blend with black');
 assert.equal(S.lampTones(['light.dark'], states, null)[0].rgb, null, 'lampTones: black is no colour');
 
-// casora-core: ring.grad draws a gradient along the fill.
-const core = read('custom_components/casora/scripts/casora-core.js');
+// hestara-core: ring.grad draws a gradient along the fill.
+const core = read('custom_components/hestara/scripts/hestara-core.js');
 assert.ok(/if \(Array\.isArray\(o\.ringColors\) && o\.ringColors\.length > 1 && !off\) \{ ring\.grad = /.test(core), 'S1 takes o.ringColors');
 assert.ok(/var stroke = ring\.heat \? [^;]*grad \? 'url\(#' \+ esc\(id\) \+ 'g\)'/.test(core), 'fill stroked with the gradient');
 

@@ -1,6 +1,6 @@
 // @zustand: arbeit
 // @parallel: ui
-// @deckt: custom_components/casora/panel/casora-panel.js#mini-fill
+// @deckt: custom_components/hestara/panel/hestara-panel.js#mini-fill
 // Owner (03.11.2026, prod screenshots): the Studio's "Tablet" preview of Home (dark) cut the tile row at the bottom –
 // the tiles' names and values were cropped by the preview frame, while "Desktop" showed whole tiles. On Home the badges
 // wrap to a second line at tablet width; the space above the title did not give way, so the tile row ran out of the
@@ -10,9 +10,9 @@ import { open, usePage, studio, check, need, finish } from './lib.mjs';
 
 for (const [w, h] of [[1440, 900], [1180, 820]]) {
   for (const dark of [true, false]) {
-    const { page } = await open({ width: w, height: h, dark, theme: 'Casora' });
+    const { page } = await open({ width: w, height: h, dark, theme: 'Hestara' });
     usePage(page);
-    await studio(page, process.env.CASORA_QA_DASH || 'qa-arbeit');
+    await studio(page, process.env.HESTARA_QA_DASH || 'qa-arbeit');
     for (const size of ['tablet', 'desktop']) {
       await page.evaluate((s) => { const p = window.__panel(); p._room = 0; p._renderTabs && p._renderTabs(); p._renderForm && p._renderForm();
         const b = window.__pierce('[data-size="' + s + '"]', p.shadowRoot)[0]; if (b) b.click(); }, size);

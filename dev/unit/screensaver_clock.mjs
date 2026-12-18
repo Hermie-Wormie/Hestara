@@ -1,7 +1,7 @@
-// @deckt: custom_components/casora/scripts/local/46-screensaver.js#S.clockFace,S.clockHands,S.syncHands,dayPeriod,DRAW.uhr,FACE,html,vars,mount
+// @deckt: custom_components/hestara/scripts/local/46-screensaver.js#S.clockFace,S.clockHands,S.syncHands,dayPeriod,DRAW.uhr,FACE,html,vars,mount
 // The Clock screensaver ("uhr"): a face whose hands are set to the Display zone's time when drawn (the second hand
 // sweeps: milliseconds count), or large digits in 12 or 24 hours; light by day, deep by night, the cover's colour
-// while music plays; the Studio setting casora_screensaver_clock picks the digits.
+// while music plays; the Studio setting hestara_screensaver_clock picks the digits.
 //   node dev/unit/screensaver_clock.mjs
 process.env.TZ = 'America/New_York';
 import assert from 'node:assert/strict';
@@ -9,15 +9,15 @@ import fs from 'node:fs';
 import vm from 'node:vm';
 import { loadSaverClock } from './lib/core_clock.mjs';
 
-// A box with a document (mount writes its stylesheet) and no tablet start (?casora_saver=0).
+// A box with a document (mount writes its stylesheet) and no tablet start (?hestara_saver=0).
 const doc = { getElementById: () => ({}), querySelector: () => null, head: { appendChild() {} }, createElement: () => ({ style: {} }) };
 const win = { matchMedia: () => ({ matches: false }) };
 loadSaverClock(win);
 const box = { window: win, document: doc, console, Intl, Date, Math, parseFloat, isFinite, isNaN, parseInt, String, Number, JSON, Object, Array, Promise,
-  setInterval: () => 0, clearInterval() {}, location: { search: '?casora_saver=0', pathname: '/' } };
+  setInterval: () => 0, clearInterval() {}, location: { search: '?hestara_saver=0', pathname: '/' } };
 vm.createContext(box);
-vm.runInContext(fs.readFileSync(new URL('../../custom_components/casora/scripts/local/46-screensaver.js', import.meta.url), 'utf8'), box);
-const S = win._casoraSaver;
+vm.runInContext(fs.readFileSync(new URL('../../custom_components/hestara/scripts/local/46-screensaver.js', import.meta.url), 'utf8'), box);
+const S = win._hestaraSaver;
 
 // 14:07:30.250 in Amsterdam = 08:07:30.250 in New York (the device).
 const NOW = Date.UTC(2026, 11, 5, 13, 7, 30, 250);
@@ -25,9 +25,9 @@ const hass = (profile, tf = '24', lang = 'de') => ({ states: {}, language: lang,
 
 assert.ok(S.KINDS.some((k) => k.id === 'uhr' && k.label === 'Clock' && /^mdi:/.test(k.icon)), 'a kind of its own in the Studio');
 assert.equal(S.clockFace({}), 'analog', 'a face unless picked');
-assert.equal(S.clockFace({ casora_screensaver_clock: 'digital' }), 'digital');
-assert.equal(S.clockFace({ casora_screensaver_clock: 'x' }), 'analog');
-assert.equal(S.vars({ views: [{ cards: [{ variables: { casora_screensaver_clock: 'digital' } }] }] }).casora_screensaver_clock, 'digital', 'read from the hero card');
+assert.equal(S.clockFace({ hestara_screensaver_clock: 'digital' }), 'digital');
+assert.equal(S.clockFace({ hestara_screensaver_clock: 'x' }), 'analog');
+assert.equal(S.vars({ views: [{ cards: [{ variables: { hestara_screensaver_clock: 'digital' } }] }] }).hestara_screensaver_clock, 'digital', 'read from the hero card');
 
 // The hands in the Display zone: the profile says "server" = Amsterdam, else the device's New York.
 const ams = S.clockHands(new Date(NOW), hass('server'));
@@ -56,20 +56,20 @@ assert.match(an, /<b data-no-i18n>Samstag<\/b><span data-no-i18n>5\. Dezember<\/
 assert.match(S.html('uhr', ctx(hass('server'), {}, { sun: { rise: NOW + 3600000, set: NOW + 9 * 3600000 } })), /class="cs-sv cs-uhr cs-dark"/, 'dark at night');
 
 // Digital, 24 hours.
-const dg = S.html('uhr', ctx(hass('server'), { casora_screensaver_clock: 'digital' }));
+const dg = S.html('uhr', ctx(hass('server'), { hestara_screensaver_clock: 'digital' }));
 assert.match(dg, /class="cs-big" data-no-i18n role="img" aria-label="14:07">14<i>:<\/i>07<\/div>/, 'large digits');
 assert.doesNotMatch(dg, /cs-hand/, 'no face');
 assert.match(dg, /Samstag, 5\. Dezember/);
 // Digital, 12 hours (HA profile), with the meridiem; the dashboard switch wins over the profile.
-const d12 = S.html('uhr', ctx(hass('server', '12', 'en'), { casora_screensaver_clock: 'digital' }));
+const d12 = S.html('uhr', ctx(hass('server', '12', 'en'), { hestara_screensaver_clock: 'digital' }));
 assert.match(d12, /cs-dig cs-h12/);
 assert.match(d12, />2<i>:<\/i>07<small>PM<\/small>/, '12 hours: 2:07 PM');
-assert.doesNotMatch(S.html('uhr', ctx(hass('server', '12', 'en'), { casora_screensaver_clock: 'digital', use_12h: false })), /<small>/, 'use_12h false: 24 hours');
+assert.doesNotMatch(S.html('uhr', ctx(hass('server', '12', 'en'), { hestara_screensaver_clock: 'digital', use_12h: false })), /<small>/, 'use_12h false: 24 hours');
 // Device zone: 08:07.
-assert.match(S.html('uhr', ctx(hass('local'), { casora_screensaver_clock: 'digital' })), />08<i>:<\/i>07</);
+assert.match(S.html('uhr', ctx(hass('local'), { hestara_screensaver_clock: 'digital' })), />08<i>:<\/i>07</);
 
 // The cover's colour while music plays: the wash and the hand colour.
-const tinted = S.html('uhr', ctx(hass('server'), { casora_screensaver_tint: true }, { tint: 'rgb(10,20,30)', media: { title: 'x' } }));
+const tinted = S.html('uhr', ctx(hass('server'), { hestara_screensaver_tint: true }, { tint: 'rgb(10,20,30)', media: { title: 'x' } }));
 assert.match(tinted, /class="cs-tint" style="--cs-t:rgb\(10,20,30\)"/, 'the wash');
 assert.match(tinted, /style="--cs-hand:rgb\(10,20,30\)"/, 'the second hand in the cover colour');
 assert.ok(S.TINT_KINDS.includes('uhr'));

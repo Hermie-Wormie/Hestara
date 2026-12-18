@@ -1,7 +1,7 @@
 // Issue #106: a window's history page said „Geschlossen · Seit 18:14“ on the stage while its history ended on
 // „Geöffnet · seitdem“ and the 24 h figures counted the whole day as open – HA's history lacked the latest change
 // (recorder behind or not recording). The newest row must be the current state, the figures must follow it, and the
-// stage's „Seit …“ comes from the one shared source the popup head uses (casoraSinceMs, nothing after HA's start).
+// stage's „Seit …“ comes from the one shared source the popup head uses (hestaraSinceMs, nothing after HA's start).
 // Checked for a window, a door, a lock, a switch, a cover and a motion sensor.
 //   node dev/unit/history_current_state.mjs
 import fs from 'node:fs';
@@ -34,15 +34,15 @@ globalThis.window = globalThis;
 globalThis.document = { querySelector: (q) => (q === 'home-assistant' ? { hass } : null), addEventListener: () => {} };
 globalThis.addEventListener = () => {};
 globalThis.setTimeout = () => 0;
-window.CASORA_ACTIVE_STATES = new Set(['on', 'open', 'opening', 'playing', 'unlocked', 'unlocking']);
-window._casoraUI = {
+window.HESTARA_ACTIVE_STATES = new Set(['on', 'open', 'opening', 'playing', 'unlocked', 'unlocking']);
+window._hestaraUI = {
   stage: (kind, o) => '<stage facts="' + (o.facts || []).map((f) => f.label + ' ' + f.value).join('|') + '">' + (o.extra || '') + '</stage>',
   line: () => '', segments: () => '', label: (t) => '<h>' + t + '</h>',
   group: (rows, head) => '<g>' + rows.map((r) => r.label + '=' + r.value).join(';') + '</g>',
 };
 loadSaverClock(globalThis);
-new Function(fs.readFileSync(new URL('../../custom_components/casora/scripts/local/18-ziele.js', import.meta.url), 'utf8'))();
-const Z = window._casoraZiele;
+new Function(fs.readFileSync(new URL('../../custom_components/hestara/scripts/local/18-ziele.js', import.meta.url), 'utf8'))();
+const Z = window._hestaraZiele;
 
 const rowsOf = (id) => {
   const html = Z.sec('m_tl', id, '24h', states, hass, null);
@@ -73,12 +73,12 @@ assert.match(vals, /=1×/, 'window: opened once');
 assert.ok(!/24 Std\./.test(vals), 'window: not open the whole day: ' + vals);
 assert.match(vals, /Insgesamt [^=]*=20 Std\./, 'window: open 20 h in total');
 
-// Time source: the stage says the time the head says (casoraSinceMs); none after HA's start.
+// Time source: the stage says the time the head says (hestaraSinceMs); none after HA's start.
 const sinceOf = (id) => (Z.sec('m_stage', id, '24h', states, hass, null).match(/facts="([^"]*)"/) || [])[1];
-window.casoraSinceMs = () => null;
+window.hestaraSinceMs = () => null;
 assert.equal(sinceOf('binary_sensor.window'), '', 'no „Seit“ when last_changed is only HA\'s start');
 const shared = now - 95 * MIN;
-window.casoraSinceMs = () => shared;
+window.hestaraSinceMs = () => shared;
 const d = new Date(shared), hm = String(d.getHours()).padStart(2, '0') + ':' + String(d.getMinutes()).padStart(2, '0');
 assert.match(sinceOf('binary_sensor.window'), new RegExp('Seit .*' + hm), 'stage uses the shared since time');
 console.log('history_current_state: ok');

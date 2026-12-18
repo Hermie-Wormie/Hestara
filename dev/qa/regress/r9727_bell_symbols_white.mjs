@@ -1,27 +1,27 @@
 // @zustand: arbeit
 // @parallel: allein
-// @deckt: custom_components/casora/scripts/casora-core.js#inkOn,inkContrast,notifyTone,_casoraNotifyTone,_casoraInkOn,softIcon dashboards/casora/button_card_templates.json#casora_entity
+// @deckt: custom_components/hestara/scripts/hestara-core.js#inkOn,inkContrast,notifyTone,_hestaraNotifyTone,_hestaraInkOn,softIcon dashboards/hestara/button_card_templates.json#hestara_entity
 // Reported by the owner (06.12.2026): in the notification list the symbol of a lock entry („… entriegelt“) was dark
 // instead of white – as on every orange or yellow circle since the contrast rule of 26.11.2026 (open window, tilted
 // door, weather warning), while red, teal and green rows were white. Decision 06.12.2026: a symbol on a coloured circle
 // is always white – bell, tiles, badges and popups. The bell fills orange/yellow/green clearly darker so that white
 // keeps 3 : 1; tiles and popups keep their circle colour.
-// Expected (Casora, light and dark, desktop 1440): the bell has the row of the lock just unlocked; every row symbol on
+// Expected (Hestara, light and dark, desktop 1440): the bell has the row of the lock just unlocked; every row symbol on
 // a coloured circle is white with at least 3 : 1; the lock popup opened from that row draws its symbols on coloured
 // fills white (orange among them; a labelled button is text on a fill and keeps its contrast ink); lit tiles of the home view draw their symbol white and unmoved.
 // The lock is unlocked by a real service call (lock rows come from the logbook) and put back at the end.
 // Pictures: BELL9727_BILDER=<folder>.
 import fs from 'node:fs';
-import { open, casoraDashboards, dashboard, check, need, finish, usePage, atFinish } from './lib.mjs';
+import { open, hestaraDashboards, dashboard, check, need, finish, usePage, atFinish } from './lib.mjs';
 import { ws } from '../ws.mjs';
 
 const BILDER = process.env.BELL9727_BILDER || '';
 if (BILDER) fs.mkdirSync(BILDER, { recursive: true });
 const pic = async (pg, name) => { if (BILDER) await pg.screenshot({ path: BILDER + '/' + name + '.png' }); };
 
-const all = await casoraDashboards();
+const all = await hestaraDashboards();
 const desk = all.find((d) => !d.mobile && d.url === 'qa-arbeit') || all.find((d) => !d.mobile);
-await need('a Casora dashboard', desk, all.map((d) => d.url));
+await need('a Hestara dashboard', desk, all.map((d) => d.url));
 
 // ── A lock that was just unlocked (real state change → logbook → bell row) ──
 const c = await ws();
@@ -60,9 +60,9 @@ const warm = (bg) => bg[0] > bg[1] && bg[1] > bg[2] + 40 && bg[1] > 90;
 
 const bellRows = (page) => page.evaluate(() => {
   const out = []; const walk = (n) => n.querySelectorAll('*').forEach((e) => {
-    if (e._casoraRow && e.classList.contains('hui-row') && e.getBoundingClientRect().height > 0) {
+    if (e._hestaraRow && e.classList.contains('hui-row') && e.getBoundingClientRect().height > 0) {
       const s = window.__symbolOf(e);
-      out.push({ label: e._casoraRow.label, icon: e._casoraRow.icon, image: !!e._casoraRow.image, ink: s && s.ink, bg: s && s.bg });
+      out.push({ label: e._hestaraRow.label, icon: e._hestaraRow.icon, image: !!e._hestaraRow.image, ink: s && s.ink, bg: s && s.bg });
     }
     if (e.shadowRoot) walk(e.shadowRoot);
   });
@@ -70,15 +70,15 @@ const bellRows = (page) => page.evaluate(() => {
   return out;
 });
 const openBell = async (page) => {
-  await page.waitForFunction(() => !!window._casoraNotify && !!window._casoraLocalLoaded, null, { timeout: 60000 });
+  await page.waitForFunction(() => !!window._hestaraNotify && !!window._hestaraLocalLoaded, null, { timeout: 60000 });
   // The row of the lock comes with the next collect.
   for (const t0 = Date.now(); Date.now() - t0 < 20000;) {
-    await page.evaluate(() => window._casoraNotify.refresh());
+    await page.evaluate(() => window._hestaraNotify.refresh());
     await page.waitForTimeout(700);
-    if (await page.evaluate(() => window._casoraNotify.rows.some((r) => /entriegelt/.test(r.label) && /lock/.test(String(r.icon))))) break;
+    if (await page.evaluate(() => window._hestaraNotify.rows.some((r) => /entriegelt/.test(r.label) && /lock/.test(String(r.icon))))) break;
   }
-  const at = await page.evaluate(() => { const q = window.__pierce('button-card').filter((x) => [].concat((x._config || {}).template || []).includes('casora_notifications_button'))
-    .concat(window.__pierce('.casora-bell')).map((e) => e.getBoundingClientRect()).find((r) => r.width > 0 && r.top >= 0 && r.bottom <= innerHeight);
+  const at = await page.evaluate(() => { const q = window.__pierce('button-card').filter((x) => [].concat((x._config || {}).template || []).includes('hestara_notifications_button'))
+    .concat(window.__pierce('.hestara-bell')).map((e) => e.getBoundingClientRect()).find((r) => r.width > 0 && r.top >= 0 && r.bottom <= innerHeight);
     return q && { x: q.x + q.width / 2, y: q.y + q.height / 2 }; });
   await need('the bell button', at, at);
   await page.mouse.click(at.x, at.y);
@@ -87,7 +87,7 @@ const openBell = async (page) => {
 
 for (const dark of [false, true]) {
   const tag = dark ? 'dark' : 'light';
-  const { page, browser } = await open({ width: 1440, height: 900, dark, theme: 'Casora' });
+  const { page, browser } = await open({ width: 1440, height: 900, dark, theme: 'Hestara' });
   usePage(page);
   await page.addInitScript(helpers);
   await dashboard(page, desk.url);
@@ -99,7 +99,7 @@ for (const dark of [false, true]) {
       const out = [];
       for (const b of window.__pierce('button-card')) {
         const tpl = [].concat((b._config && b._config.template) || []).join(',');
-        if (/casora_badge|notifications|scene/.test(tpl) || !b.shadowRoot) continue;
+        if (/hestara_badge|notifications|scene/.test(tpl) || !b.shadowRoot) continue;
         const cell = b.shadowRoot.querySelector('#img-cell');
         const r = cell && cell.getBoundingClientRect();
         if (!r || !r.width || r.top < 0 || r.bottom > innerHeight) continue;
@@ -137,7 +137,7 @@ for (const dark of [false, true]) {
   if (!dark) {
     const at = await page.evaluate(() => {
       let hit = null; const walk = (n) => n.querySelectorAll('*').forEach((e) => {
-        if (!hit && e._casoraRow && e.classList.contains('hui-row') && /entriegelt/.test(e._casoraRow.label) && /lock/.test(String(e._casoraRow.icon))) hit = e;
+        if (!hit && e._hestaraRow && e.classList.contains('hui-row') && /entriegelt/.test(e._hestaraRow.label) && /lock/.test(String(e._hestaraRow.icon))) hit = e;
         if (e.shadowRoot) walk(e.shadowRoot);
       });
       walk(document);
@@ -147,12 +147,12 @@ for (const dark of [false, true]) {
     });
     await need(tag + ': the lock row to tap', at, at);
     await page.mouse.click(at.x, at.y);
-    const popupOpen = (ms) => page.waitForFunction(() => !!(window.casoraPopup && window.casoraPopup.element && window.casoraPopup.element.hasAttribute('open')), null, { timeout: ms }).then(() => true, () => false);
+    const popupOpen = (ms) => page.waitForFunction(() => !!(window.hestaraPopup && window.hestaraPopup.element && window.hestaraPopup.element.hasAttribute('open')), null, { timeout: ms }).then(() => true, () => false);
     if (!(await popupOpen(4000))) {
       // The lock changed more than once (a rerun): the row is a stack that opened its timeline – tap an entry of it.
       const tl = await page.evaluate(() => {
         let hit = null; const walk = (n) => n.querySelectorAll('*').forEach((e) => {
-          if (!hit && e.classList && e.classList.contains('casora-ntl-e') && e.classList.contains('tap') && e.getBoundingClientRect().height > 0) hit = e;
+          if (!hit && e.classList && e.classList.contains('hestara-ntl-e') && e.classList.contains('tap') && e.getBoundingClientRect().height > 0) hit = e;
           if (e.shadowRoot) walk(e.shadowRoot);
         });
         walk(document);
@@ -163,7 +163,7 @@ for (const dark of [false, true]) {
     }
     await page.waitForTimeout(2000);
     const syms = await page.evaluate(() => {
-      const pe = window.casoraPopup && window.casoraPopup.element;
+      const pe = window.hestaraPopup && window.hestaraPopup.element;
       if (!pe || !pe.hasAttribute('open')) return null;
       const out = []; const seen = new Set();
       const take = (g) => {

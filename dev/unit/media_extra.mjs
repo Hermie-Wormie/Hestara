@@ -1,7 +1,7 @@
-// @deckt: custom_components/casora/scripts/local/47-media-extra.js#_casoraMediaGroup,_casoraCamTimeline,_casoraMediaExtra custom_components/casora/scripts/casora-time.js#casoraUse12
+// @deckt: custom_components/hestara/scripts/local/47-media-extra.js#_hestaraMediaGroup,_hestaraCamTimeline,_hestaraMediaExtra custom_components/hestara/scripts/hestara-time.js#hestaraUse12
 // Media popup grouping and the camera timeline (47-media-extra.js): which speakers can play together and how a row
 // joins/unjoins, that a player without grouping keeps its popup, which sensors feed a camera's timeline and how the
-// history answer becomes today's events. Also checks the test house (dev/casora_mock/medien.py).
+// history answer becomes today's events. Also checks the test house (dev/hestara_mock/medien.py).
 //   node dev/unit/media_extra.mjs
 // The fixtures write device clock times (06:00 on the axis): pin the zone so the test reads the same off CI.
 process.env.TZ = 'UTC';
@@ -16,13 +16,13 @@ const J = (x) => JSON.parse(JSON.stringify(x));
 const deq = (a, b, m) => assert.deepEqual(J(a), J(b), m);
 const read = (p) => fs.readFileSync(new URL('../../' + p, import.meta.url), 'utf8');
 let lang = 'de-DE';
-const win = loadSaverClock({ casoraLocale: () => lang });   // the real casoraUse12
+const win = loadSaverClock({ hestaraLocale: () => lang });   // the real hestaraUse12
 const box = { window: win, console, Date, Math, JSON, String, Number, Array, Object, isFinite, encodeURIComponent };
 vm.createContext(box);
-vm.runInContext(read('custom_components/casora/scripts/local/47-media-extra.js'), box);
-const G = win._casoraMediaGroup, C = win._casoraCamTimeline, X = win._casoraMediaExtra;
+vm.runInContext(read('custom_components/hestara/scripts/local/47-media-extra.js'), box);
+const G = win._hestaraMediaGroup, C = win._hestaraCamTimeline, X = win._hestaraMediaExtra;
 assert.ok(G && C && X, 'module loads without a document');
-assert.ok(read('custom_components/casora/scripts/casora-local.js').includes("'47-media-extra'"), 'module in MODULES');
+assert.ok(read('custom_components/hestara/scripts/hestara-local.js').includes("'47-media-extra'"), 'module in MODULES');
 
 // ── Grouping ───────────────────────────────────────────────────────────────────────────────────────────
 assert.equal(G.FLAG, 524288);
@@ -63,7 +63,7 @@ deq(X.ids(gh, 'media_player.wz'), ['media_player.wz', 'media_player.kue', 'media
 
 // Rows of the section (needs UI.group): selected = highlighted, symbol in device colour, no tick or arrow.
 let rows = null, head = null;
-win._casoraUI = { group: (r, l) => { rows = r; head = l; return 'G'; }, label: (t) => t };
+win._hestaraUI = { group: (r, l) => { rows = r; head = l; return 'G'; }, label: (t) => t };
 assert.equal(G.html(gh, 'media_player.wz'), 'G');
 assert.equal(head, 'Zusammen abspielen · 2 Lautsprecher');
 deq(rows.map((r) => r.label), ['wz', 'kue', 'bad'], 'the grouped player itself is listed first (#212)');
@@ -121,7 +121,7 @@ const tvh = { states: { 'media_player.tv': { entity_id: 'media_player.tv', state
 assert.equal(X.has(tvh, 'media_player.tv'), false);
 assert.equal(X.sec({ entity_id: 'media_player.tv' }, tvh), '');
 deq(X.ids(tvh, 'media_player.tv'), ['media_player.tv']);
-assert.equal(win._casoraMediaRemote, undefined, 'no TV remote (maintainer, 13.11.2026)');
+assert.equal(win._hestaraMediaRemote, undefined, 'no TV remote (maintainer, 13.11.2026)');
 
 // ── Camera timeline ────────────────────────────────────────────────────────────────────────────────────
 const ch = {
@@ -218,13 +218,13 @@ assert.match(rule('.ctl-w'), /flex:none;max-width:55%/, 'the word only past 55 %
 assert.match(rule('.ctl-go'), /flex:none;white-space:nowrap/, 'the link stays whole');
 // Prüfrunde u07-03: no events and the camera offline → no reassuring tick „Heute keine Bewegung“.
 const rows0 = [];
-win._casoraUI = { label: (t) => '<b>' + t + '</b>', group: (r) => { rows0.push(...r); return 'G'; } };
+win._hestaraUI = { label: (t) => '<b>' + t + '</b>', group: (r) => { rows0.push(...r); return 'G'; } };
 C.render({ list: [] }, 'camera.garten', { ...ch, states: { ...ch.states, 'camera.garten': { state: 'unavailable', attributes: {} } } }, now);
 C.render({ list: [] }, 'camera.garten', { ...ch, states: { ...ch.states, 'camera.garten': { state: 'idle', attributes: {} } } }, now);
 assert.equal(rows0[0].label, 'Keine Daten · Kamera offline', 'offline: says no data');
 assert.notEqual(rows0[0].icon, 'mdi:check', 'offline: no tick');
 assert.equal(rows0[1].label, 'Heute keine Bewegung', 'online and quiet: as before');
-delete win._casoraUI;
+delete win._hestaraUI;
 // Clock as the HA user has it (12 or 24 hours, like the bell's timeline and the top bar): axis and readout.
 const r24 = C.render({ list: ev }, 'camera.garten', { ...ch, locale: { time_format: '24' } }, now);
 assert.ok(r24.includes('>06:00<') && !/ [AP]M/.test(r24), '24 h: 06:00');
@@ -236,7 +236,7 @@ lang = 'en-US';
 assert.ok(C.render({ list: ev }, 'camera.garten', { ...ch, locale: { time_format: 'language', language: 'en' } }, now).includes('>6:00 AM<'), 'English HA user: 12 h');
 
 // ── Test house: the media popup and the camera popup have something to show ────────────────────────────
-const snap = JSON.parse(execFileSync('python3', [new URL('../casora_mock/haus.py', import.meta.url).pathname, '--public'], { encoding: 'utf8' }));
+const snap = JSON.parse(execFileSync('python3', [new URL('../hestara_mock/haus.py', import.meta.url).pathname, '--public'], { encoding: 'utf8' }));
 const ent = Object.fromEntries(Object.entries(snap.entities).map(([id, e]) => [id, { ...e, device_id: e.device_id, area_id: e.area_id }]));
 const mh = { states: snap.states, entities: ent, devices: snap.devices, areas: snap.areas, config: { components: [] } };
 assert.equal(X.has(mh, 'media_player.testfernseher'), false, 'test TV: no grouping, no extra card');

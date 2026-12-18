@@ -1,4 +1,4 @@
-// Spanish phrases (casora-i18n.js from translations/dashboard/phrases/es.json) and Studio patterns
+// Spanish phrases (hestara-i18n.js from translations/dashboard/phrases/es.json) and Studio patterns
 // (translations/panel/es.json): every pattern is played through with sample values.
 //   node dev/unit/phrasen_es.mjs
 // Checks per pattern: the sample reaches a translation, no placeholder is left ({1}, $1), every value the
@@ -9,19 +9,19 @@ import assert from 'node:assert/strict';
 import { phrases } from './lib/i18n_phrases.mjs';
 
 const read = (p) => fs.readFileSync(new URL('../../' + p, import.meta.url), 'utf8');
-const J = (p) => JSON.parse(read('custom_components/casora/translations/' + p));
-const SRC = read('custom_components/casora/scripts/casora-i18n.js');
+const J = (p) => JSON.parse(read('custom_components/hestara/translations/' + p));
+const SRC = read('custom_components/hestara/scripts/hestara-i18n.js');
 
 function loadTr(language) {
-  const win = { __casoraI18nPhrases: phrases() };
+  const win = { __hestaraI18nPhrases: phrases() };
   const doc = { querySelector: (q) => (q === 'home-assistant' ? { hass: { locale: { language } } } : null), addEventListener() {} };
   try {
     new Function('window', 'document', 'customElements', 'MutationObserver', SRC)(
       win, doc, { whenDefined: () => new Promise(() => {}), get: () => null }, class { observe() {} });
   } catch (e) { /* DOM watcher without a browser */ }
-  assert.ok(win.casoraTr, 'casoraTr loaded for ' + language);
-  const tr = win.casoraTr;
-  tr.missing = win.casoraTrMissing;
+  assert.ok(win.hestaraTr, 'hestaraTr loaded for ' + language);
+  const tr = win.hestaraTr;
+  tr.missing = win.hestaraTrMissing;
   return tr;
 }
 
@@ -86,7 +86,7 @@ const WORD = /[A-Za-zÄÖÜäöüßÁÉÍÓÚáéíóúÑñ]+/g;
 const words = (x) => new Set(String(x).match(WORD) || []);
 const SAMPLE_WORDS = new Set(['Alex', 'X', 'XX']);
 // Same check as tools/i18ncheck.py: German-only letters, or a source word English does not keep.
-const SHARED = new Set(['Portal', 'Foto', 'Fotos', 'Sensor', 'Sensores', 'number', 'Hemma', 'Casora', 'Studio', 'Pulse']);
+const SHARED = new Set(['Portal', 'Foto', 'Fotos', 'Sensor', 'Sensores', 'number', 'Hemma', 'Hestara', 'Studio', 'Pulse']);
 function leftovers(es, source, en) {
   const keep = new Set([...words(en), ...SHARED, ...SAMPLE_WORDS]);
   const src = words(source);

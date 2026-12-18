@@ -18,20 +18,20 @@ const sandbox = {
   HTMLElement: class {}, getComputedStyle: () => ({ overflowX: 'auto' }), requestAnimationFrame: () => 0, cancelAnimationFrame() {},
   setTimeout: () => 0, clearTimeout() {}, ResizeObserver: RO,
 };
-const src = fs.readFileSync(new URL('../../custom_components/casora/scripts/smart-row.js', import.meta.url), 'utf8');
+const src = fs.readFileSync(new URL('../../custom_components/hestara/scripts/smart-row.js', import.meta.url), 'utf8');
 new Function(...Object.keys(sandbox), src)(...Object.values(sandbox));
 assert.ok(RowClass, 'Klasse definiert');
 const row = Object.create(RowClass.prototype);
 row.addEventListener = () => {};
 row.shadowRoot = { getElementById: () => null };
-row._casoraEdges = () => {};
+row._hestaraEdges = () => {};
 const before = listeners.get('resize')?.size || 0;
-row._casoraMouseScroll();
+row._hestaraMouseScroll();
 assert.equal(listeners.get('resize').size, before + 1, 'angemeldet');
 row.disconnectedCallback();
 assert.equal(listeners.get('resize').size, before, 'abgemeldet');
 assert.equal(observed.at(-1).on.size, 0, 'ResizeObserver getrennt');
-row._casoraMouseScroll();
+row._hestaraMouseScroll();
 assert.equal(listeners.get('resize').size, before + 1, 'wieder eingehängt: neu angemeldet');
 assert.ok(observed.at(-1).on.has(row), 'wieder beobachtet');
 console.log('ok kachelreihe_abmelden');

@@ -25,7 +25,7 @@ const states = {
   'sensor.testraum_cobalt': st(3, { state_class: 'measurement', friendly_name: 'Testraum Cobalt' }),
 };
 
-// ── Studio picker (casora-panel.js _entityList) ──
+// ── Studio picker (hestara-panel.js _entityList) ──
 {
   let Panel = null;
   const stub = () => new Proxy(function () {}, { get: (t, k) => (k === Symbol.toPrimitive ? () => '' : stub()), apply: () => stub(), construct: () => stub() });
@@ -39,18 +39,18 @@ const states = {
   globalThis.innerWidth = 1400;
   globalThis.innerHeight = 900;
   globalThis.customElements = { get: () => Panel, define: (n, c) => { Panel = c; }, whenDefined: () => new Promise(noop) };
-  const fix = (s) => s.replace(/import\.meta\.url/g, '"http://x/casora-panel.js?v=0"');
+  const fix = (s) => s.replace(/import\.meta\.url/g, '"http://x/hestara-panel.js?v=0"');
   const info = console.info;
   console.info = noop;
   const doc = globalThis.document;
   globalThis.document = stub();
-  new Function(fix(read('custom_components/casora/panel/casora-panel-types.js')))();
-  new Function(fix(read('custom_components/casora/panel/casora-panel.js')))();
+  new Function(fix(read('custom_components/hestara/panel/hestara-panel-types.js')))();
+  new Function(fix(read('custom_components/hestara/panel/hestara-panel.js')))();
   console.info = info;
   globalThis.document = doc;
   assert.ok(Panel, 'panel class');
   const P = Panel.prototype;
-  const climate = window.__casoraPanelInternals.SECTIONS.find((s) => s.bid === 'climate');
+  const climate = window.__hestaraPanelInternals.SECTIONS.find((s) => s.bid === 'climate');
   const field = (key) => climate.fields.find((f) => f.key === key);
   const p = Object.create(P);
   p._hass = { states, entities: {}, devices: {}, areas: {} };
@@ -66,9 +66,9 @@ const states = {
   assert.ok(!list('aqi_entity_temp').includes('sensor.testraum_monitor_voc_index'), 'temperature field unchanged');
 }
 
-// ── Badge word (casora_badge_air_quality name) ──
-const T = JSON.parse(read('dashboards/casora/button_card_templates.json'));
-const badgeName = T.casora_badge_air_quality.name.replace(/^\s*\[\[\[|\]\]\]\s*$/g, '');
+// ── Badge word (hestara_badge_air_quality name) ──
+const T = JSON.parse(read('dashboards/hestara/button_card_templates.json'));
+const badgeName = T.hestara_badge_air_quality.name.replace(/^\s*\[\[\[|\]\]\]\s*$/g, '');
 const badgeWord = (sensors) => new Function('entity', 'states', 'hass', 'variables', 'window', badgeName)(
   { state: 'good', attributes: {} }, states, { formatEntityState: (e) => e.state }, { sensors }, {}).match(/badge-sub">([^<]*)</)[1];
 assert.equal(badgeWord(['sensor.testraum_monitor_voc_index']), 'Ausgezeichnet', 'VOC index 14 is normal, not "Sehr schlecht"');
@@ -79,17 +79,17 @@ assert.equal(badgeWord(['sensor.testraum_monitor_voc_index']), 'Sehr schlecht', 
 assert.equal(badgeWord(['sensor.testraum_voc_ppb']), 'Ausgezeichnet', 'ppb sensor keeps its ppb limits');
 states['sensor.testraum_monitor_voc_index'].state = '14';
 
-// ── Climate popup (casora_climate_popup): the air quality stage with the VOC index deciding ──
+// ── Climate popup (hestara_climate_popup): the air quality stage with the VOC index deciding ──
 {
-  const body = T.casora_climate_popup.tap_action.casora_popup.content.replace(/^\s*\[\[\[|\]\]\]\s*$/g, '');
+  const body = T.hestara_climate_popup.tap_action.hestara_popup.content.replace(/^\s*\[\[\[|\]\]\]\s*$/g, '');
   const seen = [];
   const UI = { soft: () => true, v3: () => true, esc: String,
     stage: (t, o) => { seen.push([t, o]); return '<stage ' + t + '>'; }, line: (m, r) => m + (r.length ? ' · ' + r.join(' · ') : ''),
     hero: () => '<hero>', group: (rows, l) => l + ':' + rows.map((r) => r.entity).join(','), label: (t) => '<l>' + t, legend: () => '', more: () => '', note: () => '' };
-  const win = { _casoraUI: UI, casoraLocale: () => 'de-DE', _casoraHH: { layout: (o) => o } };
-  { const b = read('custom_components/casora/scripts/local/01-basis.js');
-    const a = b.indexOf('window.casoraComfortLevel = function'), e = b.indexOf('window.casoraComfortColor = function');
-    const w = b.indexOf('window.casoraComfortWord = function'), we = b.indexOf('\n};', w) + 3;
+  const win = { _hestaraUI: UI, hestaraLocale: () => 'de-DE', _hestaraHH: { layout: (o) => o } };
+  { const b = read('custom_components/hestara/scripts/local/01-basis.js');
+    const a = b.indexOf('window.hestaraComfortLevel = function'), e = b.indexOf('window.hestaraComfortColor = function');
+    const w = b.indexOf('window.hestaraComfortWord = function'), we = b.indexOf('\n};', w) + 3;
     new Function('window', b.slice(a, e) + b.slice(w, we))(win); }
   const all = { ...states, 'sensor.qa_aq': st('good', {}) };
   const vars = { entity_quality: 'sensor.qa_aq', sensors: ['sensor.testraum_monitor_voc_index'], room_name: 'Testraum' };

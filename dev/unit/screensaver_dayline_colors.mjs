@@ -1,4 +1,4 @@
-// @deckt: custom_components/casora/scripts/local/46-screensaver.js#DRAW.linie,S.barTones,CSS
+// @deckt: custom_components/hestara/scripts/local/46-screensaver.js#DRAW.linie,S.barTones,CSS
 // Day line: a Bar has the color of its calendar (the tones on the night ground, darker shades of them on the day
 // ground, every one with enough contrast), and a Bar cut by the window's edge ends square there.
 //   node dev/unit/screensaver_dayline_colors.mjs
@@ -9,11 +9,11 @@ import { loadSaverClock } from './lib/core_clock.mjs';
 
 const read = (p) => fs.readFileSync(new URL('../../' + p, import.meta.url), 'utf8');
 const win = { matchMedia: () => ({ matches: false }) };
-loadSaverClock(win);   // the Display zone helpers (casora-time.js), which the dashboard core loads first
+loadSaverClock(win);   // the Display zone helpers (hestara-time.js), which the dashboard core loads first
 const box = { window: win, console, Intl, Date, Math, parseFloat, isFinite, isNaN, parseInt, String, Number, JSON, Object, Array, setInterval: () => 0, clearInterval() {}, location: { search: '', pathname: '/' } };
 vm.createContext(box);
-vm.runInContext(read('custom_components/casora/scripts/local/46-screensaver.js'), box);
-const S = win._casoraSaver;
+vm.runInContext(read('custom_components/hestara/scripts/local/46-screensaver.js'), box);
+const S = win._hestaraSaver;
 
 const hass = { locale: { time_format: '24' }, themes: { darkMode: false }, states: {} };
 const at = (d, h, m) => +new Date(2026, 10, d, h, m || 0);

@@ -1,26 +1,26 @@
-// Mealie as a second source of the recipe tile and popup (issue #140, 03-popups.js window._casoraRecipe):
+// Mealie as a second source of the recipe tile and popup (issue #140, 03-popups.js window._hestaraRecipe):
 //  - found by registry platform „mealie“ + translation_key (calendars per meal type, todo shopping_list), never by id;
-//  - tile „Heute · <short name>“ with time · servings · first tag where it fits (casoraStateFit short form), loading,
+//  - tile „Heute · <short name>“ with time · servings · first tag where it fits (hestaraStateFit short form), loading,
 //    unavailable, nothing planned, the next planned day;
 //  - popup: status line, stage (image, meal type, name, time · servings, tags, description), right the week (7 days,
 //    meal types, notes, empty days), ingredients (12, rest behind „Alle (n) anzeigen“), steps (4, rest behind it) and
 //    Mealie's shopping lists; a note without recipe has no ingredients or steps; no Cookidoo wording;
 //  - without Mealie the Cookidoo path is exactly as before (tile, layout, lists).
 //   node dev/unit/mealie_recipe.mjs
-// @deckt: custom_components/casora/scripts/local/03-popups.js#_casoraRecipe,R.tile,R.popup,R.sec,R.loadTodo
+// @deckt: custom_components/hestara/scripts/local/03-popups.js#_hestaraRecipe,R.tile,R.popup,R.sec,R.loadTodo
 import assert from 'node:assert/strict';
 import fs from 'node:fs';
 import vm from 'node:vm';
 import { loadDayWord } from './lib/day_word.mjs';
 
 const ROOT = new URL('../../', import.meta.url).pathname;
-const src = fs.readFileSync(ROOT + 'custom_components/casora/scripts/local/03-popups.js', 'utf8');
+const src = fs.readFileSync(ROOT + 'custom_components/hestara/scripts/local/03-popups.js', 'utf8');
 const a = src.indexOf('// ── Küche: Rezept der Woche');
 const b = src.indexOf('\n})();', a);
 assert.ok(a > -1 && b > a, 'recipe module found');
 
 const iso = (off) => { const d = new Date(); d.setDate(d.getDate() + off); return d.getFullYear() + '-' + String(d.getMonth() + 1).padStart(2, '0') + '-' + String(d.getDate()).padStart(2, '0'); };
-const IMG = '/api/casora/mealie/image/a68bf58d-6700-4d10-9ca5-03cbde2cebed?v=GApZ&authSig=x';
+const IMG = '/api/hestara/mealie/image/a68bf58d-6700-4d10-9ca5-03cbde2cebed?v=GApZ&authSig=x';
 const ING = Array.from({ length: 14 }, (_, i) => ({ text: (i + 1) + ' g Zutat ' + (i + 1) }));
 ING.splice(3, 0, { title: 'Für die Soße' });
 const SOUP = { type: 'dinner', note: false, name: 'Kürbissuppe mit Ingwer', recipe_id: 'a68bf58d-6700-4d10-9ca5-03cbde2cebed', slug: 'kurbissuppe-mit-ingwer',
@@ -39,27 +39,27 @@ const make = (entities, answer) => {
   const kicks = [];
   const states = {};
   Object.keys(entities).forEach((id) => { states[id] = { entity_id: id, state: '0', attributes: {}, last_updated: 'x' }; });
-  states['sensor.casora_rezept_der_woche'] = { state: 'Linsencurry', attributes: { minuten: 30 } };
+  states['sensor.hestara_rezept_der_woche'] = { state: 'Linsencurry', attributes: { minuten: 30 } };
   const calls = [];
   const hass = { entities, states, callWS: (m) => { calls.push(m); return typeof answer === 'function' ? answer(m) : Promise.resolve(answer); } };
   const win = {
-    addEventListener() {}, casoraSvc: (s) => ({ domain: 'script', service: s }),
-    casoraSafeUrl: (u) => String(u).replace(/&/g, '&amp;').replace(/"/g, '&quot;'),
-    casoraKickAll: (why, f) => kicks.push([why, f]),
+    addEventListener() {}, hestaraSvc: (s) => ({ domain: 'script', service: s }),
+    hestaraSafeUrl: (u) => String(u).replace(/&/g, '&amp;').replace(/"/g, '&quot;'),
+    hestaraKickAll: (why, f) => kicks.push([why, f]),
     // keyAny as in 00-finder.js: first entity with this translation_key.
-    casoraDevice: { keyAny: (h, key, dom) => Object.keys(h.entities).filter((e) => h.entities[e].translation_key === key && e.indexOf(dom + '.') === 0).sort()[0] || null },
-    _casoraUI: { v3: () => true, esc: String, tokens: { font: 'x', ink: '#000', ink2: '#111', ink3: '#222' },
+    hestaraDevice: { keyAny: (h, key, dom) => Object.keys(h.entities).filter((e) => h.entities[e].translation_key === key && e.indexOf(dom + '.') === 0).sort()[0] || null },
+    _hestaraUI: { v3: () => true, esc: String, tokens: { font: 'x', ink: '#000', ink2: '#111', ink3: '#222' },
       stage: (t, o) => '<STAGE ' + t + '>' + o.html, line: (m, r) => '<LINE>' + m + (r.length ? ' · ' + r.join(' · ') : ''),
       more: (id, html, o) => '<MORE ' + id + ' ' + o.label + ' keep=' + !!o.keep + '>' + html + '</MORE>',
       group: () => '<GROUP>' },
-    _casoraHH: { on: () => true, label: (t) => '<L>' + t + '</L>', layout: (o) => o },
+    _hestaraHH: { on: () => true, label: (t) => '<L>' + t + '</L>', layout: (o) => o },
   };
   const ha = { hass, shadowRoot: null };
   const box = { window: win, document: { querySelector: (s) => (s === 'home-assistant' ? ha : null) }, setTimeout: () => 0, clearTimeout() {}, console, Date, JSON, Math, Promise };
   loadDayWord(win);
   vm.createContext(box);
   vm.runInContext(src.slice(a, b + 6), box);
-  return { R: win._casoraRecipe, hass, states, kicks, calls, win };
+  return { R: win._hestaraRecipe, hass, states, kicks, calls, win };
 };
 const tick = () => new Promise((r) => setTimeout(r, 0));
 
@@ -81,7 +81,7 @@ const COOKIDOO = {
   assert.equal(R.mealieOn(), false, 'no Mealie');
   assert.equal(R.tile({}, states), 'Linsencurry · 30 Min.', 'Cookidoo/idea tile unchanged');
   assert.equal(R.tileShort(), null, 'no short form without Mealie');
-  const lay = R.popup({ entity_id: 'sensor.casora_rezept_der_woche' }, {}, states, hass);
+  const lay = R.popup({ entity_id: 'sensor.hestara_rezept_der_woche' }, {}, states, hass);
   assert.deepEqual(JSON.parse(JSON.stringify(lay.right)), ['cal', 'todo'], 'Cookidoo layout');
   assert.equal(lay.stage, 'stage');
   assert.deepEqual(JSON.parse(JSON.stringify(R.todoIds(hass))), ['todo.ck_list', 'todo.ck_extra'], 'Cookidoo lists');
@@ -96,10 +96,10 @@ const COOKIDOO = {
   assert.deepEqual(JSON.parse(JSON.stringify(R.mealieReg(hass))), { cals: ['calendar.mealie_abendessen', 'calendar.mealie_fruehstueck'], lists: ['todo.mealie_einkauf'] });
   assert.equal(R.tile({}, states), 'Wird geladen …', 'loading');
   await tick(); await tick();
-  assert.deepEqual(JSON.parse(JSON.stringify(calls)), [{ type: 'casora/mealie/plan' }], 'one websocket call');
+  assert.deepEqual(JSON.parse(JSON.stringify(calls)), [{ type: 'hestara/mealie/plan' }], 'one websocket call');
   assert.ok(kicks.length >= 1, 'recipe tiles kicked after the answer');
   const f = kicks[0][1];
-  assert.equal(f({ _config: { state_display: '[[[ window._casoraRecipe.tile() ]]]' } }), true, 'kicks the recipe tile');
+  assert.equal(f({ _config: { state_display: '[[[ window._hestaraRecipe.tile() ]]]' } }), true, 'kicks the recipe tile');
   assert.equal(f({ _config: { state_display: '[[[ other ]]]' } }), false, 'not other tiles');
   assert.equal(R.tile({}, states), 'Heute · Kürbissuppe · 40 Min. · 4 Portionen · Vegetarisch', 'details where they fit');
   assert.equal(R.tileShort(), 'Heute · Kürbissuppe', 'short form for small tiles');
@@ -108,7 +108,7 @@ const COOKIDOO = {
   assert.deepEqual(JSON.parse(JSON.stringify(R.todoIds(hass))), ['todo.mealie_einkauf'], 'Mealie shopping list');
 
   // Popup layout and sections.
-  const lay = R.popup({ entity_id: 'sensor.casora_rezept_der_woche' }, {}, states, hass);
+  const lay = R.popup({ entity_id: 'sensor.hestara_rezept_der_woche' }, {}, states, hass);
   assert.deepEqual(JSON.parse(JSON.stringify(lay.top)), ['mline']);
   assert.equal(lay.stage, 'mstage');
   assert.deepEqual(JSON.parse(JSON.stringify(lay.right)), ['mweek', 'ming', 'msteps', 'todo']);
@@ -116,7 +116,7 @@ const COOKIDOO = {
   assert.equal(R.sec('mline', states, hass), '<div class="hr-mline"><LINE>Heute geplant</div>');
   const st = R.sec('mstage', states, hass);
   assert.match(st, /<STAGE content>/);
-  assert.ok(st.includes('<img class="hrm-img" src="/api/casora/mealie/image/a68bf58d-6700-4d10-9ca5-03cbde2cebed?v=GApZ&amp;authSig=x"'), 'signed image');
+  assert.ok(st.includes('<img class="hrm-img" src="/api/hestara/mealie/image/a68bf58d-6700-4d10-9ca5-03cbde2cebed?v=GApZ&amp;authSig=x"'), 'signed image');
   assert.match(st, /<span>Abendessen<\/span>/, 'meal type as caption');
   assert.match(st, /class="hrs-n">Kürbissuppe mit Ingwer</, 'full name on the stage');
   assert.match(st, /class="hrs-m">40 Min\. · 4 Portionen</);
@@ -186,13 +186,13 @@ const COOKIDOO = {
   assert.equal(R.tile({}, states), 'Nicht verfügbar', 'websocket failing');
 }
 
-// ── Template: the short form goes to casoraStateFit as its alternative ─────────────────────────────────────────────
+// ── Template: the short form goes to hestaraStateFit as its alternative ─────────────────────────────────────────────
 {
-  const T = JSON.parse(fs.readFileSync(ROOT + 'dashboards/casora/button_card_templates.json', 'utf8'));
-  const sd = T.casora_recipe.state_display.trim().replace(/^\[\[\[|\]\]\]$/g, '');
+  const T = JSON.parse(fs.readFileSync(ROOT + 'dashboards/hestara/button_card_templates.json', 'utf8'));
+  const sd = T.hestara_recipe.state_display.trim().replace(/^\[\[\[|\]\]\]$/g, '');
   const run = (R) => {
     const got = [];
-    const window = { _casoraRecipe: R, casoraStateFit: (t, w, alt) => { got.push([t, alt]); return 'FIT'; }, casoraEsc: String };
+    const window = { _hestaraRecipe: R, hestaraStateFit: (t, w, alt) => { got.push([t, alt]); return 'FIT'; }, hestaraEsc: String };
     loadDayWord(window);
     // Template JS uses optional calls (?.), Function runs it as is.
     new Function('window', 'entity', 'states', sd)(window, { state: 'x' }, {});

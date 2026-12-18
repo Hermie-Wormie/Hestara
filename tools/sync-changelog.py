@@ -1,8 +1,8 @@
 #!/usr/bin/env python3
 """Kopiert CHANGELOG.md (englisch, die Quelle) und CHANGELOG.de.md (deutsch) in die Integration
-(custom_components/casora/).
+(custom_components/hestara/).
 
-Das Release-Archiv bringt nur custom_components/casora mit; Studio → „Updates“ und der
+Das Release-Archiv bringt nur custom_components/hestara mit; Studio → „Updates“ und der
 Update-Eintrag in HA lesen von dort die Versionshinweise in der Sprache der Oberfläche
 (Deutsch → CHANGELOG.de.md, sonst CHANGELOG.md), wenn GitHub nicht erreichbar ist oder die
 Version noch nicht auf GitHub steht. Vor jedem Release nach dem Nachtragen beider Dateien:
@@ -51,15 +51,15 @@ def main():
             bad = True
             continue
         texts[name] = src
-        dst_path = os.path.join(ROOT, "custom_components/casora", name)
+        dst_path = os.path.join(ROOT, "custom_components/hestara", name)
         if read(dst_path) == src:
             print(f"{name}: schon aktuell")
         elif check:
-            print(f"custom_components/casora/{name} ist veraltet – python3 tools/sync-changelog.py ausführen")
+            print(f"custom_components/hestara/{name} ist veraltet – python3 tools/sync-changelog.py ausführen")
             bad = True
         else:
             open(dst_path, "w", encoding="utf-8").write(src)
-            print(f"custom_components/casora/{name} aktualisiert")
+            print(f"custom_components/hestara/{name} aktualisiert")
 
     if len(texts) == len(FILES):
         en, de = (headings(texts[n]) for n in FILES)

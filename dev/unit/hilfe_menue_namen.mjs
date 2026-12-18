@@ -1,13 +1,13 @@
-// Help menu (Prüfrunde u01-15): the ⋯ menu's "Kurze Einführung" (Studio tour) and Help's "Einführung in Casora"
+// Help menu (Prüfrunde u01-15): the ⋯ menu's "Kurze Einführung" (Studio tour) and Help's "Einführung in Hestara"
 // (the welcome screen) were two names for two different things, and the Help submenu had no icons while the ⋯ menu
 // had. Now: "Studio tour" and "Welcome screen", clearly apart in every language, and every Help entry has an icon.
 //   node dev/unit/hilfe_menue_namen.mjs
-// @deckt: custom_components/casora/panel/casora-panel.js#_helpMenu
+// @deckt: custom_components/hestara/panel/hestara-panel.js#_helpMenu
 import fs from 'node:fs';
 import assert from 'node:assert/strict';
 
 const rd = (p) => fs.readFileSync(new URL('../../' + p, import.meta.url), 'utf8');
-const src = rd('custom_components/casora/panel/casora-panel.js');
+const src = rd('custom_components/hestara/panel/hestara-panel.js');
 const a = src.indexOf('  _helpMenu(anchor) {');
 assert.ok(a > 0, '_helpMenu');
 const body = src.slice(a, src.indexOf('], (id) =>', a));
@@ -19,9 +19,9 @@ for (const [, id, , rest] of items) {
   assert.ok(new RegExp('^  "' + m[1] + '": ', 'm').test(src), id + ': icon "' + m[1] + '" exists in MENU_ICONS');
 }
 const welcome = items.find((x) => x[1] === 'welcome')[2];
-const plus = rd('custom_components/casora/panel/casora-panel-b-plus.js');
+const plus = rd('custom_components/hestara/panel/hestara-panel-b-plus.js');
 const tour = /id: "bintro", label: "([^"]+)"/.exec(plus)[1];
-const dir = new URL('../../custom_components/casora/translations/panel/', import.meta.url);
+const dir = new URL('../../custom_components/hestara/translations/panel/', import.meta.url);
 for (const f of fs.readdirSync(dir).filter((x) => x.endsWith('.json') && x !== 'en.json')) {
   const ex = JSON.parse(fs.readFileSync(new URL(f, dir), 'utf8')).exact;
   assert.ok(ex[welcome] && ex[tour], f + ': both translated');

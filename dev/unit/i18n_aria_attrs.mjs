@@ -1,4 +1,4 @@
-// Screen reader names in the shown language (a11y round 14.11.2026): casoraTr translated only the text between tags, so
+// Screen reader names in the shown language (a11y round 14.11.2026): hestaraTr translated only the text between tags, so
 // a moon „Kühlen“ read „Cool“ on screen but its aria-label stayed „Kühlen“ – in English, Dutch, French and Polish a
 // screen reader read German (thermostat modes, alarm modes, volume, „Hinzufügen“ in the shopping list …). The DOM
 // watcher likewise fixed only text nodes, not aria-label/title/placeholder set on elements.
@@ -8,9 +8,9 @@
 import fs from 'node:fs';
 import assert from 'node:assert/strict';
 
-const CC = new URL('../../custom_components/casora/', import.meta.url);
+const CC = new URL('../../custom_components/hestara/', import.meta.url);
 const read = (p) => fs.readFileSync(new URL(p, CC), 'utf8');
-const DASH = read('scripts/casora-i18n.js');
+const DASH = read('scripts/hestara-i18n.js');
 const tick = () => new Promise((r) => setTimeout(r, 0));
 
 // Minimal DOM for the watcher: elements with attributes, children and a shadow root.
@@ -29,12 +29,12 @@ function dash(language) {
   const H = { hass: { locale: { language } } };
   const observers = [];
   const doc = {
-    querySelector: (q) => (q === 'home-assistant' ? H : /casora-i18n\.js/.test(q) ? { src: 'http://ha.local/casora_scripts/casora-i18n.js?v=1' } : null),
+    querySelector: (q) => (q === 'home-assistant' ? H : /hestara-i18n\.js/.test(q) ? { src: 'http://ha.local/hestara_scripts/hestara-i18n.js?v=1' } : null),
     addEventListener() {},
     createTreeWalker: () => ({ nextNode: () => null }),
   };
   const fetchStub = (url) => {
-    const m = /\/casora_scripts\/i18n\/([a-z]+)\.json/.exec(url);
+    const m = /\/hestara_scripts\/i18n\/([a-z]+)\.json/.exec(url);
     return Promise.resolve(m ? { ok: true, text: async () => read('scripts/i18n/' + m[1] + '.json') } : { ok: false, status: 404 });
   };
   const store = new Map();
@@ -46,7 +46,7 @@ function dash(language) {
       win, doc, { whenDefined: () => new Promise(() => {}), get: () => null }, MO, fetchStub, ls,
       { href: 'http://ha.local/lovelace/0' }, { language: 'de-DE' }, { SHOW_TEXT: 4 }, undefined);
   } catch (e) { /* parts that need a real browser */ }
-  return { tr: win.casoraTr, win, observers };
+  return { tr: win.hestaraTr, win, observers };
 }
 
 {
@@ -63,16 +63,16 @@ function dash(language) {
   assert.ok(d.tr('<input placeholder="Hinzufügen">').includes('placeholder="Add"'), 'placeholder translated');
   assert.ok(d.tr("<img alt='Hinzufügen'>").includes("alt='Add'"), 'single quotes too');
   assert.ok(d.tr(`<i aria-label="Livin' on" title="Hinzufügen"></i>`).includes('title="Add"'), "apostrophe in a double-quoted value");
-  assert.ok(d.tr('<div data-casora-x="Kühlen" aria-labelledby="Kühlen"></div>').includes('data-casora-x="Kühlen" aria-labelledby="Kühlen"'), 'only name attributes');
+  assert.ok(d.tr('<div data-hestara-x="Kühlen" aria-labelledby="Kühlen"></div>').includes('data-hestara-x="Kühlen" aria-labelledby="Kühlen"'), 'only name attributes');
   assert.ok(d.tr('<span data-no-i18n aria-label="Zuhause">Zuhause</span>').includes('aria-label="Zuhause">Zuhause'), 'data-no-i18n keeps the own name');
-  // Escaped values (casoraEsc) are looked up as plain text and escaped again.
+  // Escaped values (hestaraEsc) are looked up as plain text and escaped again.
   assert.ok(d.tr('<b aria-label="Saugt &amp; wischt"></b>').match(/aria-label="[^"]*&amp;[^"]*"/), 'escaped value stays escaped: ' + d.tr('<b aria-label="Saugt &amp; wischt"></b>'));
 
-  // Watcher: an element added with a German aria-label (set by code, not through casoraTr) is translated.
+  // Watcher: an element added with a German aria-label (set by code, not through hestaraTr) is translated.
   const root = new El('#root');
   root.nodeType = 11;
   const host = { localName: 'button-card', shadowRoot: root };
-  d.win.casoraTrWatch(root);
+  d.win.hestaraTrWatch(root);
   const mo = d.observers.find((o) => o.root === root);
   assert.ok(mo, 'watcher observes the shadow root');
   assert.ok(mo.opt.attributes && (mo.opt.attributeFilter || []).includes('aria-label'), 'watcher also follows the name attributes: ' + JSON.stringify(mo.opt));

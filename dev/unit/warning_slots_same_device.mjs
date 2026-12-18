@@ -5,14 +5,14 @@
 // „Windböen · 2 weitere“, the popup lists all three and the bell has one „Wetterwarnung: …“ row each that opens the tile.
 // Sensors listed by hand still count (union, no doubles); other binary_sensors of the device stay out.
 //   node dev/unit/warning_slots_same_device.mjs
-// @deckt: custom_components/casora/scripts/local/01-basis.js#casoraWarnings,sources,siblings,pickedSources dashboards/casora/button_card_templates.json#casora_weather_warning,casora_popup_weather_warning custom_components/casora/scripts/casora-core.js#wants
+// @deckt: custom_components/hestara/scripts/local/01-basis.js#hestaraWarnings,sources,siblings,pickedSources dashboards/hestara/button_card_templates.json#hestara_weather_warning,hestara_popup_weather_warning custom_components/hestara/scripts/hestara-core.js#wants
 import fs from 'node:fs';
 import assert from 'node:assert/strict';
 
 const R = (p) => fs.readFileSync(new URL(p, import.meta.url), 'utf8');
-const basis = R('../../custom_components/casora/scripts/local/01-basis.js');
-const core = R('../../custom_components/casora/scripts/casora-core.js');
-const T = JSON.parse(R('../../dashboards/casora/button_card_templates.json'));
+const basis = R('../../custom_components/hestara/scripts/local/01-basis.js');
+const core = R('../../custom_components/hestara/scripts/hestara-core.js');
+const T = JSON.parse(R('../../dashboards/hestara/button_card_templates.json'));
 
 // ── fixtures: five slots of one device, one foreign slot device, a connectivity sensor of the same device ──
 const id = (n) => 'binary_sensor.wetter_warnung_' + n;
@@ -38,12 +38,12 @@ const entities = {
 };
 const hass = { states, entities, devices: {}, areas: {} };
 
-// ── the shared rule (01-basis.js casoraWarnings) ──
-const block = basis.match(/  window\.casoraWarnings = \(function \(\) \{[\s\S]*?\n  \}\)\(\);\n/);
-assert.ok(block, 'casoraWarnings block in 01-basis.js');
-const win = { matchMedia: () => ({ matches: false }), casoraStateFit: (t) => t };
+// ── the shared rule (01-basis.js hestaraWarnings) ──
+const block = basis.match(/  window\.hestaraWarnings = \(function \(\) \{[\s\S]*?\n  \}\)\(\);\n/);
+assert.ok(block, 'hestaraWarnings block in 01-basis.js');
+const win = { matchMedia: () => ({ matches: false }), hestaraStateFit: (t) => t };
 new Function('window', block[0])(win);
-const CW = win.casoraWarnings;
+const CW = win.hestaraWarnings;
 assert.deepEqual(CW.sources(id(1), [], entities), [1, 2, 3, 4, 5].map(id), 'Warnung 1 alone brings 2–5 of its device');
 assert.deepEqual(CW.sources(id(1), [id(3), 'binary_sensor.andere_warnung_1'], entities),
   [id(1), id(3), 'binary_sensor.andere_warnung_1', id(2), id(4), id(5)], 'hand-picked sensors stay, no doubles');
@@ -59,63 +59,63 @@ const ten = Object.fromEntries([1, 2, 10].map((n) => [id(n), reg(id(n), 'dev1', 
 assert.deepEqual(CW.siblings(id(1), ten), [id(2), id(10)], 'slot order: _2 before _10');
 
 // ── tile and popup with Warnung 1 alone ──
-const tile = T.casora_weather_warning, popup = T.casora_popup_weather_warning;
+const tile = T.hestara_weather_warning, popup = T.hestara_popup_weather_warning;
 const js = (s) => s.trim().replace(/^\[\[\[/, '').replace(/\]\]\]$/, '');
 const fn = (s) => new Function('states', 'entity', 'user', 'hass', 'variables', 'html', js(s));
 globalThis.window = win;
 const levels = fn(tile.variables.levels)({}, null, {}, {}, {});
 const vars = { sensors: [], levels };
 assert.match(fn(tile.state_display).call({}, states, states[id(1)], {}, hass, vars), /Windböen · 2 weitere/, 'tile: Windböen plus two more');
-// The narrow tile's short form: casoraStateFit counts the parts after „ · “, so „Windböen · 2 weitere“ became „+1“;
+// The narrow tile's short form: hestaraStateFit counts the parts after „ · “, so „Windböen · 2 weitere“ became „+1“;
 // the tile hands its own short form „Windböen +2“ (alt) so the pill says +2.
 {
   const calls = [];
-  win.casoraStateFit = (t, w, a) => { calls.push([t, a]); return t; };
+  win.hestaraStateFit = (t, w, a) => { calls.push([t, a]); return t; };
   fn(tile.state_display).call({}, states, states[id(1)], {}, hass, vars);
   assert.deepEqual(calls.at(-1), ['Windböen · 2 weitere', 'Windböen +2'], 'short form with the real count');
   fn(tile.state_display).call({}, states, states[id(1)], {}, { ...hass, entities: {} }, vars);
   assert.deepEqual(calls.at(-1), ['Windböen', undefined], 'one warning: no short form, no counter');
-  win.casoraStateFit = (t) => t;
+  win.hestaraStateFit = (t) => t;
 }
 const off1 = { ...states, [id(1)]: { ...states[id(1)], state: 'off' } };
 assert.equal(fn(tile.state[0].value)(off1, off1[id(1)], {}, hass, vars), true, 'tile active while only another slot is on');
-win._casoraUI = { tokens: new Proxy({}, { get: (o, k) => 'var(--t-' + String(k) + ')' }),
+win._hestaraUI = { tokens: new Proxy({}, { get: (o, k) => 'var(--t-' + String(k) + ')' }),
   esc: (v) => String(v == null ? '' : v).replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;'),
   hero: (o) => '<hero>' + o.value + '</hero>' };
-const card = fn(popup.tap_action.casora_popup.content)(states, states[id(1)], {}, hass, vars).cards[0];
+const card = fn(popup.tap_action.hestara_popup.content)(states, states[id(1)], {}, hass, vars).cards[0];
 for (const k of ['WINDBÖEN', 'FROST', 'GLÄTTE']) assert.ok(card.custom_fields.list.includes('WARNUNG vor ' + k), 'popup lists ' + k);
 assert.ok([2, 3, 4, 5].every((n) => card.triggers_update.includes(id(n))), 'popup redraws on every slot');
 
 // ── bell (01-basis.js notify extension) with Warnung 1 alone on the tile ──
-const bs = basis.indexOf('(function () {\n  if (window._casoraNotifyLocal) return;');
+const bs = basis.indexOf('(function () {\n  if (window._hestaraNotifyLocal) return;');
 assert.ok(bs > 0, 'notify extension (01-basis) found');
 globalThis.window = globalThis;
 globalThis.document = { addEventListener: () => {}, querySelector: () => null, createElement: () => ({ style: {}, setAttribute() {} }), body: { appendChild() {} } };
 globalThis.addEventListener = () => {};
 globalThis.setInterval = () => 0;
 globalThis.setTimeout = () => 0;
-window.casoraWarnings = CW;
-window.CASORA_NOTIFY_EXTENSIONS = [];
-const LC = { views: [{ cards: [{ type: 'custom:button-card', template: 'casora_weather_warning', entity: id(1), variables: { sensors: [] } }] }] };
-window._casoraLovelaceCfg = () => LC;
+window.hestaraWarnings = CW;
+window.HESTARA_NOTIFY_EXTENSIONS = [];
+const LC = { views: [{ cards: [{ type: 'custom:button-card', template: 'hestara_weather_warning', entity: id(1), variables: { sensors: [] } }] }] };
+window._hestaraLovelaceCfg = () => LC;
 new Function(basis.slice(bs, basis.indexOf('\n})();', bs) + 6))();
-const ext = window.CASORA_NOTIFY_EXTENSIONS[0];
-const generic = [1, 2, 3].map((n) => ({ id: 'casora:safety:' + id(n), label: 'Sicherheitswarnung', sub: 'Wetter Warnung ' + n, entity: id(n) }));
+const ext = window.HESTARA_NOTIFY_EXTENSIONS[0];
+const generic = [1, 2, 3].map((n) => ({ id: 'hestara:safety:' + id(n), label: 'Sicherheitswarnung', sub: 'Wetter Warnung ' + n, entity: id(n) }));
 const rows = ext.standing(hass, generic, { nameOf: (st) => st.attributes.friendly_name });
-assert.deepEqual(rows.filter((r) => String(r.id).startsWith('casora:safety:')), [], 'no generic rows');
-const warn = rows.filter((r) => String(r.id).startsWith('casora:warning:'));
+assert.deepEqual(rows.filter((r) => String(r.id).startsWith('hestara:safety:')), [], 'no generic rows');
+const warn = rows.filter((r) => String(r.id).startsWith('hestara:warning:'));
 assert.deepEqual(warn.map((r) => [r.entity, r.label]).sort(),
   [[id(1), 'Wetterwarnung: Windböen'], [id(2), 'Wetterwarnung: Frost'], [id(3), 'Wetterwarnung: Glätte']], 'one bell row per active slot');
 assert.ok(!ext.watch(hass).includes('binary_sensor.andere_warnung_1'), 'a slot of another device, not on the tile, stays out of the bell');
 
-// ── bell row target: casora-core wants() matches the tile set to Warnung 1 for Warnung 2 ──
+// ── bell row target: hestara-core wants() matches the tile set to Warnung 1 for Warnung 2 ──
 const wi = core.indexOf('  function wants(cfg, names, entityId) {');
-assert.ok(wi > 0, 'wants() in casora-core.js');
+assert.ok(wi > 0, 'wants() in hestara-core.js');
 const wantsSrc = core.slice(wi, core.indexOf('\n  }\n', wi) + 4);
 const wants = new Function('window', 'hassOf', 'templatesOf', wantsSrc + '\nreturn wants;')(
-  { casoraWarnings: CW }, () => hass, (c) => [].concat(c.template || []));
-const NAMES = ['casora_weather_warning', 'casora_popup_weather_warning'];
+  { hestaraWarnings: CW }, () => hass, (c) => [].concat(c.template || []));
+const NAMES = ['hestara_weather_warning', 'hestara_popup_weather_warning'];
 assert.equal(wants(LC.views[0].cards[0], NAMES, id(2)), true, 'the tile on Warnung 1 is the target for Warnung 2');
 assert.equal(wants(LC.views[0].cards[0], NAMES, 'binary_sensor.andere_warnung_1'), false, 'not for a slot of another device');
-assert.equal(wants({ template: 'casora_light', entity: 'light.a' }, ['casora_light'], 'light.b'), false, 'other tiles unchanged');
+assert.equal(wants({ template: 'hestara_light', entity: 'light.a' }, ['hestara_light'], 'light.b'), false, 'other tiles unchanged');
 console.log('warning_slots_same_device: ok');

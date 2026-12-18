@@ -1,4 +1,4 @@
-// #308: two storages (each with its own solar input and battery) in HA's energy settings, no grid source. Casora
+// #308: two storages (each with its own solar input and battery) in HA's energy settings, no grid source. Hestara
 // showed one combination: the first battery's charge level and nothing for the second, and the battery and solar
 // pages of the energy popup did not open (they took a role only with exactly one sensor).
 //   node dev/unit/energy_multi_units.mjs
@@ -6,18 +6,18 @@
 // combined level (by capacity when HA knows every battery's, else the mean); the battery and solar pages open with
 // the sum and list each source with name, power and level. The level sensor from the settings (stat_soc) comes before
 // the search on the device. With one battery and one solar source everything stays as before. All IDs made up.
-// @deckt: custom_components/casora/scripts/local/00-finder.js#casoraEnergyBatterySoc,casoraEnergyUnits,casoraEnergySocMix,custom_components/casora/scripts/local/05-weich-mehr.js#flowSources,flowSoc,flowTaps,flowE1,flowValues,quick3Subs,custom_components/casora/scripts/local/20-energie-fokus.js#peers,model,heroVal,unitsHtml,build,sec,custom_components/casora/scripts/local/46-screensaver.js#energy
+// @deckt: custom_components/hestara/scripts/local/00-finder.js#hestaraEnergyBatterySoc,hestaraEnergyUnits,hestaraEnergySocMix,custom_components/hestara/scripts/local/05-weich-mehr.js#flowSources,flowSoc,flowTaps,flowE1,flowValues,quick3Subs,custom_components/hestara/scripts/local/20-energie-fokus.js#peers,model,heroVal,unitsHtml,build,sec,custom_components/hestara/scripts/local/46-screensaver.js#energy
 import fs from 'node:fs';
 import assert from 'node:assert/strict';
 
 globalThis.window = globalThis;
 globalThis.document = { querySelector: () => null };
 globalThis.customElements = { whenDefined: () => new Promise(() => {}), get: () => null };
-const src = (p) => fs.readFileSync(new URL('../../custom_components/casora/scripts/local/' + p, import.meta.url), 'utf8');
+const src = (p) => fs.readFileSync(new URL('../../custom_components/hestara/scripts/local/' + p, import.meta.url), 'utf8');
 new Function(src('00-finder.js'))();
 new Function(src('05-weich-mehr.js'))();
 new Function(src('20-energie-fokus.js'))();
-const E = window._casoraSoftEnergy, FO = window._casoraEnergyFocus;
+const E = window._hestaraSoftEnergy, FO = window._hestaraEnergyFocus;
 
 const st = (v, unit, dc, name) => ({ state: String(v), attributes: { unit_of_measurement: unit, device_class: dc, friendly_name: name } });
 const states = {
@@ -46,27 +46,27 @@ const battery = (k, extra) => ({ type: 'battery', stat_energy_from: 'sensor.stor
   power_config: { stat_rate: 'sensor.storage_' + k + '_output_power' }, stat_soc: 'sensor.storage_' + k + '_battery_percentage', ...extra });
 let prefs;
 const hass = { states, entities, devices, callWS: () => Promise.resolve(prefs) };
-const useP = async (p) => { prefs = p; await window.casoraEnergyPrefs.load(hass, true); };
+const useP = async (p) => { prefs = p; await window.hestaraEnergyPrefs.load(hass, true); };
 const TWO = { energy_sources: [solar('a'), solar('b'), battery('a'), battery('b')], device_consumption: [] };
 
 // ── Finder ──────────────────────────────────────────────────────────────────
 await useP(TWO);
-assert.equal(window.casoraEnergyBatterySoc(hass, 'sensor.storage_b_output_power'), 'sensor.storage_b_battery_percentage',
+assert.equal(window.hestaraEnergyBatterySoc(hass, 'sensor.storage_b_output_power'), 'sensor.storage_b_battery_percentage',
   "the settings' charge level sensor (stat_soc) before the device search");
-assert.equal(window.casoraEnergyBatterySoc(hass, 'sensor.storage_a_output_power'), 'sensor.storage_a_battery_percentage');
-assert.deepEqual(window.casoraEnergyUnits(hass, 'battery'), [
+assert.equal(window.hestaraEnergyBatterySoc(hass, 'sensor.storage_a_output_power'), 'sensor.storage_a_battery_percentage');
+assert.deepEqual(window.hestaraEnergyUnits(hass, 'battery'), [
   { power: 'sensor.storage_a_output_power', name: 'Storage A', soc: 'sensor.storage_a_battery_percentage', capacity: null },
   { power: 'sensor.storage_b_output_power', name: 'Storage B', soc: 'sensor.storage_b_battery_percentage', capacity: null },
 ], 'both batteries, named after their device');
-assert.deepEqual(window.casoraEnergyUnits(hass, 'solar'), [
+assert.deepEqual(window.hestaraEnergyUnits(hass, 'solar'), [
   { power: 'sensor.storage_a_input_power', name: 'Storage A' }, { power: 'sensor.storage_b_input_power', name: 'Storage B' }]);
 // A name set in HA's energy settings wins.
-assert.equal(window.casoraEnergyUnits(hass, 'battery', { energy_sources: [battery('a', { name: 'Garage' })] })[0].name, 'Garage');
+assert.equal(window.hestaraEnergyUnits(hass, 'battery', { energy_sources: [battery('a', { name: 'Garage' })] })[0].name, 'Garage');
 // Without a grid source the house is not their sum (what comes from the grid is not measured): no house list.
-assert.equal(window.casoraEnergyHouse(hass), null, 'no grid: no house from the settings');
+assert.equal(window.hestaraEnergyHouse(hass), null, 'no grid: no house from the settings');
 
 // The combined level.
-const mix = window.casoraEnergySocMix;
+const mix = window.hestaraEnergySocMix;
 assert.equal(mix([{ soc: 24 }, { soc: 99 }]), 61.5, 'no capacities: mean');
 assert.equal(mix([{ soc: 24, capacity: 1 }, { soc: 99, capacity: 3 }]), 80.25, 'every capacity known: weighted');
 assert.equal(mix([{ soc: 24, capacity: 1 }, { soc: 99, capacity: null }]), 61.5, 'one capacity missing: mean');
@@ -103,7 +103,7 @@ await useP(TWO);
 
 // ── Battery and solar pages ─────────────────────────────────────────────────
 const rows = [];
-window._casoraUI = { hero: (o) => o, esc: (s) => String(s), label: (t) => '[' + t + ']',
+window._hestaraUI = { hero: (o) => o, esc: (s) => String(s), label: (t) => '[' + t + ']',
   group: (r, label) => { rows.push({ label, r }); return 'G'; } };
 const P = FO.peers(hass, {});
 assert.equal(P.battery.power || null, null, 'no single battery sensor');
@@ -115,12 +115,12 @@ assert.equal(h.value, '62 %', 'battery page: combined level');
 assert.equal(h.sub, 'Entlädt · 50 W', 'battery page: summed power');
 // #308 follow-up: the page's head is the batteries' summed power (it showed the house's power of the tile behind).
 // The v3 page lifts that line into the popup head and names its own sensor for the head's „Seit …“.
-window._casoraUI.v3 = () => true; window._casoraUI.stage = () => 'S'; window._casoraUI.line = (m) => '<line>' + m;
+window._hestaraUI.v3 = () => true; window._hestaraUI.stage = () => 'S'; window._hestaraUI.line = (m) => '<line>' + m;
 const v3 = FO.build({ hass, states, variables: { energy_focus: 'battery' } });
 assert.ok(JSON.stringify(v3).includes('sec(\\"head3\\"'), 'v3 battery page: its own head line');
-assert.equal(v3._casoraHead, 'sensor.storage_a_battery_percentage', 'v3 battery page: head entity of the page');
+assert.equal(v3._hestaraHead, 'sensor.storage_a_battery_percentage', 'v3 battery page: head entity of the page');
 assert.equal(FO.sec('head3', CB, states, hass), '<line>50 W', 'battery page head: summed power');
-delete window._casoraUI.v3; delete window._casoraUI.stage; delete window._casoraUI.line;
+delete window._hestaraUI.v3; delete window._hestaraUI.stage; delete window._hestaraUI.line;
 const CS = FO.model(hass, 'solar', P, null);
 assert.equal(FO.sec('hero', CS, states, hass).value, '300 W', 'solar page: sum');
 // The list: each battery with name, power and level.
@@ -141,10 +141,10 @@ assert.ok(JSON.stringify(page('battery')).includes('sec(\\"units\\"'), 'battery 
 // ── Screensaver (house from the settings needs a grid; with one, the combined level) ──────────────────────
 new Function(src('46-screensaver.js'))();
 {
-  assert.ok(window._casoraSaver && window._casoraSaver.energy, 'screensaver loaded');
+  assert.ok(window._hestaraSaver && window._hestaraSaver.energy, 'screensaver loaded');
   states['sensor.grid_power'] = st(100, 'W', 'power', 'Grid');
   await useP({ energy_sources: [{ type: 'grid', stat_energy_from: 'sensor.x', stat_rate: 'sensor.grid_power' }].concat(TWO.energy_sources) });
-  assert.equal(window._casoraSaver.energy(hass).soc, 62, 'screensaver: combined level');
+  assert.equal(window._hestaraSaver.energy(hass).soc, 62, 'screensaver: combined level');
   delete states['sensor.grid_power'];
 }
 
@@ -163,7 +163,7 @@ assert.deepEqual([P1.battery.power, P1.battery.soc, P1.solar.power, P1.battery.u
 const C1 = FO.model(hass, 'battery', P1, null);
 assert.deepEqual([C1.battUnits, C1.solarUnits], [null, null]);
 assert.equal(FO.sec('hero', C1, states, hass).value, '24 %');
-window._casoraUI.line = (m) => '<line>' + m;
+window._hestaraUI.line = (m) => '<line>' + m;
 assert.equal(FO.sec('head3', C1, states, hass), '<line>50 W', 'one battery: head is its power');
 assert.ok(!JSON.stringify(FO.build({ hass, states, variables: { energy_focus: 'battery' } })).includes('sec(\\"units\\"'), 'one battery: no list');
 

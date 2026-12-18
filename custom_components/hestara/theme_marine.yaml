@@ -1,0 +1,250 @@
+# Hestara Marine – erzeugt von tools/build-color-themes.py, nicht von Hand bearbeiten.
+# Warmer Sand mit Marineblau; dunkel Nachtblau mit Sandgold. Nur die Abweichungen von Hestara
+# (theme_weich.yaml); theme.py legt sie beim Laden über das fertige Hestara-Design.
+Hestara Marine:
+  hestara-theme-base: Hestara
+  hestara-soft-grey-mark: rgba(45,76,149,0.8)
+  primary-color: '#2B4A7F'
+  hestara-np-progress: 'var(--hestara-soft-media-play, #2B4A7F)'
+  hestara-color-neutral: '#C9BFAE'
+  modes:
+    light:
+      primary-text-color: '#1C2842'
+      text-primary-color: rgba(28,40,66,0.95)
+      secondary-text-color: '#2D3E64'
+      hestara-text-3: rgba(28,40,66,0.45)
+      hestara-ton-ink: '#243F6E'
+      disabled-text-color: rgba(88,108,156,0.65)
+      sidebar-text-color: '#33446A'
+      badge-title-inactive: rgba(28,40,66,0.90)
+      hestara-icon-circle-bg: rgba(46,86,178,0.12)
+      scrollbar-thumb-color: rgba(15,46,119,0.18)
+      state-icon-color: rgba(28,40,66,0.62)
+      state-off-color: rgba(28,40,66,0.30)
+      hestara-scene-off-rim: inset 0 0 0 1px rgba(15,46,119,0.08), var(--hestara-shadow-rest)
+      hestara-entity-name: rgba(28,40,66,0.92)
+      hestara-entity-name-active: rgba(20,30,53,0.94)
+      hestara-entity-state-active: rgba(31,58,110,0.96)
+      hestara-entity-state-active-color: rgba(31,58,110,0.96)
+      hestara-toggle-track-fill: rgba(28,40,66,0.55)
+      hestara-toggle-off-color: rgba(28,40,66,0.38)
+      hestara-icon-fallback-color: rgba(45,76,149,0.80)
+      hestara-nav-label-color: rgba(28,40,66,0.92)
+      hestara-mobile-title-color: rgba(28,40,66,0.95)
+      hestara-chrome-ink: rgba(28,40,66,0.88)
+      hestara-menu-fg: rgba(20,30,53,0.95)
+      hestara-nav-border: rgba(45,76,149,0.10)
+      hestara-nav-tab-active-shadow: 0 1px 3px rgba(15,46,119,0.14), 0 10px 24px -12px rgba(43,74,127,0.30)
+      hestara-popup-tiles-text-primary: rgba(28,40,66,0.95)
+      hestara-popup-row-hover: rgba(46,86,178,0.06)
+      hestara-sheet-plate-shadow: 0 1px 2px rgba(15,46,119,0.05), 0 10px 28px -16px rgba(15,46,119,0.22)
+      hestara-popup-ui-fill: rgba(46,86,178,0.08)
+      hestara-popup-ui-fill-2: rgba(46,86,178,0.14)
+      hestara-upd-ai-neutral: rgba(28,54,116,0.92)
+      hestara-popup-slider-track: rgba(45,76,149,0.26)
+      hestara-menu-hover: rgba(46,86,178,0.08)
+      hestara-glass-pill-fill: rgba(46,86,178,0.12)
+      hestara-chart-spark: rgba(55,72,113,0.6)
+      hestara-chart-grid: rgba(45,76,149,0.12)
+      hestara-popup-tiles-fill: rgba(46,86,178,0.07)
+      hestara-popup-tile-hover: rgba(46,86,178,0.10)
+      hestara-popup-progress-track: rgba(46,86,178,0.14)
+      hestara-popup-divider: rgba(45,76,149,0.10)
+      hestara-control-off: rgba(46,86,178,0.10)
+      hestara-progress-track-color: rgba(46,86,178,0.14)
+      dialog-box-shadow: 0 40px 90px -30px rgba(0,37,124,0.40), 0 10px 28px rgba(15,46,119,0.10)
+      mdc-dialog-scrim-color: rgba(18,35,74,0.26)
+      ha-color-fill-primary-quiet-resting: rgba(46,86,178,0.10)
+      ha-color-fill-primary-quiet-hover: rgba(46,86,178,0.15)
+      wa-color-neutral-fill-normal: rgba(46,86,178,0.10)
+      mdc-text-field-fill-color: rgba(46,86,178,0.08)
+      mdc-select-fill-color: rgba(46,86,178,0.08)
+      input-fill-color: rgba(46,86,178,0.08)
+      input-ink-color: rgba(28,40,66,0.90)
+      hestara-perf-scrim-fill: rgba(18,35,74,0.30)
+      hestara-perf-tiles-fill: rgba(46,86,178,0.07)
+      hestara-lps-ring-off: rgba(46,86,178,0.12)
+      hestara-lps-ring-off-ink: rgba(28,40,66,0.45)
+      hestara-lps-ring-off-halo: rgba(46,86,178,0.06)
+      hestara-lps-track: rgba(46,86,178,0.10)
+      hestara-lps-seg: rgba(46,86,178,0.10)
+      hestara-lps-seg-on-ink: rgba(20,30,53,0.94)
+      hestara-lps-seg-on-shadow: 0 1px 2px rgba(15,46,119,0.05), 0 8px 22px -12px rgba(15,46,119,0.18)
+      hestara-lps-dot-ring: rgba(45,76,149,0.22)
+      hestara-lps-row: rgba(46,86,178,0.07)
+      hestara-lps-row-hover: rgba(46,86,178,0.11)
+      hestara-lps-icon-off: rgba(46,86,178,0.12)
+      hestara-lps-icon-off-ink: rgba(28,40,66,0.55)
+      hestara-lps-switch-off: rgba(28,40,66,0.38)
+      hestara-lps-switch-on: '#2B4A7F'
+      hestara-lps-chip: rgba(46,86,178,0.07)
+      hestara-lps-close-bg: rgba(46,86,178,0.10)
+      hestara-soft-row-fill: rgba(46,86,178,0.07)
+      hestara-soft-row-hover: rgba(46,86,178,0.11)
+      hestara-soft-row-press: rgba(46,86,178,0.16)
+      hestara-soft-plate-fill: rgba(46,86,178,0.05)
+      hestara-soft-glyph-dark: rgba(0,18,60,0.88)
+      hestara-soft-glyph-off: rgba(28,40,66,0.70)
+      hestara-waste-rest: '#4E69A8'
+      hestara-soft-art-shadow: 0 10px 24px -14px rgba(15,46,119,0.35)
+      hestara-soft-grabber: rgba(45,76,149,0.30)
+      hestara-soft-media-play-shadow: 0 14px 30px -12px rgba(31,58,110,0.5)
+      hestara-soft-cam-shadow: 0 18px 40px -24px rgba(15,46,119,0.55)
+      hestara-soft-cam-tile-shadow: 0 10px 24px -16px rgba(15,46,119,0.45)
+      hestara-soft-mehr-fill: rgba(46,86,178,0.07)
+      hestara-soft-mehr-hover: rgba(46,86,178,0.11)
+      hestara-soft-mehr-press: rgba(46,86,178,0.16)
+      hestara-soft-mehr-count-fill: rgba(46,86,178,0.12)
+      hestara-shadow-rest: 0 1px 2px rgba(15,46,119,0.05), 0 8px 22px -12px rgba(15,46,119,0.18)
+      hestara-shadow-raised: 0 2px 4px rgba(15,46,119,0.06), 0 18px 40px -14px rgba(43,74,127,0.32)
+      hestara-shadow-float: 0 40px 90px -30px rgba(0,37,124,0.40), 0 10px 28px rgba(15,46,119,0.10)
+      hestara-on-accent-ink: rgba(0,18,60,0.88)
+      hestara-soft-dot-ring: rgba(45,76,149,0.35)
+      hestara-soft-cam-fail: '#171B25'
+      hestara-soft-primary: '#355A9A'
+      hestara-studio-ink: '#1C2842'
+      hestara-studio-ink-2: '#334777'
+      hestara-studio-cap: '#2C3F6D'
+      hestara-studio-cap-sub: '#384E82'
+      hestara-studio-ink-3: '#415688'
+      hestara-studio-hair: rgba(15,46,119,0.14)
+      hestara-studio-accent: '#355A9A'
+      hestara-studio-done: '#355A9A'
+      hestara-studio-fill: '#1C2842'
+      hestara-studio-chip: rgba(46,86,178,0.12)
+      hestara-studio-chip-hi: rgba(46,86,178,0.20)
+      hestara-studio-field: rgba(46,86,178,0.10)
+      hestara-studio-field-hi: rgba(46,86,178,0.16)
+      hestara-studio-sw-off: rgba(46,86,178,0.22)
+      hestara-studio-sw-on: '#4673C0'
+      hestara-studio-shadow: 0 10px 30px rgba(31,52,89,0.10)
+      hestara-studio-bar-btn: rgba(46,86,178,0.12)
+      hestara-studio-bar-btn-hi: rgba(46,86,178,0.20)
+      hestara-studio-toast-rim: 0 0 0 .5px rgba(15,46,119,0.10), 0 12px 30px rgba(31,52,89,0.14)
+      hestara-studio-wash-hover: rgba(31,52,89,0.05)
+      hestara-studio-wash-press: rgba(31,52,89,0.09)
+      hestara-studio-wash-sel: rgba(46,86,178,0.15)
+      hestara-studio-wash-sel-hi: rgba(46,86,178,0.20)
+      hestara-studio-wash-fill: rgba(46,86,178,0.12)
+      hestara-studio-wash-line: rgba(15,46,119,0.14)
+      hestara-studio-wash-ring: rgba(15,46,119,0.30)
+      hestara-studio-fold-ink: rgba(15,46,119,0.40)
+      hestara-studio-swatch-rim: rgba(15,46,119,0.14)
+      hestara-studio-scdot: rgba(46,86,178,0.12)
+      hestara-studio-menu-rim: inset 0 0 0 .5px rgba(15,46,119,0.12)
+      hestara-studio-divider: rgba(15,46,119,0.14)
+      hestara-studio-popup-scrim: rgba(28,40,66,0.22)
+      hestara-studio-link: '#355A9A'
+      hestara-studio-link-tint: rgba(53,90,154,0.10)
+      hestara-studio-link-line: rgba(53,90,154,0.30)
+      hestara-studio-auto-grad: 'linear-gradient(135deg, #5880C6, #355A9A)'
+      hestara-studio-phone-ink: '#1C2842'
+      hestara-studio-phone-ink-2: '#374C7E'
+      hestara-studio-phone-ink-3: '#415688'
+      hestara-studio-phone-hair: rgba(15,46,119,0.18)
+      hestara-studio-phone-accent: '#355A9A'
+      hestara-studio-phone-done: '#355A9A'
+      hestara-studio-phone-fill: '#1C2842'
+      hestara-studio-phone-sw-off: rgba(46,86,178,0.22)
+      hestara-studio-phone-sw-on: '#4673C0'
+      hestara-studio-phone-shadow: 0 6px 18px rgba(31,52,89,0.08)
+      hestara-studio-phone-head-shadow: 0 1px 6px rgba(3,17,51,0.28)
+      hestara-nav-active-fill: rgba(43,74,127,0.22)
+      hestara-mnav-pill-ink: var(--hestara-ton-ink)
+      hestara-mnav-press-fill: rgba(43,74,127,0.24)
+      hestara-lps-chip-on: rgba(43,74,127,0.16)
+      button-card-box-shadow-active: 0 2px 4px rgba(40,50,60,0.06), 0 18px 40px -14px rgba(31,58,110,0.38)
+      button-card-box-shadow-active-mobile: 0 10px 24px -12px rgba(31,58,110,0.36)
+    dark:
+      primary-background-color: rgb(23,27,37)
+      secondary-background-color: rgb(18,21,28)
+      wa-color-neutral-on-loud: rgb(23,27,37)
+      hestara-ton-ink: '#EFD49C'
+      hestara-color-sand: '#4965A6'
+      ha-card-background: rgba(29,35,49,0.90)
+      badge-background: rgba(29,35,49,0.84)
+      hero-tint: rgba(13,18,30,0.50)
+      hero-wash: linear-gradient(90deg, rgba(23,27,37,0.70) 0%, rgba(23,27,37,0.30) 38%, rgba(23,27,37,0) 62%), linear-gradient(0deg, rgba(23,27,37,0.92) 0%, rgba(23,27,37,0.30) 34%, rgba(23,27,37,0) 55%)
+      hestara-mobile-hero-tint-top: rgba(13,18,30,0.58)
+      hestara-mobile-hero-tint-bot: rgba(13,18,30,0.46)
+      hestara-mobile-hero-c-handoff: rgba(23,27,37,0)
+      hestara-mobile-hero-c-upper: rgba(23,27,37,0)
+      hestara-mobile-hero-c-mid: rgba(23,27,37,0)
+      hestara-mobile-hero-c-lower: rgba(23,27,37,0)
+      hestara-mobile-hero-c-base: rgba(23,27,37,0)
+      hestara-mobile-hero-floor: '#171B25'
+      hestara-entity-background: rgba(31,39,57,0.86)
+      hestara-entity-name-active: rgba(18,26,45,0.92)
+      hestara-wallpaper-veil-light: linear-gradient(to bottom, rgba(23,27,37,0.66) 0%, rgba(23,27,37,0.52) 34%, rgba(23,27,37,0) 50%)
+      hestara-wallpaper-veil-light-wide: linear-gradient(to right, rgba(23,27,37,0.65) 0%, rgba(23,27,37,0.30) 45%, rgba(23,27,37,0) 75%)
+      hestara-entity-state-active: rgba(31,58,110,0.96)
+      hestara-entity-state-active-color: rgba(31,58,110,0.96)
+      hestara-nav-bg: rgba(29,35,49,0.80)
+      hestara-chrome-fill: rgba(29,35,49,0.80)
+      hestara-chrome-fill-hover: rgba(42,51,72,0.92)
+      hestara-mobile-title-halo: 0 0 2px rgba(10,13,19,0.55), 0 0 12px rgba(10,13,19,0.70), 0 0 24px rgba(10,13,19,0.45)
+      hestara-room-head-fill: rgba(23,27,37,0.94)
+      hestara-filter-veil: rgba(13,18,30,0.30)
+      hestara-mnav-bg: rgba(29,35,49,0.72)
+      hestara-mnav-menu-bg: rgba(29,35,49,0.95)
+      hestara-menu-pane: rgba(29,35,49,0.96)
+      hestara-menu-pane-webkit: rgb(25,31,45)
+      hestara-mnav-over: rgba(23,29,43,0.94)
+      hestara-nav-tab-active-ink: rgba(28,40,66,0.92)
+      hestara-pill-fill: rgba(29,35,49,0.80)
+      hestara-popup-row-fill: rgb(34,43,64)
+      hestara-popup-ui-on-action: '#0F1420'
+      hestara-sidebar-fill: rgba(23,27,37,0.94)
+      app-header-background-color: rgba(23,27,37,0.85)
+      mdc-dialog-scrim-color: rgba(5,7,13,0.45)
+      hestara-dialog-bg: rgb(25,31,45)
+      hestara-perf-dialog-fill: rgb(25,31,45)
+      hestara-perf-scrim-fill: rgba(5,7,13,0.50)
+      hestara-perf-tile-fill: rgb(31,39,57)
+      hestara-perf-card-fill: rgb(29,35,49)
+      hestara-perf-sidebar-fill: rgb(23,27,37)
+      hestara-lps-seg-on-ink: rgba(18,26,45,0.92)
+      hestara-lps-switch-on: '#C9A45C'
+      hestara-soft-glyph-dark: rgba(0,12,38,0.90)
+      hestara-waste-rest: '#2A4482'
+      hestara-soft-more-fade: rgba(25,31,45,0.90)
+      hestara-on-accent-ink: rgba(0,18,60,0.88)
+      hestara-studio-backdrop: 'linear-gradient(to bottom, #161C2A, #11151F)'
+      hestara-studio-glow: rgba(151,176,219,0.07)
+      hestara-studio-accent: '#809ED3'
+      hestara-studio-done: '#809ED3'
+      hestara-studio-on-done: '#0D1832'
+      hestara-studio-on-accent: '#0F1420'
+      hestara-studio-on-fill: '#161D2E'
+      hestara-studio-pane: linear-gradient(to bottom, rgba(150,134,116,0.26), rgba(73,96,151,0.21) 46%, rgba(66,88,140,0.19))
+      hestara-studio-pane-solid: 'linear-gradient(to bottom, #49577A, #3D4C6C 46%, #384665)'
+      hestara-studio-lift: linear-gradient(to bottom, rgba(61,78,119,0.62), rgba(49,64,98,0.68))
+      hestara-studio-sw-on: '#4673C0'
+      hestara-studio-scrim-top: rgba(13,19,32,0.55)
+      hestara-studio-scrim-bot: rgba(13,19,32,0.72)
+      hestara-studio-bar: rgba(19,25,39,0.80)
+      hestara-studio-bar-solid: rgba(21,27,41,0.95)
+      hestara-studio-slab-rail: rgba(17,21,31,0.86)
+      hestara-studio-slab-page: rgba(21,27,41,0.80)
+      hestara-studio-slab-stage: rgba(20,24,34,0.88)
+      hestara-studio-slab-stage-solid: rgba(17,21,31,0.95)
+      hestara-studio-menu-glass: rgba(27,35,52,0.92)
+      hestara-studio-psheet-pane: rgba(23,31,48,0.80)
+      hestara-studio-addfield: rgba(13,19,32,0.36)
+      hestara-studio-addfield-hi: rgba(26,35,56,0.46)
+      hestara-studio-sheet: '#1B2232'
+      hestara-studio-link: '#809ED3'
+      hestara-studio-link-tint: rgba(128,158,211,0.14)
+      hestara-studio-link-line: rgba(128,158,211,0.30)
+      hestara-studio-auto-grad: 'linear-gradient(135deg, #7C9CD2, #3C66AE)'
+      hestara-studio-phone-pane: linear-gradient(rgba(15,20,32,0.66), rgba(15,20,32,0.66))
+      hestara-studio-phone-done: '#809ED3'
+      hestara-studio-phone-pane-solid: 'linear-gradient(#191F2D, #191F2D)'
+      hestara-studio-icon-neutral: '#4965A6'
+      hestara-soft-cam-fail: '#171B25'
+      hestara-soft-primary: '#355A9A'
+      primary-color: '#E8C27A'
+      hestara-nav-active-fill: rgba(232,194,122,0.32)
+      hestara-mnav-pill-ink: var(--hestara-ton-ink)
+      hestara-mnav-press-fill: rgba(232,194,122,0.36)
+      hestara-lps-chip-on: rgba(232,194,122,0.28)

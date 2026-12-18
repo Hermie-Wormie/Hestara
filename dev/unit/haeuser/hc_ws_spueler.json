@@ -332,7 +332,7 @@
    }
   },
   "studio_main": {
-   "casora_dishwasher": [
+   "hestara_dishwasher": [
     "sensor.testspueler_betriebszustand"
    ]
   }

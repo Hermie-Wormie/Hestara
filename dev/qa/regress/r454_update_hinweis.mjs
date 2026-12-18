@@ -1,28 +1,28 @@
 // @zustand: arbeit
 // @parallel: ui
-// @deckt: custom_components/casora/scripts/local/39-update-prompt.js custom_components/casora/updates.py
-// Wish (01.11.2026): a calm prompt on the dashboard when a newer Casora version is out. Expected: an admin opens
+// @deckt: custom_components/hestara/scripts/local/39-update-prompt.js custom_components/hestara/updates.py
+// Wish (01.11.2026): a calm prompt on the dashboard when a newer Hestara version is out. Expected: an admin opens
 // the dashboard with a (faked) newer version; the popup is NOT there at first paint, appears a few seconds after
-// load ("Casora <version> ist da", v3, the release's tagline and up to four items with a short line, "Alle Änderungen",
+// load ("Hestara <version> ist da", v3, the release's tagline and up to four items with a short line, "Alle Änderungen",
 // Installieren / Später / Diese Version überspringen),
 // "Später" closes it and stores the choice in HA's user data, and the next load shows nothing.
-// Only the version is faked in the browser: the answer of the real casora/updates/prompt is taken and marked
-// newer and installable (as with HACS; Installieren is not tapped). Desktop 1440 and phone 393; screenshots to CASORA_SHOTS (if set).
+// Only the version is faked in the browser: the answer of the real hestara/updates/prompt is taken and marked
+// newer and installable (as with HACS; Installieren is not tapped). Desktop 1440 and phone 393; screenshots to HESTARA_SHOTS (if set).
 import fs from 'node:fs';
 import path from 'node:path';
-import { open, casoraDashboard, studioDashboard, studio, ready, check, need, finish, atFinish } from './lib.mjs';
+import { open, hestaraDashboard, studioDashboard, studio, ready, check, need, finish, atFinish } from './lib.mjs';
 
 const FAKE = '99.1.1';
-const KEY = 'casora_update_prompt';
-const SHOTS = process.env.CASORA_SHOTS || '';
-const dash = await casoraDashboard();
-await need('ein Casora-Dashboard', dash);
+const KEY = 'hestara_update_prompt';
+const SHOTS = process.env.HESTARA_SHOTS || '';
+const dash = await hestaraDashboard();
+await need('ein Hestara-Dashboard', dash);
 const url = '/' + dash.url + '/' + (dash.config.views[0].path || '0');
 
 const fake = (version) => {
   // Wrap the module's info() as soon as it exists: real WS answer, newer version.
   let U;
-  Object.defineProperty(window, '_casoraUpdPrompt', {
+  Object.defineProperty(window, '_hestaraUpdPrompt', {
     configurable: true,
     get() { return U; },
     set(v) {
@@ -31,7 +31,7 @@ const fake = (version) => {
         const real = U.info;
         U.info = (h) => Promise.resolve(real(h)).then((r) => {
           window.__qaUpdReal = r;
-          return Object.assign({}, r, { available: true, version, can_install: true, entity_id: r.entity_id || 'update.casora_update',
+          return Object.assign({}, r, { available: true, version, can_install: true, entity_id: r.entity_id || 'update.hestara_update',
             lines: ['Farbe im Licht-Popup', 'Der Kreis zeigt das Licht', 'Lichtgruppen als eine Lampe'],
             intro: 'Farbe im Licht-Popup und ein ruhigerer Kreis.', notes_lang: 'de', release_url: r.release_url || 'https://example.invalid/r',
             items: [{ title: 'Farbe im Licht-Popup', text: 'Farblampen bekommen ein Farbrad' },
@@ -43,7 +43,7 @@ const fake = (version) => {
   });
 };
 const popupTitle = () => {
-  const c = window.casoraPopup && window.casoraPopup.current;
+  const c = window.hestaraPopup && window.hestaraPopup.current;
   return c ? String(c.title || '') : '';
 };
 const userData = (pg, value) => pg.evaluate(async ([key, value, set]) => {
@@ -59,7 +59,7 @@ const RUNS = [
 ];
 for (const R of RUNS) {
   console.log('  – ' + R.tag);
-  const { page, context } = await open({ width: R.width, height: R.height, theme: 'Casora', dark: false, ...(R.mobile ? { mobile: true } : {}) });
+  const { page, context } = await open({ width: R.width, height: R.height, theme: 'Hestara', dark: false, ...(R.mobile ? { mobile: true } : {}) });
   await context.addInitScript(fake, FAKE);
   // A clean slate for this user (and again at the end).
   await ready(page, url, '() => !!(document.querySelector("home-assistant") && document.querySelector("home-assistant").hass)', 60000);
@@ -75,16 +75,16 @@ for (const R of RUNS) {
 
   // A few seconds later: the prompt.
   const got = await page.waitForFunction((v) => {
-    const c = window.casoraPopup && window.casoraPopup.current;
+    const c = window.hestaraPopup && window.hestaraPopup.current;
     return c && String(c.title || '').indexOf(v) >= 0 ? c.title : null;
   }, FAKE, { timeout: 20000 }).then((h) => h.jsonValue()).catch(() => null);
-  await check(`${R.tag}: prompt appears after load`, got === `Casora ${FAKE} ist da`, got);
+  await check(`${R.tag}: prompt appears after load`, got === `Hestara ${FAKE} ist da`, got);
   const real = await page.evaluate(() => window.__qaUpdReal || null);
-  await check(`${R.tag}: real casora/updates/prompt answered`, !!real && typeof real.available === 'boolean' && Array.isArray(real.lines) && Array.isArray(real.items) && typeof real.intro === 'string', real);
+  await check(`${R.tag}: real hestara/updates/prompt answered`, !!real && typeof real.available === 'boolean' && Array.isArray(real.lines) && Array.isArray(real.items) && typeof real.intro === 'string', real);
   await page.waitForTimeout(900);
   const parts = await page.evaluate(() => ({
-    v3: (window.casoraPopup.current || {}).variant,
-    btns: window.__pierce('[data-casora-updp]').map((n) => n.getAttribute('data-casora-updp') + ':' + n.textContent.trim()),
+    v3: (window.hestaraPopup.current || {}).variant,
+    btns: window.__pierce('[data-hestara-updp]').map((n) => n.getAttribute('data-hestara-updp') + ':' + n.textContent.trim()),
     lines: window.__pierce('.cup-lines li').length,
     texts: window.__pierce('.cup-lines li .cup-x').length,
     intro: (window.__pierce('.cup-intro')[0] || {}).textContent || '',
@@ -101,7 +101,7 @@ for (const R of RUNS) {
 
   // "Später" with a real tap/click.
   const box = await page.evaluate(() => {
-    const n = window.__pierce('[data-casora-updp="later"]')[0];
+    const n = window.__pierce('[data-hestara-updp="later"]')[0];
     if (!n) return null;
     const r = n.getBoundingClientRect();
     return { x: r.x + r.width / 2, y: r.y + r.height / 2 };

@@ -1,15 +1,15 @@
 // @zustand: arbeit
 // @parallel: ui
-// @deckt: custom_components/casora/scripts/casora-chart.js#_say,_hero,_release
+// @deckt: custom_components/hestara/scripts/hestara-chart.js#_say,_hero,_release
 // Owner, 07.11.2026 (network popup, phone): the Verlauf with Download and Upload read only one value while scrubbing –
 // the head showed „2,0 Mbit/s Fr, 20:26“, the two legend pills under the plot kept the latest values. The v3 chart reads
-// in its own head (readout 'own'), and only a hero readout wrote into the popup's numbers ([data-casora-read]).
+// in its own head (readout 'own'), and only a hero readout wrote into the popup's numbers ([data-hestara-read]).
 // Expected: pointing at an earlier time sets each pill to its series' value there; letting go brings the latest back.
 // The tile only exists in the browser, nothing is saved.
-import { open, casoraDashboard, dashboard, check, need, finish, stable } from './lib.mjs';
+import { open, hestaraDashboard, dashboard, check, need, finish, stable } from './lib.mjs';
 
-const dash = await casoraDashboard();
-await need('a Casora dashboard', dash);
+const dash = await hestaraDashboard();
+await need('a Hestara dashboard', dash);
 const { page } = await open({ width: 1440, height: 900 });
 await dashboard(page, dash.url, 3);
 const ids = await page.evaluate(() => {
@@ -22,7 +22,7 @@ await need('download and upload sensors in the test house', ids.dl && ids.ul, id
 await page.evaluate(async (ids) => {
   const ha = document.querySelector('home-assistant');
   const h = await window.loadCardHelpers();
-  const el = h.createCardElement({ type: 'custom:button-card', template: 'casora_network', entity: ids.dl, variables: { entity_download: ids.dl, entity_upload: ids.ul } });
+  const el = h.createCardElement({ type: 'custom:button-card', template: 'hestara_network', entity: ids.dl, variables: { entity_download: ids.dl, entity_upload: ids.ul } });
   el.classList.add('qa-r593');
   el.hass = ha.hass;
   el.style.cssText = 'position:fixed;left:400px;top:300px;width:220px;height:140px;z-index:99999;';
@@ -36,15 +36,15 @@ await page.mouse.click(at.x, at.y);
 
 // The pills: the popup's numbers that read one series each (not the chart's own head).
 const state = (ids) => {
-  const pop = window.__pierce('casora-popup').find((p) => p.hasAttribute('open'));
+  const pop = window.__pierce('hestara-popup').find((p) => p.hasAttribute('open'));
   if (!pop) return null;
-  const c = window.__pierce('casora-chart', pop.shadowRoot).find((x) => x.getBoundingClientRect().width > 50 && x.shadowRoot && x.shadowRoot.querySelector('svg path[d^="M"]'));
-  const pill = (id) => { const n = window.__pierce('[data-casora-read="' + id + '"]', pop.shadowRoot).find((x) => x.getBoundingClientRect().width > 0); return n ? n.textContent.trim() : null; };
+  const c = window.__pierce('hestara-chart', pop.shadowRoot).find((x) => x.getBoundingClientRect().width > 50 && x.shadowRoot && x.shadowRoot.querySelector('svg path[d^="M"]'));
+  const pill = (id) => { const n = window.__pierce('[data-hestara-read="' + id + '"]', pop.shadowRoot).find((x) => x.getBoundingClientRect().width > 0); return n ? n.textContent.trim() : null; };
   if (!c) return null;
   const r = c.shadowRoot.querySelector('svg').getBoundingClientRect();
   const ro = c.shadowRoot.querySelector('.ro:not(.fb)');
   return { x: r.x, y: r.y, w: r.width, h: r.height, dl: pill(ids.dl), ul: pill(ids.ul), head: ro ? ro.textContent : null, n: c._c.series.length,
-    reading: window.__pierce('[data-casora-reading]', pop.shadowRoot).length };
+    reading: window.__pierce('[data-hestara-reading]', pop.shadowRoot).length };
 };
 const s0 = await stable(page, state, ids, { max: 12000, quiet: 1200 });
 await need('network popup with the two-series Verlauf and both pills', s0 && s0.n === 2 && s0.dl != null && s0.ul != null, s0);

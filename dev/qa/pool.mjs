@@ -15,11 +15,11 @@
 // --keine-gegenprobe   rote Tests nicht noch einmal einzeln laufen lassen
 //
 // Was gleichzeitig laufen darf, regeln Abhängigkeiten („nach“) und Sperren:
-//   ui       – gemeinsamer HA-Zustand: UI-Helfer (input_select.casora_expanded_row, Overlays …),
+//   ui       – gemeinsamer HA-Zustand: UI-Helfer (input_select.hestara_expanded_row, Overlays …),
 //              Mock-Szenario, im Browser untergeschobene Zustände (fakeStates) und das Antippen
 //              im Dashboard. Immer nur ein Teil mit dieser Sperre gleichzeitig.
 //   dash     – legt Dashboards an/löscht sie (t02/t03/t07) bzw. wertet „neue Dashboards“ aus (t19).
-//   settings – Casora-Einstellungen lesen/vergleichen (t18) bzw. schreiben (t19).
+//   settings – Hestara-Einstellungen lesen/vergleichen (t18) bzw. schreiben (t19).
 //   allein   – läuft ganz allein (unbekannte neue E2E-Tests, Regressionstests mit
 //              „// @parallel: allein“, z. B. erststart: legt qa-start an).
 // Regressionstests: „// @parallel: ui|frei|allein“ in den ersten Zeilen; ohne Angabe „ui“, wenn
@@ -58,7 +58,7 @@ const CRAWLER = opt('crawler', '');           // quick | full | ''
 const DASH = opt('dash', '');
 // --t0 <epoch s>: Startzeit des Gates – Fortschrittszeilen zeigen dann auch die Gate-Uhr (@m:ss).
 const GATE0 = Number(opt('t0', 0)) * 1000;
-const BASE0 = process.env.CASORA_URL || 'http://localhost:8124';
+const BASE0 = process.env.HESTARA_URL || 'http://localhost:8124';
 const LANES = opt('ha', BASE0).split(',').filter(Boolean).map((url) => ({ url, up: false }));
 for (const x of opt('ha-later', '').split(',').filter(Boolean)) {
   const i = x.indexOf('=');
@@ -129,12 +129,12 @@ if (flag('e2e')) {
   for (const t of list.filter((x) => !NUR || NUR.has(x))) {
     const r = E2E_RULES[t];
     if (!r) notes.push(`E2E ${t}: keine Regel in pool.mjs (E2E_RULES) – läuft sicherheitshalber allein`);
-    addTask(step, { id: t, label: t, cmd: [NODE, t + '.mjs'], cwd: path.join(REPO, 'dev/e2e'), env: { CASORA_OUT: process.env.CASORA_E2E_OUT || '' }, pin: 1,
+    addTask(step, { id: t, label: t, cmd: [NODE, t + '.mjs'], cwd: path.join(REPO, 'dev/e2e'), env: { HESTARA_OUT: process.env.HESTARA_E2E_OUT || '' }, pin: 1,
       after: (r && r.after || []).filter((d) => list.includes(d)), locks: r ? (r.locks || []) : [], alone: !r, est: est(STATE + '/' + t, t, 15) });
   }
 }
 
-const WRITES = /lovelace\/config\/save|\._save\(|casora\/settings\/set|frontend\/set_user_data|lovelace\/dashboards\/(create|delete)/;
+const WRITES = /lovelace\/config\/save|\._save\(|hestara\/settings\/set|frontend\/set_user_data|lovelace\/dashboards\/(create|delete)/;
 const header = (f, re) => (fs.readFileSync(f, 'utf8').split('\n').slice(0, 8).join('\n').match(re) || [])[1];
 if (flag('regress')) {
   const dir = path.join(REPO, 'dev/qa/regress');
@@ -155,13 +155,13 @@ if (flag('regress')) {
     const id = f.replace(/\.mjs$/, '');
     if (NUR && !NUR.has(id)) continue;
     addTask(step, { id, label: 'dev/qa/regress/' + f, cmd: [NODE, file], cwd: REPO,
-      env: { CASORA_LOCAL: '', ...(STATE === 'arbeit' ? { CASORA_QA_DASH: DASH || 'qa-arbeit' } : {}) },
+      env: { HESTARA_LOCAL: '', ...(STATE === 'arbeit' ? { HESTARA_QA_DASH: DASH || 'qa-arbeit' } : {}) },
       locks: par === 'ui' ? ['ui'] : [], alone: par === 'allein', est: est(STATE + '/' + id, id, EST.regress) });
   }
   step.footer = `${step.tasks.length} Regressionstests im Zustand ${STATE}`;
 }
 
-const QA_OUT = process.env.CASORA_OUT || '/tmp/casora-qa';
+const QA_OUT = process.env.HESTARA_OUT || '/tmp/hestara-qa';
 if (CRAWLER) {
   const vps = CRAWLER === 'quick' ? ['desktop', 'phone'] : ['desktop', 'tablet', 'phone-webkit', 'phone'];
   const partsDir = path.join(QA_OUT, 'teile', STATE);
@@ -172,7 +172,7 @@ if (CRAWLER) {
     if (TEILE && !TEILE.has(id)) continue;
     const out = path.join(partsDir, id);
     step.dirs.push(out);
-    addTask(step, { id, label: `Teil ${vp}/${part}`, cwd: REPO, env: { CASORA_OUT: out },
+    addTask(step, { id, label: `Teil ${vp}/${part}`, cwd: REPO, env: { HESTARA_OUT: out },
       cmd: [NODE, path.join(REPO, 'dev/qa/alles.mjs'), ...(CRAWLER === 'quick' ? ['--quick'] : []), ...(DASH ? ['--dash', DASH] : []), '--viewports', vp, '--only', part],
       locks: part === 'dashboard' ? ['ui'] : [], est: est(`${STATE}/${CRAWLER}/${id}`, `${CRAWLER}/${id}`, 60) });
   }
@@ -250,17 +250,17 @@ if (DRY) {
 // ── Ausführung ─────────────────────────────────────────────────────────────────────────
 if (!tasks.length) process.exit(0);
 // Anmeldung je Bahn (eigenes HA = eigene Benutzerdatenbank). Die erste Bahn übernimmt
-// CASORA_TOKENS aus der Umgebung, wenn sie das HA aus CASORA_URL ist.
+// HESTARA_TOKENS aus der Umgebung, wenn sie das HA aus HESTARA_URL ist.
 function loginLane(url) {
   return new Promise((resolve, reject) => {
     const chunks = [];
-    const p = spawn(NODE, [path.join(REPO, 'dev/qa/token.mjs')], { env: { ...process.env, CASORA_URL: url }, stdio: ['ignore', 'pipe', 'inherit'] });
+    const p = spawn(NODE, [path.join(REPO, 'dev/qa/token.mjs')], { env: { ...process.env, HESTARA_URL: url }, stdio: ['ignore', 'pipe', 'inherit'] });
     p.stdout.on('data', (b) => chunks.push(b));
     p.on('close', (code) => (code === 0 ? resolve(Buffer.concat(chunks).toString('utf8').trim()) : reject(new Error('Anmeldung an ' + url + ' fehlgeschlagen'))));
   });
 }
 let laneUp = async function (l) {
-  l.tokens = (l.n === 1 && l.url === BASE0 && process.env.CASORA_TOKENS) || await loginLane(l.url);
+  l.tokens = (l.n === 1 && l.url === BASE0 && process.env.HESTARA_TOKENS) || await loginLane(l.url);
   await presetScenario(l);
   l.up = true;
   if (MULTI) console.log(`    Test-HA ${l.n} bereit: ${l.url}${clock()}`);
@@ -279,7 +279,7 @@ async function presetScenario(l) {
     const { refresh_token } = JSON.parse(l.tokens);
     const tok = await fetch(l.url + '/auth/token', { method: 'POST', headers: { 'Content-Type': 'application/x-www-form-urlencoded' },
       body: new URLSearchParams({ grant_type: 'refresh_token', refresh_token, client_id: l.url + '/' }) }).then((r) => r.json());
-    const r = await fetch(l.url + '/api/services/casora_mock/scenario', {
+    const r = await fetch(l.url + '/api/services/hestara_mock/scenario', {
       method: 'POST', headers: { Authorization: 'Bearer ' + tok.access_token, 'Content-Type': 'application/json' },
       body: JSON.stringify({ name: process.env.SZENARIO || 'drucker_druckt' }) });
     console.log(`    Mock-Szenario ${process.env.SZENARIO || 'drucker_druckt'} vorab${MULTI ? ' (HA ' + l.n + ')' : ''}: ${r.status}`);
@@ -287,11 +287,11 @@ async function presetScenario(l) {
 }
 
 // ── Grundzustand je HA ───────────────────────────────────────────────────────────────────
-// Gemeinsame UI-Helfer (input_*.casora_*: aufgeklappte Reihe, Handy-Filter, Overlays …) schalten
+// Gemeinsame UI-Helfer (input_*.hestara_*: aufgeklappte Reihe, Handy-Filter, Overlays …) schalten
 // beim Antippen um. Ließ ein Test einen davon verändert zurück, klappte der nächste damit zu, was
 // er aufklappen wollte (r34, 09.10.2026). Darum je HA beim Start merken und vor jedem Test mit
 // Sperre ui/allein (und vor jeder Gegenprobe) wiederherstellen; Abweichungen danach protokollieren.
-const HELPER = /^input_(select|boolean|text|number)\.casora_/;
+const HELPER = /^input_(select|boolean|text|number)\.hestara_/;
 async function access(l) {
   if (l.acc && Date.now() - l.accAt < 20 * 60000) return l.acc;
   const { refresh_token } = JSON.parse(l.tokens);
@@ -353,7 +353,7 @@ async function ensureDashes(l, before) {
   if (!gone.length) return null;
   const name = gone[0].replace(/-mobile$/, '');
   const r = await runPost([NODE, path.join(REPO, 'dev/qa/stress-setup.mjs'), '--name', name, '--state', STATE],
-    { CASORA_URL: l.url, CASORA_TOKENS: l.tokens, CASORA_ZUSTAND: STATE });
+    { HESTARA_URL: l.url, HESTARA_TOKENS: l.tokens, HESTARA_ZUSTAND: STATE });
   return `  info   Grundzustand: ${gone.join(', ')} fehlte${before ? ` (zuletzt lief hier ${before})` : ''} – ${r.rc === 0 ? 'neu angelegt' : 'Neuanlage fehlgeschlagen'}`;
 }
 async function baseLane(l) {
@@ -397,8 +397,8 @@ function runRaw(t) {
     const fd = fs.openSync(logFile, 'w');
     const chunks = [];
     t.start = Date.now();
-    const env = { ...process.env, ...t.env, CASORA_URL: t.laneObj.url, CASORA_TOKENS: t.laneObj.tokens };
-    if (env.CASORA_OUT === '') delete env.CASORA_OUT;
+    const env = { ...process.env, ...t.env, HESTARA_URL: t.laneObj.url, HESTARA_TOKENS: t.laneObj.tokens };
+    if (env.HESTARA_OUT === '') delete env.HESTARA_OUT;
     const p = spawn(t.cmd[0], t.cmd.slice(1), { cwd: t.cwd, env, stdio: ['ignore', 'pipe', 'pipe'] });
     const onData = (b) => { chunks.push(b); fs.writeSync(fd, b); };
     p.stdout.on('data', onData); p.stderr.on('data', onData);
@@ -442,7 +442,7 @@ async function finishStep(s) {
   if (s.footer) lines.push(s.footer);
   if (wobbly.length) lines.push(`Wackler (im Lauf rot, in der Gegenprobe einzeln grün – zählen als bestanden): ${wobbly.join(', ')}`);
   if (s.kind === 'crawler') {
-    const m = await runPost([NODE, path.join(REPO, 'dev/qa/alles.mjs'), '--merge', '--seconds', String(sec(Date.now() - start)), ...s.dirs], { CASORA_OUT: QA_OUT });
+    const m = await runPost([NODE, path.join(REPO, 'dev/qa/alles.mjs'), '--merge', '--seconds', String(sec(Date.now() - start)), ...s.dirs], { HESTARA_OUT: QA_OUT });
     lines.push('=== Zusammenführen', m.out.replace(/\n$/, ''));
     if (m.rc !== 0) ok = false;
   }

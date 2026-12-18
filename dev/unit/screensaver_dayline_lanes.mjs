@@ -1,4 +1,4 @@
-// @deckt: custom_components/casora/scripts/local/46-screensaver.js#S.dayLine,DRAW.linie,CSS
+// @deckt: custom_components/hestara/scripts/local/46-screensaver.js#S.dayLine,DRAW.linie,CSS
 // Day line: the headline says "when" in plain words, and appointments that overlap sit in lanes (lane 0 on the
 // line, then below, above, below ...) instead of lying on top of each other.
 //   node dev/unit/screensaver_dayline_lanes.mjs
@@ -11,12 +11,12 @@ import { loadSaverClock } from './lib/core_clock.mjs';
 
 const read = (p) => fs.readFileSync(new URL('../../' + p, import.meta.url), 'utf8');
 const win = { matchMedia: () => ({ matches: false }) };
-loadDayWord(win);   // casoraDayWord, which the headline calls (00-finder.js)
-loadSaverClock(win);   // the Display zone helpers (casora-time.js), which the dashboard core loads first
+loadDayWord(win);   // hestaraDayWord, which the headline calls (00-finder.js)
+loadSaverClock(win);   // the Display zone helpers (hestara-time.js), which the dashboard core loads first
 const box = { window: win, console, Intl, Date, Math, parseFloat, isFinite, isNaN, parseInt, String, Number, JSON, Object, Array, setInterval: () => 0, clearInterval() {}, location: { search: '', pathname: '/' } };
 vm.createContext(box);
-vm.runInContext(read('custom_components/casora/scripts/local/46-screensaver.js'), box);
-const S = win._casoraSaver;
+vm.runInContext(read('custom_components/hestara/scripts/local/46-screensaver.js'), box);
+const S = win._hestaraSaver;
 
 const hass = { locale: { time_format: '24' }, themes: { darkMode: false }, states: {} };
 const at = (d, h, m) => +new Date(2026, 10, d, h, m || 0);
@@ -26,11 +26,11 @@ const subOf = (events, now) => draw(events, now).match(/class="cs-sum cs-accent"
 
 // A translator as the browser builds it, per language.
 const translator = (lang) => {
-  const w2 = { __casoraI18nPhrases: phrases() };
+  const w2 = { __hestaraI18nPhrases: phrases() };
   const doc = { querySelector: (q) => (q === 'home-assistant' ? { hass: { locale: { language: lang } } } : null), addEventListener() {} };
-  try { new Function('window', 'document', 'customElements', 'MutationObserver', read('custom_components/casora/scripts/casora-i18n.js'))(w2, doc, { whenDefined: () => new Promise(() => {}), get: () => null }, class { observe() {} }); } catch (e) { /* no DOM */ }
-  assert.equal(typeof w2.casoraTr, 'function');
-  return w2.casoraTr;
+  try { new Function('window', 'document', 'customElements', 'MutationObserver', read('custom_components/hestara/scripts/hestara-i18n.js'))(w2, doc, { whenDefined: () => new Promise(() => {}), get: () => null }, class { observe() {} }); } catch (e) { /* no DOM */ }
+  assert.equal(typeof w2.hestaraTr, 'function');
+  return w2.hestaraTr;
 };
 
 // 1. The text table (Fri 20.11.2026 is "today"; Mon 23.11. is a later day).
@@ -53,18 +53,18 @@ const TABLE = [
 ];
 for (const [events, now, de] of TABLE) assert.equal(subOf(events, now), de, 'German: ' + de);
 for (const [lang, locale, col] of [['en', 'en-GB', 3], ['nl', 'nl-NL', 4]]) {
-  win.casoraTr = translator(lang);
-  win.casoraLocale = () => locale;
+  win.hestaraTr = translator(lang);
+  win.hestaraLocale = () => locale;
   // The runtime sets a no-break space between a number and its unit.
-  try { for (const row of TABLE) assert.equal(subOf(row[0], row[1]).replace(/[\u00a0\u202f]/g, ' '), row[col], lang + ': ' + row[2]); } finally { delete win.casoraTr; delete win.casoraLocale; }
+  try { for (const row of TABLE) assert.equal(subOf(row[0], row[1]).replace(/[\u00a0\u202f]/g, ' '), row[col], lang + ': ' + row[2]); } finally { delete win.hestaraTr; delete win.hestaraLocale; }
 }
 // 12-hour clocks: the "at" text still finds its pattern.
 {
-  win.casoraTr = translator('en');
-  win.casoraLocale = () => 'en-US';
+  win.hestaraTr = translator('en');
+  win.hestaraLocale = () => 'en-US';
   const h12 = { ...hass, locale: { time_format: '12' } };
   const sub = S.html('linie', S.context({ hass: h12, now: new Date(at(20, 13, 0)), vars: {}, sun: null, wx: null, rooms: [], cals: [], events: hour(19, 20, 45) })).match(/class="cs-sum cs-accent"><b>.*?<\/b>(.*?)<\/div>/)[1];
-  delete win.casoraTr; delete win.casoraLocale;
+  delete win.hestaraTr; delete win.hestaraLocale;
   assert.match(sub, /^at 7:20\s?PM$/, '12 h clock: ' + sub);
 }
 
@@ -73,14 +73,14 @@ for (const [lang, locale, col] of [['en', 'en-GB', 3], ['nl', 'nl-NL', 4]]) {
   const locales = { en: 'en-GB', nl: 'nl-NL', es: 'es-ES', fr: 'fr-FR', it: 'it-IT', pl: 'pl-PL', pt: 'pt-PT', nb: 'nb-NO' };
   const cases = [[hour(19, 20, 45), at(20, 16, 0)], [[ev('Termin', 21, 9, 0, 45)], at(20, 21, 30)], [[ev('Termin', 23, 10, 0, 60)], at(21, 10, 0)]];
   for (const lang of Object.keys(locales)) {
-    win.casoraTr = translator(lang);
-    win.casoraLocale = () => locales[lang];
+    win.hestaraTr = translator(lang);
+    win.hestaraLocale = () => locales[lang];
     try {
       for (const fmt of ['12', '24']) for (const [events, now] of cases) {
         const sub = S.html('linie', S.context({ hass: { ...hass, locale: { time_format: fmt } }, now: new Date(now), vars: {}, sun: null, wx: null, rooms: [], cals: [], events })).match(/class="cs-sum cs-accent"><b>.*?<\/b>(.*?)<\/div>/)[1];
         assert.ok(!/(^| )um /.test(sub), lang + ' ' + fmt + ' h: no German "um" left: "' + sub + '"');
       }
-    } finally { delete win.casoraTr; delete win.casoraLocale; }
+    } finally { delete win.hestaraTr; delete win.hestaraLocale; }
   }
 }
 

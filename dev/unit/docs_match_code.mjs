@@ -11,13 +11,13 @@ import assert from 'node:assert/strict';
 
 const read = (p) => fs.readFileSync(new URL('../../' + p, import.meta.url), 'utf8');
 const README = read('README.md'), GUIDE = read('docs/guide.md'), SITE = read('docs/index.html'), ADV = read('docs/ADVANCED.md');
-const PANEL = read('custom_components/casora/panel/casora-panel.js');
-const TYPES = read('custom_components/casora/panel/casora-panel-types.js');
-const SET = read('custom_components/casora/panel/casora-panel-settings.js');
+const PANEL = read('custom_components/hestara/panel/hestara-panel.js');
+const TYPES = read('custom_components/hestara/panel/hestara-panel-types.js');
+const SET = read('custom_components/hestara/panel/hestara-panel-settings.js');
 const NUM = ['zero', 'one', 'two', 'three', 'four', 'five', 'six', 'seven', 'eight', 'nine', 'ten', 'eleven', 'twelve'];
 
 // w06-01: designs
-const themes = PANEL.slice(PANEL.indexOf('const CASORA_THEMES = ['), PANEL.indexOf('const CASORA_FAMILY'));
+const themes = PANEL.slice(PANEL.indexOf('const HESTARA_THEMES = ['), PANEL.indexOf('const HESTARA_FAMILY'));
 const designs = [...themes.matchAll(/label: "([^"]+)"/g)].map((m) => m[1]);
 assert.ok(designs.length >= 7, 'designs read: ' + designs);
 for (const [name, doc] of [['README', README], ['guide', GUIDE], ['website', SITE], ['ADVANCED', ADV]]) {
@@ -56,8 +56,8 @@ const lists = {
 for (const [name, list] of Object.entries(lists)) community.forEach((c) => assert.ok(list.includes(c.toLowerCase()), name + ' lists ' + c));
 
 // w06-09: actions
-const services = [...read('custom_components/casora/services.yaml').matchAll(/^([a-z_]+):$/gm)].map((m) => m[1]);
+const services = [...read('custom_components/hestara/services.yaml').matchAll(/^([a-z_]+):$/gm)].map((m) => m[1]);
 const actions = GUIDE.slice(GUIDE.indexOf('## Actions'));
-services.forEach((s) => assert.ok(actions.includes('`casora.' + s + '`'), 'action table: casora.' + s));
+services.forEach((s) => assert.ok(actions.includes('`hestara.' + s + '`'), 'action table: hestara.' + s));
 
 console.log('ok docs match code');

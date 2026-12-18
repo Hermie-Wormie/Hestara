@@ -5,20 +5,20 @@
 // Hemma-Handy-Layouts bestanden den Rundlauf-Vergleich nicht („Favoriten“, Leiste ohne Symbole),
 // das Studio ließ das Handy dann beim Speichern ganz aus; dazu nahmen Raum-Chips und Filter-Optionen
 // den Schlüssel aus dem Namen statt den der Raumseite (room_kueche ≠ room_kche).
-// Erwartet: (1) Casora-Layout: Umbenennen zieht Kopf, Raumseite, Leiste (Schlüssel + Name) und
+// Erwartet: (1) Hestara-Layout: Umbenennen zieht Kopf, Raumseite, Leiste (Schlüssel + Name) und
 // room_chips (Schlüssel, aqi_room_name) nach; das Studio erkennt beim Laden einen schon gespeicherten,
 // am Handy noch alten Namen (phoneStale). (2) Hemma-Layout (dashboard-hemma): Handy-Hälfte gilt als
 // verlustfrei, ein Raum mit eigenem Hemma-Schlüssel bekommt den Schlüssel des neuen Namens, die Chips
 // ziehen mit. (3) Namensfeld im Studio: aqi_room_name folgt, wenn er der alte Name war.
 // Es wird nichts gespeichert: alles nur im Speicher des Studios.
-import { open, studio, casoraDashboard, check, need, finish } from './lib.mjs';
+import { open, studio, hestaraDashboard, check, need, finish } from './lib.mjs';
 
 const NEU = 'Qa Wirtschaftsraum';
 const key = (n) => 'room_' + String(n).trim().toLowerCase().replace(/[^a-z0-9]+/g, '');
 
 // Umbenennen nur im Speicher, dann Abgleich wie beim Speichern; Ergebnis des Handy-Layouts.
 const renameAndSync = (page, pick) => page.evaluate(([pick, NEU]) => {
-  const p = window.__panel(), I = window.__casoraPanelInternals;
+  const p = window.__panel(), I = window.__hestaraPanelInternals;
   const pair = p._pair;
   if (!pair) return { pair: null };
   if (pair.safe === false) return { pair: 'unsafe' };
@@ -33,7 +33,7 @@ const renameAndSync = (page, pick) => page.evaluate(([pick, NEU]) => {
   if (!link) return { pair: true, room: null };
   const room = rooms[link.room];
   const old = room.name;
-  const chipsCard = () => pair.mobile.chrome.items.find((it) => it.card && it.card.template === 'casora_mobile_sensor_chips');
+  const chipsCard = () => pair.mobile.chrome.items.find((it) => it.card && it.card.template === 'hestara_mobile_sensor_chips');
   const oldKey = keysOf[pair.mobile.compact.rooms[link.section].name] || null;
   const hadChips = !!(((chipsCard() || {}).card || {}).variables || {}).room_chips?.[oldKey || ('room_' + old.toLowerCase().replace(/[^a-z0-9]+/g, ''))];
   room.name = NEU;
@@ -43,13 +43,13 @@ const renameAndSync = (page, pick) => page.evaluate(([pick, NEU]) => {
   I.syncRoomChips(pair);
   const cfg = I.expandMobileConfig(pair.mobile.compact, pair.mobile.scaffold, pair.mobile.extras, pair.mobile.templates, pair.mobile.chrome);
   const kids = cfg.views[0].cards[1].cards;
-  const nav = (cfg.views[0].cards.find((c) => c && c.type === 'custom:casora-mobile-nav') || {}).rooms || [];
-  const ov = kids.find((c) => c && c.type === 'custom:casora-filter-overlay' && c.room === NEU);
-  const chips = ((kids.find((c) => c && c.template === 'casora_mobile_sensor_chips') || {}).variables || {}).room_chips || {};
+  const nav = (cfg.views[0].cards.find((c) => c && c.type === 'custom:hestara-mobile-nav') || {}).rooms || [];
+  const ov = kids.find((c) => c && c.type === 'custom:hestara-filter-overlay' && c.room === NEU);
+  const chips = ((kids.find((c) => c && c.template === 'hestara_mobile_sensor_chips') || {}).variables || {}).room_chips || {};
   return {
     pair: true, old, oldKey, hadChips,
     stale: stale && stale.renamed,
-    headers: kids.filter((c) => c && c.template === 'casora_mobile_header').map((c) => c.name),
+    headers: kids.filter((c) => c && c.template === 'hestara_mobile_header').map((c) => c.name),
     overlay: ov ? { room: ov.room, filter_category: ov.filter_category || null } : null,
     nav: nav.map((r) => r.key + '=' + r.name),
     chipKeys: Object.keys(chips),
@@ -58,12 +58,12 @@ const renameAndSync = (page, pick) => page.evaluate(([pick, NEU]) => {
   };
 }, [pick, NEU]);
 
-// ── (1) Casora-Layout ────────────────────────────────────────────────────────
-const dash = await casoraDashboard();
-await need('Casora-Dashboard mit Handy-Gegenstück', dash && dash.phone);
+// ── (1) Hestara-Layout ────────────────────────────────────────────────────────
+const dash = await hestaraDashboard();
+await need('Hestara-Dashboard mit Handy-Gegenstück', dash && dash.phone);
 const s = await open();
 await studio(s.page, dash.url);
-const a = await renameAndSync(s.page, 'casora');
+const a = await renameAndSync(s.page, 'hestara');
 await need('Handy-Hälfte gekoppelt', a.pair === true, a);
 await need('Raum am Handy', a.room !== null && a.old, a);
 await check('Laden erkennt einen am Handy noch alten Raumnamen (phoneStale)', Array.isArray(a.stale) && a.stale.some((r) => r.from === a.old && r.to === NEU), a.stale);
@@ -79,7 +79,7 @@ await s.browser.close();
 const t = await open();
 await studio(t.page, dash.url);
 const f = await t.page.evaluate(async () => {
-  const p = window.__panel(), I = window.__casoraPanelInternals;
+  const p = window.__panel(), I = window.__hestaraPanelInternals;
   const rooms = p._state.compact.rooms;
   const ri = rooms.findIndex((r) => !I.isHomeRoom(r, rooms));
   if (ri < 0) return null;

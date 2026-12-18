@@ -5,7 +5,7 @@ Verboten: Heimordner-Pfade (/Users/<name>, /home/<name>) und alles aus den priva
 nicht eingecheckten Listen – die Liste selbst darf ja nicht ins Repo:
   dev/privat-woerter.txt          ein Wort je Zeile (Namen, Orte …)
   dev/demo/privat.json            Ersetzungen fürs Demo-Haus („ersetzen“: [[wort, …]])
-  dev/casora_mock/fixture.json    Entitäts-IDs des eigenen Hauses
+  dev/hestara_mock/fixture.json    Entitäts-IDs des eigenen Hauses
 Aufruf: python3 tools/privacy-check.py [--staged]   (Rückgabe 1 bei Funden)
 """
 import json
@@ -16,7 +16,7 @@ import sys
 
 ROOT = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
 os.chdir(ROOT)
-GENERIC = re.compile(r"\.(casora|hemma)_|^sun\.sun$|^sensor\.(time|date)$|^weather\.home$|^zone\.home$|"
+GENERIC = re.compile(r"\.(hestara|hemma)_|^sun\.sun$|^sensor\.(time|date)$|^weather\.home$|^zone\.home$|"
                      r"home_assistant_(core|operating|supervisor)|^alarm_control_panel\.alarmo$|^update\.hacs|"
                      r"^sensor\.air_quality$")
 HOME = re.compile(r"/(Users|home)/(?!runner\b|user\b|<)[A-Za-z][\w.-]+/")
@@ -52,7 +52,7 @@ def private_terms():
     if os.path.exists(p):
         words |= {a for a, _ in json.load(open(p, encoding="utf-8")).get("ersetzen", []) if len(a) > 3}
     ids = set()
-    p = private("dev/casora_mock/fixture.json")
+    p = private("dev/hestara_mock/fixture.json")
     if os.path.exists(p):
         ids = {e["entity_id"] for e in json.load(open(p, encoding="utf-8"))["entities"]
                if not GENERIC.search(e["entity_id"])}

@@ -1,7 +1,7 @@
 # Brand
 
-`icon.svg` is the source: a roof over four rounded rooms - Casora builds a
-home room by room, and the mark says so. Roof and rooms are set in Casora's Ton
+`icon.svg` is the source: a roof over four rounded rooms - Hestara builds a
+home room by room, and the mark says so. Roof and rooms are set in Hestara's Ton
 (#A86E45), one room is lit in honey (#E8B04A), like a window with the light on.
 `dark_icon.svg` is the same mark in a lighter Ton (#D9A27A) for dark
 backgrounds. There is no tile behind it - the mark is transparent throughout,
@@ -14,7 +14,7 @@ reads as four tiles even at 32 px. The viewBox is trimmed hard to the artwork,
 so the eaves meet the left and right edges and the mark is centered
 vertically - home-assistant/brands wants an icon cropped to its content.
 
-The PNGs Home Assistant and HACS read live in `custom_components/casora/brand/`,
+The PNGs Home Assistant and HACS read live in `custom_components/hestara/brand/`,
 at 256 and 512 square with a transparent background.
 
 To regenerate after editing the SVG, render each size natively rather than

@@ -1,5 +1,5 @@
 // Robot vacuum error (issue #33): the popup head said "error" (the raw state, not translated) and never
-// why. Now "Fehler", and the reason from the vacuum's error sensor – Roborock's codes in Casora's words,
+// why. Now "Fehler", and the reason from the vacuum's error sensor – Roborock's codes in Hestara's words,
 // others (Dreame: translation_key "error", codes like forward_suffocate) in Home Assistant's own text.
 //   node dev/unit/vacuum_error_text.mjs
 import fs from 'node:fs';
@@ -22,15 +22,15 @@ const hass = {
 };
 const window = {};
 globalThis.document = { querySelector: (s) => (s === 'home-assistant' ? { hass } : null) };
-new Function('window', 'document', read('custom_components/casora/scripts/local/00-finder.js'))(window, globalThis.document);
-assert.ok(window.casoraDevice && window.casoraDevice.map, 'finder');
+new Function('window', 'document', read('custom_components/hestara/scripts/local/00-finder.js'))(window, globalThis.document);
+assert.ok(window.hestaraDevice && window.hestaraDevice.map, 'finder');
 
-const geraete = read('custom_components/casora/scripts/local/02-devices.js');
+const geraete = read('custom_components/hestara/scripts/local/02-devices.js');
 const str = (states, e) => { const s = e && states[e] && states[e].state; return !s || ['unknown', 'unavailable', 'none', 'off'].includes(s) ? null : s; };
 const num = (states, e) => { const v = e && states[e] ? parseFloat(states[e].state) : NaN; return Number.isFinite(v) ? v : null; };
-window._casoraLaundry = { util: { str, num, DIM: {} } };
-new Function('window', 'document', cut(geraete, '// ── Robot vacuum (casora_vacuum', '// ── Notifications'))(window, globalThis.document);
-const V = window._casoraVac;
+window._hestaraLaundry = { util: { str, num, DIM: {} } };
+new Function('window', 'document', cut(geraete, '// ── Robot vacuum (hestara_vacuum', '// ── Notifications'))(window, globalThis.document);
+const V = window._hestaraVac;
 
 const states = (vac, err) => ({
   'vacuum.example_robot': { entity_id: 'vacuum.example_robot', state: vac, attributes: {} },
@@ -45,7 +45,7 @@ const head = (vac, err) => {
 
 let r = head('error', 'forward_suffocate');
 assert.equal(r.c.err, 'sensor.example_robot_error', 'Dreame error sensor found by its translation_key');
-assert.equal(r.s.label, 'Fehler', 'raw "error" in Casora\'s words');
+assert.equal(r.s.label, 'Fehler', 'raw "error" in Hestara\'s words');
 assert.ok(r.s.error);
 assert.equal(r.todo[0] && r.todo[0].label, 'Der Roboter steckt fest oder kann nicht vorwärts fahren', 'HA text, first line');
 assert.equal(r.todo[0].level, 2);
@@ -53,13 +53,13 @@ assert.equal(r.todo[0].level, 2);
 r = head('docked', 'no_error');
 assert.ok(!r.todo.some((t) => t.level === 2), 'no_error: nothing to show');
 r = head('docked', 'lidar_blocked');
-assert.equal(r.todo[0].label, 'Lidar blockiert', 'Roborock codes keep Casora\'s words');
+assert.equal(r.todo[0].label, 'Lidar blockiert', 'Roborock codes keep Hestara\'s words');
 r = head('error', 'some_new_code');
 assert.equal(r.todo[0].label, 'some new code', 'no text anywhere: the code with spaces');
 
 // The popup head puts the reason first on an error.
 assert.ok(/if \(s\.error\) sub\.unshift\(todo\[0\]\.label\); else sub\.push\(todo\[0\]\.label\);/.test(geraete), 'reason first');
 // "Fehler" has an English phrase.
-assert.equal(JSON.parse(read('custom_components/casora/translations/dashboard/phrases/en.json')).exact.Fehler, 'Error');
+assert.equal(JSON.parse(read('custom_components/hestara/translations/dashboard/phrases/en.json')).exact.Fehler, 'Error');
 
 console.log('ok vacuum_error_text');

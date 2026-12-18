@@ -1,13 +1,13 @@
 // @zustand: arbeit
 // @parallel: ui
-// @deckt: custom_components/casora/scripts/casora-core.js#stage
+// @deckt: custom_components/hestara/scripts/hestara-core.js#stage
 // Owner, Test-HA 06.11.2026: the glow under the active mode of a heating dial („Heizen“) ended in a straight edge –
 // the stage card's own ha-card (overflow hidden) cut it off just below the moon. Expected: no ancestor up to the
 // popup's surface clips within the glow (30 px below the moon).
-import { open, casoraDashboard, dashboard, check, need, finish, atFinish, stable } from './lib.mjs';
+import { open, hestaraDashboard, dashboard, check, need, finish, atFinish, stable } from './lib.mjs';
 
-const dash = await casoraDashboard((d) => !d.mobile && JSON.stringify(d.config).includes('casora_thermostat'));
-await need('ein Casora-Dashboard mit Thermostat', dash);
+const dash = await hestaraDashboard((d) => !d.mobile && JSON.stringify(d.config).includes('hestara_thermostat'));
+await need('ein Hestara-Dashboard mit Thermostat', dash);
 const { page } = await open({ width: 1440, height: 900 });
 let hit = null;
 for (const v of (dash.config.views || []).map((x, i) => x.path || String(i))) {
@@ -15,7 +15,7 @@ for (const v of (dash.config.views || []).map((x, i) => x.path || String(i))) {
   hit = await page.evaluate(() => {
     const b = window.__pierce('button-card').find((x) => {
       const c = x._config || {}, e = document.querySelector('home-assistant').hass.states[c.entity];
-      return [].concat(c.template || []).includes('casora_thermostat') && e && !(e.attributes || {}).member_entities
+      return [].concat(c.template || []).includes('hestara_thermostat') && e && !(e.attributes || {}).member_entities
         && (e.attributes.hvac_modes || []).includes('heat') && x.getBoundingClientRect().width > 40;
     });
     if (!b) return null;

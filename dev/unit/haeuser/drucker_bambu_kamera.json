@@ -311,12 +311,12 @@
  },
  "expect": {
   "studio_main": {
-   "casora_3d_printer": [
+   "hestara_3d_printer": [
     "sensor.werkbank_p1s_druckstatus"
    ]
   },
   "studio_fields": {
-   "casora_3d_printer": {
+   "hestara_3d_printer": {
     "entity": "sensor.werkbank_p1s_druckstatus",
     "fields": {
      "entity_state": "sensor.werkbank_p1s_aktueller_schritt",
@@ -336,10 +336,10 @@
    }
   },
   "assist": {
-   "casora_3d_printer": [
+   "hestara_3d_printer": [
     "sensor.werkbank_p1s_druckstatus"
    ],
-   "casora_camera": [
+   "hestara_camera": [
     "camera.torkamera_fluent"
    ],
    "vacuum": [

@@ -1,6 +1,6 @@
 // @zustand: arbeit
 // @parallel: frei   (nur im Speicher – gespeichert wird nichts)
-// Kleinigkeiten aus den Nutzertests (07.10.2026), mit echten Klicks im Casora-Look:
+// Kleinigkeiten aus den Nutzertests (07.10.2026), mit echten Klicks im Hestara-Look:
 // 1) iPad hochkant: „Tablet“ zeigt die Vorschau hochkant; quer und am Desktop (ohne Touch) bleibt sie quer.
 //    Nichts in der Kopfzeile überlappt (768×1024, 1024×768 mit HA-Seitenleiste).
 // 2) Werkzeugleiste am Tablet: der Raumknopf zeigt den Raumnamen (gekürzt mit „…“ erlaubt), sonst nur Symbole.
@@ -9,12 +9,12 @@
 // 5) „Neu in <Raum>“: mehr als die erkannten Geräte, Rest hinter „+N weitere“ aufklappbar.
 // 6) Hinweis „Im Dashboard stehen aktive Kacheln vorn“ unter der Vorschau, wenn der Raum so sortiert.
 // 7) Änderungsliste nennt die Einstellung („Uhrzeit: 12-Stunden-Uhr an“).
-// 8) Farbauswahl unter „Casora“ ohne Bernstein, Eisblau und Gold.
+// 8) Farbauswahl unter „Hestara“ ohne Bernstein, Eisblau und Gold.
 // 9) Kachelart als Unterzeile in der Vorschau nur bei Kacheln ohne eigenen Namen.
-import { open, studio, casoraDashboard, check, need, finish } from './lib.mjs';
+import { open, studio, hestaraDashboard, check, need, finish } from './lib.mjs';
 
-const dash = await casoraDashboard((d) => ((d.config || {}).views || []).length > 3);
-await need('Casora-Dashboard', dash);
+const dash = await hestaraDashboard((d) => ((d.config || {}).views || []).length > 3);
+await need('Hestara-Dashboard', dash);
 const W = (pg, ms) => pg.waitForTimeout(ms);
 
 // Mitte eines sichtbaren Elements im Studio (durch Shadow-DOM), vorher ins Bild geholt.
@@ -40,7 +40,7 @@ const toolbar = (pg) => pg.evaluate(() => { const p = window.__panel(); const l 
 
 // ── iPad hochkant (Touch) ────────────────────────────────────────────────
 {
-  const o = await open({ width: 768, height: 1024, dark: false, touch: true, scale: 1, theme: 'Casora', studio: 'b' });
+  const o = await open({ width: 768, height: 1024, dark: false, touch: true, scale: 1, theme: 'Hestara', studio: 'b' });
   const pg = o.page;
   await studio(pg, dash.url);
   await pg.evaluate(() => window.__panel()._bClose());
@@ -61,7 +61,7 @@ const toolbar = (pg) => pg.evaluate(() => { const p = window.__panel(); const l 
 
 // ── iPad quer mit HA-Seitenleiste ────────────────────────────────────────
 {
-  const o = await open({ width: 1024, height: 768, dark: false, touch: true, scale: 1, theme: 'Casora', studio: 'b' });
+  const o = await open({ width: 1024, height: 768, dark: false, touch: true, scale: 1, theme: 'Hestara', studio: 'b' });
   await o.context.addInitScript(() => localStorage.setItem('dockedSidebar', '"docked"'));
   const pg = o.page;
   await studio(pg, dash.url);
@@ -83,7 +83,7 @@ const toolbar = (pg) => pg.evaluate(() => { const p = window.__panel(); const l 
 
 // ── Desktop ──────────────────────────────────────────────────────────────
 {
-  const o = await open({ width: 1600, height: 1000, dark: false, theme: 'Casora', studio: 'b' });
+  const o = await open({ width: 1600, height: 1000, dark: false, theme: 'Hestara', studio: 'b' });
   const pg = o.page;
   const P = (fn, a) => pg.evaluate(fn, a);
   await studio(pg, dash.url);
@@ -112,7 +112,7 @@ const toolbar = (pg) => pg.evaluate(() => { const p = window.__panel(); const l 
   const room = await P(() => { const p = window.__panel(); const all = p._uxDevices();
     let best = -1, n = 0; p._state.compact.rooms.forEach((r, i) => { const c = all.filter((x) => x.fresh && !x.scene && x.roomIndex === i).length; if (c > n) { n = c; best = i; } });
     if (best >= 0) { p._room = best; p._renderTabs(); p._renderForm(); p._rebuildPreview && p._rebuildPreview(); }
-    const U = window.__casoraStudioUx; const part = best >= 0 ? U.newInRoom(all, best, 6) : { shown: [], rest: [] };
+    const U = window.__hestaraStudioUx; const part = best >= 0 ? U.newInRoom(all, best, 6) : { shown: [], rest: [] };
     return { best, n, shown: part.shown.length, rest: part.rest.length, recognized: all.filter((x) => x.fresh && !x.scene && x.roomIndex === best && (x.suggested || x.loose)).length }; });
   await need('Raum mit Geräten ohne Kachel', room.best >= 0 && room.n > 0, room);
   await W(pg, 800);
@@ -143,13 +143,13 @@ const toolbar = (pg) => pg.evaluate(() => { const p = window.__panel(); const l 
   await P(() => window.__panel()._undo());
   await W(pg, 600);
 
-  // 8) Farbauswahl der Szenen unter „Casora“
+  // 8) Farbauswahl der Szenen unter „Hestara“
   await P(() => { const p = window.__panel(); p._bLeavePages && p._bLeavePages(); p._sel = { group: 'rooms', key: 'Scenes', label: 'Scenes' }; p._group = 'rooms'; p._bOpen = true; p._renderForm(); });
   await W(pg, 1200);
   if (await tap(pg, '.scpick')) {
     await W(pg, 700);
     const opts = await P(() => window.__pierce('.combo-menu .combo-opt').filter((e) => e.getClientRects().length).map((e) => ((e.querySelector('.lbl') || e).textContent || '').replace('✓', '').trim()));
-    await check('8: Szenenfarben unter „Casora“ ohne Bernstein, Eisblau, Gold', !opts.some((t) => /^(Bernstein|Eisblau|Gold|Amber|Ice|Gold)$/.test(t)) && opts.includes('Orange') && opts.includes('Blau'), opts);
+    await check('8: Szenenfarben unter „Hestara“ ohne Bernstein, Eisblau, Gold', !opts.some((t) => /^(Bernstein|Eisblau|Gold|Amber|Ice|Gold)$/.test(t)) && opts.includes('Orange') && opts.includes('Blau'), opts);
     await pg.keyboard.press('Escape');
   } else await check('8: Szenen-Farbknopf da', false);
   await P(() => window.__panel()._bClose());

@@ -1,16 +1,16 @@
-// ⋯ menu (casora_settings_button): "Dashboard bearbeiten" opens the Studio, so only admins see it
+// ⋯ menu (hestara_settings_button): "Dashboard bearbeiten" opens the Studio, so only admins see it
 // (Prüfung 2 fam-07). The "Home Assistant" entry opens HA's sidebar. Not in the Companion app (a swipe from the edge
 // does, 02.11.2026), not in kiosk mode, not while the sidebar is on screen; in a phone browser that swipe switches apps,
 // so the entry is the only way there (#382).
 // Prüfrunde u09-13: the reload entry has a word of its own („Neu laden“). „Aktualisieren“ is also the update button,
 // and French/Dutch translate that as installing an update („Mettre à jour“, „Bijwerken“).
 //   node dev/unit/settings_menu_roles.mjs
-// @deckt: dashboards/casora/button_card_templates.json#casora_settings_button
+// @deckt: dashboards/hestara/button_card_templates.json#hestara_settings_button
 import fs from 'node:fs';
 import assert from 'node:assert/strict';
 
-const T = JSON.parse(fs.readFileSync(new URL('../../dashboards/casora/button_card_templates.json', import.meta.url), 'utf8'));
-const src = T.casora_settings_button.tap_action.javascript.replace(/^\s*\[\[\[/, '').replace(/\]\]\]\s*$/, '');
+const T = JSON.parse(fs.readFileSync(new URL('../../dashboards/hestara/button_card_templates.json', import.meta.url), 'utf8'));
+const src = T.hestara_settings_button.tap_action.javascript.replace(/^\s*\[\[\[/, '').replace(/\]\]\]\s*$/, '');
 
 // Just enough DOM to build the menu.
 const el = (tag) => {
@@ -51,15 +51,15 @@ assert.equal(has({ bar: 256 }), false, 'desktop: the sidebar is on screen');
 assert.equal(has({ ua: 'Home Assistant/2026.12.1 (io.robbie.HomeAssistant; iOS 27.2.1) Mobile/HomeAssistant' }), false, 'iOS app: the edge swipe does it');
 assert.equal(has({ win: { externalApp: {} } }), false, 'Android app');
 assert.equal(has({ win: { fully: {} } }), false, 'wall tablet in Fully Kiosk');
-const km = (kiosk_mode) => ({ win: { KioskMode: {}, _casoraLovelaceCfg: () => ({ kiosk_mode }) } });
-assert.equal(has(km({ hide_header: true })), true, 'kiosk-mode loaded, only the header hidden (every Casora dashboard)');
+const km = (kiosk_mode) => ({ win: { KioskMode: {}, _hestaraLovelaceCfg: () => ({ kiosk_mode }) } });
+assert.equal(has(km({ hide_header: true })), true, 'kiosk-mode loaded, only the header hidden (every Hestara dashboard)');
 assert.equal(has(km({ hide_sidebar: true })), false, 'the dashboard hides the sidebar on purpose');
 assert.equal(has(km({ kiosk: true })), false, 'full kiosk');
 assert.equal(has(km({ non_admin_settings: { kiosk: true } })), false, 'kiosk for this account');
 assert.equal(has(km({ admin_settings: { kiosk: true } })), true, 'kiosk for admins only: not this account');
 assert.equal(has({ hass: { kioskMode: true } }), false, "HA's own kiosk mode");
 for (const l of ['en', 'fr', 'nl', 'es', 'it', 'pl', 'pt', 'nb']) {
-  const ex = JSON.parse(fs.readFileSync(new URL(`../../custom_components/casora/translations/dashboard/phrases/${l}.json`, import.meta.url), 'utf8')).exact;
+  const ex = JSON.parse(fs.readFileSync(new URL(`../../custom_components/hestara/translations/dashboard/phrases/${l}.json`, import.meta.url), 'utf8')).exact;
   assert.ok(ex['Neu laden'] && ex['Neu laden'] !== ex['Aktualisieren'], l + ': reload is not the update word');
 }
 console.log('settings_menu_roles: ok');

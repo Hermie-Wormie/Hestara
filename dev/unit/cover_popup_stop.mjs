@@ -2,22 +2,22 @@
 // hold menu had „Stopp“. Now the dial carries a „Stopp“ moon (cover.stop_cover) for the covers that support stopping
 // (supported_features & 8), in the group popup and the single blind's own copy. Popup evaluated with stand-ins.
 //   node dev/unit/cover_popup_stop.mjs
-// @deckt: dashboards/casora/button_card_templates.json#casora_popup_cover,casora_cover
+// @deckt: dashboards/hestara/button_card_templates.json#hestara_popup_cover,hestara_cover
 import fs from 'node:fs';
 import assert from 'node:assert/strict';
 
-const tpl = JSON.parse(fs.readFileSync(new URL('../../dashboards/casora/button_card_templates.json', import.meta.url), 'utf8'));
+const tpl = JSON.parse(fs.readFileSync(new URL('../../dashboards/hestara/button_card_templates.json', import.meta.url), 'utf8'));
 globalThis.localStorage = { getItem: () => 'v3' };
-for (const name of ['casora_popup_cover', 'casora_cover']) {
-  const src = tpl[name].tap_action.casora_popup.content.trim().replace(/^\[\[\[/, '').replace(/\]\]\]$/, '');
+for (const name of ['hestara_popup_cover', 'hestara_cover']) {
+  const src = tpl[name].tap_action.hestara_popup.content.trim().replace(/^\[\[\[/, '').replace(/\]\]\]$/, '');
   let stage = null;
   const any = () => '';
   const UI = new Proxy({ stage: (t, o) => { stage = o; return 'STAGE'; }, soft: () => true, segments: () => 'SEG',
     group: () => 'GROUP', label: (t) => t, popupNames: () => (x) => x }, { get: (o, k) => (k in o ? o[k] : any) });
-  const window = { _casoraUI: UI, innerWidth: 1200,
-    casoraCoverControls: (S, ids, v) => ({ shown: (x) => x, flip: false, attr: 'current_position', open: 'Auf', close: 'Zu',
+  const window = { _hestaraUI: UI, innerWidth: 1200,
+    hestaraCoverControls: (S, ids, v) => ({ shown: (x) => x, flip: false, attr: 'current_position', open: 'Auf', close: 'Zu',
       shade: v.shade === false ? null : 50, shadeText: 'Beschatten', scope: '', closedWord: '' }),
-    casoraCoverRowWords: (W) => W, casoraCoverKind: () => ({ key: 'blind', label: 'Jalousien', open: 'a', closed: 'b' }) };
+    hestaraCoverRowWords: (W) => W, hestaraCoverKind: () => ({ key: 'blind', label: 'Jalousien', open: 'a', closed: 'b' }) };
   const run = (states, variables, entity = null) => {
     stage = null;
     new Function('window', 'states', 'hass', 'variables', 'entity', 'user', src)(window, states, { entities: {} }, variables, entity, {});

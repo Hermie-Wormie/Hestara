@@ -1,19 +1,19 @@
 // @zustand: arbeit
-// @deckt: custom_components/casora/scripts/local/24-klingel.js#hassNow,notice,COLOR,LABEL,ICON,ORDER,KL.icon,KL.liveCam,cache,KL.find dev/casora_mock/klingel.py
-// Community-Karte Reolink-Türklingel (#23) an der erfundenen Testklingel camera.testklingel_sub (dev/casora_mock/klingel.py):
+// @deckt: custom_components/hestara/scripts/local/24-klingel.js#hassNow,notice,COLOR,LABEL,ICON,ORDER,KL.icon,KL.liveCam,cache,KL.find dev/hestara_mock/klingel.py
+// Community-Karte Reolink-Türklingel (#23) an der erfundenen Testklingel camera.testklingel_sub (dev/hestara_mock/klingel.py):
 //   1. Kachel: „Bereit“ (nach dem Start steht der Klingelknopf frisch auf „aus“ – das ist kein Klingeln).
 //   2. Popup: Kopf, Bild (Testklingel ohne Stream: kein „Mithören“), Schnellantworten, Sirene, Verlauf aus HAs Recorder, Zeile „Ton ›“ (v3, #23).
-//   3. Klingeln (Testdienst casora_mock.klingel_druecken, Knopf nur 2 s an) → Kachel „Hat geklingelt“ mit rotem
+//   3. Klingeln (Testdienst hestara_mock.klingel_druecken, Knopf nur 2 s an) → Kachel „Hat geklingelt“ mit rotem
 //      Punkt, auch nachdem der Knopf wieder aus ist; Popup-Kopf „Hat geklingelt“, im Verlauf oben mit „Neu“.
 //   4. Mit Stream (untergeschoben) und Ton an der Klingel aus → „Mithören“ gesperrt, Hinweis mit „Einschalten“.
 // Die Kachel entsteht nur im Browser (nicht gespeichert); Schalter werden am Ende zurückgestellt.
-import { open, casoraDashboard, dashboard, check, need, finish, stable, atFinish, fakeStates, BASE } from './lib.mjs';
+import { open, hestaraDashboard, dashboard, check, need, finish, stable, atFinish, fakeStates, BASE } from './lib.mjs';
 import { tokens } from '../ws.mjs';
 
 const ID = 'camera.testklingel_sub';
-const dash = await casoraDashboard();
-await need('ein Casora-Dashboard', dash);
-const { page } = await open({ width: 1440, height: 1100, theme: 'Casora' });
+const dash = await hestaraDashboard();
+await need('ein Hestara-Dashboard', dash);
+const { page } = await open({ width: 1440, height: 1100, theme: 'Hestara' });
 await dashboard(page, dash.url, 3);
 await need('Testklingel im Testhaus (Mock)', await page.evaluate((id) => !!document.querySelector('home-assistant').hass.states[id], ID));
 const tok = await tokens();
@@ -23,7 +23,7 @@ atFinish(() => svc('switch', 'turn_on', { entity_id: 'switch.testklingel_record_
 await page.evaluate(async (id) => {
   const ha = document.querySelector('home-assistant');
   const h = await window.loadCardHelpers();
-  const el = h.createCardElement({ type: 'custom:button-card', template: 'casora_reolink_doorbell', entity: id, name: 'Haustür' });
+  const el = h.createCardElement({ type: 'custom:button-card', template: 'hestara_reolink_doorbell', entity: id, name: 'Haustür' });
   el.classList.add('qa-r274');
   el.hass = ha.hass;
   el.style.cssText = 'position:fixed;left:400px;top:300px;width:290px;height:200px;z-index:99990;';
@@ -38,7 +38,7 @@ const tile = () => stable(page, () => {
   return { text: String((full || st).textContent || '').replace(/\s+/g, ' ').trim(), dot: !!st.querySelector('span[aria-hidden="true"]') };
 }, null, { max: 10000, quiet: 800 });
 const popText = () => stable(page, () => {
-  const pop = window.__pierce('casora-popup').find((p) => p.hasAttribute('open'));
+  const pop = window.__pierce('hestara-popup').find((p) => p.hasAttribute('open'));
   if (!pop) return null;
   const parts = [];
   const walk = (n) => n.childNodes.forEach((c) => {
@@ -48,14 +48,14 @@ const popText = () => stable(page, () => {
     walk(c);
   });
   walk(pop.shadowRoot);
-  const live = window.__pierce('casora-klingel-live', pop.shadowRoot)[0];
+  const live = window.__pierce('hestara-klingel-live', pop.shadowRoot)[0];
   const note = live && live.shadowRoot.querySelector('.nt');
   const snd = live && live.shadowRoot.querySelector('.snd');
   return { txt: parts.join(' ').replace(/\s+/g, ' ').slice(0, 2500), live: !!live,
     sound: !!(snd && !snd.hidden), soundOff: !!(snd && snd.disabled), talk: !!(live && live.shadowRoot.querySelector('.tlk')),
     note: note && !note.hidden ? note.textContent.replace(/\s+/g, ' ').trim() : '' };
 }, null, { max: 12000, quiet: 1200 });
-const closePop = async () => { await page.evaluate(() => window.__pierce('casora-popup').forEach((p) => p.hasAttribute('open') && p.close())); await page.waitForTimeout(600); };
+const closePop = async () => { await page.evaluate(() => window.__pierce('hestara-popup').forEach((p) => p.hasAttribute('open') && p.close())); await page.waitForTimeout(600); };
 const at = await page.evaluate(() => { const r = document.querySelector('home-assistant').shadowRoot.querySelector('.qa-r274').getBoundingClientRect(); return { x: r.x + r.width / 2, y: r.y + r.height / 2 }; });
 
 let t = await tile();
@@ -68,7 +68,7 @@ await check('Popup: Schnellantworten, Sirene, Verlauf mit früherem Klingeln, Ze
   && /Sirene/.test(p.txt) && /Verlauf/.test(p.txt) && /Hat geklingelt/.test(p.txt) && /\bTon Lautstärke\b/.test(p.txt) && !/Einstellungen/.test(p.txt), p && p.txt);
 await closePop();
 
-await svc('casora_mock', 'klingel_druecken', { dauer: 2, person: 20 });
+await svc('hestara_mock', 'klingel_druecken', { dauer: 2, person: 20 });
 await page.waitForTimeout(4000);
 t = await tile();
 await check('Klingeln: Kachel „Hat geklingelt“ mit Punkt, auch nach dem Loslassen', t && t.text === 'Hat geklingelt' && t.dot, t);

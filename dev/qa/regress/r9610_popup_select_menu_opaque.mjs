@@ -1,30 +1,30 @@
 // @zustand: arbeit
-// @deckt: custom_components/casora/scripts/casora-core.js#casora-popup,casoraPopupExtras
+// @deckt: custom_components/hestara/scripts/hestara-core.js#hestara-popup,hestaraPopupExtras
 // Reported (issue #279, desktop browser): in a popup with own entities (Studio „Entitäten im Popup“, HA's entities
 // card), the opened choice list of a select row (washing machine „Programm“) was see-through: the popup rows behind
 // it shone through and it was hard to read, also where it opened upward over the popup head and the dial.
 // Expected (desktop, light and dark): the opened list paints an opaque surface and lies on top of the popup.
 // States only in the browser (fakeStates).
-import { open, dashboard, casoraDashboards, fakeStates, check, need, finish } from './lib.mjs';
+import { open, dashboard, hestaraDashboards, fakeStates, check, need, finish } from './lib.mjs';
 
 const SEL = 'input_select.qa_r9610_programm';
-const all = await casoraDashboards();
+const all = await hestaraDashboards();
 const d = all.find((x) => !x.mobile && (x.config.views || []).length) || all[0];
-await need('a Casora dashboard', d);
+await need('a Hestara dashboard', d);
 
 for (const dark of [true, false]) {
   const mode = dark ? 'dark' : 'light';
-  const { page } = await open({ width: 1280, height: 900, dark, theme: 'Casora' });
+  const { page } = await open({ width: 1280, height: 900, dark, theme: 'Hestara' });
   await dashboard(page, d.url + '/' + (d.config.views[0].path || '0'), 3);
   await fakeStates(page, { [SEL]: { state: 'Baumwolle', attributes: { friendly_name: 'Programm',
     options: ['Baumwolle', 'Synthetik', 'Wolle', 'Schnell', 'Schleudern', 'Eco 40-60'] } } }, { sticky: true });
-  // A tile that opens a Casora popup, with the select as its own entity (as the Studio stores it).
+  // A tile that opens a Hestara popup, with the select as its own entity (as the Studio stores it).
   const pos = await page.evaluate((sel) => {
     const h = document.querySelector('home-assistant').hass;
     const b = window.__pierce('button-card').find((x) => {
       const c = x._config || {}, r = x.getBoundingClientRect();
       return /^(light|switch)\./.test(c.entity || '') && h.states[c.entity] && r.width > 60 && r.top > 0 && r.bottom < innerHeight
-        && /casora/.test(JSON.stringify(c.template || ''));
+        && /hestara/.test(JSON.stringify(c.template || ''));
     });
     if (!b) return null;
     b._config.variables = Object.assign({}, b._config.variables, { popup_extra_entities: [sel] });
@@ -37,7 +37,7 @@ for (const dark of [true, false]) {
   await page.mouse.click(pos.x, pos.y);
   await page.waitForTimeout(3000);
   const field = await page.evaluate(() => {
-    const p = window.__pierce('casora-popup').find((x) => x.hasAttribute('open'));
+    const p = window.__pierce('hestara-popup').find((x) => x.hasAttribute('open'));
     const ex = p && p.shadowRoot.querySelector('.extra');
     const s = ex && window.__pierce('ha-select', ex)[0];
     if (!s) return null;
@@ -51,7 +51,7 @@ for (const dark of [true, false]) {
   await page.waitForTimeout(1200);
   // The opened list is HA's ha-dropdown in the select row; its menu part paints the list's surface.
   const menu = await page.evaluate(() => {
-    const p = window.__pierce('casora-popup').find((x) => x.hasAttribute('open'));
+    const p = window.__pierce('hestara-popup').find((x) => x.hasAttribute('open'));
     const ex = p.shadowRoot.querySelector('.extra');
     const dd = window.__pierce('ha-dropdown', ex)[0];
     const m = dd && dd.shadowRoot && dd.shadowRoot.querySelector('[part~="menu"]');
@@ -66,7 +66,7 @@ for (const dark of [true, false]) {
     const pts = [[0.1, 0.5], [0.5, 0.2], [0.9, 0.5], [0.9, 0.85]].map(([fx, fy]) => inside(deep(r.x + r.width * fx, r.y + r.height * fy)));
     const plate = getComputedStyle(window.__pierce('ha-card', ex)[0]).backgroundColor;
     return { found: true, fill, alpha: alpha(fill), onTop: pts.every(Boolean), pts, plate,
-      rowFill: getComputedStyle(p).getPropertyValue('--casora-popup-row-fill').trim() };
+      rowFill: getComputedStyle(p).getPropertyValue('--hestara-popup-row-fill').trim() };
   });
   await need(mode + ': opened choice list', menu && menu.found, menu);
   await check(mode + ': choice list paints an opaque surface', menu.alpha >= 0.99, menu.fill);

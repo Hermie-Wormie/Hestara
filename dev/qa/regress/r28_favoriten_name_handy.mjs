@@ -3,15 +3,15 @@
 // „Name am Handy“. Erwartet: der Abschnitt heißt danach so, bleibt aber die Favoriten (Merkmal
 // variables.favorites): kein Raum im Handy-Menü, Verknüpfung mit Home bleibt, Neuladen behält den
 // Namen. Leeres Feld = wieder Standard „Favorites“. Es wird nichts gespeichert.
-import { open, studio, casoraDashboard, check, need, finish } from './lib.mjs';
+import { open, studio, hestaraDashboard, check, need, finish } from './lib.mjs';
 
-const dash = await casoraDashboard();
-await need('Casora-Dashboard mit Handy-Gegenstück', dash && dash.phone);
+const dash = await hestaraDashboard();
+await need('Hestara-Dashboard mit Handy-Gegenstück', dash && dash.phone);
 const { page } = await open();
 await studio(page, dash.url);
 
 const setup = await page.evaluate(async () => {
-  const p = window.__panel(), I = window.__casoraPanelInternals;
+  const p = window.__panel(), I = window.__hestaraPanelInternals;
   if (!p._pair || p._pair.safe === false) return { pair: false };
   const rooms = p._state.compact.rooms;
   const ri = rooms.findIndex((r) => I.isHomeRoom(r, rooms));
@@ -31,7 +31,7 @@ await check('Feld „Name am Handy“ bei Home', setup.field, setup);
 
 const NEU = 'Qa Lieblinge';
 const state = () => page.evaluate(() => {
-  const p = window.__panel(), I = window.__casoraPanelInternals;
+  const p = window.__panel(), I = window.__hestaraPanelInternals;
   const pair = p._pair;
   const rooms = p._state.compact.rooms;
   const ri = rooms.findIndex((r) => I.isHomeRoom(r, rooms));
@@ -41,7 +41,7 @@ const state = () => page.evaluate(() => {
   const cfg = I.expandMobileConfig(pair.mobile.compact, pair.mobile.scaffold, pair.mobile.extras, pair.mobile.templates, pair.mobile.chrome);
   const back = I.extractMobileConfig(cfg);
   const relink = I.linkPair(p._state, back);
-  const nav = (cfg.views[0].cards || []).find((c) => c && c.type === 'custom:casora-mobile-nav');
+  const nav = (cfg.views[0].cards || []).find((c) => c && c.type === 'custom:hestara-mobile-nav');
   const ov = relink.links.find((l) => l.overview);
   return {
     name: sec && sec.name, vars: sec && sec.variables,

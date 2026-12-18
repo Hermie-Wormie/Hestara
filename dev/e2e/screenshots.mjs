@@ -1,19 +1,19 @@
 // README-/Website-Bilder aus dem neutralen, englischen Demo-Haus (dev/haus.sh demo).
 //
-//   CASORA_TOKENS='{…}' /opt/homebrew/opt/node@22/bin/node dev/e2e/screenshots.mjs [name …]
+//   HESTARA_TOKENS='{…}' /opt/homebrew/opt/node@22/bin/node dev/e2e/screenshots.mjs [name …]
 //
 // Ohne Namen entstehen alle Bilder, sonst nur die genannten (z. B. „desktop studio“).
-// Jedes Bild gibt es hell und dunkel: docs/images/casora-<name>-<light|dark>.webp,
-// die PNG-Rohfassung liegt in $CASORA_OUT/shots/. Danach baut dev/e2e/readme-compose.mjs (offline)
+// Jedes Bild gibt es hell und dunkel: docs/images/hestara-<name>-<light|dark>.webp,
+// die PNG-Rohfassung liegt in $HESTARA_OUT/shots/. Danach baut dev/e2e/readme-compose.mjs (offline)
 // daraus die gerahmten README-Bilder docs/images/readme-*.webp. Umgebung:
-//   CASORA_SHOTS_MODES=light,dark   nur bestimmte Modi
-//   CASORA_SHOTS_DIR=…              Zielordner der .webp (Standard: docs/images im Repo)
-//   CASORA_SHOTS_DASH=home-dashboard  Desktop-Dashboard des Demo-Hauses (Handy: <dash>-mobile)
-//   CASORA_SHOTS_ROOM=home          Raum für die Studio-Bilder
-//   CASORA_SHOTS_DESK_ROOM=bathroom Raum fürs Desktop-Raumbild
-//   CASORA_SHOTS_CLOCK=0            Uhr nicht auf 9:41 stellen
-//   CASORA_SHOTS_THEME="Casora"  Design der Bilder (Standard: Casora, das Hauptdesign)
-//   CASORA_URL=http://localhost:<port>  eigenes Wegwerf-HA mit dem Demo-Haus statt casora-test (8124);
+//   HESTARA_SHOTS_MODES=light,dark   nur bestimmte Modi
+//   HESTARA_SHOTS_DIR=…              Zielordner der .webp (Standard: docs/images im Repo)
+//   HESTARA_SHOTS_DASH=home-dashboard  Desktop-Dashboard des Demo-Hauses (Handy: <dash>-mobile)
+//   HESTARA_SHOTS_ROOM=home          Raum für die Studio-Bilder
+//   HESTARA_SHOTS_DESK_ROOM=bathroom Raum fürs Desktop-Raumbild
+//   HESTARA_SHOTS_CLOCK=0            Uhr nicht auf 9:41 stellen
+//   HESTARA_SHOTS_THEME="Hestara"  Design der Bilder (Standard: Hestara, das Hauptdesign)
+//   HESTARA_URL=http://localhost:<port>  eigenes Wegwerf-HA mit dem Demo-Haus statt hestara-test (8124);
 //                                   Wächter 1 gilt nur für 8124, Wächter 2 (kein Hemma-Dashboard) immer
 //
 // Sicherheit: Das Test-HA hat auch Zustände mit Daten eines echten Hauses („arbeit“,
@@ -32,24 +32,24 @@ import path from 'node:path';
 import { open, ready, BASE, OUT, chromium, devices } from './harness.mjs';
 
 const REPO = new URL('../../', import.meta.url).pathname;
-const DIR = process.env.CASORA_SHOTS_DIR || path.join(REPO, 'docs/images');
+const DIR = process.env.HESTARA_SHOTS_DIR || path.join(REPO, 'docs/images');
 const RAW = path.join(OUT, 'shots');
-const DASH = process.env.CASORA_SHOTS_DASH || 'home-dashboard';
+const DASH = process.env.HESTARA_SHOTS_DASH || 'home-dashboard';
 const MOBILE = DASH + '-mobile';
 // Maintainer wish (02.11.2026): no air purifier in README/website pictures, plants instead. Home has the plant tile
 // and no air purifier; the bathroom is the calmest desktop room without one.
-const ROOM = process.env.CASORA_SHOTS_ROOM || 'home';
-const DESK_ROOM = process.env.CASORA_SHOTS_DESK_ROOM || 'bathroom';
-const THEME = process.env.CASORA_SHOTS_THEME || 'Casora';
-const MODES = (process.env.CASORA_SHOTS_MODES || 'light,dark').split(',').filter(Boolean);
+const ROOM = process.env.HESTARA_SHOTS_ROOM || 'home';
+const DESK_ROOM = process.env.HESTARA_SHOTS_DESK_ROOM || 'bathroom';
+const THEME = process.env.HESTARA_SHOTS_THEME || 'Hestara';
+const MODES = (process.env.HESTARA_SHOTS_MODES || 'light,dark').split(',').filter(Boolean);
 const ONLY = process.argv.slice(2);
 fs.mkdirSync(DIR, { recursive: true });
 fs.mkdirSync(RAW, { recursive: true });
 
-// ── Wächter 1: Zustand des Test-HA (dev/haus.sh schreibt ihn nach ~/casora-haus/aktiv) ──
+// ── Wächter 1: Zustand des Test-HA (dev/haus.sh schreibt ihn nach ~/hestara-haus/aktiv) ──
 if (/localhost:8124|127\.0\.0\.1:8124/.test(BASE)) {
   let aktiv = '?';
-  try { aktiv = fs.readFileSync(path.join(os.homedir(), 'casora-haus', 'aktiv'), 'utf8').trim(); } catch (e) { /* unbekannt */ }
+  try { aktiv = fs.readFileSync(path.join(os.homedir(), 'hestara-haus', 'aktiv'), 'utf8').trim(); } catch (e) { /* unbekannt */ }
   if (aktiv !== 'demo') {
     console.error(`Abbruch: Test-HA ist im Zustand „${aktiv}“, nicht „demo“. Nur das Demo-Haus wird fotografiert.`);
     process.exit(2);
@@ -63,33 +63,33 @@ if (/localhost:8124|127\.0\.0\.1:8124/.test(BASE)) {
 const SHOTS = [
   { name: 'desktop', kind: 'dash', url: () => `/${DASH}/home` },
   { name: 'desktop-room', kind: 'dash', url: () => `/${DASH}/${DESK_ROOM}` },
-  { name: 'popup-lights', kind: 'dash', popup: 'casora_light', url: () => `/${DASH}/home` },
+  { name: 'popup-lights', kind: 'dash', popup: 'hestara_light', url: () => `/${DASH}/home` },
   // Der Temperatur-Badge liegt in der Klima-Gruppe: erst die Gruppe aufklappen (pre), dann antippen.
-  { name: 'popup-climate', kind: 'dash', pre: 'casora_badge_climate_group', popup: 'casora_badge_temp', url: () => `/${DASH}/kitchen` },
+  { name: 'popup-climate', kind: 'dash', pre: 'hestara_badge_climate_group', popup: 'hestara_badge_temp', url: () => `/${DASH}/kitchen` },
   // Weitere Popups der Startseite: Energie, Wäsche (läuft, siehe Zustände vor dem Lauf),
   // Sicherheit (Schloss) und Pflanzen.
-  { name: 'popup-energy', kind: 'dash', popup: 'casora_energy', url: () => `/${DASH}/home` },
-  { name: 'popup-laundry', kind: 'dash', popup: 'casora_waschmaschine', url: () => `/${DASH}/home` },
-  { name: 'popup-security', kind: 'dash', pre: 'casora_badge_security_group', popup: 'casora_badge_contact_group', url: () => `/${DASH}/home` },
-  { name: 'popup-plants', kind: 'dash', popup: 'casora_plant', url: () => `/${DASH}/home` },
+  { name: 'popup-energy', kind: 'dash', popup: 'hestara_energy', url: () => `/${DASH}/home` },
+  { name: 'popup-laundry', kind: 'dash', popup: 'hestara_waschmaschine', url: () => `/${DASH}/home` },
+  { name: 'popup-security', kind: 'dash', pre: 'hestara_badge_security_group', popup: 'hestara_badge_contact_group', url: () => `/${DASH}/home` },
+  { name: 'popup-plants', kind: 'dash', popup: 'hestara_plant', url: () => `/${DASH}/home` },
   // Weather popup with its dial (26.11.1), from the weather in the home header.
-  { name: 'popup-weather', kind: 'dash', popup: 'casora_weather', url: () => `/${DASH}/home` },
+  { name: 'popup-weather', kind: 'dash', popup: 'hestara_weather', url: () => `/${DASH}/home` },
   // 1.2.1: Tanken im Auto-Popup (Ansicht „Tanken“ mit Karte und Preisen). Auto-Kachel und
   // Tank-Sensor gibt es im Demo-Haus nicht – beides nur im Browser, mit erfundenen Stationen.
   { name: 'popup-fuel', kind: 'dash', after: fuelView, url: () => `/${DASH}/home` },
   { name: 'tablet', kind: 'tablet', url: () => `/${DASH}/home` },
   { name: 'phone', kind: 'phone', url: () => `/${MOBILE}/home` },
   // Dieselben Popups am Handy (Produktbühne: Display und Handy zeigen dasselbe Motiv).
-  { name: 'phone-popup-lights', kind: 'phone', popup: 'casora_light', url: () => `/${MOBILE}/home` },
-  { name: 'phone-popup-energy', kind: 'phone', popup: 'casora_energy', url: () => `/${MOBILE}/home` },
-  { name: 'phone-popup-laundry', kind: 'phone', popup: 'casora_waschmaschine', url: () => `/${MOBILE}/home` },
-  { name: 'phone-popup-plants', kind: 'phone', popup: 'casora_plant', url: () => `/${MOBILE}/home` },
+  { name: 'phone-popup-lights', kind: 'phone', popup: 'hestara_light', url: () => `/${MOBILE}/home` },
+  { name: 'phone-popup-energy', kind: 'phone', popup: 'hestara_energy', url: () => `/${MOBILE}/home` },
+  { name: 'phone-popup-laundry', kind: 'phone', popup: 'hestara_waschmaschine', url: () => `/${MOBILE}/home` },
+  { name: 'phone-popup-plants', kind: 'phone', popup: 'hestara_plant', url: () => `/${MOBILE}/home` },
   { name: 'phone-popup-fuel', kind: 'phone', after: fuelView, url: () => `/${MOBILE}/home` },
-  { name: 'phone-popup-weather', kind: 'phone', popup: 'casora_weather', url: () => `/${MOBILE}/home` },
+  { name: 'phone-popup-weather', kind: 'phone', popup: 'hestara_weather', url: () => `/${MOBILE}/home` },
   { name: 'studio', kind: 'studio', run: studioRoom },
   { name: 'studio-tile', kind: 'studio', run: studioTile },
   { name: 'studio-phone', kind: 'studio', run: studioPhone },
-  { name: 'assistant', kind: 'studio', run: (p) => panelCall(p, 'x._casoraAssist()') },
+  { name: 'assistant', kind: 'studio', run: (p) => panelCall(p, 'x._hestaraAssist()') },
   { name: 'setup-look', kind: 'studio', run: setupLook },
   { name: 'versions', kind: 'studio', run: versions },
   { name: 'move', kind: 'studio', run: moveFromHemma },
@@ -97,7 +97,7 @@ const SHOTS = [
 
 // Echte Geräte: Pixeldichte, Touch und Kennung von Playwright. Tablet in WebKit; das iPhone in Chromium, weil nur
 // Chromium Safe Areas nachstellen kann (CDP Emulation.setSafeAreaInsetsOverride: Statusleiste 59 pt, Home-Balken 34 pt).
-// Casora rückt damit selbst über env(safe-area-inset-*) ein wie auf dem echten iPhone; readme-compose.mjs setzt
+// Hestara rückt damit selbst über env(safe-area-inset-*) ein wie auf dem echten iPhone; readme-compose.mjs setzt
 // Kamera-Insel, Statusleiste (9:41) und Balken darüber.
 const IPAD = devices['iPad Pro 11 landscape'];
 const IPHONE = devices['iPhone 15 Pro'];
@@ -193,7 +193,7 @@ async function settle(page, max = 30000) {
 // Die Dashboard-Uhr liest sensor.time aus HA, nicht die Browser-Uhr: den Wert nur im Browser
 // überschreiben (HA selbst bleibt unberührt), passend zu Tag-/Nachtfoto.
 async function fakeClock(page, mode) {
-  if (process.env.CASORA_SHOTS_CLOCK === '0') return;
+  if (process.env.HESTARA_SHOTS_CLOCK === '0') return;
   await page.evaluate((t) => {
     const ha = document.querySelector('home-assistant');
     const s = ha && ha.hass && ha.hass.states;
@@ -241,12 +241,12 @@ const FUEL_STATIONS = [
 async function fuelView(page) {
   const r = await page.evaluate(async ([center, stations]) => {
     const ha = document.querySelector('home-assistant');
-    const C = window._casoraCar;
+    const C = window._hestaraCar;
     const anchor = C && C.id(null, 'reichweite_kombiniert', 'sensor');
     if (!anchor) return 'keine Kachel: kein Auto im Demo-Haus';
     const dev = (ha.hass.entities[anchor] || {}).device_id || null;
     const typical = Array.from({ length: 24 }, (_, h) => (h >= 19 && h <= 22 ? 1.649 : h < 6 ? 1.70 : 1.749));
-    const sid = 'sensor.casora_tanken_demo_car_e10';
+    const sid = 'sensor.hestara_tanken_demo_car_e10';
     const tank = { entity_id: sid, state: '1.689', context: { id: 'demo' }, attributes: { car_device_id: dev, car_name: 'Car', fuel: 'e10',
       friendly_name: 'Car cheapest price Super E10', unit_of_measurement: '€/L', source: 'key', origin: 'home', radius_km: 5, center,
       updated: new Date().toISOString(), count: stations.length, stations, error: null, typical, low: 1.649, high: 1.749, days: 14, learn_days_left: 0 } };
@@ -260,24 +260,24 @@ async function fuelView(page) {
     conn.__send = conn.__send || conn.sendMessagePromise.bind(conn);
     conn.sendMessagePromise = (m) => (m && m.type === 'call_service' ? Promise.resolve({}) : conn.__send(m));
     const el = document.createElement('button-card');
-    el.setConfig({ type: 'custom:button-card', template: 'casora_car', entity: anchor, name: 'Car' });
+    el.setConfig({ type: 'custom:button-card', template: 'hestara_car', entity: anchor, name: 'Car' });
     el.hass = ha.hass;
     el.style.cssText = 'position:fixed;left:-2000px;top:0;width:300px';
     document.body.appendChild(el);
     await new Promise((res) => setTimeout(res, 1200));
     el.hass = ha.hass;
     el.addEventListener('hass-action', (ev) => { const a = ev.detail && ev.detail.config && (ev.detail.config.icon_tap_action || ev.detail.config.tap_action);
-      if (a && a.casora_popup && window.casoraPopup) { ev.stopPropagation(); window.casoraPopup.open(a.casora_popup); } }, { capture: true, once: true });
+      if (a && a.hestara_popup && window.hestaraPopup) { ev.stopPropagation(); window.hestaraPopup.open(a.hestara_popup); } }, { capture: true, once: true });
     // Seit 1.3 (Bündel schlank) fehlt icon_tap_action, wo sie dasselbe Popup öffnet: ein Tipp aufs Symbol löst dann die tap_action aus.
     el._handleAction({ detail: { action: 'tap' } }, { isIcon: !!el._hasIconActions });
     // Popup v3: "Tanken" is a › row of the section "Tank" that opens the sub page „tanken|…“
-    // (12-tanken.js K.item); the old layout had the row under the tank bar (.casora-tank-row).
+    // (12-tanken.js K.item); the old layout had the row under the tank bar (.hestara-tank-row).
     for (let i = 0; i < 40; i++) {
-      const s = window.casoraPopup && window.casoraPopup.surface;
+      const s = window.hestaraPopup && window.hestaraPopup.surface;
       const vis = (e) => e.getBoundingClientRect().height > 0;
-      const v3 = s && window.__pierce('[data-casora-page^="tanken"]', s).find(vis);
+      const v3 = s && window.__pierce('[data-hestara-page^="tanken"]', s).find(vis);
       if (v3) { v3.dispatchEvent(new MouseEvent('click', { bubbles: true, composed: true })); return null; }
-      const row = s && window.__pierce('.casora-tank-row', s).find(vis);
+      const row = s && window.__pierce('.hestara-tank-row', s).find(vis);
       if (row) { (row.querySelector('.hui-srow') || row).dispatchEvent(new MouseEvent('click', { bubbles: true, composed: true })); return null; }
       await new Promise((res) => setTimeout(res, 250));
     }
@@ -286,7 +286,7 @@ async function fuelView(page) {
   if (r) return r;
   // Karte (HA-Karte mit Kacheln aus dem Netz) und Logos laden lassen.
   await page.evaluate(async () => {
-    const s = window.casoraPopup && window.casoraPopup.surface;
+    const s = window.hestaraPopup && window.hestaraPopup.surface;
     for (let i = 0; i < 80; i++) {
       const l = s && window.__pierce('.ct-hamap', s)[0];
       if (!l || l.dataset.state !== 'laden') break;
@@ -348,7 +348,7 @@ async function studioTile(page, mode) {
   const picked = await page.evaluate(() => {
     const p = window.__panel();
     const room = p._state.compact.rooms[p._room || 0];
-    const order = ['casora_plant', 'casora_thermostat', 'casora_light', 'casora_cover'];
+    const order = ['hestara_plant', 'hestara_thermostat', 'hestara_light', 'hestara_cover'];
     const tpl = (t) => [].concat(t.template || []);
     const tile = order.map((o) => (room.tiles || []).find((t) => tpl(t).includes(o))).find(Boolean) || (room.tiles || [])[0];
     if (!tile) return null;
@@ -402,12 +402,12 @@ async function moveFromHemma(page) {
   await page.evaluate(async ([dash, mobile]) => {
     const p = window.__panel(); const h = p._hass;
     const asHemma = (c) => c && JSON.parse(JSON.stringify(c)
-      .replace(/--casora-/g, '--hemma-').replace(/\bcasora_/g, 'hemma_').replace(/\bcasora-/g, 'hemma-'));
+      .replace(/--hestara-/g, '--hemma-').replace(/\bhestara_/g, 'hemma_').replace(/\bhestara-/g, 'hemma-'));
     const raw = asHemma(await h.callWS({ type: 'lovelace/config', url_path: dash }));
     let rawMobile = null;
     try { rawMobile = asHemma(await h.callWS({ type: 'lovelace/config', url_path: mobile })); } catch (e) { /* ohne Handy */ }
     const c = { url_path: 'dashboard-hemma', id: 'demo-hemma', title: 'My Home (Hemma)', mode: 'storage', raw, rawMobile, done: false };
-    await p._casoraUmzug({ list: [c] });
+    await p._hestaraUmzug({ list: [c] });
   }, [DASH, MOBILE]);
   await sleep(page, 4000);
 }
@@ -443,10 +443,10 @@ for (const mode of MODES) {
       });
       await context.addInitScript(() => {
         localStorage.setItem('dockedSidebar', JSON.stringify('always_hidden'));
-        localStorage.setItem('casora.aiCost.skip', '1');
+        localStorage.setItem('hestara.aiCost.skip', '1');
       });
       // Feste Browser-Uhr nur fürs Studio (Vorschau-Uhr); das Dashboard liest sensor.time (fakeClock).
-      if (kind === 'studio' && process.env.CASORA_SHOTS_CLOCK !== '0') {
+      if (kind === 'studio' && process.env.HESTARA_SHOTS_CLOCK !== '0') {
         const t = new Date(); t.setHours(mode === 'dark' ? 21 : 9, 41, 0, 0);
         try { await context.clock.install({ time: t }); await context.clock.resume(); } catch (e) { /* ohne feste Uhr */ }
       }
@@ -454,7 +454,7 @@ for (const mode of MODES) {
       try {
         if (!guarded) { await ready(page, '/' + DASH + '/home', tilesReady, 60000); await guard(page); guarded = true; }
         if (kind === 'studio') {
-          await ready(page, `/casora-studio?dash=${DASH}&room=${ROOM}`, studioReady, 60000);
+          await ready(page, `/hestara-studio?dash=${DASH}&room=${ROOM}`, studioReady, 60000);
           await sleep(page, 3000);
           why = (await shot.run(page, mode)) || null;
         } else {
@@ -463,7 +463,7 @@ for (const mode of MODES) {
       } catch (e) {
         why = 'Fehler: ' + String(e.message || e).split('\n')[0];
       }
-      const file = `casora-${shot.name}-${mode}`;
+      const file = `hestara-${shot.name}-${mode}`;
       // Hinweise (why) ohne „Fehler“/„keine“ sind nur Anmerkungen – das Bild entsteht trotzdem.
       if (why && /^(Fehler|keine Kachel|Kachel|Handy-Vorschau)/.test(why)) {
         skipped.push(`${file}: ${why}`);

@@ -3,27 +3,27 @@
 import fs from 'node:fs';
 import assert from 'node:assert/strict';
 import { loadSlotWord } from './_slot_word.mjs';
-const T = JSON.parse(fs.readFileSync(new URL('../../custom_components/casora/panel/casora-templates.json', import.meta.url), 'utf8')).templates;
+const T = JSON.parse(fs.readFileSync(new URL('../../custom_components/hestara/panel/hestara-templates.json', import.meta.url), 'utf8')).templates;
 const body = (s) => s.replace(/^\s*\[\[\[/, '').replace(/\]\]\]\s*$/, '');
 globalThis.window = globalThis;
-window.casoraIconUrl = (n) => n;
+window.hestaraIconUrl = (n) => n;
 
 // B-TPL-07: Schloss-Kachel zeigt bei „open“ das offene Schloss.
 {
-  const pic = (state) => new Function('entity', 'variables', 'states', body(T.casora_lock.entity_picture))({ state }, {}, {});
+  const pic = (state) => new Function('entity', 'variables', 'states', body(T.hestara_lock.entity_picture))({ state }, {}, {});
   assert.equal(pic('open'), 'lock-open-fill');
   assert.equal(pic('opening'), 'lock-unlocking-fill');
   assert.equal(pic('locked'), 'lock-fill');
-  const mask = T.casora_lock.styles.card.find((x) => x['--casora-icon-mask-image'])['--casora-icon-mask-image'];
+  const mask = T.hestara_lock.styles.card.find((x) => x['--hestara-icon-mask-image'])['--hestara-icon-mask-image'];
   assert.match(new Function('entity', 'variables', 'states', body(mask))({ state: 'open' }, {}, {}), /lock-open-fill/);
 }
 console.log('ok B-TPL-07');
 
 // B-TPL-06: Schloss-Badges sagen nur bei „jammed“ „Klemmt“ (V2 1.3: wie Kachel und Popup, open = „Geöffnet“).
-// Since #369 both badges take the word from one rule (casoraSecSlotWord, casora-core.js).
-assert.ok(loadSlotWord(), 'casoraSecSlotWord (casora-core.js)');
-window.casoraEsc = (t) => String(t ?? '');
-for (const name of ['casora_badge_contact_group', 'casora_badge_security']) {
+// Since #369 both badges take the word from one rule (hestaraSecSlotWord, hestara-core.js).
+assert.ok(loadSlotWord(), 'hestaraSecSlotWord (hestara-core.js)');
+window.hestaraEsc = (t) => String(t ?? '');
+for (const name of ['hestara_badge_contact_group', 'hestara_badge_security']) {
   const sub = (s) => {
     const e = { entity_id: 'lock.example', state: s, attributes: {} };
     const html = new Function('entity', 'states', 'hass', 'variables', 'user', body(T[name].name))

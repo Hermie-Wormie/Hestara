@@ -1,6 +1,6 @@
 // @zustand: arbeit
 // @parallel: ui
-// @deckt: custom_components/casora/panel/casora-panel.js custom_components/casora/panel/casora-panel-basis.js
+// @deckt: custom_components/hestara/panel/hestara-panel.js custom_components/hestara/panel/hestara-panel-basis.js
 // Follow-up to r505 (02.11.2026): setups before 26.11.9 gave Home's light badge the house's HA light group AND its
 // lights in the slots (light_entity_1…10, the first ten when there were more). Picked lights win over the group in
 // the popup (#80), so rooms past the tenth stay missing from the house light popup. Expected: opening such a
@@ -12,24 +12,24 @@
 // holds more than the rooms (the test house's own): the badge follows the rooms instead (no group, no slots). The phone
 // row that lists other lights than Home's old slots stays as it is (phoneSlotsMatch; on load syncHomeShared already
 // writes Home's set values to the phone row, so only lights the phone lists beyond them can differ).
-// Versions: casora/versions has no delete, the fixed qa-r506-* names keep it to KEEP states each (throwaway HA).
+// Versions: hestara/versions has no delete, the fixed qa-r506-* names keep it to KEEP states each (throwaway HA).
 // Copies of „Test Neu“ (E2E t03, with its phone half) with the old pattern written back, and HA light group helpers
 // holding exactly the copied rooms' lights (the test house's own house group holds more, so today's setup does not
 // use it alone), all removed at the end. The test builds what it needs (gate 03.11.2026: the gate's house had only 7
 // light units in its rooms): fewer than eleven units → extra rooms in the copy, each with one lamp of the house that no
 // room lists yet; case D gets its own group holding every room lamp and one lamp more.
-import { open, casoraDashboard, dashboard, studio, check, need, finish, usePage, atFinish } from './lib.mjs';
+import { open, hestaraDashboard, dashboard, studio, check, need, finish, usePage, atFinish } from './lib.mjs';
 import { ws, tokens } from '../ws.mjs';
 
 const URL = 'qa-r506-licht', URL_B = 'qa-r506-licht-b', URL_D = 'qa-r506-licht-d';
 const SLOTS = Array.from({ length: 10 }, (_, i) => 'light_entity_' + (i + 1));
 const multi = (d) => (d.config.views || []).length > 2;
-const src = await casoraDashboard((d) => d.url === 'test-neu' && multi(d)) || await casoraDashboard(multi);
-await need('Casora dashboard with rooms', src, null);
+const src = await hestaraDashboard((d) => d.url === 'test-neu' && multi(d)) || await hestaraDashboard(multi);
+await need('Hestara dashboard with rooms', src, null);
 
 // Cleanup first: whatever gets created below is removed even when a step fails.
 const made = [], entries = [];
-const BASE = process.env.CASORA_URL || 'http://localhost:8124';
+const BASE = process.env.HESTARA_URL || 'http://localhost:8124';
 const rest = async (method, p, body) => { const { access_token } = await tokens();
   const r = await fetch(BASE + p, { method, headers: { Authorization: 'Bearer ' + access_token, 'Content-Type': 'application/json' }, body: body ? JSON.stringify(body) : undefined });
   return r.json().catch(() => ({})); };
@@ -57,21 +57,21 @@ const lightGroup = async (name, ids) => {
   return null;
 };
 
-// The old setup's Home: the rooms' light slots in order, groups' members dropped (casoraBasis.topUnits).
+// The old setup's Home: the rooms' light slots in order, groups' members dropped (hestaraBasis.topUnits).
 const c = await ws();
 const states = Object.fromEntries((await c.cmd({ type: 'get_states' })).map((s) => [s.entity_id, s]));
 const members = (id) => [].concat(((states[id] || {}).attributes || {}).entity_id || []).filter((x) => typeof x === 'string');
 const deep = (id, seen = new Set()) => { if (seen.has(id)) return []; seen.add(id); return members(id).flatMap((x) => [x, ...deep(x, seen)]); };
-// The view's casora_room card (also inside stacks/sections).
+// The view's hestara_room card (also inside stacks/sections).
 const roomCard = (x, d = 0) => { if (!x || typeof x !== 'object' || d > 8) return null;
   if (Array.isArray(x)) { for (const y of x) { const r = roomCard(y, d + 1); if (r) return r; } return null; }
-  if ([].concat(x.template || []).includes('casora_room') && x.variables) return x;
+  if ([].concat(x.template || []).includes('hestara_room') && x.variables) return x;
   return roomCard(x.cards, d + 1) || roomCard(x.sections, d + 1) || roomCard(x.card, d + 1); };
 // The phone's badge rows that carry Home's light group (not the template definitions).
 const phoneRows = (cfg) => { const out = [];
   (function walk(x, d) { if (!x || typeof x !== 'object' || d > 12) return;
     if (Array.isArray(x)) { x.forEach((y) => walk(y, d + 1)); return; }
-    if (x.template === 'casora_mobile_filter_badges' && x.variables && (x.variables.light_group_entity || x.variables.light_rooms_auto !== undefined
+    if (x.template === 'hestara_mobile_filter_badges' && x.variables && (x.variables.light_group_entity || x.variables.light_rooms_auto !== undefined
       || x.variables.light_entity_1)) out.push(x.variables);
     Object.keys(x).forEach((k) => { if (k !== 'button_card_templates') walk(x[k], d + 1); }); })(cfg, 0);
   return out; };
@@ -154,13 +154,13 @@ const live = async (url) => { const c3 = await ws(); try { return await c3.cmd({
 const liveHome = async (url = URL) => roomCard((await live(url)).views[0]).variables;
 
 // ── Studio: open → slots emptied in memory (desktop and phone row), group stays, unsaved; HA unchanged ──
-const ph = await open({ width: 1440, height: 900, dark: false, theme: 'Casora' });
+const ph = await open({ width: 1440, height: 900, dark: false, theme: 'Hestara' });
 const pg = ph.page; usePage(pg);
 const studioState = () => pg.evaluate((slots) => { const p = window.__panel(); const V = p._state.compact.rooms[0].variables;
   const rows = []; const P = p._pair;
   if (P && P.mobile) (function walk(x, d) { if (!x || typeof x !== 'object' || d > 12) return;
     if (Array.isArray(x)) { x.forEach((y) => walk(y, d + 1)); return; }
-    if (x.template === 'casora_mobile_filter_badges' && x.variables && x.variables.light_group_entity) rows.push(slots.filter((k) => x.variables[k]).length);
+    if (x.template === 'hestara_mobile_filter_badges' && x.variables && x.variables.light_group_entity) rows.push(slots.filter((k) => x.variables[k]).length);
     Object.keys(x).forEach((k) => walk(x[k], d + 1)); })([P.mobile.compact, P.mobile.chrome, P.mobile.scaffold], 0);
   return { group: V.light_group_entity, left: slots.filter((k) => V[k]).length, mark: V.light_slots_checked, dirty: p._isDirty(), blocked: !!p._saveBlocked,
     auto: V.light_rooms_auto, pair: !!(P && P.safe !== false), phoneRows: rows }; }, SLOTS);
@@ -185,17 +185,17 @@ const st2 = await studioState();
 await check('reload: nothing changed again, nothing unsaved', st2.left === 0 && st2.mark === true && !st2.dirty && !st2.blocked, st2);
 if (phone) {
   // The real check against the loaded pair: the phone row (now empty) matches empty old slots, not other ones.
-  const pm = await pg.evaluate(() => { const I = window.__casoraPanelInternals, p = window.__panel();
+  const pm = await pg.evaluate(() => { const I = window.__hestaraPanelInternals, p = window.__panel();
     return { same: I.phoneSlotsMatch(p._pair, {}), other: I.phoneSlotsMatch(p._pair, { light_entity_1: 'light.qa_r506_other' }) }; });
   await check('phone row is only emptied when it holds the old slots (phoneSlotsMatch)', pm.same === 'same' && pm.other === 'differs', pm);
 }
 
 // ── Dashboard: the house light popup lists every room lamp (as r505) ──
 await dashboard(pg, URL, 2);
-await pg.evaluate(() => window._casoraFilter && window._casoraFilter.set('all'));
+await pg.evaluate(() => window._hestaraFilter && window._hestaraFilter.set('all'));
 await pg.waitForTimeout(1500);
 const at = await pg.evaluate(() => {
-  const b = window.__pierce('button-card').find((x) => /casora_badge_light_group\b/.test([].concat((x._config || {}).template || []).join(' ')) && x.getBoundingClientRect().width > 20);
+  const b = window.__pierce('button-card').find((x) => /hestara_badge_light_group\b/.test([].concat((x._config || {}).template || []).join(' ')) && x.getBoundingClientRect().width > 20);
   if (!b) return null; b.scrollIntoView({ block: 'center' }); const r = b.getBoundingClientRect(); return { x: r.x + r.width / 2, y: r.y + r.height / 2 };
 });
 await need('Home light badge on ' + URL, at);
@@ -204,8 +204,8 @@ let res = null;
 for (let i = 0; i < 30 && !res; i++) {
   await pg.waitForTimeout(250);
   res = await pg.evaluate(() => {
-    const e = window.casoraPopup && window.casoraPopup.element; if (!e || !e.hasAttribute('open')) return null;
-    const cur = window._casoraLightSoft && window._casoraLightSoft.cur;
+    const e = window.hestaraPopup && window.hestaraPopup.element; if (!e || !e.hasAttribute('open')) return null;
+    const cur = window._hestaraLightSoft && window._hestaraLightSoft.cur;
     if (!cur || !cur.rooms) return null;
     const S = document.querySelector('home-assistant').hass.states;
     const lamps = (id, seen = new Set()) => {
@@ -214,13 +214,13 @@ for (let i = 0; i < 30 && !res; i++) {
       const own = Array.isArray(m) ? m.flatMap((x) => lamps(x, seen)) : [];
       return own.length ? own : [id];
     };
-    const cfg = window._casoraLovelaceCfg && window._casoraLovelaceCfg();
+    const cfg = window._hestaraLovelaceCfg && window._hestaraLovelaceCfg();
     const want = new Map();
     (cfg.views || []).forEach((v, vi) => {
       if (vi === 0) return;
       const rc = (function f(x, d) { if (!x || typeof x !== 'object' || d > 8) return null;
         if (Array.isArray(x)) { for (const y of x) { const r = f(y, d + 1); if (r) return r; } return null; }
-        if ([].concat(x.template || []).includes('casora_room') && x.variables) return x;
+        if ([].concat(x.template || []).includes('hestara_room') && x.variables) return x;
         return f(x.cards, d + 1) || f(x.sections, d + 1) || f(x.card, d + 1); })(v, 0);
       const V = rc && rc.variables; if (!V || V.show_lights === false) return;
       [V.light_group_entity].concat(Array.from({ length: 10 }, (_, k) => V['light_entity_' + (k + 1)]))
@@ -233,7 +233,7 @@ for (let i = 0; i < 30 && !res; i++) {
 }
 await need('house light popup with rooms', res, res);
 await check('after the fix: every room lamp is in the house light popup (' + res.want + ' lamps, ' + res.rooms + ' rooms)', res.want > 0 && !res.missing.length, res);
-await pg.evaluate(() => window.casoraPopup && window.casoraPopup.close && window.casoraPopup.close());
+await pg.evaluate(() => window.hestaraPopup && window.hestaraPopup.close && window.hestaraPopup.close());
 // ── Case B: the full list of ten or fewer units (another order) is emptied too ──
 await studio(pg, URL_B);
 const sb = await studioState();

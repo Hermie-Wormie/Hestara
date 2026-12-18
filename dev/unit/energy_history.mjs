@@ -1,4 +1,4 @@
-// @deckt: custom_components/casora/scripts/local/48-energie-verlauf.js#devices,house,plan,aggregate,sorted,series,shares,average,view,load,fmt,sec custom_components/casora/scripts/casora-chart.js#_stack
+// @deckt: custom_components/hestara/scripts/local/48-energie-verlauf.js#devices,house,plan,aggregate,sorted,series,shares,average,view,load,fmt,sec custom_components/hestara/scripts/hestara-chart.js#_stack
 // Consumption per device (energy popup › „Verbrauch je Gerät“): buckets of today / this week / this month, sums per
 // device from HA's long-term statistics (included_in_stat counted once), top devices + „Sonstige“ (at most four
 // series), shares adding up to 100, the average over whole buckets, highlighting one device, one cached request for
@@ -9,9 +9,9 @@ import assert from 'node:assert/strict';
 process.env.TZ = 'Europe/Berlin';
 const read = (p) => fs.readFileSync(new URL('../../' + p, import.meta.url), 'utf8');
 globalThis.window = globalThis;
-const src = read('custom_components/casora/scripts/local/48-energie-verlauf.js');
+const src = read('custom_components/hestara/scripts/local/48-energie-verlauf.js');
 new Function(src)();
-const EV = window._casoraEnergyHistory;
+const EV = window._hestaraEnergyHistory;
 const H = 36e5;
 
 assert.equal(EV.range(), 'week', 'the page opens on the week (owner, 13.11.2026)');
@@ -56,12 +56,12 @@ const prefs = {
     { stat_consumption: 'sensor.legacy_grid' },
     { stat_consumption: 'sensor.old_energy' },
     { stat_consumption: 'sensor.washer_energy', name: 'twice' },
-    { stat_consumption: 'casora:external_meter', name: 'Heat pump' },
+    { stat_consumption: 'hestara:external_meter', name: 'Heat pump' },
     { stat_consumption: 'sensor.plug_energy', name: 'Plug', included_in_stat: 'sensor.strip_energy' },
   ],
 };
 const devs = EV.devices(hass, prefs);
-assert.deepEqual(devs.map((d) => d.id), ['sensor.washer_energy', 'casora:external_meter', 'sensor.plug_energy'],
+assert.deepEqual(devs.map((d) => d.id), ['sensor.washer_energy', 'hestara:external_meter', 'sensor.plug_energy'],
   'no source meters, no disabled meter, no duplicate; external statistics stay');
 assert.equal(devs[0].name, 'Washer', 'name without the energy word');
 assert.equal(devs[1].name, 'Heat pump', 'name from the settings');
@@ -211,7 +211,7 @@ const h2 = {
   locale: { language: 'de', first_weekday: 'monday' },
   callWS: (m) => { calls.push(m); return Promise.resolve({ 'sensor.washer_energy': [{ start: new Date().setHours(0, 0, 0, 0), change: 1.2 }] }); },
 };
-window.casoraEnergyPrefs = () => ({ energy_sources: [], device_consumption: [{ stat_consumption: 'sensor.washer_energy' }] });
+window.hestaraEnergyPrefs = () => ({ energy_sources: [], device_consumption: [{ stat_consumption: 'sensor.washer_energy' }] });
 assert.equal(EV.load(h2, 'day'), 'wait');
 assert.equal(EV.load(h2, 'day'), 'wait', 'second ask while busy: no second request');
 assert.equal(calls.length, 1);
@@ -228,28 +228,28 @@ EV.load(h2, 'month');
 assert.equal(calls.length, 2);
 assert.equal(calls[1].period, 'day');
 // With the house in the settings its meters ride in the same request.
-window.casoraEnergyPrefs = () => ({ energy_sources: [{ type: 'grid', stat_energy_from: 'sensor.grid_in', stat_energy_to: 'sensor.grid_out' }],
+window.hestaraEnergyPrefs = () => ({ energy_sources: [{ type: 'grid', stat_energy_from: 'sensor.grid_in', stat_energy_to: 'sensor.grid_out' }],
   device_consumption: [{ stat_consumption: 'sensor.washer_energy' }] });
 EV.load(h2, 'week');
 assert.deepEqual(calls[2].statistic_ids, ['sensor.washer_energy', 'sensor.grid_in', 'sensor.grid_out'], 'one request: devices and house');
 
 // ── Entry row: only with devices that have statistics ────────────────────
-window._casoraUI = { group: (rows, label) => label + ':' + rows.map((r) => r.label + '|' + r.sub + '|' + r.page).join(',') };
+window._hestaraUI = { group: (rows, label) => label + ':' + rows.map((r) => r.label + '|' + r.sub + '|' + r.page).join(',') };
 assert.equal(EV.sec('entry', null, h2.states, h2, null), 'Verlauf:Verbrauch je Gerät|1 Gerät|energy-history');
 const h3 = Object.assign({}, h2, { states: {}, callWS: () => Promise.resolve({}) });
-window.casoraEnergyPrefs = () => ({ energy_sources: [], device_consumption: [{ stat_consumption: 'sensor.other' }] });
+window.hestaraEnergyPrefs = () => ({ energy_sources: [], device_consumption: [{ stat_consumption: 'sensor.other' }] });
 EV.load(h3, 'day');
 await new Promise((r) => setTimeout(r, 0)); await new Promise((r) => setImmediate(r));
 assert.equal(EV.sec('entry', null, {}, h3, null), '', 'no statistics: no row');
-window.casoraEnergyPrefs = () => ({ energy_sources: [], device_consumption: [] });
+window.hestaraEnergyPrefs = () => ({ energy_sources: [], device_consumption: [] });
 assert.equal(EV.sec('entry', null, {}, h3, null), '', 'no devices: no row');
 
 // ── Wiring ───────────────────────────────────────────────────────────────
-assert.ok(read('custom_components/casora/scripts/casora-local.js').includes("'48-energie-verlauf'"), 'module in MODULES');
-const mehr = read('custom_components/casora/scripts/local/05-weich-mehr.js');
-assert.ok(/_casoraEnergyHistory\.sec\("entry"/.test(mehr) && /right: \['hist', 'use', 'top', 'flows'\]/.test(mehr), 'row in the house energy popup');
-const chart = read('custom_components/casora/scripts/casora-chart.js');
-assert.ok(/c\.kind === 'stack'\) return this\._stack\(box, W\)/.test(chart), 'casora-chart draws stacks');
+assert.ok(read('custom_components/hestara/scripts/hestara-local.js').includes("'48-energie-verlauf'"), 'module in MODULES');
+const mehr = read('custom_components/hestara/scripts/local/05-weich-mehr.js');
+assert.ok(/_hestaraEnergyHistory\.sec\("entry"/.test(mehr) && /right: \['hist', 'use', 'top', 'flows'\]/.test(mehr), 'row in the house energy popup');
+const chart = read('custom_components/hestara/scripts/hestara-chart.js');
+assert.ok(/c\.kind === 'stack'\) return this\._stack\(box, W\)/.test(chart), 'hestara-chart draws stacks');
 // „Nicht erfasst“'s legend dot as a ring (owner, 13.11.2026): visible on a dark popup too, still the palest.
 assert.ok(/dot: s\.color === 'untracked' \? 'ring'/.test(src) && /x\.dot === 'ring' \? 'background:var\(--cgrid\);box-shadow:inset/.test(chart), 'untracked legend dot is a ring');
 assert.ok(!/#[0-9A-Fa-f]{6}/.test(src.replace(/var\(--[^)]*\)/g, '')), 'colours only from theme variables');

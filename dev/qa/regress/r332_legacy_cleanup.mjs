@@ -1,31 +1,31 @@
 // @zustand: arbeit
-// @parallel: allein   (rewrites configuration.yaml/scripts.yaml of the throwaway HA and reloads scripts, automations and Casora; all restored at the end)
-// @deckt: custom_components/casora/legacy_cleanup.py custom_components/casora/scripts/casora-legacy-cleanup.js custom_components/casora/helfer.py custom_components/casora/theme.py
-// Owner request: the repair notices about Casora's old scripts and theme file should not ask the user to clean
-// up - Casora removes its own leftovers once and then only tells. HACS review (hacs/default#12143, point 3): no
+// @parallel: allein   (rewrites configuration.yaml/scripts.yaml of the throwaway HA and reloads scripts, automations and Hestara; all restored at the end)
+// @deckt: custom_components/hestara/legacy_cleanup.py custom_components/hestara/scripts/hestara-legacy-cleanup.js custom_components/hestara/helfer.py custom_components/hestara/theme.py
+// Owner request: the repair notices about Hestara's old scripts and theme file should not ask the user to clean
+// up - Hestara removes its own leftovers once and then only tells. HACS review (hacs/default#12143, point 3): no
 // hand-editing of config files, nothing written on every start. Seeds what an update from 26.10.59 leaves
-// behind (the four scripts exactly as Casora wrote them into scripts.yaml, dev/unit/legacy_scripts.yaml, plus
-// themes/casora-themes.yaml with Casora's marker) and one automation that uses script.casora_restart_toggle.
+// behind (the four scripts exactly as Hestara wrote them into scripts.yaml, dev/unit/legacy_scripts.yaml, plus
+// themes/hestara-themes.yaml with Hestara's marker) and one automation that uses script.hestara_restart_toggle.
 // The Hemma fixture dashboards of "arbeit" still call all four old scripts; for the test only
-// script.casora_thermostat_overlay_toggle stays referenced there (configs restored at the end).
-// Then Casora is reloaded and an admin opens a dashboard. Expected: the two unused scripts deleted through HA's
+// script.hestara_thermostat_overlay_toggle stays referenced there (configs restored at the end).
+// Then Hestara is reloaded and an admin opens a dashboard. Expected: the two unused scripts deleted through HA's
 // script config API (gone from the states and from the config API), the one used by the automation and the one
 // used by a dashboard kept and named in the repair notice kept_scripts, the theme file gone, one persistent
 // notification saying what was removed and what was kept and why, the former repair notices gone. Needs the throwaway HA's config folder on this machine (dev/qa/wegwerf-ha.sh).
 import fs from 'node:fs';
 import path from 'node:path';
 import { fileURLToPath } from 'node:url';
-import { open, casoraDashboards, dashboard, ready, check, need, finish, atFinish, BASE } from './lib.mjs';
+import { open, hestaraDashboards, dashboard, ready, check, need, finish, atFinish, BASE } from './lib.mjs';
 import { ws, tokens } from '../ws.mjs';
 
 const HERE = path.dirname(fileURLToPath(import.meta.url));
 const OLD = fs.readFileSync(path.join(HERE, '../../unit/legacy_scripts.yaml'), 'utf8');
-const IDS = ['casora_light_smart_toggle', 'casora_thermostat_overlay_toggle', 'casora_actions_overlay_toggle', 'casora_restart_toggle'];
-const USED = 'casora_restart_toggle';          // by the seeded automation
-const ON_DASH = 'casora_thermostat_overlay_toggle';  // by a dashboard
+const IDS = ['hestara_light_smart_toggle', 'hestara_thermostat_overlay_toggle', 'hestara_actions_overlay_toggle', 'hestara_restart_toggle'];
+const USED = 'hestara_restart_toggle';          // by the seeded automation
+const ON_DASH = 'hestara_thermostat_overlay_toggle';  // by a dashboard
 const KEPT = [ON_DASH, USED];
 const gone = IDS.filter((o) => !KEPT.includes(o));
-const MARKER = '# Von der Casora-Integration geschrieben';
+const MARKER = '# Von der Hestara-Integration geschrieben';
 const sleep = (ms) => new Promise((r) => setTimeout(r, ms));
 
 // Config folder of the test HA on this machine. In Docker HA reports its own path (/config); the container
@@ -59,15 +59,15 @@ const api = async (method, p) => {
   return { status: r.status, body: await r.json().catch(() => null) };
 };
 const dismiss = (cx) => cx.cmd({ type: 'call_service', domain: 'persistent_notification', service: 'dismiss',
-  service_data: { notification_id: 'casora_legacy_cleanup' } });
+  service_data: { notification_id: 'hestara_legacy_cleanup' } });
 const states = async () => Object.fromEntries((await c.cmd({ type: 'get_states' })).map((s) => [s.entity_id, s]));
-const entry = (await c.cmd({ type: 'config_entries/get', domain: 'casora' }))[0];
-await need('Casora set up', !!entry);
+const entry = (await c.cmd({ type: 'config_entries/get', domain: 'hestara' }))[0];
+await need('Hestara set up', !!entry);
 // The config entry is reloaded over REST (there is no WebSocket command for it).
-const reloadCasora = async () => { await api('POST', `config/config_entries/entry/${entry.entry_id}/reload`); await sleep(4000); };
+const reloadHestara = async () => { await api('POST', `config/config_entries/entry/${entry.entry_id}/reload`); await sleep(4000); };
 
 // Everything this test changes, restored at the end
-const FILES = ['configuration.yaml', 'scripts.yaml', 'automations.yaml', 'themes/casora-themes.yaml', '.storage/casora.legacy_cleanup',
+const FILES = ['configuration.yaml', 'scripts.yaml', 'automations.yaml', 'themes/hestara-themes.yaml', '.storage/hestara.legacy_cleanup',
   ...fs.readdirSync(P('packages')).filter((f) => f.endsWith('.yaml')).map((f) => 'packages/' + f)];
 const before = Object.fromEntries(FILES.map((f) => [f, read(f)]));
 // Dashboards that call the old scripts (the Hemma fixture): saved as they are, restored at the end
@@ -75,14 +75,14 @@ const dashBefore = {};
 for (const d of await c.cmd({ type: 'lovelace/dashboards/list' })) {
   if (d.mode !== 'storage') continue;
   const cfg = await c.cmd({ type: 'lovelace/config', url_path: d.url_path }).catch(() => null);
-  if (cfg && /script\.casora_/.test(JSON.stringify(cfg))) dashBefore[d.url_path] = cfg;
+  if (cfg && /script\.hestara_/.test(JSON.stringify(cfg))) dashBefore[d.url_path] = cfg;
 }
 atFinish(async () => {
   for (const f of FILES) put(f, before[f]);
   const c2 = await ws();
   for (const d of ['script', 'automation']) await c2.cmd({ type: 'call_service', domain: d, service: 'reload', service_data: {} }).catch(() => null);
   await c2.cmd({ type: 'call_service', domain: 'frontend', service: 'reload_themes', service_data: {} }).catch(() => null);
-  await reloadCasora().catch(() => null);
+  await reloadHestara().catch(() => null);
   for (const [url_path, config] of Object.entries(dashBefore)) await c2.cmd({ type: 'lovelace/config/save', url_path, config }).catch(() => null);
   await dismiss(c2).catch(() => null);
   c2.close();
@@ -100,7 +100,7 @@ put('configuration.yaml', conf);
 put('scripts.yaml', OLD);
 put('automations.yaml', [
   '- id: qa_r332_uses_old_script',
-  '  alias: QA r332 uses an old Casora script',
+  '  alias: QA r332 uses an old Hestara script',
   '  triggers: []',
   '  actions:',
   '    - action: script.turn_on',
@@ -126,7 +126,7 @@ if (!dashUses) {
     c2.close();
   });
 }
-put('themes/casora-themes.yaml', MARKER + ' und bei jedem Start aktualisiert – nicht bearbeiten.\nQA r332: {}\n');
+put('themes/hestara-themes.yaml', MARKER + ' und bei jedem Start aktualisiert – nicht bearbeiten.\nQA r332: {}\n');
 for (const d of ['script', 'automation']) await c.cmd({ type: 'call_service', domain: d, service: 'reload', service_data: {} });
 await sleep(1500);
 let st = await states();
@@ -134,20 +134,20 @@ await need('the four old scripts are loaded from scripts.yaml', IDS.every((o) =>
   IDS.filter((o) => !st['script.' + o]));
 await need('automation using one of them loaded', Object.values(st).some((s) => s.entity_id.startsWith('automation.') && s.attributes.id === 'qa_r332_uses_old_script'));
 // A fresh record (as on the first start after the update)
-put('.storage/casora.legacy_cleanup', null);
-await reloadCasora();
-await check('theme file with Casora marker removed at setup', read('themes/casora-themes.yaml') === null);
+put('.storage/hestara.legacy_cleanup', null);
+await reloadHestara();
+await check('theme file with Hestara marker removed at setup', read('themes/hestara-themes.yaml') === null);
 await check('scripts.yaml not touched by Python', read('scripts.yaml') === OLD);
 st = await states();
 await check('old scripts still there until an admin browser runs the cleanup', IDS.every((o) => !!st['script.' + o]));
 
 // 2. An admin opens a dashboard: the browser module runs the cleanup
-const dash = (await casoraDashboards()).find((d) => !d.mobile);
+const dash = (await hestaraDashboards()).find((d) => !d.mobile);
 const { page } = await open({});
 if (dash) await dashboard(page, dash.url + '/0');
-else await ready(page, '/casora-studio', () => !!window.casoraTheme);
-await page.waitForFunction(() => !!window.casoraLegacyCleanup, null, { timeout: 20000 }).catch(() => {});
-await check('cleanup module loaded on the page', await page.evaluate(() => !!window.casoraLegacyCleanup));
+else await ready(page, '/hestara-studio', () => !!window.hestaraTheme);
+await page.waitForFunction(() => !!window.hestaraLegacyCleanup, null, { timeout: 20000 }).catch(() => {});
+await check('cleanup module loaded on the page', await page.evaluate(() => !!window.hestaraLegacyCleanup));
 for (let i = 0; i < 60; i++) {
   st = await states();
   if (gone.every((o) => !st['script.' + o])) break;
@@ -167,33 +167,33 @@ await check('scripts.yaml keeps only the used scripts', KEPT.every((o) => sy.inc
 // 3. Told once, kept script in the repair notice, old notices gone
 await sleep(1500);
 const notes = await c.cmd({ type: 'persistent_notification/get' });
-const note = notes.find((n) => n.notification_id === 'casora_legacy_cleanup');
+const note = notes.find((n) => n.notification_id === 'hestara_legacy_cleanup');
 await check('one notification about the cleanup', !!note, notes.map((n) => n.notification_id));
 const text = note ? note.message : '';
 // Since 26.11 (E28) removed scripts are only counted, their IDs mean nothing to the user; kept ones stay named.
-await check('notification counts 2 removed scripts (no IDs) and names the theme file', /\b2 /.test(text) && text.includes('themes/casora-themes.yaml')
+await check('notification counts 2 removed scripts (no IDs) and names the theme file', /\b2 /.test(text) && text.includes('themes/hestara-themes.yaml')
   && gone.every((o) => !text.includes('script.' + o)), text);
 // Since d3f11573f (Prüfrunde u09-12) the users of a kept script read as words: an automation by its name, a
 // dashboard as 'dashboard "<title>"' (before: `automation.qa_r332…` and `dashboard <url_path>` in code).
 await check('notification names the kept scripts and why', KEPT.every((o) => text.includes('script.' + o))
-  && text.includes('QA r332 uses an old Casora script') && text.includes('dashboard "'), text);
-const issues = (await c.cmd({ type: 'repairs/list_issues' })).issues.filter((i) => i.domain === 'casora');
+  && text.includes('QA r332 uses an old Hestara script') && text.includes('dashboard "'), text);
+const issues = (await c.cmd({ type: 'repairs/list_issues' })).issues.filter((i) => i.domain === 'hestara');
 const ids = issues.map((i) => i.issue_id);
 await check('repair notice for the kept script', ids.includes('kept_scripts')
   && (issues.find((i) => i.issue_id === 'kept_scripts').translation_placeholders || {}).scripts === KEPT.map((o) => 'script.' + o).join(', '), issues);
 await check('former repair notices gone', !ids.includes('leftover_scripts') && !ids.includes('leftover_theme_file'), ids);
 
 // 4. Next load: nothing runs again
-const rec = JSON.parse(read('.storage/casora.legacy_cleanup') || '{}').data || {};
+const rec = JSON.parse(read('.storage/hestara.legacy_cleanup') || '{}').data || {};
 await check('cleanup recorded', rec.theme && rec.theme.removed && rec.scripts && (rec.scripts.removed || []).length === gone.length
   && KEPT.every((o) => rec.scripts.kept[o] && rec.scripts.kept[o].reason === 'in_use'), rec);
 await dismiss(c);
-const recText = read('.storage/casora.legacy_cleanup');
-await reloadCasora();
+const recText = read('.storage/hestara.legacy_cleanup');
+await reloadHestara();
 await page.reload();
 await sleep(6000);
-await check('second load: record unchanged', read('.storage/casora.legacy_cleanup') === recText);
-await check('second load: no new notification', !(await c.cmd({ type: 'persistent_notification/get' })).some((n) => n.notification_id === 'casora_legacy_cleanup'));
-await check('second load: cleanup module not loaded any more', !(await page.evaluate(() => !!window.casoraLegacyCleanup)));
+await check('second load: record unchanged', read('.storage/hestara.legacy_cleanup') === recText);
+await check('second load: no new notification', !(await c.cmd({ type: 'persistent_notification/get' })).some((n) => n.notification_id === 'hestara_legacy_cleanup'));
+await check('second load: cleanup module not loaded any more', !(await page.evaluate(() => !!window.hestaraLegacyCleanup)));
 c.close();
 await finish();

@@ -1,4 +1,4 @@
-// @deckt: custom_components/casora/panel/casora-panel.js#isClockSensor,_entityList,_rankedEntityList,SECTIONS
+// @deckt: custom_components/hestara/panel/hestara-panel.js#isClockSensor,_entityList,_rankedEntityList,SECTIONS
 // Studio › Look › Clock › Time sensor (Prüfrunde u03-06): the list offered every sensor (energy, power, temperature)
 // and took a temperature without a word. It offers sensors that show a time now, keeps the value already chosen, and
 // a note says what the field is for.
@@ -8,7 +8,7 @@ import assert from 'node:assert/strict';
 import { loadPanel } from './lib/testhaus.mjs';
 
 const ROOT = new URL('../../', import.meta.url).pathname;
-const src = fs.readFileSync(ROOT + 'custom_components/casora/panel/casora-panel.js', 'utf8');
+const src = fs.readFileSync(ROOT + 'custom_components/hestara/panel/hestara-panel.js', 'utf8');
 const { P } = await loadPanel();
 
 const field = src.split('\n').find((l) => l.includes('E("time_entity", "Time sensor"'));

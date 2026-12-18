@@ -12,7 +12,7 @@ from types import SimpleNamespace
 ROOT = os.path.dirname(os.path.dirname(os.path.dirname(os.path.dirname(os.path.abspath(__file__)))))
 sys.path.insert(0, ROOT)
 
-from custom_components.casora import tanken  # noqa: E402
+from custom_components.hestara import tanken  # noqa: E402
 
 
 def ent(eid, platform="fuel_prices", domain="sensor", disabled=None):

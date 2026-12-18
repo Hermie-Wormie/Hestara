@@ -1,6 +1,6 @@
 // @zustand: arbeit
 // @parallel: ui
-// @deckt: custom_components/casora/panel/casora-panel-b.js custom_components/casora/panel/casora-panel-b-mehr.js custom_components/casora/panel/casora-panel.js#card.shut
+// @deckt: custom_components/hestara/panel/hestara-panel-b.js custom_components/hestara/panel/hestara-panel-b-mehr.js custom_components/hestara/panel/hestara-panel.js#card.shut
 // Prüfrunde 26.11.2026, three Studio layout findings. Nothing is saved.
 // d05-05: Studio (B) at tablet width (1024×768): the inspector showed only the ✕ and ~80 px of empty space, the room
 //   name and its line were hidden ("the toolbar names the room", but B's toolbar names the dashboard). Expected: the
@@ -9,10 +9,10 @@
 //   button and almost on the Desktop/Tablet/Phone switch. Expected: no overlap with either.
 // d05-10: a folded row whose description wraps (phone: "Popups – Das Fenster, wenn man eine Kachel antippt") had no
 //   space above the title and below the text. Expected: at least 4 px inside top and bottom; one-line rows keep 52 px.
-import { open, studio, casoraDashboard, check, need, finish, usePage } from './lib.mjs';
+import { open, studio, hestaraDashboard, check, need, finish, usePage } from './lib.mjs';
 
-const dash = await casoraDashboard();
-await need('Casora-Dashboard', dash);
+const dash = await hestaraDashboard();
+await need('Hestara-Dashboard', dash);
 
 // ── d05-05: tablet width ──
 {

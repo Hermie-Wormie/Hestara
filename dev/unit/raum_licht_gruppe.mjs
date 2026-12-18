@@ -12,9 +12,9 @@ globalThis.window = globalThis;
 globalThis.document = { querySelector: () => null };
 globalThis.customElements = { whenDefined: () => new Promise(() => {}), get: () => null };
 const src = (p) => fs.readFileSync(new URL('../../' + p, import.meta.url), 'utf8');
-window.__casoraPanelInternals = { TILE_TYPES: [], clone: (x) => JSON.parse(JSON.stringify(x)) };
-new Function(src('custom_components/casora/panel/casora-panel-basis.js'))();
-const B = window.casoraBasis;
+window.__hestaraPanelInternals = { TILE_TYPES: [], clone: (x) => JSON.parse(JSON.stringify(x)) };
+new Function(src('custom_components/hestara/panel/hestara-panel-basis.js'))();
+const B = window.hestaraBasis;
 
 function house() {
   const h = { states: {}, entities: {}, devices: {}, areas: {} };

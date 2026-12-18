@@ -1,13 +1,13 @@
 // Hemma round #11: the bell stacks repeats of one source (a count instead of three rows and a cut), pins a
 // triggered alarm, can leave out the reader's own comings and goings, and can share removed messages with all users.
 //   node dev/unit/glocke_stapel.mjs
-// @deckt: custom_components/casora/scripts/casora-core.js#_casoraNotify,stackUp,rebuild,unfold,loadHidden,saveHidden,hideRows,ownPerson,standing custom_components/casora/scripts/casora-time.js#casoraUse12
+// @deckt: custom_components/hestara/scripts/hestara-core.js#_hestaraNotify,stackUp,rebuild,unfold,loadHidden,saveHidden,hideRows,ownPerson,standing custom_components/hestara/scripts/hestara-time.js#hestaraUse12
 import fs from 'node:fs';
 import assert from 'node:assert/strict';
 import { loadSaverClock } from './lib/core_clock.mjs';
 
-const core = fs.readFileSync(new URL('../../custom_components/casora/scripts/casora-core.js', import.meta.url), 'utf8');
-const start = core.indexOf('(function () {\n  if (window._casoraNotify) return;');
+const core = fs.readFileSync(new URL('../../custom_components/hestara/scripts/hestara-core.js', import.meta.url), 'utf8');
+const start = core.indexOf('(function () {\n  if (window._hestaraNotify) return;');
 assert.ok(start > 0, 'bell module found');
 const mod = core.slice(start, core.indexOf('\n})();', start) + 6);
 
@@ -30,12 +30,12 @@ globalThis.addEventListener = () => {};
 globalThis.dispatchEvent = () => true;
 globalThis.Event = class { constructor(t) { this.type = t; } };
 globalThis.setInterval = () => 0;
-window.casoraSecurityIcon = () => 'door-open';
-window.casoraWatchRestarts = () => {};
-loadSaverClock(window);   // the real casoraUse12
-window.casoraNeedsRestart = () => false;
-window.casoraClockText = (h, use12, d) => use12 ? ((d.getHours() % 12) || 12) + ':' + String(d.getMinutes()).padStart(2, '0') + ' ' + (d.getHours() >= 12 ? 'PM' : 'AM') : String(d.getHours()).padStart(2, '0') + ':' + String(d.getMinutes()).padStart(2, '0');
-window.CASORA_NOTIFY_EXTENSIONS = [];
+window.hestaraSecurityIcon = () => 'door-open';
+window.hestaraWatchRestarts = () => {};
+loadSaverClock(window);   // the real hestaraUse12
+window.hestaraNeedsRestart = () => false;
+window.hestaraClockText = (h, use12, d) => use12 ? ((d.getHours() % 12) || 12) + ':' + String(d.getMinutes()).padStart(2, '0') + ' ' + (d.getHours() >= 12 ? 'PM' : 'AM') : String(d.getHours()).padStart(2, '0') + ':' + String(d.getMinutes()).padStart(2, '0');
+window.HESTARA_NOTIFY_EXTENSIONS = [];
 
 const iso = (ms) => new Date(ms).toISOString();
 const ev = (id, state, ms) => ({ entity_id: id, state, when: ms / 1000 });
@@ -57,20 +57,20 @@ function load({ logbook, states, uid = 'u-anna', cfg = {} }) {
       sendMessagePromise: (m) => { sent.push(m); return Promise.resolve(m.type === 'frontend/get_user_data' ? { value: ownHidden } : null); },
       subscribeMessage: (cb, m) => {
         sent.push(m);
-        if (m.type === 'casora/notify_hidden/subscribe') { pushShared = cb; cb({ all: 0, rows: {} }); }
+        if (m.type === 'hestara/notify_hidden/subscribe') { pushShared = cb; cb({ all: 0, rows: {} }); }
         return Promise.resolve(() => {});
       },
     },
   };
-  delete window._casoraNotify;
-  delete window.CASORA_NOTIFY_HIDE_OWN;
-  delete window.CASORA_NOTIFY_SHARED_HIDDEN;
+  delete window._hestaraNotify;
+  delete window.HESTARA_NOTIFY_HIDE_OWN;
+  delete window.HESTARA_NOTIFY_SHARED_HIDDEN;
   const realTimeout = globalThis.setTimeout;
   globalThis.setTimeout = () => 0;
   new Function(mod)();
   globalThis.setTimeout = realTimeout;
-  window._casoraNotify.configureFrom(cfg);
-  return window._casoraNotify;
+  window._hestaraNotify.configureFrom(cfg);
+  return window._hestaraNotify;
 }
 
 let fails = 0;
@@ -122,23 +122,23 @@ await check('timeline: a day line above the first entry of an earlier day, the 1
   assert.match(n.timeline(rows.find((r) => r.entity === LOCK).stackKey)[0].time, /^\d{1,2}:\d{2} (AM|PM)$/);
 });
 assert.ok(!/hui-chev/.test(mod.slice(mod.indexOf('function tlHtml'), mod.indexOf('var TL_CSS'))), 'timeline entries have no arrow');
-assert.ok(/\.casora-ntl-e:active\{/.test(mod), 'press feedback on an entry');
-assert.ok(/\.casora-ntl-e\{[^}]*min-height:36px;box-sizing:border-box;padding:4px 6px;/.test(mod.replace(/'\s*\/\/[^\n]*\n\s*\+\s*'/g, '').replace(/'\s*\+\s*'/g, '')), 'compact rows (owner 13.11.2026): 36 px, the tap area not smaller');
+assert.ok(/\.hestara-ntl-e:active\{/.test(mod), 'press feedback on an entry');
+assert.ok(/\.hestara-ntl-e\{[^}]*min-height:36px;box-sizing:border-box;padding:4px 6px;/.test(mod.replace(/'\s*\/\/[^\n]*\n\s*\+\s*'/g, '').replace(/'\s*\+\s*'/g, '')), 'compact rows (owner 13.11.2026): 36 px, the tap area not smaller');
 
 await check('removing the card removes the whole stack (and only it)', async () => {
   const states = { ...lockStates, [BELL]: { entity_id: BELL, state: 'off', last_changed: iso(NOW - 5 * MIN), attributes: { friendly_name: 'Klingel Ding' } } };
-  window.CASORA_NOTIFY_TYPES = undefined;
+  window.HESTARA_NOTIFY_TYPES = undefined;
   const n = load({ logbook: lockLog, states });
   const rows = await n.refresh();
   const card = rows.find((r) => r.entity === LOCK);
   // Remove via the swipe path (hideRows is not exported; the row carries its members).
   const mod2 = mod.replace('    open: open,', '    open: open, _hide: hideRows,');
-  delete window._casoraNotify;
+  delete window._hestaraNotify;
   const realTimeout = globalThis.setTimeout;
   globalThis.setTimeout = () => 0;
   new Function(mod2)();
   globalThis.setTimeout = realTimeout;
-  const n2 = window._casoraNotify;
+  const n2 = window._hestaraNotify;
   const rows2 = await n2.refresh();
   n2._hide([rows2.find((r) => r.entity === LOCK)]);
   assert.ok(!n2.rows.some((r) => r.entity === LOCK), 'stack gone, no older message moves up');
@@ -165,14 +165,14 @@ await check('a triggered alarm is pinned on top while it lasts, without a second
   const log = lockLog.concat([ev(ALARM, 'armed_away', NOW - 90 * MIN), ev(ALARM, 'triggered', NOW - 30 * MIN)]);
   const n = load({ logbook: log, states });
   const rows = await n.refresh();
-  assert.equal(rows[0].id, 'casora:alarm:' + ALARM, 'first row, although the lock is newer');
+  assert.equal(rows[0].id, 'hestara:alarm:' + ALARM, 'first row, although the lock is newer');
   assert.equal(rows[0].rank, 1);
   assert.equal(rows[0].tone, 'bad');
   assert.equal(rows.filter((r) => r.entity === ALARM && r.label === rows[0].label).length, 1, 'not twice');
   // Disarmed: no longer pinned.
   states[ALARM] = { ...states[ALARM], state: 'disarmed', last_changed: iso(NOW - MIN) };
   const n2 = load({ logbook: log.concat([ev(ALARM, 'disarmed', NOW - MIN)]), states });
-  assert.ok(!(await n2.refresh()).some((r) => r.id === 'casora:alarm:' + ALARM));
+  assert.ok(!(await n2.refresh()).some((r) => r.id === 'hestara:alarm:' + ALARM));
 });
 
 const people = {
@@ -204,7 +204,7 @@ await check('removed messages: shared list with the switch, pushed changes apply
   store = {};
   const n = load({ logbook: lockLog, states: lockStates, cfg: { notification_hidden_shared: true } });
   let rows = await n.refresh();
-  assert.ok(sent.some((m) => m.type === 'casora/notify_hidden/subscribe'));
+  assert.ok(sent.some((m) => m.type === 'hestara/notify_hidden/subscribe'));
   assert.ok(!sent.some((m) => m.type === 'frontend/set_user_data'), 'never writes the per-user list (it is only read once to take it over)');
   assert.ok(rows.some((r) => r.entity === LOCK));
   // Another user removed the stack: the list arrives, the card is gone here too.
@@ -213,18 +213,18 @@ await check('removed messages: shared list with the switch, pushed changes apply
   pushShared({ all: 0, rows: hid });
   assert.ok(!n.rows.some((r) => r.entity === LOCK));
   // „Remove all“ here writes the shared list.
-  window.casoraTr = (x) => x;
+  window.hestaraTr = (x) => x;
   sent = [];
   const mod2 = mod.replace('    open: open,', '    open: open, _hideAll: hideAll,');
-  delete window._casoraNotify;
+  delete window._hestaraNotify;
   const realTimeout = globalThis.setTimeout;
   globalThis.setTimeout = () => 0;
   new Function(mod2)();
   globalThis.setTimeout = realTimeout;
-  window._casoraNotify.configureFrom({ notification_hidden_shared: true });
-  await window._casoraNotify.refresh();
-  window._casoraNotify._hideAll();
-  assert.ok(sent.some((m) => m.type === 'casora/notify_hidden/set' && m.all > 0), 'shared set');
+  window._hestaraNotify.configureFrom({ notification_hidden_shared: true });
+  await window._hestaraNotify.refresh();
+  window._hestaraNotify._hideAll();
+  assert.ok(sent.some((m) => m.type === 'hestara/notify_hidden/set' && m.all > 0), 'shared set');
 });
 
 await check('switching on „Removed for all users“ takes over what this user removed before', async () => {
@@ -233,7 +233,7 @@ await check('switching on „Removed for all users“ takes over what this user 
   const n = load({ logbook: lockLog, states: lockStates, cfg: { notification_hidden_shared: true } });
   await n.refresh();
   await new Promise((r) => setTimeout(r, 0));
-  const set = sent.filter((m) => m.type === 'casora/notify_hidden/set').pop();
+  const set = sent.filter((m) => m.type === 'hestara/notify_hidden/set').pop();
   assert.ok(set, 'the merged list is written to the shared one');
   assert.equal(set.all, NOW - 3 * 3600e3);
   assert.equal(set.rows['lock.haustuer@123'], NOW - 60e3);

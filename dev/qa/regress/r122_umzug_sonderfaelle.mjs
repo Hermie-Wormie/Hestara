@@ -1,6 +1,6 @@
 // @zustand: frisch
-// @parallel: allein   (legt ein Hemma-Paar und das umgezogene Casora-Paar an, löscht beides am Ende)
-// @deckt: custom_components/casora/panel/casora-panel-umzug.js custom_components/casora/panel/casora-panel.js
+// @parallel: allein   (legt ein Hemma-Paar und das umgezogene Hestara-Paar an, löscht beides am Ende)
+// @deckt: custom_components/hestara/panel/hestara-panel-umzug.js custom_components/hestara/panel/hestara-panel.js
 // Umzug-Prüfung 10.10.2026, Haus „Sonderfälle“: Ein Hemma-2-Paar (Desktop + Handy, deutsch) mit
 // einem RAUM namens „Favoriten“ neben dem Favoriten-Abschnitt, einem leeren Raum und einem sehr
 // langen Raumnamen. Erwartet nach dem Umzug: alle Räume da (Reihenfolge, Namen, leerer Raum
@@ -16,22 +16,22 @@ const c = await ws();
 const before = (await c.cmd({ type: 'lovelace/dashboards/list' })).map((d) => d.url_path);
 const base = ['hemma-zuhause', 'hemma-zwei'].find((u) => before.includes(u));
 await need('Hemma-2-Dashboard im Zustand frisch', !!base);
-const settings0 = (await c.cmd({ type: 'casora/settings/get' })).settings || {};
+const settings0 = (await c.cmd({ type: 'hestara/settings/get' })).settings || {};
 const made = [SRC, SRC + '-mobile'];
 atFinish(async () => {
   const c2 = await ws();
   for (const d of await c2.cmd({ type: 'lovelace/dashboards/list' }))
     if (made.includes(d.url_path) && !before.includes(d.url_path)) await c2.cmd({ type: 'lovelace/dashboards/delete', dashboard_id: d.id });
-  const s1 = (await c2.cmd({ type: 'casora/settings/get' })).settings || {};
+  const s1 = (await c2.cmd({ type: 'hestara/settings/get' })).settings || {};
   if (settings0.umzug) s1.umzug = settings0.umzug; else delete s1.umzug;
-  await c2.cmd({ type: 'casora/settings/set', settings: s1 });
+  await c2.cmd({ type: 'hestara/settings/set', settings: s1 });
   c2.close();
 });
 
 const { page } = await open({ width: 1440, height: 900, umzug: true });
-await ready(page, '/casora-studio', () => { const p = window.__panel && window.__panel(); return p && p._hass && p._casoraUmzugRun && window.casoraUmzug; });
+await ready(page, '/hestara-studio', () => { const p = window.__panel && window.__panel(); return p && p._hass && p._hestaraUmzugRun && window.hestaraUmzug; });
 const r = await page.evaluate(async ({ base, SRC, LANG }) => {
-  const p = window.__panel(); const h = p._hass; const U = window.casoraUmzug; const I = window.__casoraPanelInternals;
+  const p = window.__panel(); const h = p._hass; const U = window.hestaraUmzug; const I = window.__hestaraPanelInternals;
   const raw = await h.callWS({ type: 'lovelace/config', url_path: base });
   const views = raw.views;
   const roomView = views.find((v, i) => i > 0 && (v.cards || []).some((x) => x.type === 'custom:hemma-smart-row' && (x.cards || []).length));
@@ -46,17 +46,17 @@ const r = await page.evaluate(async ({ base, SRC, LANG }) => {
   views.push(copy('Favoriten', 'favoriten'), copy(LANG, 'langer-raum'), copy('Leerer Raum', 'leerer-raum', true));
   // Handy wie Hemma 2.1.2 es anlegt: erster Abschnitt „Favoriten“ (deutsch), dann die Räume – ohne Merkmale.
   const bundle = await p._bundleOnce();
-  const desk = I.extractAny(window.casoraRename(JSON.parse(JSON.stringify(raw)), 'hemma'));
+  const desk = I.extractAny(window.hestaraRename(JSON.parse(JSON.stringify(raw)), 'hemma'));
   const st = I.mobileFromRooms(bundle.mobile, bundle.templates, desk.compact.rooms);
   const mcfg = I.expandAny(st, { extras: {}, templates: bundle.templates });
   let first = true;
   (function walk(o) { if (Array.isArray(o)) return o.forEach(walk); if (!o || typeof o !== 'object') return;
-    if (o.template === 'casora_mobile_header') {
+    if (o.template === 'hestara_mobile_header') {
       if (o.variables) delete o.variables.favorites;
       if (o.name === 'Favorites' && first) { o.name = 'Favoriten'; first = false; }
     }
     Object.keys(o).forEach((k) => { if (k !== 'button_card_templates') walk(o[k]); }); })(mcfg.views);
-  const hemma = (o) => JSON.parse(JSON.stringify(o).replace(/casora_/g, 'hemma_').replace(/custom:casora-/g, 'custom:hemma-'));
+  const hemma = (o) => JSON.parse(JSON.stringify(o).replace(/hestara_/g, 'hemma_').replace(/custom:hestara-/g, 'custom:hemma-'));
   for (const [u, cfg] of [[SRC, raw], [SRC + '-mobile', hemma(mcfg)]]) {
     await h.callWS({ type: 'lovelace/dashboards/create', url_path: u, title: 'QA Sonderfälle', show_in_sidebar: false, require_admin: false });
     await h.callWS({ type: 'lovelace/config/save', url_path: u, config: cfg });
@@ -72,7 +72,7 @@ const r = await page.evaluate(async ({ base, SRC, LANG }) => {
   a.newTitle = 'QA Sonder neu';
   p._flowOpen('full');
   const done = new Promise((resolve) => { const o = p._flowDone; p._flowDone = function (x) { p._flowDone = o; const res = o.call(this, x); resolve(x && x.url_path); return res; }; });
-  p._casoraUmzugRun(a, {});
+  p._hestaraUmzugRun(a, {});
   const url = await Promise.race([done, new Promise((res) => setTimeout(() => res(null), 90000))]);
   if (!url) return { err: 'Umzug nicht fertig' };
   const after = (I.extractAny(await h.callWS({ type: 'lovelace/config', url_path: url })).compact || {}).rooms || [];
@@ -99,7 +99,7 @@ else {
   const o2 = await open({ width: 393, height: 852, mobile: true, safari: true });
   await dashboard(o2.page, r.url + '-mobile/home', 3);
   const arrows = await o2.page.evaluate(() => window.__pierce('button-card')
-    .filter((b) => [].concat((b._config || {}).template || []).includes('casora_mobile_header') && /^(Favorites|Favoriten)$/.test(String(b._config.name)))
+    .filter((b) => [].concat((b._config || {}).template || []).includes('hestara_mobile_header') && /^(Favorites|Favoriten)$/.test(String(b._config.name)))
     .map((b) => { const a = b.shadowRoot && b.shadowRoot.querySelector('#arrow'); return [b._config.name, ((b._config.variables || {}).favorites), a ? getComputedStyle(a).display : 'fehlt']; }));
   await check('Handy: Raum „Favoriten“ hat einen Pfeil', arrows.some((x) => x[1] === false && x[2] !== 'none'), arrows);
   await check('Handy: Favoriten-Abschnitt ohne Pfeil', arrows.some((x) => x[1] !== false && x[2] === 'none'), arrows);

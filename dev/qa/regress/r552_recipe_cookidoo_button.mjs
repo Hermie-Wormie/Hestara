@@ -1,6 +1,6 @@
 // @zustand: arbeit
 // @parallel: ui
-// @deckt: custom_components/casora/scripts/local/03-popups.js#_casoraRecipe,R.stageHtml,R.ckWeb,R.ckTarget,R.ckOpen,R.ckHtml,_casoraLinkHandler
+// @deckt: custom_components/hestara/scripts/local/03-popups.js#_hestaraRecipe,R.stageHtml,R.ckWeb,R.ckTarget,R.ckOpen,R.ckHtml,_hestaraLinkHandler
 // Owner (04.11.2026): the kitchen popup (Küche · Rezepte, v3) lost „Cookidoo-App öffnen“ in the v3 rework – the button
 // that opens the Cookidoo app on the device. Expected: the stage ends with that button in Cookidoo green with a white
 // word (contrast ≥ 4,5 : 1, light and dark), its link is the Cookidoo shopping list of the idea's market (Universal Link
@@ -8,15 +8,15 @@
 // Owner (11.12.2026): with a known Cookidoo recipe (the idea's link, as here) the button reads „Rezept in Cookidoo
 // öffnen“ and opens that recipe (Android HA app: the https page to the system), no second „Rezept öffnen“ pill.
 // Made-up idea of the week (fakeStates, sticky) with a cookidoo.de link; the recipe tile built in the browser from
-// the dashboard's casora_recipe template; window.open is stubbed, so nothing leaves the page. Nothing is saved.
+// the dashboard's hestara_recipe template; window.open is stubbed, so nothing leaves the page. Nothing is saved.
 // R552_BILD=<dir>, R552_TAG=vorher|nachher: pictures of the popup (desktop 1440 and phone 393, light and dark).
 import fs from 'node:fs';
 import path from 'node:path';
-import { open, casoraDashboard, studioDashboard, dashboard, check, need, finish, usePage, fakeStates } from './lib.mjs';
+import { open, hestaraDashboard, studioDashboard, dashboard, check, need, finish, usePage, fakeStates } from './lib.mjs';
 
-const dash = (await casoraDashboard()) || { url: await studioDashboard(), config: { views: [{}] } };
+const dash = (await hestaraDashboard()) || { url: await studioDashboard(), config: { views: [{}] } };
 await need('Dashboard', dash && dash.url);
-const IDEA = 'sensor.casora_rezept_der_woche';
+const IDEA = 'sensor.hestara_rezept_der_woche';
 const LINK = 'https://cookidoo.de/recipes/recipe/de-DE/r000552';
 const FAKE = { [IDEA]: { state: 'QA Gemüsepfanne mit Reis', attributes: { status: 'ok', minuten: 30, warum: 'Schnell und saisonal.', zutaten: ['Reis', 'Paprika'], link: LINK } } };
 const BTN = 'Rezept in Cookidoo öffnen';
@@ -33,29 +33,29 @@ const lum = (rgb) => {
 const ratio = (a, b) => { const x = lum(a), y = lum(b); return x == null || y == null ? 0 : (Math.max(x, y) + 0.05) / (Math.min(x, y) + 0.05); };
 
 async function popupIn({ width, height, mobile, dark, label }) {
-  const { page } = await open({ width, height, mobile, safari: mobile, dark, theme: 'Casora' });
+  const { page } = await open({ width, height, mobile, safari: mobile, dark, theme: 'Hestara' });
   usePage(page);
   await dashboard(page, dash.url + '/' + ((dash.config.views[0] || {}).path || '0'), 1);
-  await need(label + ': Rezept-Skript geladen', await page.evaluate(() => !!(window._casoraRecipe && window.casoraPopup)));
+  await need(label + ': Rezept-Skript geladen', await page.evaluate(() => !!(window._hestaraRecipe && window.hestaraPopup)));
   await fakeStates(page, FAKE, { sticky: true });
   // The test house's calendar may hold an entry for today, which would take the stage (today's dish has no recipe
   // id, so its button is the shopping list): the stage shows the idea here.
-  await page.evaluate(() => { window._casoraRecipe.today = () => null; });
+  await page.evaluate(() => { window._hestaraRecipe.today = () => null; });
   await page.evaluate(() => { window.__qaOpened = []; window.open = (u) => { window.__qaOpened.push(String(u)); return null; }; });
   const made = await page.evaluate(async (IDEA) => {
     const ha = document.querySelector('home-assistant');
     const root = window.__pierce('hui-root')[0];
     const tpl = root && root.lovelace && root.lovelace.config && root.lovelace.config.button_card_templates;
-    if (!tpl || !tpl.casora_recipe) return 'Vorlage casora_recipe fehlt';
+    if (!tpl || !tpl.hestara_recipe) return 'Vorlage hestara_recipe fehlt';
     const old = window.__pierce('button-card').find((b) => { const x = b.getBoundingClientRect(); return x.width > 60 && x.height > 40 && x.top > 60; });
     if (!old) return 'keine Kachel als Anker';
     const el = document.createElement('button-card');
     el.id = 'qa-r552';
-    el.setConfig({ type: 'custom:button-card', template: 'casora_recipe', entity: IDEA });
+    el.setConfig({ type: 'custom:button-card', template: 'hestara_recipe', entity: IDEA });
     el.hass = ha.hass; old.parentNode.insertBefore(el, old);
     await new Promise((res) => setTimeout(res, 800));
     el.addEventListener('hass-action', (ev) => { const act = ev.detail && ev.detail.config && ev.detail.config.tap_action;
-      if (act && act.casora_popup && window.casoraPopup) { ev.stopPropagation(); window.casoraPopup.open(Object.assign({}, act.casora_popup, { src: el })); } }, { capture: true, once: true });
+      if (act && act.hestara_popup && window.hestaraPopup) { ev.stopPropagation(); window.hestaraPopup.open(Object.assign({}, act.hestara_popup, { src: el })); } }, { capture: true, once: true });
     el._handleAction({ detail: { action: 'tap' } }, { isIcon: false });
     return 'ok';
   }, IDEA);
@@ -64,7 +64,7 @@ async function popupIn({ width, height, mobile, dark, label }) {
   for (let i = 0; i < 40; i++) {
     await page.waitForTimeout(250);
     r = await page.evaluate(() => {
-      const P = window.casoraPopup, S = P && P.surface;
+      const P = window.hestaraPopup, S = P && P.surface;
       if (!S) return null;
       const stage = window.__pierce('.hrs', S)[0];
       if (!stage || !stage.getBoundingClientRect().width) return null;
@@ -74,7 +74,7 @@ async function popupIn({ width, height, mobile, dark, label }) {
       const out = { stage: true, pill, surfaceW: Math.round(sr.width), scrollW: S.scrollWidth, clientW: S.clientWidth, vw: window.innerWidth };
       if (!b) return out;
       const br = b.getBoundingClientRect(), cs = getComputedStyle(b), span = b.querySelector('span'), ic = b.querySelector('ha-icon');
-      return Object.assign(out, { text: String(b.textContent || '').trim(), link: b.getAttribute('data-casora-link'),
+      return Object.assign(out, { text: String(b.textContent || '').trim(), link: b.getAttribute('data-hestara-link'),
         bg: cs.backgroundColor, fg: getComputedStyle(span || b).color, icon: ic ? getComputedStyle(ic).color : null,
         h: Math.round(br.height), left: br.left, right: br.right, stL: st.left, stR: st.right, sL: sr.left, sR: sr.right,
         clipped: span ? span.scrollWidth > span.clientWidth + 1 : false, x: br.left + br.width / 2, y: br.top + br.height / 2 });
@@ -101,7 +101,7 @@ async function popupIn({ width, height, mobile, dark, label }) {
     await check('Desktop: Kontrast Schrift ≥ 4,5 : 1', ratio(r.bg, r.fg) >= 4.5, ratio(r.bg, r.fg).toFixed(2));
     await check('Desktop: Trefferfläche ≥ 44 hoch', r.h >= 44, r.h);
     await check('Desktop: Link = das Rezept selbst', r.link === LINK, r.link);
-    const tg = await page.evaluate(([w, ua]) => ua.map((u) => window._casoraRecipe.ckTarget(w, u[0], u[1])), [r.link, [[IOS, false], [AND, true], [AND, false], [MAC, false]]]);
+    const tg = await page.evaluate(([w, ua]) => ua.map((u) => window._hestaraRecipe.ckTarget(w, u[0], u[1])), [r.link, [[IOS, false], [AND, true], [AND, false], [MAC, false]]]);
     await check('iOS: Universal Link (https) im neuen Fenster', tg[0].url === r.link && tg[0].how === 'open', tg[0]);
     await check('Android in der HA-App: Rezeptseite (https) an das System', tg[1].url === LINK && tg[1].how === 'assign', tg[1]);
     await check('Android im Browser: intent: mit Paket und Rückfall-Seite', tg[2].url === 'intent://cookidoo.de/recipes/recipe/de-DE/r000552#Intent;scheme=https;package=com.vorwerk.cookidoo;S.browser_fallback_url=' + encodeURIComponent(LINK) + ';end', tg[2]);
@@ -133,7 +133,7 @@ for (const dark of [false, true]) {
     if (!dark) {
       await page.evaluate(([x, y]) => { const el = document.elementFromPoint(x, y); el && el.scrollIntoView && el.scrollIntoView({ block: 'center' }); }, [r.x, r.y]);
       await page.waitForTimeout(300);
-      const pos = await page.evaluate(() => { const b = window.__pierce('.hrs-ck', window.casoraPopup.surface)[0]; const x = b.getBoundingClientRect(); return [x.left + x.width / 2, x.top + x.height / 2]; });
+      const pos = await page.evaluate(() => { const b = window.__pierce('.hrs-ck', window.hestaraPopup.surface)[0]; const x = b.getBoundingClientRect(); return [x.left + x.width / 2, x.top + x.height / 2]; });
       await page.touchscreen.tap(pos[0], pos[1]);
       await page.waitForTimeout(500);
       const opened = await page.evaluate(() => window.__qaOpened);

@@ -3,12 +3,12 @@
 // (dashboard side: u10-03). "View as" now hides the room-bar tabs of rooms that person does not see (the room at hand
 // stays, with its sentence) and leaves those rooms out of Home's house lights in the preview.
 //   node dev/unit/ansehen_als_raumleiste.mjs
-// @deckt: custom_components/casora/panel/casora-panel-b-ux.js#_uxMarkPreview custom_components/casora/panel/casora-panel.js#hiddenFromAs
+// @deckt: custom_components/hestara/panel/hestara-panel-b-ux.js#_uxMarkPreview custom_components/hestara/panel/hestara-panel.js#hiddenFromAs
 import fs from 'node:fs';
 import assert from 'node:assert/strict';
 
 const rd = (p) => fs.readFileSync(new URL('../../' + p, import.meta.url), 'utf8');
-const panel = rd('custom_components/casora/panel/casora-panel.js');
+const panel = rd('custom_components/hestara/panel/hestara-panel.js');
 const m = /^const hiddenFromAs = [\s\S]*?\n\};\n/m.exec(panel);
 assert.ok(m, 'hiddenFromAs');
 const hiddenFromAs = new Function(m[0] + 'return hiddenFromAs;')();
@@ -22,8 +22,8 @@ const defined = new Promise((r) => { ready = r; });
 globalThis.window = globalThis;
 globalThis.document = { addEventListener() {}, removeEventListener() {}, querySelector: () => null, createElement: () => ({ style: {}, setAttribute() {}, classList: { add() {} } }) };
 globalThis.customElements = { whenDefined: () => defined, get: () => ({ prototype: proto }) };
-window.__casoraPanelInternals = { hiddenFromAs };
-new Function(rd('custom_components/casora/panel/casora-panel-b-ux.js'))();
+window.__hestaraPanelInternals = { hiddenFromAs };
+new Function(rd('custom_components/hestara/panel/hestara-panel-b-ux.js'))();
 ready();
 await new Promise((r) => setTimeout(r, 0));
 assert.equal(typeof proto._uxMarkPreview, 'function');
@@ -33,9 +33,9 @@ const tabs = [el(0), el(1), el(2), el(3)];
 const map = { querySelectorAll: (q) => (q === '.mini-tab[data-ri]' ? tabs : []), querySelector: () => null };
 const rooms = [
   { name: 'Zuhause', path: 'home', tiles: [], variables: {} },
-  { name: 'Büro', tiles: [], variables: { casora_users: ['admin'] } },
+  { name: 'Büro', tiles: [], variables: { hestara_users: ['admin'] } },
   { name: 'Küche', tiles: [], variables: {} },
-  { name: 'Keller', tiles: [], variables: { casora_hidden: true } },
+  { name: 'Keller', tiles: [], variables: { hestara_hidden: true } },
 ];
 const p = { _uxAs: 'kid', _room: 0, _state: { compact: { rooms } }, _mUsersCache: [],
   shadowRoot: { querySelector: (q) => (q === '.card.map' ? map : null) } };

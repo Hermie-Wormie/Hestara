@@ -1,34 +1,34 @@
 // Issue 138: a garage door left 1 % open for air (HA state "open") showed „Tor offen“. Setting security.closed_up_to
 // (0–20 %, default 0 = as before): a cover at rest whose current_position is at or below it counts as closed – gates
 // (device_class garage/gate/door) and the covers picked for security. Opening/closing still counts as open.
-// One helper, window.casoraCoverOpen (34-security-covers.js), used by the security badge (all four _sec copies),
-// its level (casoraSecurityLevel), the arm warning (casoraArmWarnings) and the security covers (C.isOpen).
+// One helper, window.hestaraCoverOpen (34-security-covers.js), used by the security badge (all four _sec copies),
+// its level (hestaraSecurityLevel), the arm warning (hestaraArmWarnings) and the security covers (C.isOpen).
 //   node dev/unit/cover_closed_up_to.mjs
-// @deckt: custom_components/casora/scripts/local/34-security-covers.js#casoraCoverOpen,C.isOpen,C.closedUpTo, custom_components/casora/scripts/local/00-finder.js#securityLevel, custom_components/casora/scripts/casora-core.js#casoraArmWarnings,casoraBlindOpen, dashboards/casora/button_card_templates.json#casora_badge_security_group,casora_badge_security
+// @deckt: custom_components/hestara/scripts/local/34-security-covers.js#hestaraCoverOpen,C.isOpen,C.closedUpTo, custom_components/hestara/scripts/local/00-finder.js#securityLevel, custom_components/hestara/scripts/hestara-core.js#hestaraArmWarnings,hestaraBlindOpen, dashboards/hestara/button_card_templates.json#hestara_badge_security_group,hestara_badge_security
 import fs from 'node:fs';
 import assert from 'node:assert/strict';
 import { loadCoverRule } from './lib/cover_rule.mjs';
 
 const read = (p) => fs.readFileSync(new URL('../../' + p, import.meta.url), 'utf8');
-const T = JSON.parse(read('dashboards/casora/button_card_templates.json'));
+const T = JSON.parse(read('dashboards/hestara/button_card_templates.json'));
 
 globalThis.window = globalThis;
 globalThis.document = { querySelector: () => null, addEventListener: () => {} };
 globalThis.customElements = { whenDefined: () => new Promise(() => {}), get: () => null };
-new Function(read('custom_components/casora/scripts/local/00-finder.js'))();
-window.casoraIconUrl = (k) => '/i/' + k + '.svg';
-window._casoraUI = { esc: (t) => String(t), line: () => '', group: () => '', note: () => '' };
-window._casoraSoftKit = { secCard: () => ({}), layout: () => ({}) };
+new Function(read('custom_components/hestara/scripts/local/00-finder.js'))();
+window.hestaraIconUrl = (k) => '/i/' + k + '.svg';
+window._hestaraUI = { esc: (t) => String(t), line: () => '', group: () => '', note: () => '' };
+window._hestaraSoftKit = { secCard: () => ({}), layout: () => ({}) };
 loadCoverRule(window);
-new Function(read('custom_components/casora/scripts/local/34-security-covers.js'))();
-const C = window._casoraSecCovers;
+new Function(read('custom_components/hestara/scripts/local/34-security-covers.js'))();
+const C = window._hestaraSecCovers;
 
 const cv = (state, attrs) => ({ state, attributes: Object.assign({ friendly_name: 'Garage', supported_features: 15 }, attrs || {}) });
-const set = (sec) => { window.CASORA_SETTINGS = sec === undefined ? {} : { security: sec }; };
+const set = (sec) => { window.HESTARA_SETTINGS = sec === undefined ? {} : { security: sec }; };
 const gate = (state, pos) => cv(state, pos == null ? { device_class: 'garage' } : { device_class: 'garage', current_position: pos });
 
 // ── Security group badge (legacy sub-line): „Tor offen“ or not ──
-const G = T.casora_badge_security_group;
+const G = T.hestara_badge_security_group;
 const body = (s) => s.trim().replace(/^\[\[\[/, '').replace(/\]\]\]$/, '');
 const badge = (st) => {
   const states = { 'cover.garage': st, 'sun.sun': { state: 'above_horizon', attributes: {} } };
@@ -36,7 +36,7 @@ const badge = (st) => {
   return new Function('states', 'hass', 'variables', 'user', 'entity', body(G.name))
     .call({}, states, hass, { place: 'room', entities: ['cover.garage'] }, null, null);
 };
-const level = (st) => window.casoraSecurityLevel({ states: { 'cover.garage': st }, entities: {}, devices: {}, areas: {} }, ['cover.garage']);
+const level = (st) => window.hestaraSecurityLevel({ states: { 'cover.garage': st }, entities: {}, devices: {}, areas: {} }, ['cover.garage']);
 
 set(undefined);
 assert.match(badge(gate('open', 1)), /Tor offen/, 'default 0: 1 % open is open, as before');
@@ -55,19 +55,19 @@ assert.match(badge(gate('open', '')), /Tor offen/, 'empty position: open');
 assert.doesNotMatch(badge(gate('closed', 0)), /Tor offen/);
 assert.doesNotMatch(badge(gate('closing', 1)), /Tor offen/, 'closing gate: not open, as before');
 
-// The group badge counts in one place (#209: window.casoraSecCount, 00-finder.js), through the helper.
-for (const src of [G.extra_styles, G.icon, G.name, G.styles.card.find((e) => e['--casora-badge-icon-color'])['--casora-badge-icon-color']]) {
-  assert.match(src, /window\.casoraSecCount\(states, hass, variables, user, this\)/);
+// The group badge counts in one place (#209: window.hestaraSecCount, 00-finder.js), through the helper.
+for (const src of [G.extra_styles, G.icon, G.name, G.styles.card.find((e) => e['--hestara-badge-icon-color'])['--hestara-badge-icon-color']]) {
+  assert.match(src, /window\.hestaraSecCount\(states, hass, variables, user, this\)/);
 }
-assert.match(fs.readFileSync(new URL('../../custom_components/casora/scripts/local/00-finder.js', import.meta.url), 'utf8'), /casoraCoverOpen\(S\[id\], 'gate'\)/);
+assert.match(fs.readFileSync(new URL('../../custom_components/hestara/scripts/local/00-finder.js', import.meta.url), 'utf8'), /hestaraCoverOpen\(S\[id\], 'gate'\)/);
 const ic = (st) => new Function('states', 'hass', 'variables', 'user', 'entity', body(G.icon))
   .call({}, { 'cover.garage': st }, { states: { 'cover.garage': st }, entities: {} }, { place: 'room', entities: ['cover.garage'] }, null, null);
 assert.equal(ic(gate('open', 1)), 'mdi:shield-check', 'icon: secure at 1 % with threshold 1');
 set({ closed_up_to: 0 });
 assert.equal(ic(gate('open', 1)), 'mdi:shield-alert');
 
-// Single security sub-badge (casora_badge_security): the door glyph follows the same rule.
-const S1 = T.casora_badge_security;
+// Single security sub-badge (hestara_badge_security): the door glyph follows the same rule.
+const S1 = T.hestara_badge_security;
 const glyph = (st) => new Function('states', 'hass', 'variables', 'user', 'entity', body(S1.extra_styles))
   .call({}, {}, { states: {} }, {}, null, Object.assign({ entity_id: 'cover.garage' }, st));
 set({ closed_up_to: 1 });
@@ -75,13 +75,13 @@ assert.match(glyph(gate('open', 1)), /door-closed/, 'sub-badge: closed glyph at 
 set({ closed_up_to: 0 });
 assert.match(glyph(gate('open', 1)), /door-open/);
 
-// ── Arm warning (casora-core.js casoraArmWarnings) ──
-const core = read('custom_components/casora/scripts/casora-core.js');
+// ── Arm warning (hestara-core.js hestaraArmWarnings) ──
+const core = read('custom_components/hestara/scripts/hestara-core.js');
 const block = (start, end) => { const i = core.indexOf(start); return core.slice(i, core.indexOf(end, i) + end.length); };
-const w = { addEventListener() {}, casoraHaptic() {}, casoraOpenings: window.casoraOpenings, casoraCoverOpen: window.casoraCoverOpen };
+const w = { addEventListener() {}, hestaraHaptic() {}, hestaraOpenings: window.hestaraOpenings, hestaraCoverOpen: window.hestaraCoverOpen };
 new Function('window', 'document', 'WeakSet', 'CustomEvent', 'setTimeout',
-  block('(function () {\n  var hassUser', '})();\n') + block('(function () {\n  if (window.__casoraAskFirst)', '})();\n'))(w, { querySelector: () => null, addEventListener() {} }, WeakSet, class {}, () => {});
-const arm = (st) => w.casoraArmWarnings({ states: { 'cover.garage': st } }, ['cover.garage']);
+  block('(function () {\n  var hassUser', '})();\n') + block('(function () {\n  if (window.__hestaraAskFirst)', '})();\n'))(w, { querySelector: () => null, addEventListener() {} }, WeakSet, class {}, () => {});
+const arm = (st) => w.hestaraArmWarnings({ states: { 'cover.garage': st } }, ['cover.garage']);
 set({ closed_up_to: 1 });
 assert.deepEqual(arm(gate('open', 1)), [], 'arming: 1 % is closed');
 assert.deepEqual(arm(gate('opening', 1)), ['Garage offen']);
@@ -123,7 +123,7 @@ assert.equal(C.isOpen(own('cover.wz', 'open', 40)), false, 'at its own value: cl
 assert.equal(C.isOpen(own('cover.wz', 'open', 41)), true, 'above its own value: open');
 assert.equal(C.isOpen(own('cover.wz', 'opening', 30)), true, 'in motion: open');
 assert.equal(C.isOpen(own('cover.sz', 'open', 40)), true, 'another cover keeps the general value');
-assert.equal(window.casoraCoverOpen(own('cover.wz', 'open', 40, { device_class: 'garage' }), 'gate'), false, 'gates too');
+assert.equal(window.hestaraCoverOpen(own('cover.wz', 'open', 40, { device_class: 'garage' }), 'gate'), false, 'gates too');
 set({ closed_up_to_by: { 'cover.wz': 0 } , closed_up_to: 5 });
 assert.equal(C.closedUpTo('cover.wz'), 0, 'own 0 beats the general value');
 for (const bad of [100, -1, '30', 2.5, NaN, null]) {

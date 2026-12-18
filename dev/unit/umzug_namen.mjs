@@ -1,4 +1,4 @@
-// Umzug Hemma → Casora: Namen der neuen Dashboards.
+// Umzug Hemma → Hestara: Namen der neuen Dashboards.
 //   node dev/unit/umzug_namen.mjs
 // Entscheidung 03.10.2026: Das erste umgezogene Dashboard heißt „Mein Zuhause“. Ist der Name
 // vergeben, behält das neue den Namen der Quelle ohne „Hemma“/„(alt)“-Zusätze („Hemma 1 (Test)“ →
@@ -8,11 +8,11 @@ import assert from 'node:assert/strict';
 
 globalThis.window = globalThis;
 globalThis.customElements = { whenDefined: () => new Promise(() => {}), get: () => null };
-window.casoraI18n = { t: (x) => (x === 'My Home' ? 'Mein Zuhause' : x) };
-const src = fs.readFileSync(new URL('../../custom_components/casora/panel/casora-panel-umzug.js', import.meta.url), 'utf8')
+window.hestaraI18n = { t: (x) => (x === 'My Home' ? 'Mein Zuhause' : x) };
+const src = fs.readFileSync(new URL('../../custom_components/hestara/panel/hestara-panel-umzug.js', import.meta.url), 'utf8')
   .replace('new URL("./hemma-originals.json", import.meta.url).href', '"x"');
 new Function(src)();
-const { sourceName, proposeTitle } = window.casoraUmzug;
+const { sourceName, proposeTitle } = window.hestaraUmzug;
 
 const H = 'Mein Zuhause';
 const cases = [
@@ -31,7 +31,7 @@ cases.forEach(([inp, want]) => assert.equal(sourceName(inp, H), want, inp));
 
 // Panel-Attrappe: Titel in der Seitenleiste.
 // Quellen unter ihrer Adresse (QP), alles andere (auch ein zweites „Ferienhaus“) unter eigener.
-const pathOf = (titles, i) => (titles.indexOf(titles[i]) === i && QP[titles[i]]) || 'casora-' + i;
+const pathOf = (titles, i) => (titles.indexOf(titles[i]) === i && QP[titles[i]]) || 'hestara-' + i;
 const panel = (titles) => ({ _dashList: titles.map((title, i) => ({ title, url_path: pathOf(titles, i) })),
   _hass: { panels: Object.fromEntries(titles.map((title, i) => [pathOf(titles, i), { title }])) } });
 const QP = { 'Mein Zuhause (Hemma 2)': 'hemma-zuhause', 'Mein Hemma (alt)': 'mein-hemma', 'Hemma 1 (Test)': 'hemma-eins', Ferienhaus: 'ferienhaus' };
@@ -41,9 +41,9 @@ assert.equal(proposeTitle(panel(quellen), q('Hemma 1 (Test)')), H, 'das erste he
 assert.equal(proposeTitle(panel([...quellen, H]), q('Hemma 1 (Test)')), 'Test');
 // Der eigene Titel der Quelle zählt nicht als vergeben – „Ferienhaus“ bleibt „Ferienhaus“.
 assert.equal(proposeTitle(panel([...quellen, H]), q('Ferienhaus')), 'Ferienhaus');
-// Schon einmal umgezogen (ein Casora-Dashboard heißt „Ferienhaus“): dann mit Nummer.
+// Schon einmal umgezogen (ein Hestara-Dashboard heißt „Ferienhaus“): dann mit Nummer.
 assert.equal(proposeTitle(panel([...quellen, H, 'Ferienhaus']), q('Ferienhaus')), 'Ferienhaus 2');
-// Ein zweites Casora-Dashboard gleichen Namens: erst dann eine Nummer.
+// Ein zweites Hestara-Dashboard gleichen Namens: erst dann eine Nummer.
 assert.equal(proposeTitle(panel([...quellen, H, 'Test']), q('Hemma 1 (Test)')), 'Test 2');
 assert.equal(proposeTitle(panel([...quellen, H]), q('Mein Hemma (alt)')), H + ' 2', 'Kurzname auch vergeben → Nummer');
 assert.ok(!/importiert|imported/.test(proposeTitle(panel([...quellen, H, 'Test', 'Test 2']), q('Hemma 1 (Test)'))));

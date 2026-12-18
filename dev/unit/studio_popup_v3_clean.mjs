@@ -10,19 +10,19 @@ import { loadPanel } from './lib/testhaus.mjs';
 
 const DEAD = ['trash_reminder'];
 const { I } = await loadPanel();
-const types = [].concat(I.TILE_TYPES || [], window.CASORA_TILE_TYPES || []);
+const types = [].concat(I.TILE_TYPES || [], window.HESTARA_TILE_TYPES || []);
 assert.ok(types.length > 20, 'tile types loaded');
 const hits = [];
 for (const t of types) for (const f of t.fields || []) if (f && DEAD.includes(f.key)) hits.push((t.id || t.label) + '.' + f.key);
 assert.deepEqual(hits, [], 'Studio fields for popup parts that v3 dropped');
 
 // The waste section of Settings → Home & Devices.
-const personal = fs.readFileSync(new URL('../../custom_components/casora/panel/casora-panel-personal.js', import.meta.url), 'utf8');
+const personal = fs.readFileSync(new URL('../../custom_components/hestara/panel/hestara-panel-personal.js', import.meta.url), 'utf8');
 assert.ok(!/row\(g, "Reminder automation"/.test(personal), 'Settings → Waste still offers "Reminder automation"');
 
 // The popup itself really dropped them in v3 (if this fails, the popup shows them again and the fields belong back).
-const tpl = JSON.parse(fs.readFileSync(new URL('../../dashboards/casora/button_card_templates.json', import.meta.url), 'utf8'));
-assert.ok(/states\[REMINDER\] && !_v3/.test(JSON.stringify(tpl.casora_trash)), 'waste popup: reminder switch only outside v3');
+const tpl = JSON.parse(fs.readFileSync(new URL('../../dashboards/hestara/button_card_templates.json', import.meta.url), 'utf8'));
+assert.ok(/states\[REMINDER\] && !_v3/.test(JSON.stringify(tpl.hestara_trash)), 'waste popup: reminder switch only outside v3');
 // Tile descriptions (Add a tile, Community) promise only what the v3 popup still shows: doorbell without its settings,
 // Frigate without recordings, objects and camera switches (24-klingel.js, 23-frigate.js: "No settings", "just the picture").
 const desc = Object.fromEntries(types.filter((t) => t.community && t.community.desc).map((t) => [t.id, t.community.desc]));

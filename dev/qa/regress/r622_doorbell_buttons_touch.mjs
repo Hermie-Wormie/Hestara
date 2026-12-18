@@ -1,17 +1,17 @@
 // @zustand: arbeit
-// @deckt: custom_components/casora/scripts/local/24-klingel.js dev/casora_mock/klingel.py
+// @deckt: custom_components/hestara/scripts/local/24-klingel.js dev/hestara_mock/klingel.py
 // Issue #23: on a 10" Android tablet the doorbell popup's buttons on and under the live picture (full screen, the
 // camera switch, listen, talk) did nothing on a tap, not even the press look; with a mouse on the Mac they worked,
 // and the popup's other rows (siren, text to speech) worked on the tablet too. Expected: with real touch taps the
 // full screen button opens the big picture, the camera switch changes the camera, × closes, and "Listen" turns
 // the sound on. Tiles are built in the browser only (not saved).
-import { open, casoraDashboard, dashboard, check, need, finish, stable, fakeStates } from './lib.mjs';
+import { open, hestaraDashboard, dashboard, check, need, finish, stable, fakeStates } from './lib.mjs';
 
 const ID = 'camera.testklingel_sub', HOF = 'camera.testhof';
 const ANDROID_TABLET_UA = 'Mozilla/5.0 (Linux; Android 14; SM-X200) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/131.0.0.0 Safari/537.36';
-const dash = await casoraDashboard();
-await need('a Casora dashboard', dash);
-const { page } = await open({ width: 1280, height: 800, mobile: true, touch: true, userAgent: ANDROID_TABLET_UA, theme: 'Casora' });
+const dash = await hestaraDashboard();
+await need('a Hestara dashboard', dash);
+const { page } = await open({ width: 1280, height: 800, mobile: true, touch: true, userAgent: ANDROID_TABLET_UA, theme: 'Hestara' });
 await dashboard(page, dash.url, 3);
 await need('test doorbell and test yard camera in the test house (mock)', await page.evaluate(([a, b]) => {
   const S = document.querySelector('home-assistant').hass.states;
@@ -22,7 +22,7 @@ await fakeStates(page, { [ID]: { state: 'idle', attributes: { supported_features
 const at = await page.evaluate(async ([id, hof]) => {
   const ha = document.querySelector('home-assistant');
   const h = await window.loadCardHelpers();
-  const el = h.createCardElement({ type: 'custom:button-card', template: 'casora_reolink_doorbell', entity: id, name: 'Door',
+  const el = h.createCardElement({ type: 'custom:button-card', template: 'hestara_reolink_doorbell', entity: id, name: 'Door',
     variables: { camera2: hof, talk: true } });
   el.hass = ha.hass;
   el.style.cssText = 'position:fixed;left:400px;top:300px;width:290px;height:200px;z-index:99990;';
@@ -32,8 +32,8 @@ const at = await page.evaluate(async ([id, hof]) => {
   return { x: r.x + r.width / 2, y: r.y + r.height / 2 };
 }, [ID, HOF]);
 const live = () => stable(page, () => {
-  const pop = window.__pierce('casora-popup').find((p) => p.hasAttribute('open'));
-  const el = pop && window.__pierce('casora-klingel-live', pop.shadowRoot)[0];
+  const pop = window.__pierce('hestara-popup').find((p) => p.hasAttribute('open'));
+  const el = pop && window.__pierce('hestara-klingel-live', pop.shadowRoot)[0];
   if (!el || !el.shadowRoot) return null;
   const q = (s) => el.shadowRoot.querySelector(s);
   const rect = (x) => { const b = x && !x.hidden && x.getBoundingClientRect(); return b && b.width ? { x: b.x, y: b.y, w: b.width, h: b.height } : null; };

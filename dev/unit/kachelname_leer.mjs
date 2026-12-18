@@ -5,26 +5,26 @@
 // name („Waschmaschine Zustand“). The first fix stored the placeholder as the name: a tile could then never go back
 // to its device's name (#f9), and the Studio translation had already turned a placeholder like „Auto“ into
 // „Automatisch“, which got stored. Now: empty = no name key; the placeholder is the name the tile falls back to
-// (casoraTileName, as in the preview) and is never run through the Studio word list.
-// @deckt: casora-panel.js#_tileCard
+// (hestaraTileName, as in the preview) and is never run through the Studio word list.
+// @deckt: hestara-panel.js#_tileCard
 import fs from 'node:fs';
 import assert from 'node:assert/strict';
 
-const src = fs.readFileSync(new URL('../../custom_components/casora/panel/casora-panel.js', import.meta.url), 'utf8');
+const src = fs.readFileSync(new URL('../../custom_components/hestara/panel/hestara-panel.js', import.meta.url), 'utf8');
 const a = src.indexOf('    const nameIn = document.createElement("input");');
 assert.ok(a > 0, 'the tile form builds its name field');
 const b = src.indexOf('    nameIn.onchange = (', a);
 assert.ok(b > a, 'the name field reads its change event');
 const block = src.slice(a, src.indexOf('\n    };\n', b) + 7) + '\nreturn nameIn;';
 
-// The Studio translation (casora-panel-i18n.js) rewrites placeholders of elements without data-no-i18n.
+// The Studio translation (hestara-panel-i18n.js) rewrites placeholders of elements without data-no-i18n.
 const STUDIO_WORDS = { Auto: 'Automatisch' };
 const i18n = (el) => {
   if (!('data-no-i18n' in el.attrs) && STUDIO_WORDS[el.placeholder]) el.placeholder = STUDIO_WORDS[el.placeholder];
 };
 
 const make = ({ name, own, label = 'Car', defName = 'Auto' }) => {
-  const tile = { type: 'custom:button-card', template: ['casora_entity'], entity: 'sensor.p1s' };
+  const tile = { type: 'custom:button-card', template: ['hestara_entity'], entity: 'sensor.p1s' };
   if (name !== undefined) tile.name = name;
   const document = {
     createElement: () => ({
@@ -32,7 +32,7 @@ const make = ({ name, own, label = 'Car', defName = 'Auto' }) => {
       setAttribute(k, v) { this.attrs[k] = v; },
     }),
   };
-  const window = { casoraTileName: (t) => (t.name ? null : own) };
+  const window = { hestaraTileName: (t) => (t.name ? null : own) };
   const self = {
     _hass: { states: { 'sensor.p1s': { state: 'idle', attributes: {} } } },
     _state: { templates: {} },

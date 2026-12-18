@@ -3,7 +3,7 @@
 // Studio-Ablauf an: alle Räume, „Automatisch einrichten“, alle vorgeschlagenen Kacheln.
 // Danach hat dev/qa/alles.mjs etwas zum Durchlaufen.
 //
-//   CASORA_TOKENS='{"refresh_token":"…"}' node dev/qa/stress-setup.mjs [--force]
+//   HESTARA_TOKENS='{"refresh_token":"…"}' node dev/qa/stress-setup.mjs [--force]
 //
 // Schreibt ins Test-HA (legt ein Dashboard an) – deshalb nur im Zustand „stress“,
 // außer mit --force. Ein vorhandenes qa-stress(-mobile) wird vorher gelöscht.
@@ -13,12 +13,12 @@
 import fs from 'node:fs';
 import os from 'node:os';
 
-process.env.CASORA_OUT = process.env.CASORA_OUT || '/tmp/casora-qa';
+process.env.HESTARA_OUT = process.env.HESTARA_OUT || '/tmp/hestara-qa';
 const { open, ready, shot } = await import('../e2e/harness.mjs');
 
-// CASORA_ZUSTAND: Zustand eines Wegwerf-HA (dev/qa/wegwerf-ha.sh, paralleles Gate) – sonst der
-// aktive Zustand von casora-test aus ~/casora-haus/aktiv.
-const aktiv = process.env.CASORA_ZUSTAND || (() => { try { return fs.readFileSync(os.homedir() + '/casora-haus/aktiv', 'utf8').trim(); } catch (e) { return '?'; } })();
+// HESTARA_ZUSTAND: Zustand eines Wegwerf-HA (dev/qa/wegwerf-ha.sh, paralleles Gate) – sonst der
+// aktive Zustand von hestara-test aus ~/hestara-haus/aktiv.
+const aktiv = process.env.HESTARA_ZUSTAND || (() => { try { return fs.readFileSync(os.homedir() + '/hestara-haus/aktiv', 'utf8').trim(); } catch (e) { return '?'; } })();
 const arg = (n, d) => { const i = process.argv.indexOf('--' + n); return i > 0 && process.argv[i + 1] ? process.argv[i + 1] : d; };
 const WANT = arg('state', 'stress');
 if (aktiv !== WANT && !process.argv.includes('--force')) {
@@ -29,14 +29,14 @@ const NAME = arg('name', 'qa-stress');
 if (!/^qa-[a-z0-9-]+$/.test(NAME)) { console.error('--name muss mit „qa-“ beginnen (wird vorher gelöscht).'); process.exit(2); }
 const { browser, page, errors } = await open();
 const PANEL = () => { const p = window.__panel && window.__panel(); return p && p._hass && p._state !== undefined; };
-await ready(page, '/casora-studio', PANEL);
+await ready(page, '/hestara-studio', PANEL);
 // Lädt die Seite gerade neu (z. B. Weiterleitung nach dem ersten Laden), geht der Aufruf verloren:
 // dann neu bereit machen und noch einmal (unter paralleler Last gesehen, 04.10.2026).
 const H = async (fn, arg) => {
   for (let i = 0; ; i++) {
     try { return await page.evaluate(fn, arg); } catch (e) {
       if (i >= 2 || !/context was destroyed|navigation/i.test(String(e && e.message))) throw e;
-      await ready(page, '/casora-studio', PANEL);
+      await ready(page, '/hestara-studio', PANEL);
     }
   }
 };
@@ -49,7 +49,7 @@ const removed = await H(async (name) => {
     if (d.url_path === name || d.url_path === name + '-mobile') { await h.callWS({ type: 'lovelace/dashboards/delete', dashboard_id: d.id }); out.push(d.url_path); }
   return out;
 }, NAME);
-if (removed.length) { console.log('Entfernt:', removed.join(', ')); await ready(page, '/casora-studio', PANEL); }
+if (removed.length) { console.log('Entfernt:', removed.join(', ')); await ready(page, '/hestara-studio', PANEL); }
 
 // 1) Räume wählen: alle.
 await H(() => window.__panel()._createForm());

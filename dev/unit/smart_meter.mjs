@@ -1,4 +1,4 @@
-// @deckt: custom_components/casora/scripts/local/50-smart-meter.js custom_components/casora/scripts/local/00-finder.js#casoraSmartMeterFind
+// @deckt: custom_components/hestara/scripts/local/50-smart-meter.js custom_components/hestara/scripts/local/00-finder.js#hestaraSmartMeterFind
 // Smart meter (community card, card request 208): which sensors the card takes (daily counters of electricity and gas,
 // their costs, standing charge and total – not rates, yesterday's, the supplier's second cost or running totals), the
 // tile's text, and the totals of a day, a week and a month from the long-term statistics of daily counters (a day = its
@@ -9,11 +9,11 @@ import assert from 'node:assert/strict';
 
 const read = (p) => fs.readFileSync(new URL('../../' + p, import.meta.url), 'utf8');
 globalThis.window = globalThis;
-window.casoraLocale = () => 'en-GB';
-new Function(read('custom_components/casora/scripts/local/00-finder.js'))();
-new Function(read('custom_components/casora/scripts/local/48-energie-verlauf.js'))();
-new Function(read('custom_components/casora/scripts/local/50-smart-meter.js'))();
-const F = window.casoraSmartMeterFind, SM = window._casoraSmartMeter;
+window.hestaraLocale = () => 'en-GB';
+new Function(read('custom_components/hestara/scripts/local/00-finder.js'))();
+new Function(read('custom_components/hestara/scripts/local/48-energie-verlauf.js'))();
+new Function(read('custom_components/hestara/scripts/local/50-smart-meter.js'))();
+const F = window.hestaraSmartMeterFind, SM = window._hestaraSmartMeter;
 
 // ── Finding the sensors ──────────────────────────────────────────────────
 const sensor = (name, dc, unit, sc, state = '1') => ({ state, attributes: { friendly_name: name, device_class: dc, unit_of_measurement: unit, ...(sc ? { state_class: sc } : {}) } });
@@ -111,7 +111,7 @@ assert.equal(SM.kwh(1500, 'Wh'), 1.5);
 // ── Week and month from the statistics ────────────────────────────────────
 const now = new Date(2026, 10, 19, 14, 30).getTime(); // Thursday 19 Nov 2026, 14:30
 const day = (d) => new Date(2026, 10, d).getTime();
-const week = window._casoraEnergyHistory.plan('week', now, 1); // Mon 16 … Sun 22, today index 3
+const week = window._hestaraEnergyHistory.plan('week', now, 1); // Mon 16 … Sun 22, today index 3
 assert.equal(week.cur, 3);
 // Daily counters: a day's row carries the day's last state (resets at midnight); change is the rise (0 on the
 // constant standing charge). Today's row is ignored – today comes from the sensors.
@@ -147,7 +147,7 @@ assert.deepEqual(v.series.map((s) => s.key), ['elecUse', 'gasUse']);
 assert.equal(+v.total.toFixed(2), 27.1 + 35);
 
 // Month: same rows, the buckets of November; days without a row stay empty.
-const month = window._casoraEnergyHistory.plan('month', now, 1);
+const month = window._hestaraEnergyHistory.plan('month', now, 1);
 agg = SM.aggregate(rows, m, month, live);
 assert.equal(agg.vals.elecUse.length, 30);
 assert.equal(agg.vals.elecUse[0], null);
@@ -155,7 +155,7 @@ assert.equal(agg.vals.elecUse[18], 4.1);
 assert.equal(+agg.sums.elecUse.toFixed(2), 27.1);
 
 // Day: hours from the change per hour (a fall at midnight is no use); the totals are today's values themselves.
-const dplan = window._casoraEnergyHistory.plan('day', now, 1);
+const dplan = window._hestaraEnergyHistory.plan('day', now, 1);
 const hour = (h) => new Date(2026, 10, 19, h).getTime();
 agg = SM.aggregate({ 'sensor.meter_a_1': [{ start: hour(0), change: -9 }, { start: hour(7), change: 0.8 }, { start: hour(8), change: 0.5 }] }, m, dplan, live);
 assert.equal(agg.vals.elecUse[0], 0);
@@ -172,13 +172,13 @@ const mo = SM.model(only, 'sensor.x', {});
 assert.deepEqual(SM.view(SM.aggregate({}, mo, week, SM.live(only, mo)), mo, 'cost').series.map((s) => s.key), ['total']);
 
 // ── Wiring: module loaded, templates, Studio type ─────────────────────────
-assert.match(read('custom_components/casora/scripts/casora-local.js'), /'50-smart-meter'/);
-const tpl = JSON.parse(read('dashboards/casora/button_card_templates.json'));
-assert.deepEqual(tpl.casora_smart_meter.template, ['casora_entity', 'casora_popup_smart_meter']);
-assert.equal(tpl.casora_popup_smart_meter.tap_action.casora_popup.variant, 'v3');
-const built = JSON.parse(read('custom_components/casora/panel/casora-templates.json'));
-assert.ok((built.templates || built).casora_smart_meter, 'templates built');
-const types = read('custom_components/casora/panel/casora-panel-types.js');
-assert.match(types, /id: "casora_smart_meter", label: "Smart meter"/);
-assert.match(read('custom_components/casora/panel/casora-panel.js'), /casora_smart_meter: \{ anchors:/);
+assert.match(read('custom_components/hestara/scripts/hestara-local.js'), /'50-smart-meter'/);
+const tpl = JSON.parse(read('dashboards/hestara/button_card_templates.json'));
+assert.deepEqual(tpl.hestara_smart_meter.template, ['hestara_entity', 'hestara_popup_smart_meter']);
+assert.equal(tpl.hestara_popup_smart_meter.tap_action.hestara_popup.variant, 'v3');
+const built = JSON.parse(read('custom_components/hestara/panel/hestara-templates.json'));
+assert.ok((built.templates || built).hestara_smart_meter, 'templates built');
+const types = read('custom_components/hestara/panel/hestara-panel-types.js');
+assert.match(types, /id: "hestara_smart_meter", label: "Smart meter"/);
+assert.match(read('custom_components/hestara/panel/hestara-panel.js'), /hestara_smart_meter: \{ anchors:/);
 console.log('smart_meter: ok');

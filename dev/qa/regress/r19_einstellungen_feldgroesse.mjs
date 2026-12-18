@@ -18,7 +18,7 @@ const measure = () => {
     return { font: parseFloat(c.fontSize), h: e.getBoundingClientRect().height, radius: parseFloat(c.borderTopLeftRadius) };
   };
   return window.__panel()._csOpen
-    ? { label: m(q('.cs-wrap .frow.casora-prow .rtext b')), input: m(q('.cs-wrap .casora-pctl .combo > input')),
+    ? { label: m(q('.cs-wrap .frow.hestara-prow .rtext b')), input: m(q('.cs-wrap .hestara-pctl .combo > input')),
       group: m(q('.cs-wrap .fgroup .flist')) }
     : { label: m(q('.inspector .row:has(> .combo) > label')), input: m(q('.inspector .row > .combo > input')),
       group: m(q('.inspector .tile, .inspector .card:not(.map)')) };

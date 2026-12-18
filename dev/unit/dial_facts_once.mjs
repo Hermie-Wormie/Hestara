@@ -4,7 +4,7 @@
 import fs from 'node:fs';
 import assert from 'node:assert/strict';
 
-const core = fs.readFileSync(new URL('../../custom_components/casora/scripts/casora-core.js', import.meta.url), 'utf8');
+const core = fs.readFileSync(new URL('../../custom_components/hestara/scripts/hestara-core.js', import.meta.url), 'utf8');
 const a = core.indexOf('      var said = String(o.text');
 assert.ok(a > 0, 'S7 dial: sentence parts');
 const b = core.indexOf('.slice(0, 2);', a);

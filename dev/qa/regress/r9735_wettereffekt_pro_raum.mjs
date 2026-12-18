@@ -1,6 +1,6 @@
 // @zustand: arbeit
 // @parallel: ui
-// @deckt: custom_components/casora/scripts/local/52-photo-weather.js#_casoraPhotoWx custom_components/casora/panel/casora-panel.js#photoWxMode,photoWxShows,syncPhoneHomePhoto custom_components/casora/panel/casora-panel-settings.js#photowx dashboards/casora/button_card_templates.json#casora_mobile_bg,casora_room
+// @deckt: custom_components/hestara/scripts/local/52-photo-weather.js#_hestaraPhotoWx custom_components/hestara/panel/hestara-panel.js#photoWxMode,photoWxShows,syncPhoneHomePhoto custom_components/hestara/panel/hestara-panel-settings.js#photowx dashboards/hestara/button_card_templates.json#hestara_mobile_bg,hestara_room
 // Wish (#374): the weather effect over the room photos could only be switched for the whole dashboard. Now a choice
 // (off / Home only / everywhere) and a switch per room.
 // Expected:
@@ -14,13 +14,13 @@
 //     room switch is locked and says where to turn the effects on
 // Nothing is stored in HA: the weather goes under the page with fakeStates, the variables into the drawn cards and
 // the Studio's unsaved state only.
-import { open, usePage, casoraDashboard, dashboard, studio, fakeStates, check, need, finish } from './lib.mjs';
+import { open, usePage, hestaraDashboard, dashboard, studio, fakeStates, check, need, finish } from './lib.mjs';
 import { ws } from '../ws.mjs';
 
-const dash = await casoraDashboard((d) => /"casora_room"/.test(JSON.stringify(d.config)) && (d.config.views || []).length > 1);
-await need('Casora dashboard with room card and two views', dash);
+const dash = await hestaraDashboard((d) => /"hestara_room"/.test(JSON.stringify(d.config)) && (d.config.views || []).length > 1);
+await need('Hestara dashboard with room card and two views', dash);
 
-const wxOf = (pg) => pg.evaluate(() => (window.casoraWx ? window.casoraWx({}, 'entity') : '') || '');
+const wxOf = (pg) => pg.evaluate(() => (window.hestaraWx ? window.hestaraWx({}, 'entity') : '') || '');
 let wind = 20;
 // A new reading each time, so every card draws again and reads its variables.
 const rain = () => ({ state: 'rainy', attributes: { wind_speed: 30 + (wind++ % 2) / 10, wind_speed_unit: 'km/h', wind_bearing: 270 } });
@@ -30,7 +30,7 @@ const layer = (pg, tpl) => pg.evaluate((tpl) => {
     && b.getBoundingClientRect().width > 0);
   if (!card) return null;
   const ha = card.shadowRoot && card.shadowRoot.querySelector('ha-card');
-  return !!(ha && ha.querySelector(':scope > .casora-pwx'));
+  return !!(ha && ha.querySelector(':scope > .hestara-pwx'));
 }, tpl);
 // The choice as the Studio would have stored it, put into the visible hero card only (null = not stored).
 const setVars = (pg, tpl, patch) => pg.evaluate(([tpl, patch]) => {
@@ -56,20 +56,20 @@ const shows = async (pg, tpl, wx, patch) => {
   const pg = o.page;
   const views = dash.config.views || [];
   const hi = Math.max(0, views.findIndex((x) => x && x.path === 'home'));
-  const ri = views.findIndex((x, i) => i !== hi && /"casora_room"/.test(JSON.stringify(x)));
+  const ri = views.findIndex((x, i) => i !== hi && /"hestara_room"/.test(JSON.stringify(x)));
   await need('a room view besides Home', ri > -1);
   const url = (i) => '/' + dash.url + '/' + (views[i].path || i);
   const go = async (u) => {
     await pg.evaluate((u) => { history.pushState(null, '', u);
       window.dispatchEvent(new CustomEvent('location-changed', { detail: { replace: false } })); }, u);
-    await pg.waitForFunction(() => window.__pierce('button-card').some((b) => [].concat((b._config || {}).template || []).includes('casora_room')
+    await pg.waitForFunction(() => window.__pierce('button-card').some((b) => [].concat((b._config || {}).template || []).includes('hestara_room')
       && b.getBoundingClientRect().width > 0), null, { timeout: 20000 }).catch(() => {});
     await pg.waitForTimeout(1000);
   };
   await dashboard(pg, dash.url + '/' + (views[hi].path || hi));
   const wx = await wxOf(pg);
   await need('dashboard has a weather entity', /^weather\./.test(wx), wx);
-  const R = 'casora_room';
+  const R = 'hestara_room';
 
   await check('Home, Home only → layer', await shows(pg, R, wx, { photo_weather: 'home', photo_weather_room: null }) === true);
   await check('Home, Home only but Home switched off → no layer', await shows(pg, R, wx, { photo_weather: 'home', photo_weather_room: 'off' }) === false);
@@ -92,9 +92,9 @@ if (dash.phone) {
   usePage(o.page);
   const pg = o.page;
   await dashboard(pg, dash.phone.url);
-  const wx = await pg.evaluate(() => (window._casoraPhotoWx && window._casoraPhotoWx._phoneWx) || '');
+  const wx = await pg.evaluate(() => (window._hestaraPhotoWx && window._hestaraPhotoWx._phoneWx) || '');
   await need('phone: weather entity', /^weather\./.test(wx), wx);
-  const B = 'casora_mobile_bg';
+  const B = 'hestara_mobile_bg';
   await check('phone, Home only → layer in the photo shell', await shows(pg, B, wx, { photo_weather: 'home', photo_weather_room: null }) === true);
   await check('phone, off → no layer', await shows(pg, B, wx, { photo_weather: 'off', photo_weather_room: null }) === false);
   await check('phone, everywhere → layer', await shows(pg, B, wx, { photo_weather: null, photo_weather_room: null }) === true);

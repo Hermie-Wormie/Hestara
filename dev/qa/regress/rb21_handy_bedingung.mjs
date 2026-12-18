@@ -5,11 +5,11 @@
 // Kachel war dort sichtbar, am Desktop nicht. Erwartet: Nach dem Speichern trägt die Handy-Kachel
 // dieselbe Bedingung (und dieselben Einstellungen der Kachel darin) wie die Raum-Kachel.
 // Schreibt Desktop- und Handy-Dashboard (nur Test-HA) und stellt am Ende den vorherigen Stand her.
-import { open, usePage, studio, dashboard, casoraDashboard, check, need, finish, atFinish, shot } from './lib.mjs';
+import { open, usePage, studio, dashboard, hestaraDashboard, check, need, finish, atFinish, shot } from './lib.mjs';
 import { ws } from '../ws.mjs';
 
-const dash = await casoraDashboard();
-await need('Casora-Dashboard mit Handy-Gegenstück', dash && dash.phone);
+const dash = await hestaraDashboard();
+await need('Hestara-Dashboard mit Handy-Gegenstück', dash && dash.phone);
 const c0 = await ws();
 const states = await c0.cmd({ type: 'get_states' });
 c0.close();
@@ -27,8 +27,8 @@ atFinish(restore);
 const d = JSON.parse(JSON.stringify(d0));
 const home = d.views.find((v) => v.path === 'home') || d.views[0];
 const tiles = home.cards[2].cards;
-const at = tiles.findIndex((t) => [].concat(t.template || [])[0] === 'casora_alarm');
-const inner = { type: 'custom:button-card', template: 'casora_alarm', entity: alarm, name: 'QA Alarm', variables: { modes: ['armed_home', 'armed_away'] } };
+const at = tiles.findIndex((t) => [].concat(t.template || [])[0] === 'hestara_alarm');
+const inner = { type: 'custom:button-card', template: 'hestara_alarm', entity: alarm, name: 'QA Alarm', variables: { modes: ['armed_home', 'armed_away'] } };
 const shell = { type: 'conditional', conditions: [{ condition: 'state', entity: alarm, state: ['armed_vacation', 'triggered'] }], card: inner };
 if (at >= 0) tiles[at] = shell; else tiles.unshift(shell);
 await save(dash.url, d);
@@ -36,7 +36,7 @@ await save(dash.url, d);
 const findShell = (cfg) => {
   let hit = null;
   const walk = (o) => { if (hit || !o || typeof o !== 'object') return; if (Array.isArray(o)) return o.forEach(walk);
-    if (o.type === 'conditional' && o.card && o.card.entity === alarm && [].concat(o.card.template || [])[0] === 'casora_alarm') { hit = o; return; }
+    if (o.type === 'conditional' && o.card && o.card.entity === alarm && [].concat(o.card.template || [])[0] === 'hestara_alarm') { hit = o; return; }
     Object.values(o).forEach(walk); };
   walk(cfg.views);
   return hit;
@@ -73,7 +73,7 @@ const setup = await H(({ ent, now }) => {
 await need('Desktop-Kachel und Handy-Abschnitt gefunden', setup);
 // Wie frisch geladen: Das Studio merkt sich den gespeicherten Handy-Stand und zeigt an der Kachel den Hinweis.
 const hint = await H(async (ent) => {
-  const p = window.__panel(), I = window.__casoraPanelInternals;
+  const p = window.__panel(), I = window.__hestaraPanelInternals;
   p._pair.phoneConds = I.phoneCondSnapshot(p._pair);
   const rooms = p._state.compact.rooms;
   const ri = rooms.findIndex((r) => (r.tiles || []).some((x) => x && x.type === 'conditional' && x.card && x.card.entity === ent));
@@ -100,7 +100,7 @@ usePage(ph.page);
 const mv = (m0.views || [])[0] || {};
 await dashboard(ph.page, dash.phone.url + '/' + (mv.path || '0'), 3);
 const seen = await ph.page.evaluate((ent) => window.__pierce('button-card').some((b) => b._config && b._config.entity === ent
-  && [].concat(b._config.template || []).includes('casora_alarm') && b.getBoundingClientRect().height > 0), alarm);
+  && [].concat(b._config.template || []).includes('hestara_alarm') && b.getBoundingClientRect().height > 0), alarm);
 await shot('handy nach speichern');
 await check('Handy: Alarm-Kachel ausgeblendet wie am Desktop', !seen, { zustand: now });
 await ph.browser.close();

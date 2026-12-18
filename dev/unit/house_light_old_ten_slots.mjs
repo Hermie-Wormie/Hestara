@@ -4,7 +4,7 @@
 // (unit haus_licht_ohne_gruppe). The Studio empties such slots on load (fixHomeLightSlots, the group stays, marker
 // light_slots_checked) when they are exactly what the old setup wrote: all units (ten or fewer, order aside) or the
 // first ten in order (more). A list the user picked, an unknown group, a marked badge: untouched.
-// The old setup is the real casora-panel-basis.js with the group's line from before put back. Regress r506.
+// The old setup is the real hestara-panel-basis.js with the group's line from before put back. Regress r506.
 //   node dev/unit/house_light_old_ten_slots.mjs
 import fs from 'node:fs';
 import assert from 'node:assert/strict';
@@ -18,21 +18,21 @@ globalThis.getComputedStyle = () => ({ getPropertyValue: () => 'soft' });
 globalThis.addEventListener = () => {};
 
 const isHomeRoom = (room, rooms) => !!room && (room.path === 'home' || (Array.isArray(rooms) && rooms[0] === room && !rooms.some((r) => r && r.path === 'home')));
-window.__casoraPanelInternals = { TILE_TYPES: [{ id: 'light', template: 'casora_light' }], clone: (x) => JSON.parse(JSON.stringify(x)), isHomeRoom };
-const basisSrc = read('custom_components/casora/panel/casora-panel-basis.js');
+window.__hestaraPanelInternals = { TILE_TYPES: [{ id: 'light', template: 'hestara_light' }], clone: (x) => JSON.parse(JSON.stringify(x)), isHomeRoom };
+const basisSrc = read('custom_components/hestara/panel/hestara-panel-basis.js');
 const EXACT = 'const exact = g ? groupFor(hass, lightsAll, "light", true) : null;', SUPER = 'else if (g && lightsAll.length <= 10) {';
 assert.ok(basisSrc.includes(EXACT) && basisSrc.includes(SUPER), 'the group lines in badgesOf');
 // The setup before 26.11.9 (any covering group plus the first ten lights) and today's.
 new Function(basisSrc.replace(EXACT, 'const exact = null;').replace(SUPER, 'else if (g) {'))();
-const OLD = window.casoraBasis;
-delete window.casoraBasis; // the file loads once per page
+const OLD = window.hestaraBasis;
+delete window.hestaraBasis; // the file loads once per page
 new Function(basisSrc)();
-const B = window.casoraBasis;
+const B = window.hestaraBasis;
 assert.notEqual(OLD, B);
 
-const panelSrc = read('custom_components/casora/panel/casora-panel.js');
+const panelSrc = read('custom_components/hestara/panel/hestara-panel.js');
 const mig = panelSrc.match(/const LIGHT_SLOTS = [\s\S]*?\nfunction fixHomeLightSlots[\s\S]*?\n}\n/);
-assert.ok(mig, 'fixHomeLightSlots in casora-panel.js');
+assert.ok(mig, 'fixHomeLightSlots in hestara-panel.js');
 const emptyVal = (v) => v === undefined || v === null || v === '' || (Array.isArray(v) && !v.length);
 const { fixHomeLightSlots, fillHomeLights, homeLightsEdit } = new Function('window', 'isHomeRoom', 'emptyVal', mig[0] + '\nreturn { fixHomeLightSlots, fillHomeLights, homeLightsEdit };')(window, isHomeRoom, emptyVal);
 const load = panelSrc.slice(panelSrc.indexOf('const litHome = '), panelSrc.indexOf('const litHome = ') + 1600);
@@ -232,7 +232,7 @@ console.log('ok group with more than the rooms: setup and migration');
 // ── 6. The Studio editor's real setVar marks Home's slots (homeLightsEdit) ─────────────────────────
 {
   const m = panelSrc.match(/\n( *)const ENERGY_SLOT = [^\n]*\n\1const setVar = \(key, value, f\) => \{[\s\S]*?\n\1\};\n/);
-  assert.ok(m, 'setVar in casora-panel.js');
+  assert.ok(m, 'setVar in hestara-panel.js');
   const r = copy(old); assert.equal(fixed(h, r), true);
   delete r[0].variables.light_slots_checked; // as a version restored with the fix undone by hand
   const mirrored = [];

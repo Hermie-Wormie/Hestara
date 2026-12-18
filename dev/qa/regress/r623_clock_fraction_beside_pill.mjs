@@ -1,17 +1,17 @@
 // @zustand: arbeit
 // @parallel: ja
-// @deckt: custom_components/casora/scripts/local/01-basis.js#_casoraPillLeft,_casoraClockRight,_casoraPillPlace,_casoraTimeGuard
+// @deckt: custom_components/hestara/scripts/local/01-basis.js#_hestaraPillLeft,_hestaraClockRight,_hestaraPillPlace,_hestaraTimeGuard
 // d05-09 follow-up (r932 red at midday, green the evening before): on a portrait tablet the room pill is placed
 // 12 px after the clock's right edge, rounded to whole pixels, while the clock guard hides the clock when its edge
 // plus 12 px passes the pill. A clock text ending at a fraction below .5 rounded the pill 0.x px too close, so the
 // clock vanished, depending on the digits of the time. Expected: for every fractional right edge the clock stays
 // visible and the pill starts at least 12 px after it.
-import { open, dashboard, casoraDashboards, check, need, finish, usePage } from './lib.mjs';
+import { open, dashboard, hestaraDashboards, check, need, finish, usePage } from './lib.mjs';
 
-const all = await casoraDashboards();
+const all = await hestaraDashboards();
 const desk = all.find((d) => !d.mobile && d.url === 'qa-arbeit') || all.find((d) => !d.mobile);
-await need('a Casora dashboard', desk, all.map((d) => d.url));
-const { page } = await open({ width: 834, height: 1194, dark: true, theme: 'Casora' });
+await need('a Hestara dashboard', desk, all.map((d) => d.url));
+const { page } = await open({ width: 834, height: 1194, dark: true, theme: 'Hestara' });
 usePage(page);
 await dashboard(page, desk.url);
 await page.waitForTimeout(2500);
@@ -26,7 +26,7 @@ for (const frac of [0.1, 0.3, 0.45, 0.6, 0.9]) {
     time.style.paddingRight = (Math.ceil(base) - base + frac) + 'px';
     time.style.visibility = '';
     await new Promise((r) => setTimeout(r, 2000));   // clock guard (700 ms) and pill placement (400 ms) settle
-    const host = window.__pierce('casora-nav-bar').find((b) => b.isConnected);
+    const host = window.__pierce('hestara-nav-bar').find((b) => b.isConnected);
     const bar = host && host.shadowRoot && host.shadowRoot.querySelector('.bar');
     const t = time.getBoundingClientRect(), b = bar && bar.getBoundingClientRect();
     return { visible: getComputedStyle(time).visibility !== 'hidden', right: t.right, barLeft: b ? b.left : null };

@@ -1,12 +1,12 @@
-// E12 (test 2): a new user (no Casora dashboard yet) never sees "New in Casora …" – even when casora.* keys from
+// E12 (test 2): a new user (no Hestara dashboard yet) never sees "New in Hestara …" – even when hestara.* keys from
 // the dashboard scripts make the sheet think it is an update. Someone with a dashboard still gets the news.
 //   node dev/unit/welcome_new_user.mjs
 import fs from 'node:fs';
 import assert from 'node:assert/strict';
 
-const src = fs.readFileSync(new URL('../../custom_components/casora/panel/casora-panel-welcome.js', import.meta.url), 'utf8');
+const src = fs.readFileSync(new URL('../../custom_components/hestara/panel/hestara-panel-welcome.js', import.meta.url), 'utf8');
 
-function run(dashList, keys = ['casora.some.flag']) {
+function run(dashList, keys = ['hestara.some.flag']) {
   const store = new Map(keys.map((k) => [k, '1']));
   const storage = { getItem: (k) => (store.has(k) ? store.get(k) : null), setItem: (k, v) => store.set(k, v) };
   const timers = [];
@@ -14,7 +14,7 @@ function run(dashList, keys = ['casora.some.flag']) {
   const html = [];
   const panel = { _hass: { language: 'en' }, _dashList: dashList, isConnected: true };
   const doc = {
-    querySelector: (q) => (q === 'casora-panel' ? panel : null), querySelectorAll: () => [],
+    querySelector: (q) => (q === 'hestara-panel' ? panel : null), querySelectorAll: () => [],
     addEventListener() {}, removeEventListener() {},
     createElement: () => { shown++; return { setAttribute() {}, attachShadow: () => { const r = { querySelector: () => ({ addEventListener() {} }) };
       Object.defineProperty(r, 'innerHTML', { set: (v) => html.push(v) }); return r; }, remove() {} }; },
@@ -23,31 +23,31 @@ function run(dashList, keys = ['casora.some.flag']) {
   // Object.keys(localStorage) reads the stored keys.
   const ls = new Proxy(storage, { ownKeys: () => [...store.keys()], getOwnPropertyDescriptor: () => ({ enumerable: true, configurable: true }) });
   new Function('window', 'document', 'localStorage', 'setTimeout',
-    src.replace(/import\.meta\.url/g, JSON.stringify('http://x/casora-panel-welcome.js?v=26.11.1.1')))({}, doc, ls, (f) => timers.push(f));
+    src.replace(/import\.meta\.url/g, JSON.stringify('http://x/hestara-panel-welcome.js?v=26.11.1.1')))({}, doc, ls, (f) => timers.push(f));
   while (timers.length) timers.shift()();
-  const welcome = html.some((h) => h.includes('Welcome to Casora'));
-  return { shown, welcome, news: html.some((h) => h.includes('26.11.1')) && !welcome, seen: store.get('casora.seenVersion') };
+  const welcome = html.some((h) => h.includes('Welcome to Hestara'));
+  return { shown, welcome, news: html.some((h) => h.includes('26.11.1')) && !welcome, seen: store.get('hestara.seenVersion') };
 }
 
 const fresh = run([]);
-assert.equal(fresh.shown, 0, 'no "New in Casora" for a new user');
+assert.equal(fresh.shown, 0, 'no "New in Hestara" for a new user');
 assert.ok(fresh.seen, 'marked as seen, so it does not come after the first dashboard either');
-assert.equal(run([{ url_path: 'casora' }]).shown, 1, 'a dashboard exists: one sheet');
-// V20 (newcomer round, 14.11.2026): a new device or browser where only the dashboard ran (its scripts write casora.*
-// keys) gets the short welcome, not "New in Casora <version>" with news the newcomer cannot place.
+assert.equal(run([{ url_path: 'hestara' }]).shown, 1, 'a dashboard exists: one sheet');
+// V20 (newcomer round, 14.11.2026): a new device or browser where only the dashboard ran (its scripts write hestara.*
+// keys) gets the short welcome, not "New in Hestara <version>" with news the newcomer cannot place.
 {
-  const r = run([{ url_path: 'casora' }], ['casora_last_viewed_dashboard', 'casora_popup_variant', 'casora.some.flag']);
+  const r = run([{ url_path: 'hestara' }], ['hestara_last_viewed_dashboard', 'hestara_popup_variant', 'hestara.some.flag']);
   assert.ok(r.welcome && !r.news, 'new device: welcome, not the news');
 }
 // Someone who has been in the Studio here (intro or Studio welcome seen) or saw an older version gets the news as before.
-assert.ok(run([{ url_path: 'casora' }], ['casora.studio.intro']).news, 'Studio intro seen: news');
-assert.ok(run([{ url_path: 'casora' }], ['casora.welcomed']).news, 'Studio welcome seen: news');
-assert.ok(run([{ url_path: 'casora' }], []).welcome, 'empty browser: welcome');
+assert.ok(run([{ url_path: 'hestara' }], ['hestara.studio.intro']).news, 'Studio intro seen: news');
+assert.ok(run([{ url_path: 'hestara' }], ['hestara.welcomed']).news, 'Studio welcome seen: news');
+assert.ok(run([{ url_path: 'hestara' }], []).welcome, 'empty browser: welcome');
 console.log('ok welcome: new users');
 
 // E13: the Hemma line of the Studio's welcome says what Hemma is and only comes when one was found.
 {
-  const panel = fs.readFileSync(new URL('../../custom_components/casora/panel/casora-panel.js', import.meta.url), 'utf8');
+  const panel = fs.readFileSync(new URL('../../custom_components/hestara/panel/hestara-panel.js', import.meta.url), 'utf8');
   const i = panel.indexOf('_welcomeScreen() {');
   const body = panel.slice(i, panel.indexOf('async _afterWelcome()', i));
   assert.ok(!body.includes('"Bring Your Hemma"'), 'no bare "Bring Your Hemma"');

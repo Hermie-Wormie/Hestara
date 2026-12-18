@@ -17,9 +17,9 @@ from types import SimpleNamespace
 ROOT = os.path.dirname(os.path.dirname(os.path.dirname(os.path.abspath(__file__))))
 sys.path.insert(0, ROOT)
 
-from custom_components.casora import waste_out as wo  # noqa: E402
-from custom_components.casora.const import DOMAIN  # noqa: E402
-from custom_components.casora.stores import STORE_KEYS  # noqa: E402
+from custom_components.hestara import waste_out as wo  # noqa: E402
+from custom_components.hestara.const import DOMAIN  # noqa: E402
+from custom_components.hestara.stores import STORE_KEYS  # noqa: E402
 
 FAILS: list[str] = []
 

@@ -6,14 +6,14 @@
 // e.g. on another device), a new bar and a new bell are drawn; closing the window asked the new bar (which held no
 // scrim) or was not passed on at all, because the old bell no longer sat in the bar. The old scrim stayed for good.
 // Expected: after closing the bell's window no scrim is left and the centre of the page is the dashboard again.
-import { open, usePage, casoraDashboards, dashboard, check, need, finish } from './lib.mjs';
+import { open, usePage, hestaraDashboards, dashboard, check, need, finish } from './lib.mjs';
 
-const phones = (await casoraDashboards()).filter((d) => d.mobile);
-await need('Casora-Handy-Dashboard', phones.length);
+const phones = (await hestaraDashboards()).filter((d) => d.mobile);
+await need('Hestara-Handy-Dashboard', phones.length);
 const ph = phones[0];
 
 const bellXY = (page) => page.evaluate(() => {
-  const b = window.__pierce('button-card').find((x) => [].concat(x._config?.template || []).includes('casora_notifications_button'));
+  const b = window.__pierce('button-card').find((x) => [].concat(x._config?.template || []).includes('hestara_notifications_button'));
   if (!b) return null;
   let docked = false;
   for (let u = b; u; u = u.parentNode || u.host) if (u.classList && u.classList.contains('hmn-dock')) docked = true;
@@ -23,7 +23,7 @@ const bellXY = (page) => page.evaluate(() => {
 
 const state = (page) => page.evaluate(() => {
   const scrims = document.querySelectorAll('.hmn-scrim').length;
-  const menus = document.querySelectorAll('.casora-notify-menu').length;
+  const menus = document.querySelectorAll('.hestara-notify-menu').length;
   // The topmost element at the centre, through shadow roots.
   let el = document.elementFromPoint(innerWidth / 2, innerHeight / 2), path = [];
   while (el) {
@@ -32,7 +32,7 @@ const state = (page) => page.evaluate(() => {
     if (!inner || inner === el) break;
     el = inner;
   }
-  const free = path.some((p) => p.startsWith('hui-root')) && !path.some((p) => /scrim|veil|casora-popup/.test(p));
+  const free = path.some((p) => p.startsWith('hui-root')) && !path.some((p) => /scrim|veil|hestara-popup/.test(p));
   return { scrims, menus, centre: path.join(' > '), free };
 });
 
@@ -41,7 +41,7 @@ const closers = {
   escape: (page) => page.keyboard.press('Escape'),
   // Above the window, which stands over the bar and can reach far up.
   tap: async (page) => {
-    const top = await page.evaluate(() => document.querySelector('.casora-notify-menu').getBoundingClientRect().top);
+    const top = await page.evaluate(() => document.querySelector('.hestara-notify-menu').getBoundingClientRect().top);
     await page.touchscreen.tap(196, Math.max(8, Math.min(40, top - 12)));
   },
 };
@@ -53,7 +53,7 @@ for (const [name, close] of Object.entries(closers)) {
   const bell = await bellXY(page);
   await need(name + ': Glocke in der Handy-Leiste', bell && bell.docked, bell);
   await page.touchscreen.tap(bell.x, bell.y);
-  const opened = await page.waitForFunction(() => document.querySelector('.casora-notify-menu')
+  const opened = await page.waitForFunction(() => document.querySelector('.hestara-notify-menu')
     && document.querySelector('.hmn-scrim.open'), null, { timeout: 8000 }).then(() => true, () => false);
   await need(name + ': Glocken-Fenster offen mit Scrim', opened, await state(page));
 
@@ -66,7 +66,7 @@ for (const [name, close] of Object.entries(closers)) {
   await page.waitForTimeout(1200);
 
   await close(page);
-  await page.waitForFunction(() => !document.querySelector('.casora-notify-menu'), null, { timeout: 4000 }).catch(() => {});
+  await page.waitForFunction(() => !document.querySelector('.hestara-notify-menu'), null, { timeout: 4000 }).catch(() => {});
   await page.waitForTimeout(800);
   const s = await state(page);
   await check(name + ': Glocken-Fenster zu', s.menus === 0, s);

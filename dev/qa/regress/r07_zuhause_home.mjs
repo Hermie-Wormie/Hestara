@@ -1,10 +1,10 @@
 // @zustand: arbeit
 // Gemeldet: Der Übersichtsraum hieß auf Deutsch „Home“. Erwartet: „Zuhause“ bei deutscher,
 // „Home“ bei englischer Oberfläche – im Studio, in der Dashboard-Leiste und als Titel.
-import { open, usePage, studio, casoraDashboard, dashboard, check, need, finish } from './lib.mjs';
+import { open, usePage, studio, hestaraDashboard, dashboard, check, need, finish } from './lib.mjs';
 
-const dash = await casoraDashboard();
-await need('Casora-Dashboard', dash);
+const dash = await hestaraDashboard();
+await need('Hestara-Dashboard', dash);
 const view = dash.config.views[0].path || '0';
 
 for (const [lang, want, other] of [['de', 'Zuhause', 'Home'], ['en', 'Home', 'Zuhause']]) {
@@ -13,7 +13,7 @@ for (const [lang, want, other] of [['de', 'Zuhause', 'Home'], ['en', 'Home', 'Zu
   usePage(page);
   await studio(page, dash.url);
   const st = await page.evaluate(() => {
-    const p = window.__panel(), I = window.__casoraPanelInternals;
+    const p = window.__panel(), I = window.__hestaraPanelInternals;
     const home = p._state.compact.rooms.find((r) => I.isHomeRoom(r));
     return { label: home ? p._roomLabel(home) : null,
       side: window.__pierce('.tablabel').map((x) => x.textContent.trim()).slice(0, 3) };

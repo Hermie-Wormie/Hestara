@@ -1,7 +1,7 @@
 {
   "$comment": "Content of the README title. Render with sh1ft-w.github.io/theme/v2/readme-images (node render.mjs <this repo>): banner 1280 x 440 light and dark, social preview 1280 x 640. Used fields: title.name, title.line, title.lanes, title.logo, colors.*.bg/ink/ink2, colors.light.accent. The other fields are from the v1 title and no longer read.",
   "title": {
-    "name": "Casora",
+    "name": "Hestara",
     "eyebrow": "For Home Assistant",
     "lead": "Your home. <em>At ease.</em>",
     "sub": "A calm, photo-backed dashboard that sets itself up. Shape the rest room by room in a visual studio. No YAML.",
@@ -17,10 +17,10 @@
         "Marketplace"
       ]
     ],
-    "logo": "custom_components/casora/brand/icon@2x.png",
+    "logo": "custom_components/hestara/brand/icon@2x.png",
     "shot": {
-      "light": "docs/images/casora-desktop-light.webp",
-      "dark": "docs/images/casora-desktop-dark.webp",
+      "light": "docs/images/hestara-desktop-light.webp",
+      "dark": "docs/images/hestara-desktop-dark.webp",
       "srcW": 1600,
       "winW": 1600,
       "s": 0.56,
@@ -30,7 +30,7 @@
           1000
         ]
       ],
-      "bar": "Home Assistant › Casora",
+      "bar": "Home Assistant › Hestara",
       "left": 600,
       "top": 80
     },

@@ -16,7 +16,7 @@ from types import SimpleNamespace
 ROOT = os.path.dirname(os.path.dirname(os.path.dirname(os.path.abspath(__file__))))
 sys.path.insert(0, ROOT)
 
-from custom_components.casora import sensor  # noqa: E402
+from custom_components.hestara import sensor  # noqa: E402
 
 FAILS: list[str] = []
 
@@ -49,7 +49,7 @@ for keep in ("Kürbis hat jetzt Saison und wärmt an kalten Tagen.", "Linsen sin
 check(warum("Kein geprüfter Cookidoo-Link gefunden.") == "", "only search talk: empty")
 
 # The prompt asks for the reason of the dish only.
-with open(os.path.join(ROOT, "custom_components/casora/ki/rezept.yaml"), encoding="utf-8") as f:
+with open(os.path.join(ROOT, "custom_components/hestara/ki/rezept.yaml"), encoding="utf-8") as f:
     prompt = f.read()
 line = " ".join(prompt[prompt.find("- reason:"):prompt.find("- ingredients:")].split())
 check("Link" in line and "Suche" in line, f"prompt line for reason does not rule out search/link talk: {line!r}")

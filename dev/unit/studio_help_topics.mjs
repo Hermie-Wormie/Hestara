@@ -2,15 +2,15 @@
 // them by "Abfall", "Foto" …), not only the guide on GitHub; E18 after dragging tiles with Smart Sort on, the toast
 // offers "Keep my order". Prüfrunde u09-01: the list's button is a verb ("Öffnen"), not the cover state "Open" ("Offen").
 //   node dev/unit/studio_help_topics.mjs
-// @deckt: custom_components/casora/panel/casora-panel-b-mehr.js#_helpTopics
+// @deckt: custom_components/hestara/panel/hestara-panel-b-mehr.js#_helpTopics
 import fs from 'node:fs';
 import assert from 'node:assert/strict';
 
-const read = (p) => fs.readFileSync(new URL('../../custom_components/casora/' + p, import.meta.url), 'utf8');
+const read = (p) => fs.readFileSync(new URL('../../custom_components/hestara/' + p, import.meta.url), 'utf8');
 const win = {};
-const MEHR = read('panel/casora-panel-b-mehr.js');
+const MEHR = read('panel/hestara-panel-b-mehr.js');
 new Function('window', MEHR)(win);
-const M = win.__casoraStudioMehr;
+const M = win.__hestaraStudioMehr;
 const H = M.HELP_TOPICS;
 assert.ok(Array.isArray(H) && H.length >= 6, 'help topics');
 
@@ -29,7 +29,7 @@ assert.equal(top('reihenfolge'), 'order');
 assert.ok(/HELP_TOPICS\.forEach\(\(h\) => A\("help-" \+ h\.id/.test(MEHR), 'topics in the search');
 
 // Help menu: "How do I …?" before the GitHub guide.
-const PANEL = read('panel/casora-panel.js');
+const PANEL = read('panel/hestara-panel.js');
 const hm = PANEL.slice(PANEL.indexOf('_helpMenu(anchor) {'), PANEL.indexOf('_wireRowScroll(row) {'));
 assert.ok(hm.indexOf('id: "howto"') > 0 && hm.indexOf('id: "howto"') < hm.indexOf('id: "docs"'), 'howto first');
 assert.ok(/if \(id === "howto"\) return this\._helpTopics\(\);/.test(hm));
@@ -47,6 +47,6 @@ const DE = JSON.parse(read('translations/panel/de.json')).exact;
 assert.equal(DE['Open topic'], 'Öffnen');
 
 // E18
-const PLUS = read('panel/casora-panel-b-plus.js');
+const PLUS = read('panel/hestara-panel-b-plus.js');
 assert.ok(/action: smart \? \{ label: tr\("Keep my order"\), run: \(\) => this\._bSmartOff\(\) \} : undo/.test(PLUS), 'Keep my order');
 console.log('ok help topics');

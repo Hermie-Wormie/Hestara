@@ -1,4 +1,4 @@
-// E-bike tile/popup (03-popups.js, window._casoraBike) without HA: the bike is found by its device, the
+// E-bike tile/popup (03-popups.js, window._hestaraBike) without HA: the bike is found by its device, the
 // values by translation_key with the English entity-id suffix as fallback. Forum report 24.10.2026: with
 // the Bosch eBike integration 1.19 in a German HA the ids read sensor.<rad>_tage_seit_letzter_fahrt, the
 // old prefix logic found only the theft sensor and showed „Diebstahl: Nicht gemeldet“ plus an empty
@@ -13,27 +13,27 @@ globalThis.window = globalThis;
 loadBasis();
 let HASS = null;
 globalThis.document = { querySelector: () => ({ hass: HASS }) };
-const src = (p) => fs.readFileSync(new URL('../../custom_components/casora/scripts/local/' + p, import.meta.url), 'utf8');
+const src = (p) => fs.readFileSync(new URL('../../custom_components/hestara/scripts/local/' + p, import.meta.url), 'utf8');
 new Function(src('00-finder.js'))();
 const pop = src('03-popups.js');
-const a = pop.indexOf('(function () {\n  if (window._casoraBike) return;');
+const a = pop.indexOf('(function () {\n  if (window._hestaraBike) return;');
 const b = pop.indexOf('\n})();', a);
 assert.ok(a > 0 && b > a, 'e-bike block found');
 new Function(pop.slice(a, b + 6))();
-const B = window._casoraBike;
-assert.ok(B && window.casoraDevice, 'modules loaded');
+const B = window._hestaraBike;
+assert.ok(B && window.hestaraDevice, 'modules loaded');
 
 // Minimal UI: rows as text, so the sections can be read.
 const rowsOf = [];
-window._casoraUI = {
+window._hestaraUI = {
   tokens: { font: 'x', ink: '#fff', ink2: '#ccc', ink3: '#999' },
   group: (rows, label) => { rowsOf.push({ label, rows }); return '<g>' + label + ':' + rows.map((r) => r.label + '=' + r.value + (r.sub ? ' (' + r.sub + ')' : '')).join(' | ') + '</g>'; },
   hero: (o) => '<h>' + (o.label || '') + ' ' + o.value + (o.unit ? ' ' + o.unit : '') + (o.sub ? ' / ' + o.sub : '') + '</h>',
   note: (t) => '<n>' + t + '</n>',
 };
-window.casoraSvc = (s, d) => ({ domain: 'casora', service: s, data: d });
+window.hestaraSvc = (s, d) => ({ domain: 'hestara', service: s, data: d });
 
-const fresh = () => { HASS = { states: {}, entities: {}, devices: {} }; window.CASORA_SETTINGS = {}; return HASS; };
+const fresh = () => { HASS = { states: {}, entities: {}, devices: {} }; window.HESTARA_SETTINGS = {}; return HASS; };
 const dev = (h, id, name) => { h.devices[id] = { id, name, name_by_user: null, manufacturer: 'Bosch', model: name }; };
 const add = (h, id, state, { key = null, dev: d = null, attrs = {}, platform = 'bosch_bike_mock' } = {}) => {
   h.entities[id] = { entity_id: id, platform, translation_key: key, device_id: d, hidden: false };
@@ -235,7 +235,7 @@ const newHouse = (h, d, base, name) => {
   add(h, 'sensor.altrad_odometer', '12', {});
   add(h, 'sensor.altrad_days_since_last_ride', '7', {});
   add(h, 'binary_sensor.rahmen_altrad_theft_reported', 'off', {});
-  window.CASORA_SETTINGS = { ebike: { prefix: 'altrad', prefix_garage: 'rahmen_altrad', capacity: null } };
+  window.HESTARA_SETTINGS = { ebike: { prefix: 'altrad', prefix_garage: 'rahmen_altrad', capacity: null } };
   const bikes = B.bikes(h.states);
   assert.equal(bikes.length, 1);
   assert.ok(bikes[0].ids.includes('binary_sensor.rahmen_altrad_theft_reported'));

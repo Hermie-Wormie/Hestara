@@ -1,6 +1,6 @@
 // @zustand: arbeit
 // @parallel: ui
-// @deckt: custom_components/casora/scripts/local/18-ziele.js#Z.sec custom_components/casora/scripts/casora-core.js#ringFor,deviceHue,_paintSoft,TONE casora_badge_security casora_badge_contact_group
+// @deckt: custom_components/hestara/scripts/local/18-ziele.js#Z.sec custom_components/hestara/scripts/hestara-core.js#ringFor,deviceHue,_paintSoft,TONE hestara_badge_security hestara_badge_contact_group
 // Issue #377: a binary sensor's popup coloured its whole history by the CURRENT state. Opened from its security slot
 // badge, the popup accent is the badge's colour (security level of the state right now: open = orange/red, closed =
 // green, presence while away = red), and the timeline dots and the band of every past entry took that accent – the same
@@ -11,11 +11,11 @@
 // a presence or motion slot badge with its own glyph.
 // Here: the same 24 h history (an activation 3 h ago) for a window, a presence sensor (nobody home, so its badge is red)
 // and a smoke detector, each once active now and once idle now, all opened through the room's security slot badge.
-import { open, casoraDashboard, dashboard, check, need, finish, fakeStates, shot } from './lib.mjs';
+import { open, hestaraDashboard, dashboard, check, need, finish, fakeStates, shot } from './lib.mjs';
 
-const dash = await casoraDashboard();
-await need('ein Casora-Dashboard', dash);
-const { page } = await open({ width: 1280, height: 860, dark: true, theme: 'Casora' });
+const dash = await hestaraDashboard();
+await need('ein Hestara-Dashboard', dash);
+const { page } = await open({ width: 1280, height: 860, dark: true, theme: 'Hestara' });
 const NOW = Date.now(), H = 3600000, iso = (t) => new Date(t).toISOString();
 let target = null, nowOn = false;
 // HA's history: idle, active from -3 h to -2.5 h, then active again 4 min ago only when the sensor is active now.
@@ -28,15 +28,15 @@ await page.route('**/api/history/period/**', (route) => {
     body: JSON.stringify([rows.map(([s, t]) => ({ entity_id: target, state: s, attributes: {}, last_changed: t, last_updated: t }))]) });
 });
 
-// A room whose security badge has a window/door slot (casora_badge_security on a contact binary_sensor).
+// A room whose security badge has a window/door slot (hestara_badge_security on a contact binary_sensor).
 const findSlot = (slotId) => page.evaluate((slotId) => {
   const st = document.querySelector('home-assistant').hass.states;
   const vis = (b) => b.getBoundingClientRect().width > 0;
   const tpl = (b) => [].concat((b._config || {}).template || []).join(' ');
-  const slots = window.__pierce('button-card').filter((b) => b._config && /\bcasora_badge_security\b/.test(tpl(b)) && /^binary_sensor\./.test(b._config.entity || '')
+  const slots = window.__pierce('button-card').filter((b) => b._config && /\bhestara_badge_security\b/.test(tpl(b)) && /^binary_sensor\./.test(b._config.entity || '')
     && (slotId ? b._config.entity === slotId : /^(window|door)$/.test(((st[b._config.entity] || {}).attributes || {}).device_class || '')));
   const slot = slots.find(vis) || slots[0];
-  const group = window.__pierce('button-card').find((b) => b._config && /\bcasora_badge_security_group\b/.test(tpl(b)) && vis(b));
+  const group = window.__pierce('button-card').find((b) => b._config && /\bhestara_badge_security_group\b/.test(tpl(b)) && vis(b));
   const c = (b) => { const r = b.getBoundingClientRect(); return { x: r.x + r.width / 2, y: r.y + r.height / 2 }; };
   return slot ? { id: slot._config.entity, at: vis(slot) ? c(slot) : null, group: group ? c(group) : null } : null;
 }, slotId || null);
@@ -60,7 +60,7 @@ await need('Belegungs- und Rauchmelder im Testhaus', pick.presence && pick.smoke
 // Opens entity's popup through the slot badge (another entity in that slot only in memory, as a user's „Device n“).
 const openAndRead = async (entity, on, away) => {
   target = entity; nowOn = on;
-  await page.evaluate(() => window.casoraPopup && window.casoraPopup.close());
+  await page.evaluate(() => window.hestaraPopup && window.hestaraPopup.close());
   await dashboard(page, dash.url + '/' + view, 2);
   const fk = { [entity]: { state: on ? 'on' : 'off', last_changed: iso(on ? NOW - 4 * 60000 : NOW - 2.5 * H) } };
   for (const p of pick.persons) fk[p] = { state: away ? 'not_home' : 'home' };
@@ -82,18 +82,18 @@ const openAndRead = async (entity, on, away) => {
     const cell = b && b.shadowRoot && b.shadowRoot.querySelector('#img-cell');
     const cs = cell && getComputedStyle(cell, '::before');
     const m = cs ? String(cs.maskImage || cs.webkitMaskImage || '') : '';
-    const has = (n) => { const u = window.casoraIconUrl ? String(window.casoraIconUrl(n)) : ''; return !!u && m.indexOf(u) >= 0; };
+    const has = (n) => { const u = window.hestaraIconUrl ? String(window.hestaraIconUrl(n)) : ''; return !!u && m.indexOf(u) >= 0; };
     return cs ? { person: has('person'), motion: has('motion'), door: has('door-open') || has('door-closed'), color: cs.backgroundColor } : null;
   }, entity);
   await page.mouse.click(s.at.x, s.at.y);
   // The timeline is drawn once the history has come in.
   await page.waitForFunction(() => {
-    const el = window.casoraPopup && window.casoraPopup.element;
+    const el = window.hestaraPopup && window.hestaraPopup.element;
     return el && window.__pierce('.cz-dot.on', el.shadowRoot || el).length > 0 && window.__pierce('.cz-band i', el.shadowRoot || el).length > 0;
   }, null, { timeout: 15000 }).catch(() => {});
   await page.waitForTimeout(500);
   const r = await page.evaluate(() => {
-    const el = window.casoraPopup && window.casoraPopup.element;
+    const el = window.hestaraPopup && window.hestaraPopup.element;
     if (!el) return null;
     const root = el.shadowRoot || el;
     const dots = window.__pierce('.cz-dot.on', root), band = window.__pierce('.cz-band i', root);
@@ -103,8 +103,8 @@ const openAndRead = async (entity, on, away) => {
     const stage = window.__pierce('.hui-stage', root)[0];
     const strokes = stage ? [...new Set(window.__pierce('path, circle', stage).map((p) => getComputedStyle(p).stroke).filter((x) => x && x !== 'none'))] : [];
     // The oldest active entry is the activation 3 h ago in both cases; the band's first span is the same one.
-    return { dot: bg(dots[dots.length - 1]), band: bg(band[0]), strokes, accent: getComputedStyle(el).getPropertyValue('--casora-popup-accent').trim(),
-      teal: probe('var(--casora-color-teal, #4E9E95)'), orange: probe('var(--casora-color-orange, #FF9F0A)'), red: probe('var(--casora-color-red, #FF453A)') };
+    return { dot: bg(dots[dots.length - 1]), band: bg(band[0]), strokes, accent: getComputedStyle(el).getPropertyValue('--hestara-popup-accent').trim(),
+      teal: probe('var(--hestara-color-teal, #4E9E95)'), orange: probe('var(--hestara-color-orange, #FF9F0A)'), red: probe('var(--hestara-color-red, #FF453A)') };
   });
   return r && { ...r, badge };
 };

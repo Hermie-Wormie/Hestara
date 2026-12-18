@@ -5,11 +5,11 @@
 import fs from 'node:fs';
 import assert from 'node:assert/strict';
 
-const dir = new URL('../../custom_components/casora/panel/', import.meta.url);
+const dir = new URL('../../custom_components/hestara/panel/', import.meta.url);
 globalThis.window = globalThis;
-const src = fs.readFileSync(new URL('casora-panel-b-ux.js', dir), 'utf8');
+const src = fs.readFileSync(new URL('hestara-panel-b-ux.js', dir), 'utf8');
 new Function(src)();
-const ux = window.__casoraStudioUx;
+const ux = window.__hestaraStudioUx;
 assert.equal(typeof ux.emptyRoomText, 'function', 'emptyRoomText exported');
 assert.match(ux.emptyRoomText(false), /has no area in Home Assistant/, 'no area: says so');
 assert.doesNotMatch(ux.emptyRoomText(false), /already has a tile/, 'no area: not "every device has a tile"');

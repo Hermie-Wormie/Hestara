@@ -1,53 +1,53 @@
-# Card templates, second part: entries scoped to one template ("…templates.json#casora_x"), see 00-common.txt.
-# casora_weather
-dashboards/casora/button_card_templates.json#casora_weather | re:^(?:file|tempVal|_base|hi|lo|pp|_dev|_cls)$ | hero: svg file name from a fixed map, rounded numbers, fixed words, class from the id with [^a-z0-9_] replaced | 11
-dashboards/casora/button_card_templates.json#casora_weather | _cond | hero: condition word from the fixed map (_cm), never the raw state | 1
-dashboards/casora/button_card_templates.json#casora_weather | return (tempVal === null) ? '' : `${tempVal}°` | rounded number | 1
-dashboards/casora/button_card_templates.json#casora_weather | c[1] | popup: mdi icon from the fixed COND map | 2
-dashboards/casora/button_card_templates.json#casora_weather | re:^r0\( | popup: Math.round() number or '–' | 3
-dashboards/casora/button_card_templates.json#casora_weather | (i === 0 ? 'Heute' : d.toLocaleDateString((window.casoraLocale ? window.casoraLocale() : 'de-DE'), { weekday: 'short' }).replace('.', '')) | weekday from Intl (browser), no HA text | 1
-dashboards/casora/button_card_templates.json#casora_weather | re:^(?:left|width)$ | popup: bar position, toFixed() numbers | 2
-dashboards/casora/button_card_templates.json#casora_weather | re:^(?:pills|_mh|css|chartH)$ | popup: markup/CSS of the code (labels escaped where built) | 7
-dashboards/casora/button_card_templates.json#casora_weather | key | popup: 'hw_' + id with [^a-zA-Z0-9] replaced | 3
-dashboards/casora/button_card_templates.json#casora_weather | re:^(?:\(_v3 \? '' : pills\)|line3|\(chartH \|\| ''\))$ | popup v3: markup of the code – UI.line() escapes, pills/chartH as above | 2
-dashboards/casora/button_card_templates.json#casora_weather | (hiLo || '') | popup: "H 12° · T 5°" from r0() numbers | 1
-# casora_weather_warning, casora_popup_weather_warning
-dashboards/casora/button_card_templates.json#casora_weather_warning | return isMobile ? _t : "Warnungen · " + _t | _t = casoraEsc(text) one line above | 1
-dashboards/casora/button_card_templates.json#casora_popup_weather_warning | re:^(?:info\.color|icon|warningIcon\(w, w\.level\))$ | colour from levelInfo() (fixed per level), mdi icon from warningIcon() (fixed names) | 5
-dashboards/casora/button_card_templates.json#casora_popup_weather_warning | ((window._casoraInkOn && window._casoraInkOn(info.color)) || 'var(--casora-soft-glyph, #fff)') | contrast colour of a fixed level colour | 1
-dashboards/casora/button_card_templates.json#casora_popup_weather_warning | re:^escBr\( | escBr = esc() first, then only <br> put back (warning text from DWD/NINA) | 4
-dashboards/casora/button_card_templates.json#casora_popup_weather_warning | re:^(?:meta|rows)$ | built from esc()'d parts above | 3
-# casora_popup_updates
-dashboards/casora/button_card_templates.json#casora_popup_updates | re:^(?:text|tint)$ | headText()/btnLabel(): only called with fixed labels and colour constants | 3
-dashboards/casora/button_card_templates.json#casora_popup_updates | re:^(?:_anyOn|_hx)$ | JS source of a nested [[[ ]]] template (boolean expression picking one of two fixed headings, fixed object), not HTML | 2
-# casora_popup_scenes, casora_scene_core, casora_scene_row
-dashboards/casora/button_card_templates.json#casora_popup_scenes | _lastSnip | JS source of a nested [[[ ]]] template (ids JSON.stringify'd), not HTML | 1
-dashboards/casora/button_card_templates.json#casora_scene_core | re:^(?:ink|circleBg|\(on \? onBg : SC_C\.offBg\))$ | colour-mix() of the escaped tint and constants | 4
-dashboards/casora/button_card_templates.json#casora_scene_core | re:^(?:glyph|tap|sizing|name)$ | built above with esc()/escaped JSON (icon, scene id, width, friendly_name) | 5
-dashboards/casora/button_card_templates.json#casora_scene_row | re:^(?:SC\.sortDebug\(\)|dbg|inner|return _frozen)$ | debug line of counters, fixed CSS, cached chip markup | 4
-dashboards/casora/button_card_templates.json#casora_scene_row | re:^ids\.map\(\(id\) => SC\.chipHtml\( | chipHtml() escapes name, icon, ids (casora_scene_core) | 1
-# casora_trash
-dashboards/casora/button_card_templates.json#casora_trash | re:^(?:\(pad \|\| '.*'\)|inner|\(vTone \|\| T\.ink2\))$ | plate()/title() helpers: called with fixed padding/colours and markup built from esc()'d parts | 3
-dashboards/casora/button_card_templates.json#casora_trash | re:^(?:w|cls|MON\[d\.getMonth\(\)\]|n\.charAt\(0\))$ | weekday/month names and class names of the code | 4
-dashboards/casora/button_card_templates.json#casora_trash | UI.label('Rausstellen').slice(0, -6) | UI.label markup of a fixed text | 1
-dashboards/casora/button_card_templates.json#casora_trash | re:^JSON\.stringify\(REM(?:INDER|_HEAD)\)$ | JS source of a nested [[[ ]]] template, not HTML | 2
-# Tiles whose state comes from a module builder (escaped there) through fit() (casoraStateFit or casoraEsc)
-dashboards/casora/button_card_templates.json | re:^return [A-Z] \? fit\([A-Z]\.(?:tile(?:State|Text)?|moreTile)\( | module tile()/tileState()/tileText()/moreTile() text through fit() = casoraStateFit (escapes) or casoraEsc; the fallback state through fit() too | 21
-dashboards/casora/button_card_templates.json#casora_entity | re:^return window\.casora(?:TimerRing|StateFit) \? | timer ring (casora-core, escapes its label) / casoraStateFit with casoraEsc fallback | 1
-dashboards/casora/button_card_templates.json#casora_football | re:^return window\._casoraFootball \? window\._casoraFootball\.(?:corner|state)\( | 11-fussball.js builders escape team names and texts | 2
-dashboards/casora/button_card_templates.json | (UI.soft && UI.soft() && window._casoraMediaSoft ? window._casoraMediaSoft.srcRules() : '') | fixed <style> rules of the soft media popup | 3
-dashboards/casora/button_card_templates.json#casora_mobile_sensor_chips | sub | fixed words Erkannt/Nicht erkannt/Nicht verfügbar | 1
-dashboards/casora/button_card_templates.json#casora_thermostat | re:^return Number\.isInteger\(n\) \? | number with "°" | 1
-dashboards/casora/button_card_templates.json#casora_weather | re:^return map\[condKey\] \|\| \(window\.casoraEsc \|\| String\)\( | condition word from the fixed map, else the escaped raw state | 1
-# casora_light
-dashboards/casora/button_card_templates.json#casora_light | re:^JSON\.stringify\((?:_cs|_rb)\)$ | color row: JS source of the live card; colors, light id and service data escaped where built (esc) | 2
-dashboards/casora/button_card_templates.json#casora_trash | re:^\(\(window\._casoraInkOn && window\._casoraInkOn\( | CSS colour from inkOn() (one of two fixed token strings) or a constant | 1
-dashboards/casora/button_card_templates.json#casora_weather | h3 | popup v3: the wheel redrawn by its own builder (UI.stage escapes) when the forecast arrives | 1
-dashboards/casora/button_card_templates.json#casora_badge_air_quality | re:^window\.casoraBadgeOfflineName | offline sub-badge: casoraBadgeOfflineName (01-basis.js) escapes the title itself | 1
-dashboards/casora/button_card_templates.json#casora_badge_energy | re:^window\.casoraBadgeOfflineName | offline sub-badge: casoraBadgeOfflineName (01-basis.js) escapes the title itself | 1
-dashboards/casora/button_card_templates.json#casora_badge_humidity | re:^window\.casoraBadgeOfflineName | offline sub-badge: casoraBadgeOfflineName (01-basis.js) escapes the title itself | 1
-dashboards/casora/button_card_templates.json#casora_badge_light | re:^window\.casoraBadgeOfflineName | offline sub-badge: casoraBadgeOfflineName (01-basis.js) escapes the title itself | 1
-dashboards/casora/button_card_templates.json#casora_badge_presence | re:^window\.casoraBadgeOfflineName | offline sub-badge: casoraBadgeOfflineName (01-basis.js) escapes the title itself | 1
-dashboards/casora/button_card_templates.json#casora_badge_temp | re:^window\.casoraBadgeOfflineName | offline sub-badge: casoraBadgeOfflineName (01-basis.js) escapes the title itself | 1
-dashboards/casora/button_card_templates.json#casora_map | return word ? fit(word) : '&nbsp;' | word from 44-landkarte.js (fixed words and counts) through fit() = casoraStateFit (escapes) or casoraEsc | 1
-dashboards/casora/button_card_templates.json#casora_map | return window._casoraMapCard ? window._casoraMapCard.tileField(this, variables) : '' | fixed markup of the map element, no data in it | 1
+# Card templates, second part: entries scoped to one template ("…templates.json#hestara_x"), see 00-common.txt.
+# hestara_weather
+dashboards/hestara/button_card_templates.json#hestara_weather | re:^(?:file|tempVal|_base|hi|lo|pp|_dev|_cls)$ | hero: svg file name from a fixed map, rounded numbers, fixed words, class from the id with [^a-z0-9_] replaced | 11
+dashboards/hestara/button_card_templates.json#hestara_weather | _cond | hero: condition word from the fixed map (_cm), never the raw state | 1
+dashboards/hestara/button_card_templates.json#hestara_weather | return (tempVal === null) ? '' : `${tempVal}°` | rounded number | 1
+dashboards/hestara/button_card_templates.json#hestara_weather | c[1] | popup: mdi icon from the fixed COND map | 2
+dashboards/hestara/button_card_templates.json#hestara_weather | re:^r0\( | popup: Math.round() number or '–' | 3
+dashboards/hestara/button_card_templates.json#hestara_weather | (i === 0 ? 'Heute' : d.toLocaleDateString((window.hestaraLocale ? window.hestaraLocale() : 'de-DE'), { weekday: 'short' }).replace('.', '')) | weekday from Intl (browser), no HA text | 1
+dashboards/hestara/button_card_templates.json#hestara_weather | re:^(?:left|width)$ | popup: bar position, toFixed() numbers | 2
+dashboards/hestara/button_card_templates.json#hestara_weather | re:^(?:pills|_mh|css|chartH)$ | popup: markup/CSS of the code (labels escaped where built) | 7
+dashboards/hestara/button_card_templates.json#hestara_weather | key | popup: 'hw_' + id with [^a-zA-Z0-9] replaced | 3
+dashboards/hestara/button_card_templates.json#hestara_weather | re:^(?:\(_v3 \? '' : pills\)|line3|\(chartH \|\| ''\))$ | popup v3: markup of the code – UI.line() escapes, pills/chartH as above | 2
+dashboards/hestara/button_card_templates.json#hestara_weather | (hiLo || '') | popup: "H 12° · T 5°" from r0() numbers | 1
+# hestara_weather_warning, hestara_popup_weather_warning
+dashboards/hestara/button_card_templates.json#hestara_weather_warning | return isMobile ? _t : "Warnungen · " + _t | _t = hestaraEsc(text) one line above | 1
+dashboards/hestara/button_card_templates.json#hestara_popup_weather_warning | re:^(?:info\.color|icon|warningIcon\(w, w\.level\))$ | colour from levelInfo() (fixed per level), mdi icon from warningIcon() (fixed names) | 5
+dashboards/hestara/button_card_templates.json#hestara_popup_weather_warning | ((window._hestaraInkOn && window._hestaraInkOn(info.color)) || 'var(--hestara-soft-glyph, #fff)') | contrast colour of a fixed level colour | 1
+dashboards/hestara/button_card_templates.json#hestara_popup_weather_warning | re:^escBr\( | escBr = esc() first, then only <br> put back (warning text from DWD/NINA) | 4
+dashboards/hestara/button_card_templates.json#hestara_popup_weather_warning | re:^(?:meta|rows)$ | built from esc()'d parts above | 3
+# hestara_popup_updates
+dashboards/hestara/button_card_templates.json#hestara_popup_updates | re:^(?:text|tint)$ | headText()/btnLabel(): only called with fixed labels and colour constants | 3
+dashboards/hestara/button_card_templates.json#hestara_popup_updates | re:^(?:_anyOn|_hx)$ | JS source of a nested [[[ ]]] template (boolean expression picking one of two fixed headings, fixed object), not HTML | 2
+# hestara_popup_scenes, hestara_scene_core, hestara_scene_row
+dashboards/hestara/button_card_templates.json#hestara_popup_scenes | _lastSnip | JS source of a nested [[[ ]]] template (ids JSON.stringify'd), not HTML | 1
+dashboards/hestara/button_card_templates.json#hestara_scene_core | re:^(?:ink|circleBg|\(on \? onBg : SC_C\.offBg\))$ | colour-mix() of the escaped tint and constants | 4
+dashboards/hestara/button_card_templates.json#hestara_scene_core | re:^(?:glyph|tap|sizing|name)$ | built above with esc()/escaped JSON (icon, scene id, width, friendly_name) | 5
+dashboards/hestara/button_card_templates.json#hestara_scene_row | re:^(?:SC\.sortDebug\(\)|dbg|inner|return _frozen)$ | debug line of counters, fixed CSS, cached chip markup | 4
+dashboards/hestara/button_card_templates.json#hestara_scene_row | re:^ids\.map\(\(id\) => SC\.chipHtml\( | chipHtml() escapes name, icon, ids (hestara_scene_core) | 1
+# hestara_trash
+dashboards/hestara/button_card_templates.json#hestara_trash | re:^(?:\(pad \|\| '.*'\)|inner|\(vTone \|\| T\.ink2\))$ | plate()/title() helpers: called with fixed padding/colours and markup built from esc()'d parts | 3
+dashboards/hestara/button_card_templates.json#hestara_trash | re:^(?:w|cls|MON\[d\.getMonth\(\)\]|n\.charAt\(0\))$ | weekday/month names and class names of the code | 4
+dashboards/hestara/button_card_templates.json#hestara_trash | UI.label('Rausstellen').slice(0, -6) | UI.label markup of a fixed text | 1
+dashboards/hestara/button_card_templates.json#hestara_trash | re:^JSON\.stringify\(REM(?:INDER|_HEAD)\)$ | JS source of a nested [[[ ]]] template, not HTML | 2
+# Tiles whose state comes from a module builder (escaped there) through fit() (hestaraStateFit or hestaraEsc)
+dashboards/hestara/button_card_templates.json | re:^return [A-Z] \? fit\([A-Z]\.(?:tile(?:State|Text)?|moreTile)\( | module tile()/tileState()/tileText()/moreTile() text through fit() = hestaraStateFit (escapes) or hestaraEsc; the fallback state through fit() too | 21
+dashboards/hestara/button_card_templates.json#hestara_entity | re:^return window\.hestara(?:TimerRing|StateFit) \? | timer ring (hestara-core, escapes its label) / hestaraStateFit with hestaraEsc fallback | 1
+dashboards/hestara/button_card_templates.json#hestara_football | re:^return window\._hestaraFootball \? window\._hestaraFootball\.(?:corner|state)\( | 11-fussball.js builders escape team names and texts | 2
+dashboards/hestara/button_card_templates.json | (UI.soft && UI.soft() && window._hestaraMediaSoft ? window._hestaraMediaSoft.srcRules() : '') | fixed <style> rules of the soft media popup | 3
+dashboards/hestara/button_card_templates.json#hestara_mobile_sensor_chips | sub | fixed words Erkannt/Nicht erkannt/Nicht verfügbar | 1
+dashboards/hestara/button_card_templates.json#hestara_thermostat | re:^return Number\.isInteger\(n\) \? | number with "°" | 1
+dashboards/hestara/button_card_templates.json#hestara_weather | re:^return map\[condKey\] \|\| \(window\.hestaraEsc \|\| String\)\( | condition word from the fixed map, else the escaped raw state | 1
+# hestara_light
+dashboards/hestara/button_card_templates.json#hestara_light | re:^JSON\.stringify\((?:_cs|_rb)\)$ | color row: JS source of the live card; colors, light id and service data escaped where built (esc) | 2
+dashboards/hestara/button_card_templates.json#hestara_trash | re:^\(\(window\._hestaraInkOn && window\._hestaraInkOn\( | CSS colour from inkOn() (one of two fixed token strings) or a constant | 1
+dashboards/hestara/button_card_templates.json#hestara_weather | h3 | popup v3: the wheel redrawn by its own builder (UI.stage escapes) when the forecast arrives | 1
+dashboards/hestara/button_card_templates.json#hestara_badge_air_quality | re:^window\.hestaraBadgeOfflineName | offline sub-badge: hestaraBadgeOfflineName (01-basis.js) escapes the title itself | 1
+dashboards/hestara/button_card_templates.json#hestara_badge_energy | re:^window\.hestaraBadgeOfflineName | offline sub-badge: hestaraBadgeOfflineName (01-basis.js) escapes the title itself | 1
+dashboards/hestara/button_card_templates.json#hestara_badge_humidity | re:^window\.hestaraBadgeOfflineName | offline sub-badge: hestaraBadgeOfflineName (01-basis.js) escapes the title itself | 1
+dashboards/hestara/button_card_templates.json#hestara_badge_light | re:^window\.hestaraBadgeOfflineName | offline sub-badge: hestaraBadgeOfflineName (01-basis.js) escapes the title itself | 1
+dashboards/hestara/button_card_templates.json#hestara_badge_presence | re:^window\.hestaraBadgeOfflineName | offline sub-badge: hestaraBadgeOfflineName (01-basis.js) escapes the title itself | 1
+dashboards/hestara/button_card_templates.json#hestara_badge_temp | re:^window\.hestaraBadgeOfflineName | offline sub-badge: hestaraBadgeOfflineName (01-basis.js) escapes the title itself | 1
+dashboards/hestara/button_card_templates.json#hestara_map | return word ? fit(word) : '&nbsp;' | word from 44-landkarte.js (fixed words and counts) through fit() = hestaraStateFit (escapes) or hestaraEsc | 1
+dashboards/hestara/button_card_templates.json#hestara_map | return window._hestaraMapCard ? window._hestaraMapCard.tileField(this, variables) : '' | fixed markup of the map element, no data in it | 1

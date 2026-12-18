@@ -1,18 +1,18 @@
 // Studio „mehr Bedienung“ (06.10.2026) ohne Browser.  node dev/unit/studio_mehr.mjs
 // QR-Kodierer (Format-Bits, Sucher, fester Abdruck – gegen jsQR geprüft), Änderungsliste in
 // Klartext, Suche (Synonyme, Reihenfolge), Raum-Sichtbarkeit beim Speichern (Desktop/Handy),
-// Geräteauswahl der Übersicht nach Raum, casora-smart-row (Bedingung „user“), Badge-Freigabe
-// (casoraSeen) und die Rückfrage vor dem Schalten (welche Aktionen, welches Wort).
+// Geräteauswahl der Übersicht nach Raum, hestara-smart-row (Bedingung „user“), Badge-Freigabe
+// (hestaraSeen) und die Rückfrage vor dem Schalten (welche Aktionen, welches Wort).
 import fs from 'node:fs';
 import crypto from 'node:crypto';
 import assert from 'node:assert/strict';
 
-const read = (p) => fs.readFileSync(new URL('../../custom_components/casora/' + p, import.meta.url), 'utf8');
+const read = (p) => fs.readFileSync(new URL('../../custom_components/hestara/' + p, import.meta.url), 'utf8');
 
 // ── Modul laden (ohne customElements: nur die reinen Teile) ─────────────────────────
 const win = {};
-new Function('window', read('panel/casora-panel-b-mehr.js'))(win);
-const M = win.__casoraStudioMehr;
+new Function('window', read('panel/hestara-panel-b-mehr.js'))(win);
+const M = win.__hestaraStudioMehr;
 assert.ok(M && M.qrMatrix && M.changeLines && M.searchRank, 'Bausteine fehlen');
 
 // QR: Größe, Sucher, Format-Bits (BCH, Stufe M) und fester Abdruck
@@ -37,12 +37,12 @@ assert.ok(M.qrSvg(url).startsWith('<svg') && !/token|password/i.test(M.qrSvg(url
 assert.throws(() => M.qrMatrix('x'.repeat(800)), /too long/);
 
 // Änderungsliste
-const tile = (name, entity, extra) => ({ type: 'custom:button-card', template: 'casora_light', name, entity, ...(extra || {}) });
+const tile = (name, entity, extra) => ({ type: 'custom:button-card', template: 'hestara_light', name, entity, ...(extra || {}) });
 const room = (path, name, tiles, variables) => ({ path, name, tiles: tiles || [], variables: variables || {} });
 const st = (rooms) => [{ rooms }, {}, {}, null, null];
 const before = st([room('home', 'Home', [tile('A', 'light.a')]), room('kueche', 'Küche', [tile('Spüle', 'light.s'), tile('Herd', 'light.h')])]);
-const after = st([room('home', 'Home', [tile('A', 'light.a'), tile('Neu', 'light.n')], { casora_badge_users: { lights: ['u1'] } }),
-  room('kueche', 'Küche & Essen', [tile('Herd', 'light.h')], { casora_hidden: true }), room('bad', 'Bad')]);
+const after = st([room('home', 'Home', [tile('A', 'light.a'), tile('Neu', 'light.n')], { hestara_badge_users: { lights: ['u1'] } }),
+  room('kueche', 'Küche & Essen', [tile('Herd', 'light.h')], { hestara_hidden: true }), room('bad', 'Bad')]);
 const lines = M.changeLines(before, after, {});
 assert.deepEqual(lines, [
   'Room added: Bad',
@@ -74,13 +74,13 @@ assert.deepEqual(M.searchRank(items, 'licht').map((x) => x.label), ['Deckenlicht
 assert.deepEqual(M.searchRank(items, 'licht küche').map((x) => x.label), ['Deckenlicht', 'Beleuchtung']);
 assert.equal(M.searchRank(items, '').length, 0);
 // ⌘K: „12“, „12-Stunden“, „24h“ finden das Uhr-Format (Nutzertest 2, T3)
-{ const src = read('panel/casora-panel-b-mehr.js'); const m = /\["Time", "Time", "([^"]+)"\]/.exec(src);
+{ const src = read('panel/hestara-panel-b-mehr.js'); const m = /\["Time", "Time", "([^"]+)"\]/.exec(src);
   assert.ok(m, 'Suchwörter Uhrzeit');
   const its = [{ kind: 'setting', label: 'Uhrzeit', words: m[1] }, { kind: 'setting', label: 'Wetter', words: 'wetter temperatur' }];
   for (const q of ['12', '12-Stunden', '24h', '12 stunden', 'Uhrformat']) assert.equal((M.searchRank(its, q)[0] || {}).label, 'Uhrzeit', q); }
 
 // ── Panel: Raum-Sichtbarkeit, Geräteauswahl der Übersicht ───────────────────────────
-const src = read('panel/casora-panel.js');
+const src = read('panel/hestara-panel.js');
 const grab = (name) => {
   const i = src.indexOf('function ' + name + '(');
   assert.ok(i >= 0, name);
@@ -88,10 +88,10 @@ const grab = (name) => {
 };
 const roomVisibility = new Function(grab('roomVisibility') + '\nreturn roomVisibility;')();
 assert.deepEqual(roomVisibility({}).set, false);
-assert.deepEqual(roomVisibility({ casora_hidden: true }).view, false);
-assert.deepEqual(roomVisibility({ casora_hidden: true }).cond, [{ condition: 'user', users: [] }]);
-assert.deepEqual(roomVisibility({ casora_users: ['a', 'b'] }).view, [{ user: 'a' }, { user: 'b' }]);
-assert.deepEqual(roomVisibility({ casora_users: ['a'] }).cond, [{ condition: 'user', users: ['a'] }]);
+assert.deepEqual(roomVisibility({ hestara_hidden: true }).view, false);
+assert.deepEqual(roomVisibility({ hestara_hidden: true }).cond, [{ condition: 'user', users: [] }]);
+assert.deepEqual(roomVisibility({ hestara_users: ['a', 'b'] }).view, [{ user: 'a' }, { user: 'b' }]);
+assert.deepEqual(roomVisibility({ hestara_users: ['a'] }).cond, [{ condition: 'user', users: ['a'] }]);
 assert.ok(/\.filter\(\(r\) => !roomVisibility\(r\.variables\)\.hidden\)/.test(src), 'Navigation ohne ausgeblendete Räume');
 assert.ok(/if \(twin\.visibility !== undefined\) mt\.visibility = clone\(twin\.visibility\)/.test(src), 'Handy-Kachel übernimmt „Wer sieht das?“');
 const homePickOrder = new Function(grab('homePickOrder') + '\nreturn homePickOrder;')();
@@ -101,7 +101,7 @@ const picked = homePickOrder([
 ], [null, 'w', 'k'], areas).map((c) => c.id);
 assert.deepEqual(picked, ['light.w', 'light.k', 'light.g', 'light.x'], 'Räume wie im Studio, dann übrige, ohne Bereich zuletzt');
 
-// ── casora-smart-row: Bedingung „user“ ─────────────────────────────────────────────
+// ── hestara-smart-row: Bedingung „user“ ─────────────────────────────────────────────
 const row = read('scripts/smart-row.js');
 const pick = (s, name) => { const i = s.indexOf('function ' + name + '('); return s.slice(i, s.indexOf('\n}', i) + 2); };
 const isOff = new Function('document', [pick(row, 'resolveCardConfig'), pick(row, 'userHides'), pick(row, 'currentUser'),
@@ -110,50 +110,50 @@ const me = { id: 'me' };
 assert.equal(isOff({ template: 'x' }, false, me), false);
 assert.equal(isOff({ template: 'x', visibility: [{ condition: 'user', users: ['me'] }] }, false, me), false);
 assert.equal(isOff({ template: 'x', visibility: [{ condition: 'user', users: ['other'] }] }, false, me), true);
-assert.equal(isOff({ type: 'custom:casora-smart-row', visibility: [{ condition: 'user', users: [] }] }, false, me), true, 'ausgeblendeter Raum');
+assert.equal(isOff({ type: 'custom:hestara-smart-row', visibility: [{ condition: 'user', users: [] }] }, false, me), true, 'ausgeblendeter Raum');
 assert.equal(isOff({ type: 'conditional', card: { template: 'x', visibility: [{ condition: 'user', users: ['other'] }] } }, false, me), true);
 assert.equal(isOff({ template: 'x', visibility: [{ condition: 'state', entity: 'a', state: 'on' }] }, false, me), false, 'andere Bedingungen unberührt');
 
-// ── casora-core: casoraSeen, Rückfrage ──────────────────────────────────────────────
-const core = read('scripts/casora-core.js');
+// ── hestara-core: hestaraSeen, Rückfrage ──────────────────────────────────────────────
+const core = read('scripts/hestara-core.js');
 const block = (start, end) => { const i = core.indexOf(start); return core.slice(i, core.indexOf(end, i) + end.length); };
 const w2 = { addEventListener: () => {} };
 const doc = { querySelector: () => ({ hass: { user: { id: 'me' }, states: { 'light.k': { state: 'on', attributes: { friendly_name: 'Küchenlicht' } },
   'cover.r': { state: 'closed', attributes: {} } } } }) };
 globalThis.setTimeout = () => 0;
 new Function('window', 'document', 'WeakSet', 'CustomEvent',
-  block('(function () {\n  var hassUser', '})();\n') + block('(function () {\n  if (window.__casoraAskFirst)', '})();\n'))(w2, doc, WeakSet, class {});
-assert.equal(w2.casoraSeen({ casora_badge_users: { lights: ['other'] } }, 'lights', { id: 'me' }, true), false);
-assert.equal(w2.casoraSeen({ casora_badge_users: { lights: ['me'] } }, 'lights', { id: 'me' }, true), true);
-assert.equal(w2.casoraSeen({}, 'lights', { id: 'me' }, true), true);
-assert.equal(w2.casoraSeen({ casora_badge_users: { lights: ['other'] } }, 'climate', { id: 'me' }, undefined), undefined, 'andere Badges unberührt');
-assert.equal(w2.casoraSeesRoute({ users: ['other'] }), false);
-assert.equal(w2.casoraSeesRoute({ users: ['me'] }), true);
-const A = w2.__casoraAskFirstParts;
+  block('(function () {\n  var hassUser', '})();\n') + block('(function () {\n  if (window.__hestaraAskFirst)', '})();\n'))(w2, doc, WeakSet, class {});
+assert.equal(w2.hestaraSeen({ hestara_badge_users: { lights: ['other'] } }, 'lights', { id: 'me' }, true), false);
+assert.equal(w2.hestaraSeen({ hestara_badge_users: { lights: ['me'] } }, 'lights', { id: 'me' }, true), true);
+assert.equal(w2.hestaraSeen({}, 'lights', { id: 'me' }, true), true);
+assert.equal(w2.hestaraSeen({ hestara_badge_users: { lights: ['other'] } }, 'climate', { id: 'me' }, undefined), undefined, 'andere Badges unberührt');
+assert.equal(w2.hestaraSeesRoute({ users: ['other'] }), false);
+assert.equal(w2.hestaraSeesRoute({ users: ['me'] }), true);
+const A = w2.__hestaraAskFirstParts;
 assert.ok(A.switching({ action: 'tap', config: { tap_action: { action: 'toggle' } } }));
 assert.ok(A.switching({ action: 'tap', config: { tap_action: { action: 'call-service', service: 'light.toggle' } } }));
 assert.equal(A.switching({ action: 'tap', config: { tap_action: { action: 'call-service', service: 'none' } } }), null);
 assert.equal(A.switching({ action: 'tap', config: { tap_action: { action: 'more-info' } } }), null, 'Mehr-Infos ohne Rückfrage');
-assert.equal(A.switching({ action: 'tap', config: { tap_action: { action: 'call-service', service: 'x', casora_popup: {} } } }), null, 'Popup ohne Rückfrage');
+assert.equal(A.switching({ action: 'tap', config: { tap_action: { action: 'call-service', service: 'x', hestara_popup: {} } } }), null, 'Popup ohne Rückfrage');
 assert.deepEqual(A.word({ action: 'call-service', service: 'light.toggle', target: { entity_id: 'light.k' } }, {}), { name: 'Küchenlicht', verb: 'Ausschalten' });
 assert.equal(A.word({ action: 'call-service', service: 'cover.toggle', target: { entity_id: 'cover.r' } }, {}).verb, 'Öffnen');
 assert.equal(A.word({ action: 'toggle' }, { entity: 'light.k', name: 'Spot' }).name, 'Spot');
 
-// ── Vorlagen: Badge-Schalter fragen casoraSeen ──────────────────────────────────────
-const tpl = JSON.parse(fs.readFileSync(new URL('../../dashboards/casora/button_card_templates.json', import.meta.url), 'utf8'));
-for (const name of ['casora_room', 'casora_mobile_sensor_chips']) {
+// ── Vorlagen: Badge-Schalter fragen hestaraSeen ──────────────────────────────────────
+const tpl = JSON.parse(fs.readFileSync(new URL('../../dashboards/hestara/button_card_templates.json', import.meta.url), 'utf8'));
+for (const name of ['hestara_room', 'hestara_mobile_sensor_chips']) {
   const s = JSON.stringify(tpl[name]);
   assert.ok(!/(?<![\w.$(,])(variables|_rv)\.show_(lights|climate|people|media|security|energy|scenes)\b(?!:)/.test(
-    s.replace(/window\.casoraSeen\((variables|_rv),'\w+',user,\1\.show_\w+\):\1\.show_\w+/g, '')), name + ': jeder Badge-Schalter über casoraSeen');
+    s.replace(/window\.hestaraSeen\((variables|_rv),'\w+',user,\1\.show_\w+\):\1\.show_\w+/g, '')), name + ': jeder Badge-Schalter über hestaraSeen');
 }
 // R-06: Tastenkürzel über _gOn (beim Verlassen des Panels abgemeldet), nicht dauerhaft an document.
-{ const src = read('panel/casora-panel-b-mehr.js'); const keys = src.slice(src.indexOf('P._mKeys = function'), src.indexOf('// ── Suche ──', src.indexOf('P._mKeys = function')));
+{ const src = read('panel/hestara-panel-b-mehr.js'); const keys = src.slice(src.indexOf('P._mKeys = function'), src.indexOf('// ── Suche ──', src.indexOf('P._mKeys = function')));
   assert.ok(/this\._gOn\(document, "keydown"/.test(keys) && !/document\.addEventListener/.test(keys), '_mKeys über _gOn'); }
 // R-14: Während die Handy-Hälfte lädt, speichert _save nicht (⌘S schriebe sonst nur die Desktop-Hälfte).
-{ const p = read('panel/casora-panel.js');
+{ const p = read('panel/hestara-panel.js');
   assert.ok(/this\._pairWait = seq;\n\s+let pair;\n\s+try \{ pair = await this\._loadPair/.test(p), '_load sperrt bis _loadPair fertig');
   assert.ok(p.includes('if (!s || this._pairWait) return false;'), '_save fragt die Sperre'); }
-// R-12: „kein Casora“ wird nach 1 h neu geprüft (statt 12 h).
-{ const p = read('panel/casora-panel.js');
+// R-12: „kein Hestara“ wird nach 1 h neu geprüft (statt 12 h).
+{ const p = read('panel/hestara-panel.js');
   assert.ok(p.includes('const DASH_VERDICT_TTL_NO = 3600 * 1000;') && p.includes('=== false ? DASH_VERDICT_TTL_NO : DASH_VERDICT_TTL'), 'Nein-Urteil kürzer'); }
 console.log('studio_mehr: ok');

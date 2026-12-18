@@ -1,14 +1,14 @@
 // @zustand: arbeit
 // @parallel: ui
-// @deckt: custom_components/casora/scripts/local/01-basis.js#_hpPlantShow,_hpChartInit
+// @deckt: custom_components/hestara/scripts/local/01-basis.js#_hpPlantShow,_hpChartInit
 // Owner, Test-HA 06.11.2026: in the heating popup the temperature Verlauf did not react to the mouse or a finger –
 // the reading stayed at „Jetzt“. The chart sits in a button-card without a tap action (ha-card „disabled“,
 // pointer-events none), and the chart slot inherited that. Expected: pointing at the left of the chart reads an
 // earlier time.
-import { open, casoraDashboard, dashboard, check, need, finish, atFinish, stable } from './lib.mjs';
+import { open, hestaraDashboard, dashboard, check, need, finish, atFinish, stable } from './lib.mjs';
 
-const dash = await casoraDashboard((d) => !d.mobile && JSON.stringify(d.config).includes('casora_thermostat'));
-await need('ein Casora-Dashboard mit Thermostat', dash);
+const dash = await hestaraDashboard((d) => !d.mobile && JSON.stringify(d.config).includes('hestara_thermostat'));
+await need('ein Hestara-Dashboard mit Thermostat', dash);
 const { page } = await open({ width: 1440, height: 900 });
 let hit = null;
 for (const v of (dash.config.views || []).map((x, i) => x.path || String(i))) {
@@ -16,7 +16,7 @@ for (const v of (dash.config.views || []).map((x, i) => x.path || String(i))) {
   hit = await page.evaluate(() => {
     const b = window.__pierce('button-card').find((x) => {
       const c = x._config || {}, e = document.querySelector('home-assistant').hass.states[c.entity];
-      return [].concat(c.template || []).includes('casora_thermostat') && e && !(e.attributes || {}).member_entities
+      return [].concat(c.template || []).includes('hestara_thermostat') && e && !(e.attributes || {}).member_entities
         && (e.attributes.hvac_modes || []).includes('heat') && (e.attributes || {}).current_temperature != null
         && x.getBoundingClientRect().width > 40;
     });
@@ -35,9 +35,9 @@ atFinish(() => svc('set_hvac_mode', { hvac_mode: before }));
 await svc('set_hvac_mode', { hvac_mode: 'heat' });
 await page.waitForTimeout(1200);
 await page.mouse.click(hit.x, hit.y);
-const big = () => window.__pierce('casora-chart').find((x) => x.getBoundingClientRect().height > 80);
+const big = () => window.__pierce('hestara-chart').find((x) => x.getBoundingClientRect().height > 80);
 const ch = await stable(page, () => {
-  const c = window.__pierce('casora-chart').find((x) => x.getBoundingClientRect().height > 80);
+  const c = window.__pierce('hestara-chart').find((x) => x.getBoundingClientRect().height > 80);
   if (!c || !c.shadowRoot.querySelector('.ro')) return null;
   const r = c.getBoundingClientRect();
   return { x: r.x, y: r.y, w: r.width, h: r.height, def: c.shadowRoot.querySelector('.ro').textContent };

@@ -1,21 +1,21 @@
 #!/usr/bin/env python3
-"""Legt Casoras eigene Kartenvorlagen über das Vorlagen-Paket des Panels.
+"""Legt Hestaras eigene Kartenvorlagen über das Vorlagen-Paket des Panels.
 
     python3 tools/build-templates.py
 
-Quelle: dashboards/casora/button_card_templates.json – Casoras Karten (Drucker,
+Quelle: dashboards/hestara/button_card_templates.json – Hestaras Karten (Drucker,
 Aquarium, Auto, Wäsche …) und die angepassten, deutschen Fassungen der
-Casora-Vorlagen. Gleichnamige Vorlagen im Paket werden ersetzt, neue ergänzt.
+Hestara-Vorlagen. Gleichnamige Vorlagen im Paket werden ersetzt, neue ergänzt.
 Mehrfach ausführen ist unschädlich. Ohne diesen Schritt bekämen neue und
-importierte Dashboards nur die englischen Original-Vorlagen – Casora-Kacheln
+importierte Dashboards nur die englischen Original-Vorlagen – Hestara-Kacheln
 wären dort kaputt.
 """
 import json
 import os
 
 ROOT = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
-SRC = os.path.join(ROOT, "dashboards/casora/button_card_templates.json")
-OUT = os.path.join(ROOT, "custom_components/casora/panel/casora-templates.json")
+SRC = os.path.join(ROOT, "dashboards/hestara/button_card_templates.json")
+OUT = os.path.join(ROOT, "custom_components/hestara/panel/hestara-templates.json")
 
 overlay = json.load(open(SRC, encoding="utf-8"))
 
@@ -25,11 +25,11 @@ from template_checks import fixed_ids  # noqa: E402
 import json_lines  # noqa: E402
 from phone_room_badges import derive as derive_phone_room, write_source  # noqa: E402
 
-# Raumseite am Handy = Raum-Kopf am Desktop: casora_mobile_sensor_chips folgt casora_room
+# Raumseite am Handy = Raum-Kopf am Desktop: hestara_mobile_sensor_chips folgt hestara_room
 # (tools/phone_room_badges.py) – auch in der Quelle, damit beide nie auseinanderlaufen.
 if derive_phone_room(overlay):
     write_source(overlay, SRC)
-    print("casora_mobile_sensor_chips aus casora_room nachgezogen")
+    print("hestara_mobile_sensor_chips aus hestara_room nachgezogen")
 
 bundle = json.load(open(OUT, encoding="utf-8"))
 personal = fixed_ids(overlay) + fixed_ids({k: v for k, v in bundle["templates"].items() if k not in overlay})
@@ -37,16 +37,16 @@ if personal:
     raise SystemExit("Feste Entitäten in Vorlagen (auf null/[] setzen oder über den Finder lösen):\n  "
                      + "\n  ".join(personal))
 tpl = bundle["templates"]
-# Aus Casora entfernt (Plex 27.09.2026, Altlasten 01.10.2026) – auch aus dem Paket nehmen.
-REMOVED = ("casora_badge_plex", "casora_plex_recently_added", "casora_popup_plex", "casora_popup_recently_added",
-           # Altlasten (01.10.2026): Kontakt (alt) → casora_popup_contacts; Aquarien-Übersicht und
-           # Aquarium-Licht → casora_popup_aquarium_tank (die Kacheln casora_aquarium/_light leiten um);
-           # Saugroboter/Geschirrspüler (alt, ohne Kachel) → _casoraVac in casora_vacuum, casora_popup_dishwasher.
-           "casora_popup_contact", "casora_popup_aquarium", "casora_popup_aquarium_light",
-           "casora_popup_vacuum", "casora_popup_geschirrspueler",
+# Aus Hestara entfernt (Plex 27.09.2026, Altlasten 01.10.2026) – auch aus dem Paket nehmen.
+REMOVED = ("hestara_badge_plex", "hestara_plex_recently_added", "hestara_popup_plex", "hestara_popup_recently_added",
+           # Altlasten (01.10.2026): Kontakt (alt) → hestara_popup_contacts; Aquarien-Übersicht und
+           # Aquarium-Licht → hestara_popup_aquarium_tank (die Kacheln hestara_aquarium/_light leiten um);
+           # Saugroboter/Geschirrspüler (alt, ohne Kachel) → _hestaraVac in hestara_vacuum, hestara_popup_dishwasher.
+           "hestara_popup_contact", "hestara_popup_aquarium", "hestara_popup_aquarium_light",
+           "hestara_popup_vacuum", "hestara_popup_geschirrspueler",
            # Phone hub popup (26.10.63): its content moved into the group badges' tap action in the same
            # release, so no released template or card ever named it.
-           "casora_popup_phone_hub")
+           "hestara_popup_phone_hub")
 for name in REMOVED:
     tpl.pop(name, None)
 # Leistung 1.3: das Bündel steckt in jeder Dashboard-Konfiguration (wird bei jedem Laden übertragen
@@ -64,8 +64,8 @@ def _ohne_icon_doppel(alle: dict) -> dict:
         if not isinstance(a, dict):
             return a
         a = dict(a)
-        if isinstance(a.get("casora_popup"), dict):
-            a["casora_popup"] = {k: v for k, v in a["casora_popup"].items() if k != "popup_styles"}
+        if isinstance(a.get("hestara_popup"), dict):
+            a["hestara_popup"] = {k: v for k, v in a["hestara_popup"].items() if k != "popup_styles"}
         return a
     eltern = {k: ([v.get("template")] if isinstance(v.get("template"), str) else list(v.get("template") or []))
               for k, v in alle.items() if isinstance(v, dict)}
@@ -101,15 +101,15 @@ os.replace(tmp, OUT)
 print(f"{len(tpl)} Vorlagen: {len(added)} neu, {len(changed)} ersetzt")
 
 
-# Namensliste für die Umstellung Hemma → Casora (Import, Dienst casora.umstellen,.
-# Übergangsschicht): welche Entitäten Casora gehören und deshalb mit umbenannt
+# Namensliste für die Umstellung Hemma → Hestara (Import, Dienst hestara.umstellen,.
+# Übergangsschicht): welche Entitäten Hestara gehören und deshalb mit umbenannt
 # werden. Alles andere mit „hemma“ im Namen (eigene Pakete) bleibt unangetastet.
 import re as _re
-pkg = open(os.path.join(ROOT, "custom_components/casora/helfer.yaml"), encoding="utf-8").read()
-eigene = sorted(set(_re.findall(r"^  (casora_\w+):", pkg, _re.M)))
-ki = open(os.path.join(ROOT, "custom_components/casora/ki.py"), encoding="utf-8").read()
-eigene += sorted(set(_re.findall(r'"object": "(casora_\w+)"', ki)))
-ziel = os.path.join(ROOT, "custom_components/casora/panel/umbenennung.json")
+pkg = open(os.path.join(ROOT, "custom_components/hestara/helfer.yaml"), encoding="utf-8").read()
+eigene = sorted(set(_re.findall(r"^  (hestara_\w+):", pkg, _re.M)))
+ki = open(os.path.join(ROOT, "custom_components/hestara/ki.py"), encoding="utf-8").read()
+eigene += sorted(set(_re.findall(r'"object": "(hestara_\w+)"', ki)))
+ziel = os.path.join(ROOT, "custom_components/hestara/panel/umbenennung.json")
 with open(ziel, "w", encoding="utf-8") as fh:
-    json.dump({"eigene": eigene, "praefixe": ["casora_motion_"]}, fh, ensure_ascii=False, indent=1)
+    json.dump({"eigene": eigene, "praefixe": ["hestara_motion_"]}, fh, ensure_ascii=False, indent=1)
 print(f"umbenennung.json: {len(eigene)} eigene Entitäten")

@@ -18,9 +18,9 @@ globalThis.window = globalThis;
 globalThis.document = { querySelector: (q) => (q === 'home-assistant' ? { hass } : null), addEventListener: () => {} };
 globalThis.addEventListener = () => {};
 globalThis.setTimeout = () => 0;
-window._casoraUI = { stage: () => '', line: () => '', segments: () => '', label: (t) => t, group: (rows) => rows.map((r) => r.label).join(';') };
-new Function(fs.readFileSync(new URL('../../custom_components/casora/scripts/local/18-ziele.js', import.meta.url), 'utf8'))();
-const Z = window._casoraZiele;
+window._hestaraUI = { stage: () => '', line: () => '', segments: () => '', label: (t) => t, group: (rows) => rows.map((r) => r.label).join(';') };
+new Function(fs.readFileSync(new URL('../../custom_components/hestara/scripts/local/18-ziele.js', import.meta.url), 'utf8'))();
+const Z = window._hestaraZiele;
 const answer = [[{ state: '12', last_changed: iso(now - 3 * 864e5) }, { state: '0.8', last_changed: iso(now - 5000) }]];
 const tick = () => new Promise((r) => setImmediate(r));
 

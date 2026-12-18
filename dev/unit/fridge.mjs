@@ -1,4 +1,4 @@
-// Fridge card (casoraFridgeFind in 00-finder.js, 30-fridge.js) without HA: finder per source (Liebherr core
+// Fridge card (hestaraFridgeFind in 00-finder.js, 30-fridge.js) without HA: finder per source (Liebherr core
 // two zones and one zone, Liebherr HACS fork, Home Connect core, homeconnect_ws, home_connect_alt, generic by name,
 // none: oven, thermometer, washer), Studio overrides, state, tile text, popup parts; first use in the test house
 // (the Studio suggests the made-up fridge as a sure match). Keys as in the integrations' sources (10/2026);
@@ -10,15 +10,15 @@ import { testhaus, loadPanel } from './lib/testhaus.mjs';
 
 globalThis.window = globalThis;
 globalThis.document = { querySelector: () => null };
-const src = (p) => fs.readFileSync(new URL('../../custom_components/casora/scripts/local/' + p, import.meta.url), 'utf8');
+const src = (p) => fs.readFileSync(new URL('../../custom_components/hestara/scripts/local/' + p, import.meta.url), 'utf8');
 new Function(src('00-finder.js'))();
 new Function(src('30-fridge.js'))();
-const FF = window.casoraFridgeFind, K = window._casoraFridge;
+const FF = window.hestaraFridgeFind, K = window._hestaraFridge;
 assert.ok(FF && K && K.popup, 'modules loaded');
 
 let entities = {}, states = {}, devices = {};
 const reset = () => { entities = {}; states = {}; devices = {}; };
-const add = (id, state, { key = null, platform = 'casora_mock', dev = 'd', attrs = {}, cat = null } = {}) => {
+const add = (id, state, { key = null, platform = 'hestara_mock', dev = 'd', attrs = {}, cat = null } = {}) => {
   entities[id] = { entity_id: id, platform, device_id: dev, translation_key: key, entity_category: cat };
   states[id] = { entity_id: id, state: String(state), attributes: attrs, last_changed: new Date(Date.now() - 5 * 60000).toISOString() };
   if (dev && !devices[dev]) devices[dev] = { id: dev, name: 'Gerät ' + dev };
@@ -75,14 +75,14 @@ assert.deepEqual(K.steps(9, 3, 9, 1), [5, 6, 7, 8, 9]);
 assert.deepEqual(K.steps(-18, -26, -16, 1), [-20, -19, -18, -17, -16]);
 
 // Popup parts with a UI stub
-window._casoraUI = {
+window._hestaraUI = {
   line: (m, r, o) => '<line ' + ((o && o.tone) || '') + '>' + m + '|' + (r || []).filter(Boolean).join('|') + '</line>',
   group: (rows, l) => '<group ' + l + '>' + rows.map((r) => r.label + '=' + (r.value || '') + (r.sub ? '(' + r.sub + ')' : '') + (r.svc ? '>' + r.svc.service : '')).join(';') + '</group>',
-  // #105: switch rows (casora-core.js UI.row.toggle) – shown here as the switch's state instead of a value.
+  // #105: switch rows (hestara-core.js UI.row.toggle) – shown here as the switch's state instead of a value.
   row: { toggle: (o) => Object.assign({}, o, { value: o.on ? '[on]' : '[off]' }), entity: (st, o) => Object.assign({}, o, { value: st.state === 'on' ? '[on]' : '[off]' }) },
   segments: (items, l) => '<seg ' + l + '>' + items.map((i) => (i.active ? '*' : '') + i.label + '>' + JSON.stringify(i.svc.data)).join(';') + '</seg>',
   note: (t) => '<note>' + t + '</note>',
-  // Blueprint v2: the row comes from the shared builder (casora-core.js).
+  // Blueprint v2: the row comes from the shared builder (hestara-core.js).
   settingsRow: (id) => ({ icon: 'mdi:tune-variant', label: 'Weitere Einstellungen', entity: id }),
 };
 assert.equal(K.sec('hero', C, states, hass()), '<line >7 °C · −18 °C|Alles in Ordnung</line>');
@@ -223,7 +223,7 @@ const all = FF.all(H);
 assert.deepEqual(all.map((x) => [x.device, x.anchor, x.source]), [['dev_testfrost', 'sensor.testfrost_top_zone', 'liebherr']],
   'test house: one fridge, by its keys');
 const { P, I } = await loadPanel();
-const type = I.TILE_TYPES.find((t) => t.id === 'casora_fridge');
+const type = I.TILE_TYPES.find((t) => t.id === 'hestara_fridge');
 assert.ok(type && type.ownData, 'tile type in the Studio');
 const home = { path: 'home', name: 'Home', tiles: [], variables: {} };
 const p = Object.create(P); p._hass = H; p._state = { compact: { rooms: [home] } }; p._room = 0;
@@ -232,8 +232,8 @@ assert.equal(cands[0] && cands[0].id, 'sensor.testfrost_top_zone', 'new tile sug
 assert.ok(cands[0].sure, 'as a sure match');
 assert.equal(cands.length, 1, 'and nothing else');
 const fld = (k) => type.fields.find((f) => f.key === k);
-assert.equal(window.casoraFieldEntity(fld('entity_zone2_set'), { entity: 'sensor.testfrost_top_zone' }, H), 'number.testfrost_bottom_zone_setpoint');
-assert.equal(window.casoraFieldEntity(fld('sw_party'), { entity: 'sensor.testfrost_top_zone' }, H), 'switch.testfrost_partymode');
-const sug = window.casoraAssist.suggest(H, [home], I.TILE_TYPES).filter((x) => x.type === 'casora_fridge');
+assert.equal(window.hestaraFieldEntity(fld('entity_zone2_set'), { entity: 'sensor.testfrost_top_zone' }, H), 'number.testfrost_bottom_zone_setpoint');
+assert.equal(window.hestaraFieldEntity(fld('sw_party'), { entity: 'sensor.testfrost_top_zone' }, H), 'switch.testfrost_partymode');
+const sug = window.hestaraAssist.suggest(H, [home], I.TILE_TYPES).filter((x) => x.type === 'hestara_fridge');
 assert.deepEqual(sug.map((x) => x.entity), ['sensor.testfrost_top_zone'], 'assistant suggests the fridge');
 console.log('fridge: ok');

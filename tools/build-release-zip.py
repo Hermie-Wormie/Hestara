@@ -1,9 +1,9 @@
 #!/usr/bin/env python3
-"""Build the release asset casora.zip from a commit (not the working tree).
+"""Build the release asset hestara.zip from a commit (not the working tree).
 
-HACS (hacs.json "zip_release": true, "filename": "casora.zip") downloads this asset and extracts it
-straight into custom_components/casora, so the files sit at the zip root (manifest.json, __init__.py,
-panel/ ...), without a casora/ folder. Casora itself downloads nothing (updates go through HACS).
+HACS (hacs.json "zip_release": true, "filename": "hestara.zip") downloads this asset and extracts it
+straight into custom_components/hestara, so the files sit at the zip root (manifest.json, __init__.py,
+panel/ ...), without a hestara/ folder. Hestara itself downloads nothing (updates go through HACS).
 
 Deterministic: entries sorted, timestamps = commit time, fixed permissions, so the same commit always
 gives the same bytes (sha256 printed).
@@ -24,7 +24,7 @@ import time
 import zipfile
 
 ROOT = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
-SRC = "custom_components/casora/"
+SRC = "custom_components/hestara/"
 # Already compressed formats: storing them saves CPU on small hosts, the size barely changes.
 STORED = {".jpg", ".jpeg", ".png", ".webp", ".gif", ".woff", ".woff2", ".zip", ".gz", ".mp3", ".mp4"}
 
@@ -75,7 +75,7 @@ def main() -> int:
     count, size, digest = build(a.out, a.ref)
     with zipfile.ZipFile(a.out) as zf:
         names = zf.namelist()
-        bad = [n for n in names if n.startswith(("/", "casora/", "custom_components/")) or ".." in n.split("/")]
+        bad = [n for n in names if n.startswith(("/", "hestara/", "custom_components/")) or ".." in n.split("/")]
         if bad:
             print(f"✗ falscher Aufbau im Zip: {bad[:3]}", file=sys.stderr)
             return 1

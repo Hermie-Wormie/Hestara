@@ -14,62 +14,62 @@ globalThis.window = globalThis;
 globalThis.document = { querySelector: () => null, addEventListener: () => {} };
 globalThis.customElements = { whenDefined: () => new Promise(() => {}), get: () => null };
 globalThis.addEventListener = () => {};
-window.casoraIconUrl = (k) => '/i/' + k + '.svg';
-new Function(read('custom_components/casora/scripts/local/00-finder.js'))();
-const T = JSON.parse(read('dashboards/casora/button_card_templates.json'));
+window.hestaraIconUrl = (k) => '/i/' + k + '.svg';
+new Function(read('custom_components/hestara/scripts/local/00-finder.js'))();
+const T = JSON.parse(read('dashboards/hestara/button_card_templates.json'));
 
 // ── Locks (T03, T08) ────────────────────────────────────────────────────────────
 {
   const S = { 'lock.a': { state: 'unlocked' }, 'lock.b': { state: 'unlocked' }, 'lock.c': { state: 'jammed' }, 'lock.d': { state: 'unavailable' },
     'lock.e': { state: 'locked' } };
   const ids = Object.keys(S);
-  const t = window.casoraLockTally(S, ids);
+  const t = window.hestaraLockTally(S, ids);
   assert.deepEqual(t, { tot: 5, unlocked: 2, jammed: 1, dead: 1, locked: 1 });
-  assert.equal(window.casoraLockText(t), '2 entriegelt · 1 klemmt · 1 offline', 'each state apart (was 2 / 3 / 4)');
-  assert.equal(window.casoraLockText(window.casoraLockTally(S, ['lock.e'])), 'Verriegelt');
-  assert.equal(window.casoraLockText(window.casoraLockTally(S, ['lock.d'])), 'Offline', 'one word for a lock that is gone');
-  assert.equal(window.casoraLockText(window.casoraLockTally(S, ['lock.a', 'lock.b'])), 'Alle entriegelt');
-  assert.equal(window.casoraLockText(window.casoraLockTally(S, ['lock.e', 'lock.missing'])), '1 offline', 'a lock that is gone counts as offline');
+  assert.equal(window.hestaraLockText(t), '2 entriegelt · 1 klemmt · 1 offline', 'each state apart (was 2 / 3 / 4)');
+  assert.equal(window.hestaraLockText(window.hestaraLockTally(S, ['lock.e'])), 'Verriegelt');
+  assert.equal(window.hestaraLockText(window.hestaraLockTally(S, ['lock.d'])), 'Offline', 'one word for a lock that is gone');
+  assert.equal(window.hestaraLockText(window.hestaraLockTally(S, ['lock.a', 'lock.b'])), 'Alle entriegelt');
+  assert.equal(window.hestaraLockText(window.hestaraLockTally(S, ['lock.e', 'lock.missing'])), '1 offline', 'a lock that is gone counts as offline');
   // Tile, locks badge and the lock popup's stage use it; the security badge keeps jammed apart.
-  assert.ok(T.casora_lock.state_display.includes('window.casoraLockText(window.casoraLockTally(states, ids))'));
-  assert.ok(T.casora_lock.state_display.includes("unavailable: 'Offline'"), 'tile: „Offline“, not „Nicht verfügbar“');
-  assert.ok(T.casora_badge_lock_group.name.includes('window.casoraLockText(window.casoraLockTally(states, locks))'));
-  const lp = T.casora_popup_lock.tap_action.casora_popup.content;
-  assert.ok(lp.includes('window.casoraLockText(_lt)'), 'lock popup stage');
+  assert.ok(T.hestara_lock.state_display.includes('window.hestaraLockText(window.hestaraLockTally(states, ids))'));
+  assert.ok(T.hestara_lock.state_display.includes("unavailable: 'Offline'"), 'tile: „Offline“, not „Nicht verfügbar“');
+  assert.ok(T.hestara_badge_lock_group.name.includes('window.hestaraLockText(window.hestaraLockTally(states, locks))'));
+  const lp = T.hestara_popup_lock.tap_action.hestara_popup.content;
+  assert.ok(lp.includes('window.hestaraLockText(_lt)'), 'lock popup stage');
   assert.ok(lp.includes("bits.unshift('Offline')") && !lp.includes("bits.unshift('Nicht erreichbar')"), 'lock row: „Offline“');
   assert.ok(lp.includes("off === tot ? 'mdi:lock-question'"), 'offline: a neutral lock, never an open one');
   assert.ok(lp.includes("? { text: 'Verriegeln', icon: 'mdi:lock', primary: true, svc: svc('lock') }"), 'the round stage button holds one word');
-  // #209: the security badge counts in window.casoraSecCount (00-finder.js), jammed apart.
-  assert.ok(T.casora_badge_security_group.name.includes('window.casoraSecCount(states, hass, variables, user, this)'));
-  assert.ok(read('custom_components/casora/scripts/local/00-finder.js').includes("else if (s === 'jammed') r.lockJammed++;"));
+  // #209: the security badge counts in window.hestaraSecCount (00-finder.js), jammed apart.
+  assert.ok(T.hestara_badge_security_group.name.includes('window.hestaraSecCount(states, hass, variables, user, this)'));
+  assert.ok(read('custom_components/hestara/scripts/local/00-finder.js').includes("else if (s === 'jammed') r.lockJammed++;"));
   // Security line: jammed apart; the short form leads with a word (E31: icons and numbers only).
   const sec = (o) => ({ triggered: false, disarmed: false, locks: 0, lockJammed: 0, lockDead: 0, doors: 0, windows: 0, doorsTilted: 0,
     windowsTilted: 0, gates: 0, camDead: 0, covers: 0, insecure: true, problem: false, ...o });
-  assert.equal(window.casoraSecuritySummary(sec({ locks: 2, lockJammed: 1, lockDead: 1 }), { summary: 'detailed' }).text,
+  assert.equal(window.hestaraSecuritySummary(sec({ locks: 2, lockJammed: 1, lockDead: 1 }), { summary: 'detailed' }).text,
     '2 Schlösser offen · Schloss klemmt · Schloss offline');
-  const h = window.casoraSecuritySummary(sec({ locks: 1, windows: 2, doors: 1, camDead: 1 }), { summary: 'short' }).html;
+  const h = window.hestaraSecuritySummary(sec({ locks: 1, windows: 2, doors: 1, camDead: 1 }), { summary: 'short' }).html;
   // Short: the most important finding leads in words (owner, 13.11.2026; before: „4 offen“ in front of the icons).
   assert.ok(/class="cs-sum-item cs-sum-lead"[^>]*>Tür offen</.test(h), 'short: „Tür offen“ in front of the icons');
-  assert.ok(/class="cs-sum-item cs-sum-lead"[^>]*>Schloss offline</.test(window.casoraSecuritySummary(sec({ camDead: 1, lockDead: 1, problem: true }), {}).html));
+  assert.ok(/class="cs-sum-item cs-sum-lead"[^>]*>Schloss offline</.test(window.hestaraSecuritySummary(sec({ camDead: 1, lockDead: 1, problem: true }), {}).html));
   // One finding alone in words (security badge rework, 07.11.2026).
-  assert.deepEqual(window.casoraSecuritySummary(sec({ camDead: 1, problem: true }), {}), { text: 'Kamera offline', html: null });
+  assert.deepEqual(window.hestaraSecuritySummary(sec({ camDead: 1, problem: true }), {}), { text: 'Kamera offline', html: null });
   console.log('ok locks');
 }
 
 // ── Phone hub (fam-03, T03 ring text, T09 blinds) ──────────────────────────────
 {
-  const src = read('custom_components/casora/scripts/local/35-phone-hub.js');
+  const src = read('custom_components/hestara/scripts/local/35-phone-hub.js');
   assert.ok(src.includes("', states, hass, this) : \"\";'"), 'the hub cards pass themselves');
   const timers = [];
   const st0 = globalThis.setTimeout, ct0 = globalThis.clearTimeout;
   globalThis.setTimeout = (f) => { timers.push(f); return timers.length; };
   globalThis.clearTimeout = () => {};
   new Function(src)();
-  const P = window._casoraPhoneHub;
+  const P = window._hestaraPhoneHub;
   // Recheck: when Home's badge says something new after the card drew, the card draws again.
   let sub = 'Schloss offen · 2 Fenster offen';
   P.scan = () => ({ chips: [], rooms: [], watch: [], sub });
-  window._casoraUI = { line: (t) => t, stage: (k, o) => o, group: () => '', v3: () => true };
+  window._hestaraUI = { line: (t) => t, stage: (k, o) => o, group: () => '', v3: () => true };
   let redraws = 0;
   const el = { isConnected: true, requestUpdate: () => { redraws++; } };
   P.sec('security', 'hero', {}, {}, el);
@@ -87,22 +87,22 @@ const T = JSON.parse(read('dashboards/casora/button_card_templates.json'));
   // Blinds: with a blinds tile, its blinds – not every cover of the house.
   const S = { 'cover.a': { attributes: {} }, 'cover.b': { attributes: {} }, 'cover.test': { attributes: {} },
     'cover.grp': { attributes: { entity_id: ['cover.a', 'cover.b'] } }, 'cover.tor': { attributes: { device_class: 'garage' } } };
-  window._casoraSecCovers = { singles: (st, l) => l.flatMap((id) => (st[id] && st[id].attributes.entity_id) || [id]) };
-  window.casoraBlindsTile = () => null;
-  assert.deepEqual(window.casoraClimateBlinds({ states: S }, {}, true, true), ['cover.a', 'cover.b', 'cover.test'], 'no tile: every blind');
-  window.casoraBlindsTile = () => ({ entity: 'cover.grp', variables: {} });
-  assert.deepEqual(window.casoraClimateBlinds({ states: S }, {}, true, true), ['cover.a', 'cover.b'], 'the tile\'s blinds (badge 7, popup 6)');
-  window.casoraBlindsTile = () => ({ entity: 'cover.a', variables: { covers: ['cover.a', 'cover.test'] } });
-  assert.deepEqual(window.casoraClimateBlinds({ states: S }, {}, true, true), ['cover.a', 'cover.test']);
+  window._hestaraSecCovers = { singles: (st, l) => l.flatMap((id) => (st[id] && st[id].attributes.entity_id) || [id]) };
+  window.hestaraBlindsTile = () => null;
+  assert.deepEqual(window.hestaraClimateBlinds({ states: S }, {}, true, true), ['cover.a', 'cover.b', 'cover.test'], 'no tile: every blind');
+  window.hestaraBlindsTile = () => ({ entity: 'cover.grp', variables: {} });
+  assert.deepEqual(window.hestaraClimateBlinds({ states: S }, {}, true, true), ['cover.a', 'cover.b'], 'the tile\'s blinds (badge 7, popup 6)');
+  window.hestaraBlindsTile = () => ({ entity: 'cover.a', variables: { covers: ['cover.a', 'cover.test'] } });
+  assert.deepEqual(window.hestaraClimateBlinds({ states: S }, {}, true, true), ['cover.a', 'cover.test']);
   console.log('ok phone hub');
 }
 
 // ── Airing (fam-05) ─────────────────────────────────────────────────────────────
 {
-  new Function(read('custom_components/casora/scripts/local/05-standard-medien.js'))();
-  const V = window._casoraVent;
+  new Function(read('custom_components/hestara/scripts/local/05-standard-medien.js'))();
+  const V = window._hestaraVent;
   const room = (k, status, om, grund) => ({ k, n: k, status, offen_min: om, grund, fenster: true });
-  const states = { 'sensor.casora_lueften': { state: 'ok', attributes: { rooms: [
+  const states = { 'sensor.hestara_lueften': { state: 'ok', attributes: { rooms: [
     room('Bad', 'lueftet', 27 * 1440, 'Fenster offen seit 27 Tagen'), room('Flur', 'lueftet', 8, 'Fenster offen · noch 2 Min.'), room('Küche', 'ok', null, '')] } } };
   const r = V.read(states).rooms;
   assert.equal(r[0].status, 'lange');
@@ -110,26 +110,26 @@ const T = JSON.parse(read('dashboards/casora/button_card_templates.json'));
   assert.equal(r.find((x) => x.k === 'Flur').status, 'lueftet', 'a short airing stays');
   assert.equal(V.level(states, {}, null), 2, 'the house: close the window (orange), not „Raumluft gut“');
   assert.equal(V.tile(states, {}, null), 'Bad');
-  const T2 = T.casora_popup_vent.tap_action.casora_popup.title;
-  assert.ok(T2.includes('window.casoraPopupTitle(typeof this'), 'popup title follows the tile\'s name');
+  const T2 = T.hestara_popup_vent.tap_action.hestara_popup.title;
+  assert.ok(T2.includes('window.hestaraPopupTitle(typeof this'), 'popup title follows the tile\'s name');
   console.log('ok airing');
 }
 
 // ── Room temperature of a thermostat (E09) ─────────────────────────────────────
 {
-  const basis = read('custom_components/casora/scripts/local/01-basis.js');
-  const b0 = basis.indexOf('window.casoraRoomTempOf = function');
-  new Function(basis.slice(b0, basis.indexOf('window.casoraPopupTitle = function', b0)))();
+  const basis = read('custom_components/hestara/scripts/local/01-basis.js');
+  const b0 = basis.indexOf('window.hestaraRoomTempOf = function');
+  new Function(basis.slice(b0, basis.indexOf('window.hestaraPopupTitle = function', b0)))();
   const S = { 's.t1': { state: '23.27' }, 's.t2': { state: '22.9' }, 's.bad': { state: 'unavailable' } };
   const rooms = [{ vars: { climate_entity_1: 'climate.bad', temp_sensor_1: 's.bad' } },
     { vars: { climate_entity_1: 'climate.wz', temp_sensor_1: 's.t1', temp_sensor_2: 's.t2' } }];
-  assert.equal(window.casoraRoomTempOf('climate.wz', S, rooms), 23.1, 'the room sensors\' mean, as the badge');
-  assert.equal(window.casoraRoomTempOf('climate.bad', S, rooms), null, 'no reading: the thermostat\'s own');
-  assert.equal(window.casoraRoomTempOf('climate.x', S, rooms), null);
-  const tp = T.casora_thermostat.tap_action.casora_popup.content;
-  assert.ok(tp.includes('window.casoraRoomTempOf(id, states)'), 'popup foot');
+  assert.equal(window.hestaraRoomTempOf('climate.wz', S, rooms), 23.1, 'the room sensors\' mean, as the badge');
+  assert.equal(window.hestaraRoomTempOf('climate.bad', S, rooms), null, 'no reading: the thermostat\'s own');
+  assert.equal(window.hestaraRoomTempOf('climate.x', S, rooms), null);
+  const tp = T.hestara_thermostat.tap_action.hestara_popup.content;
+  assert.ok(tp.includes('window.hestaraRoomTempOf(id, states)'), 'popup foot');
   assert.ok(tp.includes("caption: offH ? 'Einschalten auf'"), 'off: the target is a suggestion (fam-15)');
-  assert.ok(read('custom_components/casora/scripts/local/03-popups.js').includes('window.casoraRoomTempOf(o.id, states)'), 'floor heating popup');
+  assert.ok(read('custom_components/hestara/scripts/local/03-popups.js').includes('window.hestaraRoomTempOf(o.id, states)'), 'floor heating popup');
   console.log('ok room temperature');
 }
 
@@ -144,13 +144,13 @@ const T = JSON.parse(read('dashboards/casora/button_card_templates.json'));
   };
   const hass = { states, entities: {}, devices: {} };
   const vars = { trash_sensors: { 'sensor.bio': 'Bio', 'sensor.rest': 'Restmüll' }, trash_calendar: 'calendar.abfall' };
-  window._casoraTrashCal = { id: 'calendar.abfall', ts: Date.now(), ev: [{ summary: 'Restmüll', start: { date: ymd(day(2)) } }, { summary: 'Bio', start: { date: ymd(day(2)) } }] };
-  const W = window.casoraDevice.waste(hass, vars);
+  window._hestaraTrashCal = { id: 'calendar.abfall', ts: Date.now(), ev: [{ summary: 'Restmüll', start: { date: ymd(day(2)) } }, { summary: 'Bio', start: { date: ymd(day(2)) } }] };
+  const W = window.hestaraDevice.waste(hass, vars);
   if (W.calendar === 'calendar.abfall') {
     assert.equal(W.days, 2);
     assert.equal(W.next.label, 'Bio + Restmüll', 'both bins of the day, as the calendar shows them');
   } else console.log('  (waste calendar comes from settings here – check skipped)');
-  assert.ok(read('custom_components/casora/scripts/local/06-kalender.js').includes(".hcal-dots i{width:7px;height:7px;"), 'dots ≥ 6 px');
+  assert.ok(read('custom_components/hestara/scripts/local/06-kalender.js').includes(".hcal-dots i{width:7px;height:7px;"), 'dots ≥ 6 px');
   console.log('ok waste');
 }
 console.log('zaehlungen_review2: ok');

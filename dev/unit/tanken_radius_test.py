@@ -23,7 +23,7 @@ sys.path.insert(0, os.path.join(ROOT, "dev", "unit", "lib"))
 
 from tanken_fake import ent, make  # noqa: E402
 
-from custom_components.casora import tanken  # noqa: E402
+from custom_components.hestara import tanken  # noqa: E402
 
 KEY = "00000000-0000-0000-0000-000000000000"
 HOME_LNG = 10.0

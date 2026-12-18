@@ -8,10 +8,10 @@
 // in the middle change nothing and send nothing; the dial is not touch-action:none. Desktop (Chromium, mouse):
 // a click into the middle or the gap neither closes nor changes anything; dragging the ring still works.
 // The light is faked in the browser, service calls are only recorded.
-import { open, casoraDashboard, dashboard, fakeStates, check, need, finish, usePage } from './lib.mjs';
+import { open, hestaraDashboard, dashboard, fakeStates, check, need, finish, usePage } from './lib.mjs';
 
-const dash = (await casoraDashboard((d) => d.url === 'qa-arbeit')) || (await casoraDashboard());
-await need('a Casora dashboard', dash);
+const dash = (await hestaraDashboard((d) => d.url === 'qa-arbeit')) || (await hestaraDashboard());
+await need('a Hestara dashboard', dash);
 const L = 'light.qa_dial_test';
 
 // Record light service calls instead of sending them (again after each page load).
@@ -33,7 +33,7 @@ async function setup(opts) {
     supported_color_modes: ['brightness'], color_mode: 'brightness', supported_features: 32 } } }, { sticky: true });
   await spy(page);
   await page.evaluate((L) => window.loadCardHelpers().then((h) => {
-    const el = h.createCardElement({ type: 'custom:button-card', template: 'casora_light', entity: L, name: 'Dial lamp' });
+    const el = h.createCardElement({ type: 'custom:button-card', template: 'hestara_light', entity: L, name: 'Dial lamp' });
     el.classList.add('qa-dial-tile'); el.hass = document.querySelector('home-assistant').hass;
     el.style.cssText = 'position:fixed;left:20px;top:120px;width:170px;height:100px;z-index:99999;';
     document.querySelector('home-assistant').shadowRoot.appendChild(el);
@@ -41,13 +41,13 @@ async function setup(opts) {
   await page.waitForTimeout(1500);
   const t = await page.evaluate(() => { const r = document.querySelector('home-assistant').shadowRoot.querySelector('.qa-dial-tile').getBoundingClientRect(); return { x: r.x + r.width - 30, y: r.y + r.height / 2 }; });
   if (opts.mobile) await page.touchscreen.tap(t.x, t.y); else await page.mouse.click(t.x, t.y);
-  await page.waitForFunction(() => { const p = window.casoraPopup && window.casoraPopup.element; return p && p.hasAttribute('open') && window.__pierce('.hui-dl', p.shadowRoot).length; }, null, { timeout: 15000 }).catch(() => {});
+  await page.waitForFunction(() => { const p = window.hestaraPopup && window.hestaraPopup.element; return p && p.hasAttribute('open') && window.__pierce('.hui-dl', p.shadowRoot).length; }, null, { timeout: 15000 }).catch(() => {});
   await page.waitForTimeout(1200);
   return page;
 }
 // Popup, dial geometry (point at angle/radius in the dial's 420 viewBox → page coordinates), sheet offset.
 const state = (page) => page.evaluate(() => {
-  const pop = window.casoraPopup && window.casoraPopup.element;
+  const pop = window.hestaraPopup && window.hestaraPopup.element;
   if (!pop || !pop.hasAttribute('open') || pop.hasAttribute('closing')) return { open: false, calls: window.__qaCalls.slice() };
   const dl = window.__pierce('.hui-dl', pop.shadowRoot).find((e) => e.getBoundingClientRect().width > 0);
   const surf = pop.shadowRoot.querySelector('.surface');
@@ -61,7 +61,7 @@ const pt = (box, deg, rad) => ({ x: box.x + (210 + rad * Math.cos(deg * Math.PI 
 // largest downward offset during the gesture.
 const touch = async (page, points, gap = 16) => {
   await page.evaluate(() => {
-    const surf = window.casoraPopup.element.shadowRoot.querySelector('.surface');
+    const surf = window.hestaraPopup.element.shadowRoot.querySelector('.surface');
     window.__qaSheet = 0;
     const tick = () => { const m = /translateY\(([\d.]+)px\)/.exec(surf.style.transform || ''); if (m) window.__qaSheet = Math.max(window.__qaSheet, parseFloat(m[1])); if (window.__qaWatch) requestAnimationFrame(tick); };
     window.__qaWatch = true; requestAnimationFrame(tick);
@@ -102,7 +102,7 @@ const arc = (box, from, to, n = 10, rad = 150) => Array.from({ length: n + 1 }, 
 // ── Phone (WebKit and Chromium, touch) ─────────────────────────────────────
 for (const safari of [true, false]) {
   const tag = safari ? 'WebKit' : 'Chromium';
-  const page = await setup({ width: 393, height: safari ? 852 : 560, mobile: true, safari, dark: !safari, theme: 'Casora' });
+  const page = await setup({ width: 393, height: safari ? 852 : 560, mobile: true, safari, dark: !safari, theme: 'Hestara' });
   let s = await state(page);
   await need(tag + ': light popup with a dial', s.open && s.box, s);
   await check(tag + ': ' + 'dial is not touch-action:none (the sheet scrolls over it)', s.ta && s.ta !== 'none', s.ta);
@@ -116,7 +116,7 @@ for (const safari of [true, false]) {
   }
   // Vertical swipe up on the ring's left side (meant to scroll): nothing changes.
   const left = pt(s.box, 180, 150);
-  const scroll = () => page.evaluate(() => { const p = window.casoraPopup && window.casoraPopup.element; const c = p && p.shadowRoot && p.shadowRoot.querySelector('.content'); return c ? { top: c.scrollTop, room: c.scrollHeight - c.clientHeight } : { top: 0, room: 0 }; });
+  const scroll = () => page.evaluate(() => { const p = window.hestaraPopup && window.hestaraPopup.element; const c = p && p.shadowRoot && p.shadowRoot.querySelector('.content'); return c ? { top: c.scrollTop, room: c.scrollHeight - c.clientHeight } : { top: 0, room: 0 }; });
   const sc0 = await scroll();
   let g = await touch(page, Array.from({ length: 8 }, (_, i) => ({ x: left.x, y: left.y - i * 14 })));
   if (!g.touch) console.log('  info   ' + tag + ': touch moves cannot be built in this browser – swipes and turning not checked here');
@@ -126,7 +126,7 @@ for (const safari of [true, false]) {
     const sc1 = await scroll();
     if (g.how === 'cdp' && sc0.room > 20) await check(tag + ': … and the sheet scrolled instead', sc1.top > sc0.top, { sc0, sc1 });
     else console.log('  info   ' + tag + ': sheet scrolling over the ring not measured (' + (g.how === 'cdp' ? 'nothing to scroll' : 'synthetic touch') + ')');
-    await page.evaluate(() => { window.casoraPopup.element.shadowRoot.querySelector('.content').scrollTop = 0; });
+    await page.evaluate(() => { window.hestaraPopup.element.shadowRoot.querySelector('.content').scrollTop = 0; });
     await page.waitForTimeout(300);
     s = await state(page);
     const mid = pt(s.box, 270, 0);
@@ -153,7 +153,7 @@ for (const safari of [true, false]) {
     // DH-02 with a popup taller than the screen (house lighting on the phone dashboard): a vertical swipe
     // starting on the ring's side scrolls the sheet and changes nothing.
     if (g.how === 'cdp') {
-      await page.evaluate(() => window.casoraPopup.close());
+      await page.evaluate(() => window.hestaraPopup.close());
       await page.waitForTimeout(800);
       await dashboard(page, dash.url + '-mobile', 3).catch(() => {});
       await spy(page);
@@ -161,7 +161,7 @@ for (const safari of [true, false]) {
         && /Beleuchtung/.test((e.shadowRoot && e.shadowRoot.textContent) || '')); if (!b) return null; const r = b.getBoundingClientRect(); return { x: r.x + r.width / 2, y: r.y + r.height / 2 }; });
       if (badge) {
         await page.touchscreen.tap(badge.x, badge.y);
-        await page.waitForFunction(() => { const p = window.casoraPopup && window.casoraPopup.element; return p && p.hasAttribute('open') && window.__pierce('.hui-dl', p.shadowRoot).length; }, null, { timeout: 15000 }).catch(() => {});
+        await page.waitForFunction(() => { const p = window.hestaraPopup && window.hestaraPopup.element; return p && p.hasAttribute('open') && window.__pierce('.hui-dl', p.shadowRoot).length; }, null, { timeout: 15000 }).catch(() => {});
         await page.waitForTimeout(1200);
         s = await state(page);
         const c0 = await scroll(), calls0 = s.calls.length, q0 = s.pct;
@@ -181,7 +181,7 @@ for (const safari of [true, false]) {
 
 // ── Desktop (Chromium, mouse) ─────────────────────────────────────────────
 {
-  const page = await setup({ width: 1440, height: 900, dark: true, theme: 'Casora' });
+  const page = await setup({ width: 1440, height: 900, dark: true, theme: 'Hestara' });
   let s = await state(page);
   await need('desktop: light popup with a dial', s.open && s.box, s);
   const p0 = s.pct;

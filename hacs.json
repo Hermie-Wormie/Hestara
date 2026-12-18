@@ -1,7 +1,7 @@
 {
-  "name": "Casora",
+  "name": "Hestara",
   "homeassistant": "2026.9.0",
   "zip_release": true,
-  "filename": "casora.zip",
+  "filename": "hestara.zip",
   "hide_default_branch": true
 }

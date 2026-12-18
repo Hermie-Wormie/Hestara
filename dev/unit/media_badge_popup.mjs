@@ -1,31 +1,31 @@
 // #64: the media badge said "1 läuft" (a TV that was only "on"), but its tap opened nothing – the row it expanded
-// only showed players with a title. Now the badge counts with window._casoraMediaBadge (32-media-badge.js) and its tap
-// opens casora_popup_media, which lists every configured player with the same rule: what "läuft" counts is exactly
+// only showed players with a title. Now the badge counts with window._hestaraMediaBadge (32-media-badge.js) and its tap
+// opens hestara_popup_media, which lists every configured player with the same rule: what "läuft" counts is exactly
 // the "Läuft" list of the popup, and the tap always opens the popup (also when nothing plays).
 //   node dev/unit/media_badge_popup.mjs
 import fs from 'node:fs';
 import assert from 'node:assert/strict';
 
 const read = (p) => fs.readFileSync(new URL('../../' + p, import.meta.url), 'utf8');
-const T = JSON.parse(read('dashboards/casora/button_card_templates.json'));
+const T = JSON.parse(read('dashboards/hestara/button_card_templates.json'));
 const esc = (t) => String(t == null ? '' : t).replace(/[&<>"']/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
 
 globalThis.window = globalThis;
 const groups = [];
-// The real list helpers of UI.group (casora-core.js): each list drops the leading words its rows share, unless the
+// The real list helpers of UI.group (hestara-core.js): each list drops the leading words its rows share, unless the
 // caller passes keepNames.
-const core = read('custom_components/casora/scripts/casora-core.js');
-const dropRowPrefix = new Function('window', core.slice(core.indexOf('  window.casoraDropCommonPrefix = function'),
+const core = read('custom_components/hestara/scripts/hestara-core.js');
+const dropRowPrefix = new Function('window', core.slice(core.indexOf('  window.hestaraDropCommonPrefix = function'),
   core.indexOf('  function group(rows, label')) + '\nreturn dropRowPrefix;')(window);
-window._casoraUI = {
+window._hestaraUI = {
   esc,
   line: (main, rest) => '<div class="hui-line">' + esc(main) + (rest || []).map((r) => ' · ' + esc(r)).join('') + '</div>',
   group: (rows, label, labelAction, opts) => { rows = opts && opts.keepNames ? rows : dropRowPrefix(rows); groups.push({ label, rows }); return '<div class="g">' + esc(label) + rows.map((r) => '<div>' + esc(r.label) + '|' + esc(r.sub || '') + '|' + esc(r.value || r.action || '') + '</div>').join('') + '</div>'; },
   note: (t) => '<div class="note">' + esc(t) + '</div>',
 };
-window._casoraSoftKit = { secCard: (watch, code) => ({ watch, code }), layout: (o) => ({ o }) };
-new Function(read('custom_components/casora/scripts/local/32-media-badge.js'))();
-const B = window._casoraMediaBadge;
+window._hestaraSoftKit = { secCard: (watch, code) => ({ watch, code }), layout: (o) => ({ o }) };
+new Function(read('custom_components/hestara/scripts/local/32-media-badge.js'))();
+const B = window._hestaraMediaBadge;
 assert.ok(B && B.popup && B.count, 'module loaded');
 
 const now = new Date().toISOString();
@@ -82,7 +82,7 @@ assert.equal(B.word(states[ID.gone]), 'Nicht verfügbar');
 assert.equal(B.word(undefined), 'Nicht verfügbar');
 
 // ── The badge's sub-line, with and without the module, equals the popup's "Läuft" list ──
-const tpl = T.casora_badge_media_group;
+const tpl = T.hestara_badge_media_group;
 const body = tpl.name.trim().replace(/^\[\[\[/, '').replace(/\]\]\]$/, '');
 const badge = (ids, win, extra) => {
   const v = Object.assign({}, extra || {});
@@ -175,12 +175,12 @@ assert.deepEqual(P.o.fields.list.card.watch, [ID.tvOn, ID.playing], 'unique play
 assert.match(P.o.fields.list.card.code, /"timeout":5/);
 
 // ── Templates: the tap always opens the popup ──
-assert.ok(T.casora_popup_media, 'casora_popup_media');
-assert.match(T.casora_popup_media.tap_action.casora_popup.content, /_casoraMediaBadge\.popup/);
-assert.deepEqual(tpl.template, ['casora_badge_base', 'casora_popup_media']);
+assert.ok(T.hestara_popup_media, 'hestara_popup_media');
+assert.match(T.hestara_popup_media.tap_action.hestara_popup.content, /_hestaraMediaBadge\.popup/);
+assert.deepEqual(tpl.template, ['hestara_badge_base', 'hestara_popup_media']);
 assert.equal(tpl.tap_action, undefined, 'no own tap (the expanded row stayed empty for a TV that was on)');
 const uses = [];
-const walk = (o) => { if (Array.isArray(o)) o.forEach(walk); else if (o && typeof o === 'object') { if (o.template === 'casora_badge_media_group') uses.push(o); Object.values(o).forEach(walk); } };
+const walk = (o) => { if (Array.isArray(o)) o.forEach(walk); else if (o && typeof o === 'object') { if (o.template === 'hestara_badge_media_group') uses.push(o); Object.values(o).forEach(walk); } };
 walk(T);
 assert.ok(uses.length >= 3, 'room, phone room, phone home');
 for (const u of uses) {

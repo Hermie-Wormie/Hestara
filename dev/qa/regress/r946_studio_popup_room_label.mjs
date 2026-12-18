@@ -1,17 +1,17 @@
 // @zustand: arbeit
 // @parallel: ui
-// @deckt: custom_components/casora/panel/casora-panel-popups.js#_cpOpen,_cpClose,_cpExtract,withRoom, custom_components/casora/panel/casora-panel-types.js#casoraStudioRoomOf, custom_components/casora/scripts/casora-core.js#roomLabelOf,_casoraRoomLabelOf,casora-popup
+// @deckt: custom_components/hestara/panel/hestara-panel-popups.js#_cpOpen,_cpClose,_cpExtract,withRoom, custom_components/hestara/panel/hestara-panel-types.js#hestaraStudioRoomOf, custom_components/hestara/scripts/hestara-core.js#roomLabelOf,_hestaraRoomLabelOf,hestara-popup
 // Issue #279 (comment 01.12.2026): in the Studio, room „Waschküche“, tile „Waschmaschine“, the popup preview said
 // „ZUHAUSE“ above the title; the same popup on the dashboard says „WASCHKÜCHE“. The popup's label is the dashboard's
-// room of the tile's entity (window._casoraRoomOf reads the open dashboard's config), else its HA area. The preview's
+// room of the tile's entity (window._hestaraRoomOf reads the open dashboard's config), else its HA area. The preview's
 // popup had no tile behind it (its source card is taken down once the popup is built, so no _ringSrc and no label at
 // all), and the Studio has no dashboard open for the lookup. Expected: the preview names the
 // room being edited, as the dashboard does – also a room's badge (the energy badge said „Zuhause“ too, the dashboard
-// the room); a tile on Home keeps „Zuhause“; closing the preview hands window._casoraRoomOf back. Nothing is saved.
+// the room); a tile on Home keeps „Zuhause“; closing the preview hands window._hestaraRoomOf back. Nothing is saved.
 import { open, usePage, studio, studioRetry, studioDashboard, fakeStates, check, need, finish } from './lib.mjs';
 
-const dash = process.env.CASORA_QA_DASH || await studioDashboard();
-await need('Casora dashboard for the Studio', dash);
+const dash = process.env.HESTARA_QA_DASH || await studioDashboard();
+await need('Hestara dashboard for the Studio', dash);
 const { page } = await open({ dark: false, width: 1440, height: 1000 });
 usePage(page);
 await studioRetry(page, dash, () => studio(page, dash));
@@ -21,8 +21,8 @@ await fakeStates(page, {
   'sensor.qa_r946_washer': { state: 'running', attributes: { friendly_name: 'QA Waschmaschine' } },
 }, { sticky: true });
 
-await page.evaluate(() => { window.__qaRoomOfBefore = window._casoraRoomOf; });
-const TILE = { type: 'custom:button-card', template: 'casora_waschmaschine', entity: 'sensor.qa_r946_washer', name: 'QA Waschmaschine' };
+await page.evaluate(() => { window.__qaRoomOfBefore = window._hestaraRoomOf; });
+const TILE = { type: 'custom:button-card', template: 'hestara_waschmaschine', entity: 'sensor.qa_r946_washer', name: 'QA Waschmaschine' };
 // The label and title of the preview popup for a selection (tile added to room i, or a badge group) in room i.
 const preview = async (i, sel) => {
   await page.evaluate(([i, sel, TILE]) => {
@@ -45,7 +45,7 @@ const preview = async (i, sel) => {
   for (let k = 0; k < 30; k++) {
     got = await page.evaluate(() => {
       const p = window.__panel();
-      const pop = p._cpLayer && p._cpLayer.querySelector('casora-popup');
+      const pop = p._cpLayer && p._cpLayer.querySelector('hestara-popup');
       return pop ? { brow: (pop._headerEyebrow || {}).textContent || '', title: (pop._headerTitle || {}).textContent || '' } : null;
     });
     if (got && got.title) break;
@@ -80,8 +80,8 @@ const after = await page.evaluate((id) => {
   p._cpClose(true);
   p._state.compact.rooms.forEach((r) => { r.tiles = (r.tiles || []).filter((x) => x.entity !== id); });
   p._rebuildPreview();
-  return { restored: window._casoraRoomOf === window.__qaRoomOfBefore };
+  return { restored: window._hestaraRoomOf === window.__qaRoomOfBefore };
 }, TILE.entity);
 // The dashboard's own lookup after the preview: never the Studio's rooms.
-await check('closing the preview hands window._casoraRoomOf back', after.restored, after);
+await check('closing the preview hands window._hestaraRoomOf back', after.restored, after);
 await finish();

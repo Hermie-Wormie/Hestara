@@ -1,5 +1,5 @@
 // Issue #377 (follow-up 11.12.2026): a smoke detector that went off again showed its row in the bell, but no dot.
-// The read marker of safety rows (casora_notify_seen_v1, key "<entity>|smoke") outlived the end of the alarm by
+// The read marker of safety rows (hestara_notify_seen_v1, key "<entity>|smoke") outlived the end of the alarm by
 // two hours, so a second alarm within that time took the first alarm's time and counted as read.
 // Expected: every new alarm (the sensor was off in between) is new; the same alarm across an HA restart
 // (unavailable or missing for a while, then on again with a new last_changed) stays read. Same for a triggered
@@ -8,8 +8,8 @@
 import fs from 'node:fs';
 import assert from 'node:assert/strict';
 
-const core = fs.readFileSync(new URL('../../custom_components/casora/scripts/casora-core.js', import.meta.url), 'utf8');
-const start = core.indexOf('(function () {\n  if (window._casoraNotify) return;');
+const core = fs.readFileSync(new URL('../../custom_components/hestara/scripts/hestara-core.js', import.meta.url), 'utf8');
+const start = core.indexOf('(function () {\n  if (window._hestaraNotify) return;');
 assert.ok(start > 0, 'notify module found');
 const mod = core.slice(start, core.indexOf('\n})();', start) + 6);
 
@@ -24,7 +24,7 @@ const hass = { callWS: () => Promise.resolve([]), entities: {}, devices: {}, are
 Object.defineProperty(hass, 'states', { get: () => states });
 
 // Read an hour ago.
-const store = { casora_notify_read_v1: String(Date.now() - 60 * 60000) };
+const store = { hestara_notify_read_v1: String(Date.now() - 60 * 60000) };
 globalThis.window = globalThis;
 globalThis.localStorage = { getItem: (k) => store[k] ?? null, setItem: (k, v) => { store[k] = String(v); }, removeItem: (k) => { delete store[k]; } };
 globalThis.document = {
@@ -35,17 +35,17 @@ globalThis.document = {
 globalThis.addEventListener = () => {};
 globalThis.dispatchEvent = () => true;
 globalThis.setInterval = () => 0;
-window.casoraSecurityIcon = () => 'window-open';
+window.hestaraSecurityIcon = () => 'window-open';
 const realTimeout = globalThis.setTimeout;
 globalThis.setTimeout = () => 0;
 new Function(mod)();
 globalThis.setTimeout = realTimeout;
 
-const N = window._casoraNotify;
+const N = window._hestaraNotify;
 const tick = () => new Promise((r) => setTimeout(r, 5));
 // Live rows only: an alarm that ended stays as a row of its own (glocke_alarm_vorbei.mjs).
-const unreadIds = () => N.rows.filter((r) => r.when > Number(store.casora_notify_read_v1) && !String(r.id).startsWith('casora:ended:')).map((r) => r.id).sort();
-const SMOKE = 'casora:safety:binary_sensor.smoke', ALARM = 'casora:alarm:alarm_control_panel.home';
+const unreadIds = () => N.rows.filter((r) => r.when > Number(store.hestara_notify_read_v1) && !String(r.id).startsWith('hestara:ended:')).map((r) => r.id).sort();
+const SMOKE = 'hestara:safety:binary_sensor.smoke', ALARM = 'hestara:alarm:alarm_control_panel.home';
 
 const cases = [
   ['smoke', SMOKE, 'binary_sensor.smoke', (s, m) => smoke(s === 'on' ? 'on' : s === 'off' ? 'off' : s, m)],

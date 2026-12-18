@@ -1,27 +1,27 @@
 // @zustand: arbeit
-// @deckt: custom_components/casora/scripts/local/27-chart.js
-// Chart tile popup (casora_popup_chart, v3 stage S6) on the made-up "Testserver" (processor temperature): a new value of the sensor must not
+// @deckt: custom_components/hestara/scripts/local/27-chart.js
+// Chart tile popup (hestara_popup_chart, v3 stage S6) on the made-up "Testserver" (processor temperature): a new value of the sensor must not
 // mount the chart on the stage anew (same fault r303 covers for the reading page, fixed there in c34017a6). The stage
-// drew its value into the HTML, so every value meant new HTML, a new empty slot and a new casora-chart (flicker).
-// Checked: six new values → no new casora-chart/button-card in the popup, the chart keeps its lines, the stage number
+// drew its value into the HTML, so every value meant new HTML, a new empty slot and a new hestara-chart (flicker).
+// Checked: six new values → no new hestara-chart/button-card in the popup, the chart keeps its lines, the stage number
 // follows live; a range switch still draws the chart for the new range; "unavailable" still reaches the stage.
 // Nothing is saved: the tile only exists in the browser, states are pushed only in the browser (fakeStates).
-import { open, casoraDashboard, dashboard, check, need, finish, stable, fakeStates } from './lib.mjs';
+import { open, hestaraDashboard, dashboard, check, need, finish, stable, fakeStates } from './lib.mjs';
 
 // A reading with a plate stage (°C). A percentage draws the stage as a wheel whose ring shows the value; that stage
 // still draws anew per value (open, see the commit).
 const ID = 'sensor.testserver_processor_temperature';
 const num = (v) => parseFloat(String(v || '').replace(',', '.'));
-const dash = await casoraDashboard();
-await need('a Casora dashboard', dash);
-const { page } = await open({ width: 1440, height: 1000, theme: 'Casora' });
+const dash = await hestaraDashboard();
+await need('a Hestara dashboard', dash);
+const { page } = await open({ width: 1440, height: 1000, theme: 'Hestara' });
 await dashboard(page, dash.url, 3);
 await need('Testserver in the test house (mock)', await page.evaluate((id) => !!document.querySelector('home-assistant').hass.states[id], ID));
 
 await page.evaluate(async (entity) => {
   const ha = document.querySelector('home-assistant');
   const h = await window.loadCardHelpers();
-  const el = h.createCardElement({ type: 'custom:button-card', template: 'casora_chart', entity, name: 'CPU' });
+  const el = h.createCardElement({ type: 'custom:button-card', template: 'hestara_chart', entity, name: 'CPU' });
   el.classList.add('qa-r488');
   el.hass = ha.hass;
   el.style.cssText = 'position:fixed;left:400px;top:300px;width:220px;height:140px;z-index:99990;';
@@ -32,9 +32,9 @@ await page.waitForFunction(() => { const el = document.querySelector('home-assis
   return el && el.shadowRoot && el.shadowRoot.querySelector('ha-card'); }, null, { timeout: 10000 });
 
 const info = () => {
-  const pop = window.__pierce('casora-popup').find((p) => p.hasAttribute('open'));
+  const pop = window.__pierce('hestara-popup').find((p) => p.hasAttribute('open'));
   if (!pop) return null;
-  const ch = window.__pierce('casora-chart', pop.shadowRoot).filter((c) => c.getBoundingClientRect().width > 0);
+  const ch = window.__pierce('hestara-chart', pop.shadowRoot).filter((c) => c.getBoundingClientRect().width > 0);
   const n = window.__pierce('.hui-stage .hui-st-n', pop.shadowRoot).find((x) => x.getBoundingClientRect().height > 0);
   const txt = window.__pierce('.hui-stage', pop.shadowRoot).map((s) => s.textContent).join(' ').replace(/\s+/g, ' ');
   return { charts: ch.length, span: ch[0] && ch[0]._c ? ch[0]._c.span : null,
@@ -48,17 +48,17 @@ await page.mouse.click(at.x, at.y);
 let p = await stable(page, info, null, { max: 15000, quiet: 2000, until: (v) => v && v.paths > 0 && v.value });
 await check('Popup open with a drawn chart on the stage', p && p.charts === 1 && p.paths > 0, p);
 
-// Mark every button-card/casora-chart in the popup, then note each one hung in afterwards (also in shadow roots).
+// Mark every button-card/hestara-chart in the popup, then note each one hung in afterwards (also in shadow roots).
 await page.evaluate(() => {
-  const pop = window.__pierce('casora-popup').find((x) => x.hasAttribute('open'));
+  const pop = window.__pierce('hestara-popup').find((x) => x.hasAttribute('open'));
   window.__r488 = { neu: [] };
-  const tag = (r) => r.querySelectorAll('*').forEach((e) => { if (/^(BUTTON-CARD|CASORA-CHART)$/.test(e.nodeName)) e.__r488 = 1; if (e.shadowRoot) tag(e.shadowRoot); });
+  const tag = (r) => r.querySelectorAll('*').forEach((e) => { if (/^(BUTTON-CARD|HESTARA-CHART)$/.test(e.nodeName)) e.__r488 = 1; if (e.shadowRoot) tag(e.shadowRoot); });
   tag(pop.shadowRoot);
   const seen = new WeakSet();
   const obs = (root) => {
     if (seen.has(root)) return; seen.add(root);
     new MutationObserver((ms) => ms.forEach((m) => m.addedNodes.forEach((n) => {
-      if (/^(BUTTON-CARD|CASORA-CHART)$/.test(n.nodeName) && !n.__r488) window.__r488.neu.push(n.nodeName);
+      if (/^(BUTTON-CARD|HESTARA-CHART)$/.test(n.nodeName) && !n.__r488) window.__r488.neu.push(n.nodeName);
     }))).observe(root, { childList: true, subtree: true });
   };
   const walk = (n) => { if (n.shadowRoot) { obs(n.shadowRoot); walk(n.shadowRoot); } (n.childNodes || []).forEach(walk); };
@@ -74,7 +74,7 @@ await check('Six new values: the chart keeps its lines', p && p.charts === 1 && 
 await check('Six new values: the stage number follows live (46)', p && num(p.value) === 46, p);
 
 // Range switch: the stage draws anew and mounts the chart for the new range.
-await page.evaluate(() => { const s = window.__pierce('[data-casora-cspan]').find((x) => /\|7d$/.test(x.getAttribute('data-casora-cspan'))); s.click(); });
+await page.evaluate(() => { const s = window.__pierce('[data-hestara-cspan]').find((x) => /\|7d$/.test(x.getAttribute('data-hestara-cspan'))); s.click(); });
 p = await stable(page, info, null, { max: 15000, quiet: 2000, until: (v) => v && v.span === '7d' && v.paths > 0 });
 await check('Range "7 Tage": chart drawn for 7 days', p && p.charts === 1 && p.span === '7d' && p.paths > 0, p);
 

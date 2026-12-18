@@ -2,17 +2,17 @@
 // come from the existing dashboard phrases in all nine languages (no new phrases).
 // The expected words are read from the real phrase files (translations/dashboard/phrases/<lang>.json).
 //   node dev/unit/i18n_bell_doorbell.mjs
-// @deckt: custom_components/casora/scripts/casora-core.js#_casoraNotify,tlEntries,tlTexts,tlHtml,ago custom_components/casora/scripts/casora-time.js#casoraUse12
+// @deckt: custom_components/hestara/scripts/hestara-core.js#_hestaraNotify,tlEntries,tlTexts,tlHtml,ago custom_components/hestara/scripts/hestara-time.js#hestaraUse12
 import fs from 'node:fs';
 import assert from 'node:assert/strict';
 import { loadSaverClock } from './lib/core_clock.mjs';
 import { phrases } from './lib/i18n_phrases.mjs';
 
-const core = fs.readFileSync(new URL('../../custom_components/casora/scripts/casora-core.js', import.meta.url), 'utf8');
-const finder = fs.readFileSync(new URL('../../custom_components/casora/scripts/local/00-finder.js', import.meta.url), 'utf8');
-const i18n = fs.readFileSync(new URL('../../custom_components/casora/scripts/casora-i18n.js', import.meta.url), 'utf8');
-const PHRASES = new URL('../../custom_components/casora/translations/dashboard/phrases/', import.meta.url);
-const start = core.indexOf('(function () {\n  if (window._casoraNotify) return;');
+const core = fs.readFileSync(new URL('../../custom_components/hestara/scripts/hestara-core.js', import.meta.url), 'utf8');
+const finder = fs.readFileSync(new URL('../../custom_components/hestara/scripts/local/00-finder.js', import.meta.url), 'utf8');
+const i18n = fs.readFileSync(new URL('../../custom_components/hestara/scripts/hestara-i18n.js', import.meta.url), 'utf8');
+const PHRASES = new URL('../../custom_components/hestara/translations/dashboard/phrases/', import.meta.url);
+const start = core.indexOf('(function () {\n  if (window._hestaraNotify) return;');
 assert.ok(start > 0, 'bell module found');
 const mod = core.slice(start, core.indexOf('\n})();', start) + 6);
 
@@ -32,14 +32,14 @@ globalThis.addEventListener = () => {};
 globalThis.dispatchEvent = () => true;
 globalThis.Event = class { constructor(t) { this.type = t; } };
 globalThis.setInterval = () => 0;
-window.__casoraI18nPhrases = phrases();
-window.casoraSecurityIcon = () => 'shield';
-window.casoraWatchRestarts = () => {};
-loadSaverClock(window);   // the real casoraUse12
-window.casoraNeedsRestart = () => false;
-window.casoraClockText = (h, use12, d) => String(d.getHours()).padStart(2, '0') + ':' + String(d.getMinutes()).padStart(2, '0');
-window.CASORA_NOTIFY_EXTENSIONS = [];
-new Function(finder)(); // the doorbell rule (window.casoraIsDoorbell) loads before the bell, as on the dashboard
+window.__hestaraI18nPhrases = phrases();
+window.hestaraSecurityIcon = () => 'shield';
+window.hestaraWatchRestarts = () => {};
+loadSaverClock(window);   // the real hestaraUse12
+window.hestaraNeedsRestart = () => false;
+window.hestaraClockText = (h, use12, d) => String(d.getHours()).padStart(2, '0') + ':' + String(d.getMinutes()).padStart(2, '0');
+window.HESTARA_NOTIFY_EXTENSIONS = [];
+new Function(finder)(); // the doorbell rule (window.hestaraIsDoorbell) loads before the bell, as on the dashboard
 
 // The phrase a German source text gets in a language, from the real file: exact match first, then the pattern
 // ({1}, {2} are the captured groups). A German text with no entry stays German (de has no entries).
@@ -83,7 +83,7 @@ const GERMAN = /Hat geklingelt|hat geklingelt|vor \d+ Min\.|Gestern|Gerade eben/
 for (const kind of Object.keys(KINDS)) for (const lang of LANGS) {
   const K = KINDS[kind], SRC = K.id;
   const text = fromFile(lang, K.text), rel = fromFile(lang, 'vor 50 Min.'), day = fromFile(lang, 'Gestern');
-  delete window._casoraNotify;
+  delete window._hestaraNotify;
   hass = {
     user: { id: 'u', is_admin: false }, locale: { language: lang, time_format: '24' }, language: lang,
     states: { [SRC]: { entity_id: SRC, state: K.state, attributes: { friendly_name: K.friendly, ...(K.device_class ? { device_class: K.device_class } : {}) } } },
@@ -91,10 +91,10 @@ for (const kind of Object.keys(KINDS)) for (const lang of LANGS) {
     callWS: (msg) => Promise.resolve(msg.type === 'logbook/get_events' ? K.log : null),
     connection: {
       sendMessagePromise: () => Promise.resolve(null),
-      subscribeMessage: (cb, m) => { if (m.type === 'casora/notify_hidden/subscribe') cb({ all: 0, rows: {} }); return Promise.resolve(() => {}); },
+      subscribeMessage: (cb, m) => { if (m.type === 'hestara/notify_hidden/subscribe') cb({ all: 0, rows: {} }); return Promise.resolve(() => {}); },
     },
   };
-  // The dashboard translation of this language (casora-i18n.js reads the language from the page's hass).
+  // The dashboard translation of this language (hestara-i18n.js reads the language from the page's hass).
   const doc = { querySelector: (q) => (q === 'home-assistant' ? { hass: { locale: { language: lang } } } : null), addEventListener() {} };
   new Function('window', 'document', 'customElements', 'MutationObserver', i18n)(
     window, doc, { whenDefined: () => new Promise(() => {}), get: () => null }, class { observe() {} });
@@ -102,7 +102,7 @@ for (const kind of Object.keys(KINDS)) for (const lang of LANGS) {
   globalThis.setTimeout = () => 0;
   new Function(mod)();
   globalThis.setTimeout = realTimeout;
-  const n = window._casoraNotify;
+  const n = window._hestaraNotify;
   n.configureFrom({});
   const rows = await n.refresh();
   const card = rows.find((r) => r.entity === SRC);

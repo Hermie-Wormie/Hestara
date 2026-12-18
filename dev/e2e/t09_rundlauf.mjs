@@ -2,7 +2,7 @@
 import { open, ready, shot, PIERCE, BASE } from './harness.mjs';
 const DASH = process.argv[2] || 'dashboard-hemma'; // Adresse des Test-Dashboards
 const { browser, page, errors } = await open();
-await ready(page, '/casora-studio', () => { const p = window.__panel && window.__panel(); return p && p._state && p._hass; });
+await ready(page, '/hestara-studio', () => { const p = window.__panel && window.__panel(); return p && p._state && p._hass; });
 const H = (fn, a) => page.evaluate(fn, a);
 const get = (u) => H(async (u) => (await document.querySelector('home-assistant').hass.callWS({ type: 'lovelace/config', url_path: u })), u);
 const before = await get(DASH), beforeM = await get(DASH + '-mobile').catch(() => null);
@@ -12,7 +12,7 @@ const log = await H(() => (window.__panel()._logLines || window.__panel()._logs 
 const dirty = await H(() => !window.__panel().$('save').disabled);
 console.log('Nach dem Laden geändert?', dirty);
 // Kleine echte Änderung: Name der ersten Kachel eines Raums (Rundlauf wie beim Bearbeiten).
-if (process.env.UNLOCK) await H(() => { window.CASORA_STUDIO_SAVE_OK = true; });
+if (process.env.UNLOCK) await H(() => { window.HESTARA_STUDIO_SAVE_OK = true; });
 const edit = await H(() => { const p = window.__panel(); const r = p._state.compact.rooms.find((x) => x.tiles.some((t) => t.type === 'custom:button-card' && t.name));
   const t = r.tiles.find((t) => t.type === 'custom:button-card' && t.name); const old = t.name; t.name = (old || 'Kachel') + ' Test'; p._markDirty(); return r.name + ': ' + old + ' → ' + t.name; });
 console.log('Änderung:', edit, '– geändert markiert:', await H(() => !window.__panel().$('save').disabled));

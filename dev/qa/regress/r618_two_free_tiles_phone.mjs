@@ -1,18 +1,18 @@
 // @zustand: arbeit
 // @parallel: allein
-// @deckt: custom_components/casora/panel/casora-panel.js#syncPairTiles,assignTwins
+// @deckt: custom_components/hestara/panel/hestara-panel.js#syncPairTiles,assignTwins
 // GitHub issue 158: a new Universal tile without a device showed on the desktop but not on the phone. Reproduced with
 // a second such tile in the same room: the pair sync matched tiles by kind + device, two Universal tiles without a
 // device counted as one and only the first was copied to the phone layout.
 // Expected: two Universal tiles without a device added to Home in the Studio and saved are both in the phone
 // dashboard and both drawn on the phone (390×844); a second save changes nothing.
 // The dashboards are restored at the end.
-import { open, studio, casoraDashboards, dashboard, check, need, finish, atFinish, usePage } from './lib.mjs';
+import { open, studio, hestaraDashboards, dashboard, check, need, finish, atFinish, usePage } from './lib.mjs';
 import { ws } from '../ws.mjs';
 
-const all = await casoraDashboards();
+const all = await hestaraDashboards();
 const desk = all.find((d) => !d.mobile && all.some((m) => m.url === d.url + '-mobile'));
-await need('a Casora dashboard with a phone layout', desk, all.map((d) => d.url));
+await need('a Hestara dashboard with a phone layout', desk, all.map((d) => d.url));
 const URLS = [desk.url, desk.url + '-mobile'];
 const c = await ws();
 const saved0 = {};
@@ -40,9 +40,9 @@ const found = async (url) => {
   usePage(o.page);
   await studio(o.page, desk.url);
   const st = await o.page.evaluate(async (names) => {
-    const p = window.__panel(), I = window.__casoraPanelInternals, rooms = p._state.compact.rooms;
+    const p = window.__panel(), I = window.__hestaraPanelInternals, rooms = p._state.compact.rooms;
     const hi = rooms.findIndex((r) => I.isHomeRoom(r, rooms));
-    const type = I.TILE_TYPES.find((t) => t.id === 'casora_free');
+    const type = I.TILE_TYPES.find((t) => t.id === 'hestara_free');
     names.forEach((name) => { const tile = I.newTile(type); tile.name = name; tile.variables.qa_158 = true; rooms[hi].tiles.push(tile); });
     p._room = hi; p._sel = null; p._renderTabs(); p._syncPreview();
     await new Promise((r) => setTimeout(r, 800));

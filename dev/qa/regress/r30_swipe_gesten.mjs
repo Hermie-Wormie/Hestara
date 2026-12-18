@@ -11,7 +11,7 @@
 //  4. Punkt antippen springt zur Karte, Wischen auf der Punktleiste blättert
 //  5. Tippen öffnet das Popup, nach einem Wisch öffnet sich keins
 //  6. Maus-Ziehen und Mausrad/Trackpad seitwärts wie Touch; Mausrad senkrecht blättert nicht
-// Messprotokoll (JSON) zusätzlich nach $CASORA_OUT/r30_swipe_gesten.json.
+// Messprotokoll (JSON) zusätzlich nach $HESTARA_OUT/r30_swipe_gesten.json.
 import fs from 'node:fs';
 import { open, check, need, finish, usePage, BASE, atFinish, stable } from './lib.mjs';
 import { ws } from '../ws.mjs';
@@ -20,19 +20,19 @@ const DASH = 'qa-swipe';
 const log = [];
 
 // ── Prüf-Dashboards: Kopie von qa-arbeit(-mobile), drei Kacheln je Reihe zu einem Stapel ──
-const swipeOf = (cards) => ({ type: 'custom:casora-swipe-card', always_active: true, cards });
+const swipeOf = (cards) => ({ type: 'custom:hestara-swipe-card', always_active: true, cards });
 const tpl = (x) => [].concat(x.template || []);
 const cp = (x) => JSON.parse(JSON.stringify(x));
 const rowsIn = (o, out = []) => {
   if (Array.isArray(o)) o.forEach((x) => rowsIn(x, out));
   else if (o && typeof o === 'object') {
-    if (o.type === 'custom:casora-smart-row') out.push(o);
+    if (o.type === 'custom:hestara-smart-row') out.push(o);
     for (const k of Object.keys(o)) if (k !== 'variables') rowsIn(o[k], out);
   }
   return out;
 };
 const stack = (row) => {
-  const i = row.cards.findIndex((x) => tpl(x).includes('casora_thermostat'));
+  const i = row.cards.findIndex((x) => tpl(x).includes('hestara_thermostat'));
   if (i < 0) return false;
   row.cards.splice(i, 3, swipeOf(row.cards.slice(i, i + 3)));
   return true;
@@ -56,8 +56,8 @@ try {
 } catch (e) { /* need() unten */ }
 await need('Dashboard qa-arbeit(-mobile) im Zustand arbeit', desk && mob);
 const wz = (desk.views || []).find((v) => v.path === 'wohnzimmer');
-const mrow = (mob.views[0].cards || []).find((x) => x.type === 'custom:casora-smart-row');
-const after = (name) => mrow && mrow.cards[mrow.cards.findIndex((x) => tpl(x).includes('casora_mobile_header') && x.name === name) + 1];
+const mrow = (mob.views[0].cards || []).find((x) => x.type === 'custom:hestara-smart-row');
+const after = (name) => mrow && mrow.cards[mrow.cards.findIndex((x) => tpl(x).includes('hestara_mobile_header') && x.name === name) + 1];
 const fav = after('Favorites'), buero = after('Büro'), schlaf = after('Schlafzimmer'), wzm = after('Wohnzimmer');
 await need('Wohnzimmer/Büro/Schlafzimmer mit Thermostat in qa-arbeit', wz && fav && buero && schlaf && wzm);
 // Desktop/Tablet: Stapel in der Mitte der Reihe (nicht vorn angeheftet), damit die Reihe an
@@ -65,13 +65,13 @@ await need('Wohnzimmer/Büro/Schlafzimmer mit Thermostat in qa-arbeit', wz && fa
 {
   const r = rowsIn(wz)[0];
   await need('Desktop-Reihe Wohnzimmer gestapelt', stack(r));
-  const i = r.cards.findIndex((x) => x.type === 'custom:casora-swipe-card');
+  const i = r.cards.findIndex((x) => x.type === 'custom:hestara-swipe-card');
   const [sw] = r.cards.splice(i, 1);
   delete sw.always_active;
   r.cards.splice(Math.min(3, r.cards.length), 0, sw);
 }
 // Handy: Stapel in den Favoriten (dazu genug Kacheln, dass die Seite scrollt) und im Wohnzimmer (Overlay).
-const bi = buero.cards.findIndex((x) => tpl(x).includes('casora_thermostat'));
+const bi = buero.cards.findIndex((x) => tpl(x).includes('hestara_thermostat'));
 fav.cards.push(...cp(schlaf.cards), swipeOf(cp(buero.cards.slice(bi, bi + 3))), ...cp(schlaf.cards));
 await need('Handy-Reihe Wohnzimmer gestapelt', stack(wzm));
 wzm.cards.push(...cp(schlaf.cards), ...cp(schlaf.cards));
@@ -89,25 +89,25 @@ wzm.cards.push(...cp(schlaf.cards), ...cp(schlaf.cards));
 // ── Im Browser ──
 const PAGE_HELPERS = () => {
   const up = (e) => e.parentElement || (e.getRootNode() && e.getRootNode().host) || null;
-  const inOverlay = (x) => { for (let e = x; e; e = up(e)) if (e.hasAttribute && e.hasAttribute('data-casora-filter-overlay')) return true; return false; };
+  const inOverlay = (x) => { for (let e = x; e; e = up(e)) if (e.hasAttribute && e.hasAttribute('data-hestara-filter-overlay')) return true; return false; };
   const deep = (x, y) => { let e = document.elementFromPoint(x, y); while (e && e.shadowRoot) { const i = e.shadowRoot.elementFromPoint(x, y); if (!i || i === e) break; e = i; } return e; };
   const hits = (s) => { const r = s.getBoundingClientRect(); for (let e = deep(r.x + r.width / 2, r.y + r.height / 2); e; e = up(e)) if (e === s) return true; return false; };
   window.__swPick = (overlay) => {
-    window.__sw = window.__pierce('casora-swipe-card').find((s) => {
+    window.__sw = window.__pierce('hestara-swipe-card').find((s) => {
       const r = s.getBoundingClientRect();
       return r.width > 0 && r.y > 60 && r.bottom <= innerHeight && (!overlay || inOverlay(s)) && hits(s);
     }) || null;
     // Raum-Overlay mit Kategorien (1.0.6): der Stapel liegt in seiner Gruppe (Klima) und damit
     // oft unter dem Bildrand – ins Bild scrollen, der nächste Durchlauf wählt ihn dann.
     if (!window.__sw && overlay) {
-      const s = window.__pierce('casora-swipe-card').find((x) => x.getBoundingClientRect().width > 0 && inOverlay(x));
+      const s = window.__pierce('hestara-swipe-card').find((x) => x.getBoundingClientRect().width > 0 && inOverlay(x));
       if (s) s.scrollIntoView({ block: 'center' });
     }
     return !!window.__sw;
   };
   // Desktop/Tablet: Reihe so scrollen, dass der Stapel mittig liegt (Platz nach beiden Seiten).
   window.__swCenter = () => {
-    const s = window.__pierce('casora-swipe-card').find((x) => x.getBoundingClientRect().width > 0);
+    const s = window.__pierce('hestara-swipe-card').find((x) => x.getBoundingClientRect().width > 0);
     if (!s) return;
     for (let e = up(s); e; e = up(e)) {
       if (/auto|scroll/.test(getComputedStyle(e).overflowX) && e.scrollWidth > e.clientWidth + 1 && e !== document.documentElement) {
@@ -147,7 +147,7 @@ const PAGE_HELPERS = () => {
       idx: s._index, n: (s._cards || []).length, x: r.x, y: r.y, w: r.width, h: r.height, dots,
       page: Math.round(document.scrollingElement.scrollTop), vscroll: vs ? Math.round(vs.scrollTop) : null,
       row: row ? Math.round(row.scrollLeft) : null, rowMax: row ? row.scrollWidth - row.clientWidth : null,
-      pop: window.__pierce('casora-popup').some((p) => { const b = p.getBoundingClientRect(); return b.width > 0 && b.height > 0; }),
+      pop: window.__pierce('hestara-popup').some((p) => { const b = p.getBoundingClientRect(); return b.width > 0 && b.height > 0; }),
     };
   };
   // Wurde eine Touch-Bewegung verhindert? (Dokument-Listener läuft nach dem der Karte.)
@@ -186,11 +186,11 @@ async function session({ label, url, safari, device, overlay }) {
   await page.goto(BASE + url, { waitUntil: 'domcontentloaded' });
   const { PIERCE } = await import('../../e2e/harness.mjs');
   await page.addScriptTag({ content: PIERCE });
-  await page.waitForFunction(() => window.__pierce('casora-swipe-card').some((s) => s.getBoundingClientRect().width > 0), null, { timeout: 60000 });
+  await page.waitForFunction(() => window.__pierce('hestara-swipe-card').some((s) => s.getBoundingClientRect().width > 0), null, { timeout: 60000 });
   // Bis die Swipe-Kacheln stehen (Lage + Zahl), statt fest 3 s.
-  await stable(page, () => window.__pierce('casora-swipe-card').map((s) => { const r = s.getBoundingClientRect(); return [Math.round(r.x), Math.round(r.y), Math.round(r.width)]; }), null, { max: 5000, quiet: 900 });
+  await stable(page, () => window.__pierce('hestara-swipe-card').map((s) => { const r = s.getBoundingClientRect(); return [Math.round(r.x), Math.round(r.y), Math.round(r.width)]; }), null, { max: 5000, quiet: 900 });
   await page.evaluate(PAGE_HELPERS);
-  const filter = (f) => page.evaluate((v) => window.dispatchEvent(new CustomEvent('ll-custom', { detail: { casora_filter: v } })), f);
+  const filter = (f) => page.evaluate((v) => window.dispatchEvent(new CustomEvent('ll-custom', { detail: { hestara_filter: v } })), f);
   const pick = (ms) => page.waitForFunction((o) => window.__swPick(o), overlay, { timeout: ms }).then(() => true, () => false);
   let picked = false;
   if (overlay) {
@@ -204,7 +204,7 @@ async function session({ label, url, safari, device, overlay }) {
   }
   if (device !== 'phone') { await page.evaluate(() => window.__swCenter()); await page.waitForTimeout(600); }
   // Kein automatisches Weiterblättern während der Messung.
-  await page.evaluate(() => window.__pierce('casora-swipe-card').forEach((s) => { clearInterval(s._autoTimer); s._config = { ...s._config, auto_swipe_interval: 0 }; }));
+  await page.evaluate(() => window.__pierce('hestara-swipe-card').forEach((s) => { clearInterval(s._autoTimer); s._config = { ...s._config, auto_swipe_interval: 0 }; }));
   picked = await pick(15000);
   // Unter Last (09.10.2026 im Gate: WebKit Desktop) lag die Kachel nach dem Zentrieren noch nicht im
   // Bild, weil die Reihe sich danach noch einmal aufbaute – einmal neu zentrieren und weiter warten.
@@ -361,6 +361,6 @@ try {
 } finally {
   await cleanup();
   c.close();
-  try { fs.writeFileSync((process.env.CASORA_OUT || '/tmp/casora-qa') + '/r30_swipe_gesten.json', JSON.stringify(log, null, 1)); } catch (e) { /* egal */ }
+  try { fs.writeFileSync((process.env.HESTARA_OUT || '/tmp/hestara-qa') + '/r30_swipe_gesten.json', JSON.stringify(log, null, 1)); } catch (e) { /* egal */ }
 }
 await finish();

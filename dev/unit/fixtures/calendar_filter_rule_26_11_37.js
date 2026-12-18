@@ -1,11 +1,11 @@
-// FROZEN COPY of custom_components/casora/scripts/local/06a-kalender-filter.js as released in Casora 26.11.37
+// FROZEN COPY of custom_components/hestara/scripts/local/06a-kalender-filter.js as released in Hestara 26.11.37
 // (git tag v26.11.37, commit 8623fd9d9). Used only by the rollback test dev/unit/calendar_rollback_26_11_37.mjs:
-// it shows what an older Casora does with the settings a newer Studio stored. Do not edit; it is not the live rule.
+// it shows what an older Hestara does with the settings a newer Studio stored. Do not edit; it is not the live rule.
 // Calendar rules shared by the Agenda tile, the greeting, the screensavers and the Studio's Agenda tile preview.
 // Loaded before 06-kalender.js on the dashboard. The Studio's Agenda tile preview loads only this file,
 // so the Studio gets no calendar module (event cache, popup) from it.
 (function () {
-  if (window.casoraCalendarAllows) return;
+  if (window.hestaraCalendarAllows) return;
   // The calendar popup keeps every event. settings: the object to read the words from (the Studio passes
   // its settings draft); omitted, the saved settings. An entry hides a title when the entry's words appear in the
   // title as whole words, together and in the same order. A word is a run of Unicode letters, combining marks or digits
@@ -21,19 +21,19 @@
     return false;
   };
   // The entries (word lists) that hold at least one word; the Studio uses the count for its "filter on" summary.
-  window.casoraCalendarFilterEntries = function (settings) {
-    var saved = settings || (window.casoraSettings ? window.casoraSettings() : {});
+  window.hestaraCalendarFilterEntries = function (settings) {
+    var saved = settings || (window.hestaraSettings ? window.hestaraSettings() : {});
     return String((saved && saved.calendar_filter) || '').split(',').map(words).filter(function (e) { return e.length; });
   };
-  window.casoraCalendarAllows = function (title, settings) {
-    var entries = window.casoraCalendarFilterEntries(settings);
+  window.hestaraCalendarAllows = function (title, settings) {
+    var entries = window.hestaraCalendarFilterEntries(settings);
     var text = words(title);
     return !entries.some(function (entry) { return hasPhrase(text, entry); });
   };
   // The Agenda tile's pick (Upstream's rule): one event per calendar from the calendar states (message,
   // start_time, all_day). A running event wins, then the earliest start. cals: [{ entity, tile }] (tile false is
   // left out); allows(title) skips filtered titles, so a filtered state event leaves its calendar out.
-  window.casoraCalendarNext = function (states, cals, now, allows) {
+  window.hestaraCalendarNext = function (states, cals, now, allows) {
     var best = null;
     (cals || []).forEach(function (c) {
       if (c.tile === false) return;

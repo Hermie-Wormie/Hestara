@@ -22,7 +22,7 @@ import tempfile
 import types
 
 ROOT = os.path.dirname(os.path.dirname(os.path.dirname(os.path.abspath(__file__))))
-PKG = os.path.join(ROOT, "custom_components/casora")
+PKG = os.path.join(ROOT, "custom_components/hestara")
 
 
 class Dummy:
@@ -80,12 +80,12 @@ stub("homeassistant.components.lovelace.const", LOVELACE_DATA="lovelace_data")
 stub("homeassistant.core", callback=lambda f: f, HomeAssistant=object)
 stub("homeassistant.components.http", HomeAssistantView=object)
 
-pkg = types.ModuleType("casora")
+pkg = types.ModuleType("hestara")
 pkg.__path__ = [PKG]
-sys.modules["casora"] = pkg
-tr = importlib.import_module("casora.template_refresh")
-versions = importlib.import_module("casora.versions")
-tp = importlib.import_module("casora.template_print")
+sys.modules["hestara"] = pkg
+tr = importlib.import_module("hestara.template_refresh")
+versions = importlib.import_module("hestara.versions")
+tp = importlib.import_module("hestara.template_print")
 
 spec = importlib.util.spec_from_file_location("vat", os.path.join(ROOT, "dev/unit/vorlagen_auto_test.py"))
 vat = importlib.util.module_from_spec(spec)
@@ -138,7 +138,7 @@ def check(ok, msg):
 
 def main() -> int:
     args = sys.argv[1:]
-    new_bundle = vat.load(os.path.join(PKG, "panel/casora-templates.json"))
+    new_bundle = vat.load(os.path.join(PKG, "panel/hestara-templates.json"))
     new = new_bundle["templates"]
     if args:
         old = vat.load(args[0])["templates"]
@@ -146,7 +146,7 @@ def main() -> int:
         old = copy.deepcopy(new)
         for i, k in enumerate(sorted(old)):
             if i % 3 == 0 and isinstance(old[k], dict):
-                old[k].setdefault("variables", {})["casora_alt"] = i
+                old[k].setdefault("variables", {})["hestara_alt"] = i
     if len(args) >= 3:
         desk = vat.cfg_of(vat.load(args[1]))
         mob = vat.cfg_of(vat.load(args[2]))
@@ -166,9 +166,9 @@ def main() -> int:
 
     tmp = tempfile.mkdtemp()
     try:
-        os.makedirs(os.path.join(tmp, "custom_components/casora/panel"))
-        bundle_path = os.path.join(tmp, "custom_components/casora/panel/casora-templates.json")
-        shutil.copy(os.path.join(PKG, "panel/casora-templates.json"), bundle_path)
+        os.makedirs(os.path.join(tmp, "custom_components/hestara/panel"))
+        bundle_path = os.path.join(tmp, "custom_components/hestara/panel/hestara-templates.json")
+        shutil.copy(os.path.join(PKG, "panel/hestara-templates.json"), bundle_path)
         # Test-HA: nur dort greift die Sperre für dashboard-hemma.
         os.makedirs(os.path.join(tmp, tr.TEST_MARKER))
         hass = Hass(tmp, dashes)
@@ -213,20 +213,20 @@ def main() -> int:
         print("4) neues Bundle → neuer Lauf")
         k2 = next(k for k in sorted(new) if k != edited and isinstance(new[k], dict))
         nb = copy.deepcopy(new_bundle)
-        nb["templates"][k2].setdefault("variables", {})["casora_neu"] = 1
+        nb["templates"][k2].setdefault("variables", {})["hestara_neu"] = 1
         with open(bundle_path, "w", encoding="utf-8") as fh:
             json.dump(nb, fh)
         SNAPS.clear()
         n = asyncio.run(tr.async_refresh_dashboards(hass))
         check(n == 1 and dashes["haus"].saves == 2, "neues Bundle nicht übernommen")
-        check(dashes["haus"].cfg["button_card_templates"][k2]["variables"].get("casora_neu") == 1,
+        check(dashes["haus"].cfg["button_card_templates"][k2]["variables"].get("hestara_neu") == 1,
               "neue Vorlage fehlt")
         check(dashes["haus"].cfg["button_card_templates"][edited]
               == desk_saved["button_card_templates"][edited], "geänderte Vorlage beim 2. Update überschrieben")
 
         print("5) echtes HA (ohne Mock): dashboard-hemma wird normal aufgefrischt")
         shutil.rmtree(os.path.join(tmp, tr.TEST_MARKER))
-        nb["templates"][k2]["variables"]["casora_neu"] = 2
+        nb["templates"][k2]["variables"]["hestara_neu"] = 2
         with open(bundle_path, "w", encoding="utf-8") as fh:
             json.dump(nb, fh)
         asyncio.run(tr.async_refresh_dashboards(hass))

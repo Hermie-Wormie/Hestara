@@ -1,22 +1,22 @@
 // @zustand: arbeit
 // @parallel: ui
-// @deckt: custom_components/casora/scripts/casora-core.js#__casoraShadowRoom
+// @deckt: custom_components/hestara/scripts/hestara-core.js#__hestaraShadowRoom
 // Gemeldet 09.10.2026: Der weiche Schatten hervorgehobener (aktiver, weißer) Zeilen in Popups endete
 // rechts und unten als harte, eckige graue Fläche (Fußbodenheizung „Heizkörper Bad · Heizt auf …“,
 // ebenso Schloss, Jalousien, Segmente in Thermostat/Luftreiniger). Ursache: button-card gibt jedem
 // custom_field die Klasse „ellipsis“ (overflow:hidden), dazu schneidet ha-card ab.
-// Prüft in Theme „Casora“ (Desktop 1440 Chromium, Handy 393 WebKit, hell und dunkel): bei jeder aktiven
+// Prüft in Theme „Hestara“ (Desktop 1440 Chromium, Handy 393 WebKit, hell und dunkel): bei jeder aktiven
 // Zeile / jedem aktiven Segment im Popup schneidet kein Vorfahr mit overflow hidden/clip den sichtbaren
 // Teil des box-shadow ab (Versatz + Ausdehnung + ¾ Unschärfe; die Popup-Fläche selbst ausgenommen).
-import { open, casoraDashboard, dashboard, check, need, finish, fakeStates } from './lib.mjs';
+import { open, hestaraDashboard, dashboard, check, need, finish, fakeStates } from './lib.mjs';
 
-process.env.CASORA_THEME = 'Casora';
-const dash = await casoraDashboard();
-await need('ein Casora-Dashboard', dash);
+process.env.HESTARA_THEME = 'Hestara';
+const dash = await hestaraDashboard();
+await need('ein Hestara-Dashboard', dash);
 
 const ACT = '.hui-srow.hui-act, .hui-sg.on, .lps-row.on, .fb-sel, .lkbar';
 const MEASURE = (ACT) => {
-  const pop = window.casoraPopup && window.casoraPopup.surface;
+  const pop = window.hestaraPopup && window.hestaraPopup.surface;
   if (!pop) return null;
   const FR = pop.getBoundingClientRect();
   const up = (e) => { const p = e.assignedSlot || e.parentNode || e.host || null; return p && p.nodeType === 11 ? p.host : p; };
@@ -65,7 +65,7 @@ const VIEWS = [
 let total = 0;
 for (const dark of [false, true]) for (const V of VIEWS) {
   const tag = V.name + (dark ? ' dunkel' : ' hell');
-  const { page, browser } = await open({ ...V.o, dark, theme: 'Casora' });
+  const { page, browser } = await open({ ...V.o, dark, theme: 'Hestara' });
   await dashboard(page, V.url + '/' + V.view, 3);
   // Je Popup-Art ein Gerät; aktiv machen (nur im Browser), damit aktive Zeilen/Segmente da sind.
   const pick = await page.evaluate(() => {
@@ -88,17 +88,17 @@ for (const dark of [false, true]) for (const V of VIEWS) {
   if (pick.media) patch[pick.media] = { state: 'playing' };
   await fakeStates(page, patch, { sticky: true });
   const cases = [
-    ['Fußbodenheizung', pick.fbh, { type: 'custom:button-card', template: ['casora_thermostat', 'casora_popup_fbh'], entity: pick.fbh, name: 'FBH', variables: {} }],
+    ['Fußbodenheizung', pick.fbh, { type: 'custom:button-card', template: ['hestara_thermostat', 'hestara_popup_fbh'], entity: pick.fbh, name: 'FBH', variables: {} }],
     ['Thermostat', pick.valves[0], null], ['Jalousie', pick.covers[0], null], ['Schloss', pick.lock, null],
     ['Luftreiniger', pick.fan, null], ['Licht', pick.lights[0], null], ['Medien', pick.media, null],
   ];
   for (const [label, id, cfg] of cases) {
     if (!id) { console.log(`  info   ${tag}: kein Gerät für ${label}`); continue; }
     const ok = await page.evaluate(([id, cfg]) => new Promise((res) => {
-      if (window.casoraPopup) window.casoraPopup.close();
-      setTimeout(() => window._casoraNotifyOpenViaCard(id, res, cfg || undefined), 400);
+      if (window.hestaraPopup) window.hestaraPopup.close();
+      setTimeout(() => window._hestaraNotifyOpenViaCard(id, res, cfg || undefined), 400);
     }), [id, cfg]).catch(() => false);
-    await page.waitForFunction(() => { const s = window.casoraPopup && window.casoraPopup.surface; const r = s && s.getBoundingClientRect(); return r && r.height > 100; }, null, { timeout: 8000 }).catch(() => {});
+    await page.waitForFunction(() => { const s = window.hestaraPopup && window.hestaraPopup.surface; const r = s && s.getBoundingClientRect(); return r && r.height > 100; }, null, { timeout: 8000 }).catch(() => {});
     await page.waitForTimeout(1800);
     const m = await page.evaluate(MEASURE, ACT).catch(() => null);
     if (!ok || !m) { console.log(`  info   ${tag}: ${label} öffnet nicht`); continue; }
@@ -106,7 +106,7 @@ for (const dark of [false, true]) for (const V of VIEWS) {
     total += m.n;
     await check(`${tag}: ${label} – Schatten aktiver Zeilen nicht abgeschnitten (${m.n})`, !m.cut.length, m.cut);
   }
-  await page.evaluate(() => window.casoraPopup && window.casoraPopup.close()).catch(() => {});
+  await page.evaluate(() => window.hestaraPopup && window.hestaraPopup.close()).catch(() => {});
   await browser.close();
 }
 await need('aktive Zeilen mit Schatten gemessen', total > 0);

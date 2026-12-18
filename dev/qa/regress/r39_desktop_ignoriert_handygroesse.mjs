@@ -17,7 +17,7 @@ const big = (x) => { x.variables = { ...(x.variables || {}), size: 'large' }; };
 const rowsIn = (o, out = []) => {
   if (Array.isArray(o)) o.forEach((x) => rowsIn(x, out));
   else if (o && typeof o === 'object') {
-    if (o.type === 'custom:casora-smart-row') out.push(o);
+    if (o.type === 'custom:hestara-smart-row') out.push(o);
     for (const k of Object.keys(o)) if (k !== 'variables') rowsIn(o[k], out);
   }
   return out;
@@ -45,8 +45,8 @@ try {
 await need('Dashboard qa-arbeit(-mobile) im Zustand arbeit', desk && mob);
 const wz = (desk.views || []).find((v) => v.path === 'wohnzimmer');
 const drow = wz && rowsIn(wz)[0];
-const mrow = (mob.views[0].cards || []).find((x) => x.type === 'custom:casora-smart-row');
-const wzm = mrow && mrow.cards[mrow.cards.findIndex((x) => tpl(x).includes('casora_mobile_header') && x.name === 'Wohnzimmer') + 1];
+const mrow = (mob.views[0].cards || []).find((x) => x.type === 'custom:hestara-smart-row');
+const wzm = mrow && mrow.cards[mrow.cards.findIndex((x) => tpl(x).includes('hestara_mobile_header') && x.name === 'Wohnzimmer') + 1];
 await need('Wohnzimmer mit mindestens 6 Kacheln (Desktop und Handy)',
   drow && drow.cards.length >= 6 && wzm && (wzm.cards || []).length >= 6);
 BIG.forEach((i) => { big(drow.cards[i]); big(wzm.cards[i]); });
@@ -75,7 +75,7 @@ desk.views = desk.views.map((v) => (v.path === 'home' ? hhome : v));
 }
 
 try {
-  // ── Desktop (Look „Casora“, wie gemeldet): Reihe einreihig, gleiche Höhe, gleiche Abstände, im Bild ──
+  // ── Desktop (Look „Hestara“, wie gemeldet): Reihe einreihig, gleiche Höhe, gleiche Abstände, im Bild ──
   for (const [view, min] of [['home', 4], ['wohnzimmer', 6]]) {
     const { page, browser, context } = await open({ width: 1440, height: 900 });
     await context.addInitScript(() => localStorage.setItem('dockedSidebar', JSON.stringify('always_hidden')));
@@ -85,9 +85,9 @@ try {
     await page.addScriptTag({ content: PIERCE });
     await page.waitForFunction(() => document.querySelector('home-assistant') && document.querySelector('home-assistant').hass, null, { timeout: 60000 });
     await page.evaluate(() => document.querySelector('home-assistant').dispatchEvent(new CustomEvent('settheme',
-      { detail: { theme: 'Casora', dark: true }, bubbles: true, composed: true })));
+      { detail: { theme: 'Hestara', dark: true }, bubbles: true, composed: true })));
     const tiles = (min) => {
-      const row = window.__pierce('casora-smart-row').find((r) => r.getBoundingClientRect().width > 0 && r._config && r._config.sort !== false && r._config.cards.length >= min);
+      const row = window.__pierce('hestara-smart-row').find((r) => r.getBoundingClientRect().width > 0 && r._config && r._config.sort !== false && r._config.cards.length >= min);
       if (!row) return null;
       return [...row.shadowRoot.querySelectorAll('#container > .card-wrapper')]
         .filter((w) => w.style.display !== 'none' && w.getBoundingClientRect().width > 0)
@@ -98,7 +98,7 @@ try {
           const y = Math.min(a.y, k.height ? k.y : a.y), bot = Math.max(a.bottom, k.height ? k.bottom : a.bottom);
           // Kachel-Geometrie aus der Vorlage (styles.card): am Desktop immer die -mq-Werte.
           const bc = [w, ...w.querySelectorAll('*')].map((e) => e.shadowRoot && e.shadowRoot.querySelector('ha-card')).find(Boolean);
-          const areas = bc ? bc.style.getPropertyValue('--casora-tile-areas') : '';
+          const areas = bc ? bc.style.getPropertyValue('--hestara-tile-areas') : '';
           return { x: Math.round(a.x), y: Math.round(y), w: Math.round(a.width), h: Math.round(bot - y), large: w.dataset.size === 'large', lg: areas.includes('-lg') };
         });
     };
@@ -128,19 +128,19 @@ try {
     await page.addScriptTag({ content: PIERCE });
     await page.waitForFunction(() => window.__pierce('button-card').length > 0, null, { timeout: 60000 }).catch(() => {});
     await stable(page, () => window.__pierce('button-card').length, null, { max: 8000, quiet: 1500 });
-    const filter = (f) => page.evaluate((v) => window.dispatchEvent(new CustomEvent('ll-custom', { detail: { casora_filter: v } })), f);
+    const filter = (f) => page.evaluate((v) => window.dispatchEvent(new CustomEvent('ll-custom', { detail: { hestara_filter: v } })), f);
     // Höhen der Kacheln im offenen Raum-Overlay (Reihenfolge wie in der Konfiguration).
     // Große Kacheln über ihre Entität erkennen: mit Raum-Kategorien (1.0.6) verteilt sich der Raum
     // auf mehrere Raster (Licht, Klima, Medien …), die Position im Raster ist nicht mehr der Index.
     const bigEnts = BIG.map((i) => wzm.cards[i] && wzm.cards[i].entity);
     const measure = (bigEnts) => {
       const up = (e) => e.parentElement || (e.getRootNode() && e.getRootNode().host) || null;
-      const inOverlay = (x) => { for (let e = x; e; e = up(e)) if (e.hasAttribute && e.hasAttribute('data-casora-filter-overlay')) return true; return false; };
+      const inOverlay = (x) => { for (let e = x; e; e = up(e)) if (e.hasAttribute && e.hasAttribute('data-hestara-filter-overlay')) return true; return false; };
       const entOf = (w) => { const bc = w.localName === 'button-card' ? w : w.querySelector && w.querySelector('button-card'); return (bc && bc._config && bc._config.entity) || null; };
       // Raum-Overlay: Kacheln als Raster (filter-overlay, je Kategorie eines) oder als smart-row.
-      const grids = window.__pierce('.casora-entity-grid').filter((g) => inOverlay(g) && g.getBoundingClientRect().width > 0);
+      const grids = window.__pierce('.hestara-entity-grid').filter((g) => inOverlay(g) && g.getBoundingClientRect().width > 0);
       const gridEls = grids.flatMap((g) => [...g.children]);
-      const row = gridEls.length < 6 && window.__pierce('casora-smart-row').find((r) => inOverlay(r) && r.getBoundingClientRect().width > 0 && r._config && r._config.cards.length >= 6);
+      const row = gridEls.length < 6 && window.__pierce('hestara-smart-row').find((r) => inOverlay(r) && r.getBoundingClientRect().width > 0 && r._config && r._config.cards.length >= 6);
       const els = row ? [...row.shadowRoot.querySelectorAll('#container > .card-wrapper')] : gridEls;
       const out = els.map((w, i) => {
         const b = w.getBoundingClientRect();

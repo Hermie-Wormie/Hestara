@@ -1,4 +1,4 @@
-// @deckt: custom_components/casora/scripts/local/46-screensaver.js#kindAt,pool,selected,has,cameras,monthGrid,dominant,html,context,vars
+// @deckt: custom_components/hestara/scripts/local/46-screensaver.js#kindAt,pool,selected,has,cameras,monthGrid,dominant,html,context,vars
 // Screensavers (46-screensaver.js), the Hemma comparison of 13.11.2026: which kinds alternate („mix“, picked in the
 // Studio, none picked = all), kinds without data are skipped in the alternation (music only while something plays),
 // the two new kinds (cameras, month calendar) and the cover colour.
@@ -15,8 +15,8 @@ loadSaverClock(win);
 const box = { window: win, console, Intl, Date, Math, parseFloat, isFinite, isNaN, parseInt, String, Number, JSON, setInterval: () => 0, clearInterval() {}, location: { search: '', pathname: '/' } };
 vm.createContext(box);
 loadCalendars(win);
-vm.runInContext(read('custom_components/casora/scripts/local/46-screensaver.js'), box);
-const S = win._casoraSaver;
+vm.runInContext(read('custom_components/hestara/scripts/local/46-screensaver.js'), box);
+const S = win._hestaraSaver;
 const J = (x) => JSON.parse(JSON.stringify(x));
 const ALL = J(S.KINDS.map((k) => k.id));
 assert.deepEqual(J(ALL), ['himmel', 'land', 'fotos', 'wort', 'uhr', 'wetter', 'linie', 'woche', 'musik', 'energie', 'ruhe', 'kameras', 'kalender']);
@@ -32,10 +32,10 @@ assert.equal(S.kindAt('kalender', new Date()), 'kalender');
 
 // selected: what the Studio picked, in the order of KINDS; nothing or nonsense = all.
 assert.deepEqual(J(S.selected({})), ALL, 'default: all (as before)');
-assert.deepEqual(J(S.selected({ casora_screensaver_mix: [] })), ALL);
-assert.deepEqual(J(S.selected({ casora_screensaver_mix: ['ruhe', 'wort', 'quatsch'] })), ['wort', 'ruhe'], 'KINDS order, unknown ones dropped');
-assert.deepEqual(J(S.selected({ casora_screensaver_mix: ['quatsch'] })), ALL, 'nothing valid: all');
-assert.deepEqual(J(S.selected({ casora_screensaver_mix: 'wort' })), ALL, 'not a list: all');
+assert.deepEqual(J(S.selected({ hestara_screensaver_mix: [] })), ALL);
+assert.deepEqual(J(S.selected({ hestara_screensaver_mix: ['ruhe', 'wort', 'quatsch'] })), ['wort', 'ruhe'], 'KINDS order, unknown ones dropped');
+assert.deepEqual(J(S.selected({ hestara_screensaver_mix: ['quatsch'] })), ALL, 'nothing valid: all');
+assert.deepEqual(J(S.selected({ hestara_screensaver_mix: 'wort' })), ALL, 'not a list: all');
 
 // has: kinds without data. A house without weather, energy, cameras, photos and with nothing playing.
 const bare = { states: { 'media_player.tv': { state: 'paused', attributes: { media_title: 'X' } } } };
@@ -45,10 +45,10 @@ assert.deepEqual(J(S.pool({}, has(bare))), ['himmel', 'land', 'wort', 'uhr', 'li
 
 // Music only while something plays (#6): in the alternation as soon as a player plays, gone when it pauses.
 const playing = { states: { 'media_player.tv': { state: 'playing', last_updated: '2026-11-13T10:00:00', attributes: { media_title: 'Song', entity_picture: '/api/cover.jpg' } } } };
-assert.ok(S.pool({ casora_screensaver_mix: ['musik', 'wort'] }, has(playing)).includes('musik'), 'playing: music takes its turn');
-assert.deepEqual(J(S.pool({ casora_screensaver_mix: ['musik', 'wort'] }, has(bare))), ['wort'], 'paused: only the word clock');
+assert.ok(S.pool({ hestara_screensaver_mix: ['musik', 'wort'] }, has(playing)).includes('musik'), 'playing: music takes its turn');
+assert.deepEqual(J(S.pool({ hestara_screensaver_mix: ['musik', 'wort'] }, has(bare))), ['wort'], 'paused: only the word clock');
 // Music as the only pick and nothing plays: a calm stand-in (the sky), never an empty pool.
-assert.deepEqual(J(S.pool({ casora_screensaver_mix: ['musik'] }, has(bare))), ['himmel']);
+assert.deepEqual(J(S.pool({ hestara_screensaver_mix: ['musik'] }, has(bare))), ['himmel']);
 const now = new Date('2026-11-13T16:42:00'), rise = Date.parse('2026-11-13T07:30:00'), set = Date.parse('2026-11-13T16:55:00');
 const ctx = (o) => S.context({ hass: bare, now, vars: {}, sun: { rise, set }, rooms: [], ...o });
 assert.match(S.html('musik', ctx({ media: null })), /data-kind="himmel"/, 'music alone without playing: the sky');
@@ -103,22 +103,22 @@ const hc = { entities: {}, states: { 'calendar.a': {}, 'calendar.b': {}, 'calend
 assert.deepEqual(J(S.calendars(hc, ['calendar.c', 'calendar.a'])), ['calendar.c', 'calendar.a']);
 assert.deepEqual(J(S.calendars(hc, ['calendar.gone'])), ['calendar.a', 'calendar.b', 'calendar.c']);
 assert.deepEqual(J(S.calendars(hc, [])), ['calendar.a', 'calendar.b', 'calendar.c']);
-assert.deepEqual(J(S.context({ hass: hc, now, kind: 'kalender', vars: { casora_screensaver_calendars: ['calendar.b'] }, events: [] }).cals), ['calendar.b']);
+assert.deepEqual(J(S.context({ hass: hc, now, kind: 'kalender', vars: { hestara_screensaver_calendars: ['calendar.b'] }, events: [] }).cals), ['calendar.b']);
 // #189: without a pick of its own, the screensaver takes the calendars picked under Settings › Home & devices ›
 // Calendars (as the calendar tile and the greeting do); one shown only in the popup (tile: false) is left out.
-win.casoraSettings = () => ({ calendars: [{ entity: 'calendar.b' }, { entity: 'calendar.c', tile: false }] });
+win.hestaraSettings = () => ({ calendars: [{ entity: 'calendar.b' }, { entity: 'calendar.c', tile: false }] });
 assert.deepEqual(J(S.calendars(hc, [])), ['calendar.b'], 'no pick: the calendars of the settings');
 assert.deepEqual(J(S.calendars(hc, ['calendar.a'])), ['calendar.a'], 'its own pick still wins');
-delete win.casoraSettings;
+delete win.hestaraSettings;
 
 // No light control in the screensaver (owner, 13.11.2026: removed again): no button, even with the old setting.
 const lit = { states: { 'light.a': { state: 'on', attributes: { brightness: 128 } } } };
 for (const k of ['ruhe', 'wort', 'himmel']) {
-  h = S.html(k, S.context({ hass: lit, now, kind: k, vars: { casora_screensaver_light: true }, sun: { rise, set }, bell: [], people: [] }));
+  h = S.html(k, S.context({ hass: lit, now, kind: k, vars: { hestara_screensaver_light: true }, sun: { rise, set }, bell: [], people: [] }));
   assert.ok(!/data-sv-act="light"|cs-lb/.test(h), 'no light button on ' + k);
 }
 assert.equal(S.lightRooms, undefined, 'no light helpers left');
-assert.ok(!/casora_screensaver_light|openLight|lightbulb/.test(read('custom_components/casora/scripts/local/46-screensaver.js')), 'no light code left');
+assert.ok(!/hestara_screensaver_light|openLight|lightbulb/.test(read('custom_components/hestara/scripts/local/46-screensaver.js')), 'no light code left');
 
 // Cover colour: off by default; on, the calm coloured ones take a wash of the playing cover, never the pictures.
 const px = (rgb, n) => Array.from({ length: n }, () => [...rgb, 255]).flat();
@@ -136,12 +136,12 @@ for (const k of ['himmel', 'land', 'fotos', 'kameras', 'musik']) assert.ok(!/cs-
 assert.ok(!/cs-tint/.test(S.html('ruhe', tctx('ruhe', { media: null }))), 'nothing playing: no tint');
 assert.equal(S.context({ hass: playing, now, kind: 'ruhe', vars: {} }).tint, null, 'switch off: no tint');
 assert.equal(S.context({ hass: playing, now, kind: 'ruhe', vars: {} }).media, null, 'switch off: the player is not even asked');
-assert.equal(S.context({ hass: playing, now, kind: 'ruhe', vars: { casora_screensaver_tint: true } }).media.title, 'Song', 'switch on: the playing player');
+assert.equal(S.context({ hass: playing, now, kind: 'ruhe', vars: { hestara_screensaver_tint: true } }).media.title, 'Song', 'switch on: the playing player');
 // The preview: an example colour while the switch is on.
-assert.equal(S.sample(ctx({ vars: { casora_screensaver_tint: true }, media: null })).tint, 'rgb(176,104,72)');
+assert.equal(S.sample(ctx({ vars: { hestara_screensaver_tint: true }, media: null })).tint, 'rgb(176,104,72)');
 assert.equal(S.sample(ctx({ vars: {}, media: null })).tint, null);
 
 // The new settings are dashboard settings like the others.
-const vcfg = { views: [{ cards: [{ variables: { casora_screensaver_mix: ['wort'], casora_screensaver_cameras: ['camera.a'], casora_screensaver_calendars: ['calendar.a'], casora_screensaver_tint: false } }] }] };
-assert.deepEqual(J(S.vars(vcfg)), { casora_screensaver_mix: ['wort'], casora_screensaver_cameras: ['camera.a'], casora_screensaver_calendars: ['calendar.a'], casora_screensaver_tint: false });
+const vcfg = { views: [{ cards: [{ variables: { hestara_screensaver_mix: ['wort'], hestara_screensaver_cameras: ['camera.a'], hestara_screensaver_calendars: ['calendar.a'], hestara_screensaver_tint: false } }] }] };
+assert.deepEqual(J(S.vars(vcfg)), { hestara_screensaver_mix: ['wort'], hestara_screensaver_cameras: ['camera.a'], hestara_screensaver_calendars: ['calendar.a'], hestara_screensaver_tint: false });
 console.log('ok screensaver_mix');

@@ -1,4 +1,4 @@
-// @deckt: custom_components/casora/scripts/local/46-screensaver.js#zoneHass,zoneHM,timeText,dateText,hm,shownDayName,sameShownDay,isShownTomorrow,DRAW.wort,DRAW.linie,nightHtml,html custom_components/casora/scripts/casora-core.js#_sinceText custom_components/casora/scripts/casora-time.js#casoraUse12
+// @deckt: custom_components/hestara/scripts/local/46-screensaver.js#zoneHass,zoneHM,timeText,dateText,hm,shownDayName,sameShownDay,isShownTomorrow,DRAW.wort,DRAW.linie,nightHtml,html custom_components/hestara/scripts/hestara-core.js#_sinceText custom_components/hestara/scripts/hestara-time.js#hestaraUse12
 // The screensaver's times and the tile's "Seit 14:42" follow the Display zone (Home Assistant's zone when the profile
 // says "server", else the device's). The browser is in New York, Home Assistant in Amsterdam: at 01:30 on 5 December
 // in Amsterdam it is 19:30 on 4 December in New York, so the hour AND the date differ between the two.
@@ -12,8 +12,8 @@ import { loadSaver } from './lib/saver_box.mjs';
 const NOW = Date.UTC(2026, 11, 5, 0, 30);   // 01:30 Amsterdam, 19:30 the day before in New York
 const win = { matchMedia: () => ({ matches: false }) };
 loadDayWord(win);
-loadSaverClock(win);   // only casora-time.js: the saver needs no core
-assert.equal(win.casoraClockHtml, undefined, 'no core here, so no casoraClockHtml');
+loadSaverClock(win);   // only hestara-time.js: the saver needs no core
+assert.equal(win.hestaraClockHtml, undefined, 'no core here, so no hestaraClockHtml');
 const S = loadSaver(win);
 
 const hass = (profile) => ({ states: {}, language: 'de', locale: { language: 'de', time_format: '24', time_zone: profile }, config: { time_zone: 'Europe/Amsterdam' } });
@@ -57,7 +57,7 @@ const RealDate = Date;
 class FakeDate extends RealDate { constructor(...a) { if (a.length) super(...a); else super(NOW); } static now() { return NOW; } }
 const doc2 = { querySelector: () => ({ hass: root.h }) };
 const root = { h: null };
-const w2 = { casoraLocale: () => 'de-DE' };
+const w2 = { hestaraLocale: () => 'de-DE' };
 const since = loadCoreSince(w2, doc2);
 const seit = (profile, iso) => {
   root.h = hass(profile);
@@ -77,15 +77,15 @@ assert.equal(pick(badHtml, 'cs-date'), 'Freitag, 4. Dezember', 'unknown zone: th
 assert.match(S.html('linie', ctx(bad, { events: [{ title: 'Nachtschicht', start: Date.parse('2026-12-04T23:30:00Z'), end: Date.parse('2026-12-05T03:15:00Z'), allDay: false }] })).replace(/<[^>]+>/g, '|'), /bis 22:15/, 'unknown zone: event times in the device zone');
 { const h = hass('server'); h.config.time_zone = 'Nowhere/Land'; root.h = h; globalThis.Date = FakeDate;
   try { assert.equal(since({ last_changed: '2026-12-04T23:20:00Z' }), 'Seit 18:20', 'unknown zone: "Seit" in the device zone'); } finally { globalThis.Date = RealDate; } }
-// casoraUse12: the profile's 12 or 24 wins, with none the language's own choice.
-{ let lang = 'en-US'; const w = loadSaverClock({ casoraLocale: () => lang });
-  assert.equal(w.casoraUse12({ locale: { time_format: '12' } }), true, 'profile 12');
-  assert.equal(w.casoraUse12({ locale: { time_format: '24' } }), false, 'profile 24');
-  assert.equal(w.casoraUse12({ locale: { time_format: 'language' } }), true, 'en-US by language');
-  lang = 'de-DE'; assert.equal(w.casoraUse12(), false, 'de-DE by language, no hass'); }
-// Without casora-i18n.js (no casoraLocale) the HA user's language decides, not the device's: both ways, so one is red on any machine.
+// hestaraUse12: the profile's 12 or 24 wins, with none the language's own choice.
+{ let lang = 'en-US'; const w = loadSaverClock({ hestaraLocale: () => lang });
+  assert.equal(w.hestaraUse12({ locale: { time_format: '12' } }), true, 'profile 12');
+  assert.equal(w.hestaraUse12({ locale: { time_format: '24' } }), false, 'profile 24');
+  assert.equal(w.hestaraUse12({ locale: { time_format: 'language' } }), true, 'en-US by language');
+  lang = 'de-DE'; assert.equal(w.hestaraUse12(), false, 'de-DE by language, no hass'); }
+// Without hestara-i18n.js (no hestaraLocale) the HA user's language decides, not the device's: both ways, so one is red on any machine.
 { const w = loadSaverClock({});
-  assert.equal(w.casoraUse12({ locale: { time_format: 'language', language: 'en' } }), true, 'no casoraLocale: English HA user');
-  assert.equal(w.casoraUse12({ locale: { time_format: 'language', language: 'de' } }), false, 'no casoraLocale: German HA user');
-  assert.equal(w.casoraUse12({ language: 'en' }), true, 'no casoraLocale: hass.language'); }
+  assert.equal(w.hestaraUse12({ locale: { time_format: 'language', language: 'en' } }), true, 'no hestaraLocale: English HA user');
+  assert.equal(w.hestaraUse12({ locale: { time_format: 'language', language: 'de' } }), false, 'no hestaraLocale: German HA user');
+  assert.equal(w.hestaraUse12({ language: 'en' }), true, 'no hestaraLocale: hass.language'); }
 console.log('saver_display_zone: ok');

@@ -5,7 +5,7 @@
 // T12 a new chart asks no random sensors and takes the sensor's name.
 // u08-03 plants are found in the device search.
 //   node dev/unit/studio_add_find.mjs
-// @deckt: custom_components/casora/panel/casora-panel-b-ux.js#BY_DOMAIN,WORDS,typeFor custom_components/casora/scripts/local/00-finder.js#casoraWasteSource
+// @deckt: custom_components/hestara/panel/hestara-panel-b-ux.js#BY_DOMAIN,WORDS,typeFor custom_components/hestara/scripts/local/00-finder.js#hestaraWasteSource
 import fs from 'node:fs';
 import assert from 'node:assert/strict';
 import { loadPanel } from './lib/testhaus.mjs';
@@ -13,8 +13,8 @@ import { loadDayWord } from './lib/day_word.mjs';
 
 const read = (p) => fs.readFileSync(new URL('../../' + p, import.meta.url), 'utf8');
 const { P } = await loadPanel();
-const I = window.__casoraPanelInternals;
-const U = window.__casoraStudioUx;
+const I = window.__hestaraPanelInternals;
+const U = window.__hestaraStudioUx;
 const type = (id) => I.TILE_TYPES.find((t) => t.id === id);
 
 // ── A made-up house with a waste schedule, scenes and two coffee machines ─────
@@ -58,22 +58,22 @@ const panel = () => {
 {
   const types = I.TILE_TYPES.filter((t) => !t.hidden);
   const first = (q) => (U.rankTypes(types, q, 4)[0] || {}).id;
-  assert.equal(first('Abfall'), 'casora_trash', '"Abfall" finds the waste tile type');
-  assert.equal(first('Müll'), 'casora_trash', '"Müll" finds the waste tile type');
-  assert.equal(first('mülltonne'), 'casora_trash');
-  assert.equal(first('Diagramm'), 'casora_chart', '"Diagramm" finds the chart tile type');
+  assert.equal(first('Abfall'), 'hestara_trash', '"Abfall" finds the waste tile type');
+  assert.equal(first('Müll'), 'hestara_trash', '"Müll" finds the waste tile type');
+  assert.equal(first('mülltonne'), 'hestara_trash');
+  assert.equal(first('Diagramm'), 'hestara_chart', '"Diagramm" finds the chart tile type');
   assert.deepEqual(U.rankTypes(types, 'xyzzy', 4), [], 'nothing for nonsense');
   // The waste collection itself is an entry of the device list, found by its bins' names.
   const list = panel()._uxDevices();
-  const waste = list.find((c) => c.type === 'casora_trash');
+  const waste = list.find((c) => c.type === 'hestara_trash');
   assert.ok(waste && waste.waste && waste.fresh && waste.suggested, 'waste collection offered');
   assert.equal(waste.roomIndex, 0, 'on Home');
   assert.equal(U.rankDevices(list, 'Bioabfall', 5)[0], waste, '"Bioabfall" finds it');
   assert.equal(U.rankDevices(list, 'Müll', 5)[0], waste, '"Müll" finds it');
   // Once a waste tile exists, it is not offered again.
   const p2 = panel();
-  p2._state = { compact: { rooms: [{ ...rooms[0], tiles: [{ type: 'custom:button-card', template: 'casora_trash' }] }, rooms[1]] } };
-  assert.ok(!p2._uxDevices().some((c) => c.type === 'casora_trash'), 'no second waste entry');
+  p2._state = { compact: { rooms: [{ ...rooms[0], tiles: [{ type: 'custom:button-card', template: 'hestara_trash' }] }, rooms[1]] } };
+  assert.ok(!p2._uxDevices().some((c) => c.type === 'hestara_trash'), 'no second waste entry');
   console.log('ok add: types and waste found');
 }
 
@@ -94,7 +94,7 @@ const panel = () => {
 
 // ── E05: waste tile fields ───────────────────────────────────────────────────
 {
-  const t = type('casora_trash');
+  const t = type('hestara_trash');
   assert.ok(t.entityAdvanced && t.ownData, 'optional sensor under More');
   assert.equal(t.fields[0].key, 'trash_calendar', 'calendar is the first field');
   const p = panel();
@@ -109,27 +109,27 @@ const panel = () => {
 
 // ── E06: preview text of a waste tile without an entity ──────────────────────
 {
-  const templates = JSON.parse(read('dashboards/casora/button_card_templates.json'));
+  const templates = JSON.parse(read('dashboards/hestara/button_card_templates.json'));
   globalThis.DOMParser = class { parseFromString(t) { return { body: { textContent: t, querySelectorAll: () => [] } }; } };
-  window.casoraDevice = { waste: () => ({ bins: [{ label: 'Bio' }], calendar: null, days: 2, next: { label: 'Bio' } }) };
-  loadDayWord(window);   // comes with 00-finder.js, like casoraDevice
-  const txt = window.casoraTileState({ type: 'custom:button-card', template: 'casora_trash', entity: '' }, null, hass, templates);
+  window.hestaraDevice = { waste: () => ({ bins: [{ label: 'Bio' }], calendar: null, days: 2, next: { label: 'Bio' } }) };
+  loadDayWord(window);   // comes with 00-finder.js, like hestaraDevice
+  const txt = window.hestaraTileState({ type: 'custom:button-card', template: 'hestara_trash', entity: '' }, null, hass, templates);
   assert.equal(txt, '2 Tage · Bio', 'same text as the dashboard, not "Automatic"');
-  assert.equal(window.casoraTileState({ type: 'custom:button-card', template: 'casora_light', entity: '' }, null, hass, templates), null,
+  assert.equal(window.hestaraTileState({ type: 'custom:button-card', template: 'hestara_light', entity: '' }, null, hass, templates), null,
     'other tiles without an entity stay as before');
   console.log('ok add: waste preview');
 }
 
 // ── T12: chart ───────────────────────────────────────────────────────────────
 {
-  const t = type('casora_chart');
+  const t = type('hestara_chart');
   assert.ok(t.pickInEditor, 'chart picks its sensor in the editor');
   const p = panel();
   p._ask = async () => { throw new Error('no question with random sensors'); };
   const room = { path: 'x', name: 'X', tiles: [], variables: {} };
   assert.equal(await P._addTileAsk.call(p, room, t), true);
   assert.equal(room.tiles.length, 1);
-  const tile = { type: 'custom:button-card', template: 'casora_chart', entity: '', name: 'Chart', variables: {} };
+  const tile = { type: 'custom:button-card', template: 'hestara_chart', entity: '', name: 'Chart', variables: {} };
   P._fillTile.call(p, tile, t, PWR);
   assert.equal(tile.name, 'TV Power', 'named like its sensor');
   console.log('ok add: chart');
@@ -137,7 +137,7 @@ const panel = () => {
 
 // ── E30: wording ─────────────────────────────────────────────────────────────
 {
-  const de = JSON.parse(read('custom_components/casora/translations/panel/de.json')).exact;
+  const de = JSON.parse(read('custom_components/hestara/translations/panel/de.json')).exact;
   assert.equal(de['Entity list'], 'Geräteliste');
   ['Tile types', 'New tile of this type', 'Waste sensor', 'Scene'].forEach((k) => assert.ok(de[k], 'de: ' + k));
   console.log('ok add: wording');
@@ -162,30 +162,30 @@ const panel = () => {
 // ── u08-01: a Smart Heating room is named after its room, also when the registry names the sensor „Decision“ ──
 {
   const DEC = 'sensor.test_room_decision';
-  const keep = window.casoraShcFind, keepOn = window.casoraCommunityOn;
-  window.casoraShcFind = { present: () => true, rooms: () => [DEC] };
-  window.casoraCommunityOn = new Set(['casora_smart_heating']);
+  const keep = window.hestaraShcFind, keepOn = window.hestaraCommunityOn;
+  window.hestaraShcFind = { present: () => true, rooms: () => [DEC] };
+  window.hestaraCommunityOn = new Set(['hestara_smart_heating']);
   const p = panel();
   p._hass = { ...hass, states: { ...states, [DEC]: st(DEC, 'schedule', { friendly_name: 'Test Room Decision', room_name: 'Test Room' }) },
     entities: { ...entities, [DEC]: { entity_id: DEC, platform: 'advanced_climate', translation_key: 'decision', name: 'Decision' } } };
   const c = p._uxDevices().find((x) => x.entity === DEC);
-  window.casoraShcFind = keep;
-  window.casoraCommunityOn = keepOn;
+  window.hestaraShcFind = keep;
+  window.hestaraCommunityOn = keepOn;
   assert.ok(c, 'room offered');
-  assert.equal(c.type, 'casora_smart_heating');
+  assert.equal(c.type, 'hestara_smart_heating');
   assert.equal(c.name, 'Test Room', 'named after the room, not the registry name');
   console.log('ok add: smart heating room name');
 }
 
 // ── u08-07: the Studio preview of a plant tile says what the dashboard says, with the plant's name ──
 {
-  const templates = JSON.parse(read('dashboards/casora/button_card_templates.json'));
+  const templates = JSON.parse(read('dashboards/hestara/button_card_templates.json'));
   globalThis.DOMParser = class { parseFromString(t) { return { body: { textContent: t, querySelectorAll: () => [] } }; } };
   const PL = 'plant.yucca_test';
   const ent = st(PL, 'problem', { friendly_name: 'Yucca', problems: [{ sensor_type: 'moisture', status: 'high' }], moisture_status: 'High' });
   const h2 = { ...hass, states: { ...states, [PL]: ent } };
-  const tile = { type: 'custom:button-card', template: 'casora_plant', entity: PL, variables: {} };
-  assert.equal(window.casoraTileState(tile, ent, h2, templates), 'Steht zu nass', 'same words as the dashboard tile');
-  assert.equal(window.casoraTileName(tile, ent, h2, templates), 'Yucca', 'named like the plant, not „Pflanze“');
+  const tile = { type: 'custom:button-card', template: 'hestara_plant', entity: PL, variables: {} };
+  assert.equal(window.hestaraTileState(tile, ent, h2, templates), 'Steht zu nass', 'same words as the dashboard tile');
+  assert.equal(window.hestaraTileName(tile, ent, h2, templates), 'Yucca', 'named like the plant, not „Pflanze“');
   console.log('ok preview: plant');
 }

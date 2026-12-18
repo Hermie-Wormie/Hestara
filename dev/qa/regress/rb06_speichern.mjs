@@ -5,13 +5,13 @@
 // Alt+Pfeil verschieben und eine Kachel über ihren Zeilen-Schalter ausschalten, ⌘S sichert; nach
 // neuem Laden stehen Reihenfolge und Platzhalter wieder so da. Handy (WebKit): Kachel unter
 // „Inhalt“ ausschalten, „Fertig“ sichert ins Dashboard (Konfiguration in HA geprüft).
-// Schreibt ins Prüf-Dashboard (qa-arbeit bzw. das erste Casora-Dashboard) – nur im Test-HA; am Ende
+// Schreibt ins Prüf-Dashboard (qa-arbeit bzw. das erste Hestara-Dashboard) – nur im Test-HA; am Ende
 // wird der vorherige Stand beider Dashboards zurückgeschrieben.
-import { open, studio, casoraDashboard, check, need, finish, usePage } from './lib.mjs';
+import { open, studio, hestaraDashboard, check, need, finish, usePage } from './lib.mjs';
 import { ws } from '../ws.mjs';
 
-const dash = await casoraDashboard();
-await need('Casora-Dashboard', dash);
+const dash = await hestaraDashboard();
+await need('Hestara-Dashboard', dash);
 
 const offCount = async () => {
   // Desktop- und Handy-Dashboard zusammen: das Handy-Studio kann beide schreiben.
@@ -40,12 +40,12 @@ let o = await open({ width: 1440, height: 900, dark: false });
 usePage(o.page);
 await studio(o.page, dash.url);
 let H = (fn, a) => o.page.evaluate(fn, a);
-const std = await H(() => ({ key: localStorage.getItem('casora.studio.b'), b: window.__panel().classList.contains('bmode') }));
+const std = await H(() => ({ key: localStorage.getItem('hestara.studio.b'), b: window.__panel().classList.contains('bmode') }));
 await check('Standard: neues Studio ohne eigene Wahl im Browser', std.key === null && std.b, std);
 
 // Raum mit drei Badges und zwei sichtbaren Kacheln
 const room = await H(async () => {
-  const p = window.__panel(), I = window.__casoraPanelInternals;
+  const p = window.__panel(), I = window.__hestaraPanelInternals;
   const rooms = p._state.compact.rooms;
   for (let i = 0; i < rooms.length; i++) {
     if (I.isHomeRoom(rooms[i], rooms)) continue;

@@ -1,4 +1,4 @@
-"""casora.setup_plan without a running HA (issue #131, step 2).
+"""hestara.setup_plan without a running HA (issue #131, step 2).
 
   uv run --python 3.14 --with homeassistant python dev/unit/setup_plan_test.py
 
@@ -28,10 +28,10 @@ sys.path.insert(0, ROOT)
 from homeassistant.core import SupportsResponse  # noqa: E402
 from homeassistant.exceptions import ServiceValidationError  # noqa: E402
 
-from custom_components.casora import setup_plan as sp  # noqa: E402
-from custom_components.casora.live_finder import Ent  # noqa: E402
+from custom_components.hestara import setup_plan as sp  # noqa: E402
+from custom_components.hestara.live_finder import Ent  # noqa: E402
 
-PKG = os.path.join(ROOT, "custom_components", "casora")
+PKG = os.path.join(ROOT, "custom_components", "hestara")
 fails: list[str] = []
 
 
@@ -44,7 +44,7 @@ def check(name, cond, info=""):
 # 1) Tile types against the Studio.
 def studio_types() -> dict[str, str]:
     out: dict[str, str] = {}
-    for fname, start in (("casora-panel.js", "const TILE_TYPES = ["), ("casora-panel-types.js", "window.CASORA_TILE_TYPES = [")):
+    for fname, start in (("hestara-panel.js", "const TILE_TYPES = ["), ("hestara-panel-types.js", "window.HESTARA_TILE_TYPES = [")):
         src = open(os.path.join(PKG, "panel", fname), encoding="utf-8").read()
         i = src.index(start)
         for p in re.split(r"\n  (?=\{ id: \")", src[i:src.index("\n];", i)]):
@@ -73,7 +73,7 @@ E = lambda eid, key=None: Ent(eid, key, "test", None)  # noqa: E731
 devs = {
     "lamp": sp.Dev("Deckenlampe", [E("light.decke")], ("light", "light.decke")),
     "thermo": sp.Dev("Heizkörper", [E("climate.hk"), E("light.hk_led")], ("thermostat", "climate.hk")),
-    "wm": sp.Dev("Waschmaschine", [E("sensor.wm_power")], ("casora_washer", "sensor.wm_state")),
+    "wm": sp.Dev("Waschmaschine", [E("sensor.wm_power")], ("hestara_washer", "sensor.wm_state")),
     "plug": sp.Dev("Steckdose", [E("switch.plug")], None),
     "robby": sp.Dev("Robby", [E("camera.robby_map"), E("vacuum.robby")], ("vacuum", "vacuum.robby")),
     "on": sp.Dev("Ganglicht", [E("light.gang")], ("light", "light.gang")),
@@ -87,15 +87,15 @@ rooms_in = [
     {"area_id": "kueche", "devices": [
         {"device_id": "lamp", "name": "Licht Küche"},
         {"device_id": "thermo", "tile": "light"},
-        {"device_id": "wm", "tile": "casora_dryer"},
-        {"device_id": "plug", "tile": "casora_switch"},
-        {"device_id": "robby", "tile": "casora_camera"},
+        {"device_id": "wm", "tile": "hestara_dryer"},
+        {"device_id": "plug", "tile": "hestara_switch"},
+        {"device_id": "robby", "tile": "hestara_camera"},
         {"device_id": "on"},
         {"device_id": "meter"},
         {"device_id": "svc"},
         {"device_id": "ghost"},
         {"device_id": "lamp"},
-        {"device_id": "two", "tile": "casora_coffee"},
+        {"device_id": "two", "tile": "hestara_coffee"},
     ]},
     {"area_id": "bad", "devices": [{"device_id": "two", "tile": "light", "name": "  "}]},
     {"area_id": "nirgends", "devices": [{"device_id": "plug"}]},
@@ -109,8 +109,8 @@ check("tile name from the plan", tiles["lamp"] == {"device_id": "lamp", "device"
                                                     "tile": "light", "name": "Licht Küche"}, tiles.get("lamp"))
 check("named tile type picks its domain's entity", (tiles["thermo"]["tile"], tiles["thermo"]["main_entity"]) == ("light", "light.hk_led"))
 check("default name is the device name", tiles["thermo"]["name"] == "Heizkörper")
-check("washer and dryer share the main entity", (tiles["wm"]["tile"], tiles["wm"]["main_entity"]) == ("casora_dryer", "sensor.wm_state"))
-check("a plug as a switch tile (no suggestion needed)", (tiles["plug"]["tile"], tiles["plug"]["main_entity"]) == ("casora_switch", "switch.plug"))
+check("washer and dryer share the main entity", (tiles["wm"]["tile"], tiles["wm"]["main_entity"]) == ("hestara_dryer", "sensor.wm_state"))
+check("a plug as a switch tile (no suggestion needed)", (tiles["plug"]["tile"], tiles["plug"]["main_entity"]) == ("hestara_switch", "switch.plug"))
 check("a map camera is no camera tile", why.get(("robby", "kueche")) == "tile_does_not_fit", why)
 check("already on a tile of the dashboard", why.get(("on", "kueche")) == "already_on_tile", why)
 check("nothing to put on a tile", why.get(("meter", "kueche")) == "no_main_entity", why)
@@ -144,7 +144,7 @@ class FakeStore:
     saves = 0
 
     def __init__(self, hass, version, key):
-        assert key == "casora.setup_plan"
+        assert key == "hestara.setup_plan"
 
     async def async_load(self):
         return FakeStore.data
@@ -155,7 +155,7 @@ class FakeStore:
 
 
 sp.Store = FakeStore
-refs = {"casora-home": {"light.gang"}, "zweites": set()}
+refs = {"hestara-home": {"light.gang"}, "zweites": set()}
 
 
 async def fake_refs(hass):
@@ -166,7 +166,7 @@ async def fake_devs(hass, wanted=None):
     return devs
 
 
-sp.so.async_casora_refs = fake_refs
+sp.so.async_hestara_refs = fake_refs
 sp._devices = fake_devs
 import homeassistant.helpers.area_registry as ar_mod  # noqa: E402
 
@@ -179,28 +179,28 @@ def run(data):
 
 
 res = run({"rooms": [{"area_id": "kueche", "devices": [{"device_id": "lamp"}, {"device_id": "ghost"}]}]})
-check("default dashboard: the first Casora one", res["dashboard"] == "casora-home", res)
+check("default dashboard: the first Hestara one", res["dashboard"] == "hestara-home", res)
 check("answer: plan id, tiles, skipped, next", bool(res["plan_id"]) and res["tiles"] == 1 and len(res["skipped"]) == 1
       and "Studio" in res["next"], res)
 pend = FakeStore.data["plan"]
-check("pending plan stored", pend["plan_id"] == res["plan_id"] and pend["dashboard"] == "casora-home"
+check("pending plan stored", pend["plan_id"] == res["plan_id"] and pend["dashboard"] == "hestara-home"
       and pend["rooms"] == res["rooms"] and "skipped" not in pend, pend)
 res2 = run({"dashboard": "zweites", "rooms": [{"area_id": "kueche", "devices": [{"device_id": "on"}]}]})
 check("other dashboard: its own tiles count", res2["dashboard"] == "zweites" and res2["tiles"] == 1, res2)
 res3 = run({"rooms": [{"area_id": "kueche", "devices": [{"device_id": "meter"}]}]})
 check("nothing valid: no plan id, nothing pending", res3["plan_id"] is None and FakeStore.data == {"plan": None}, res3)
-for bad, key in (({"dashboard": "fremd", "rooms": []}, "setup_plan_not_casora"),):
+for bad, key in (({"dashboard": "fremd", "rooms": []}, "setup_plan_not_hestara"),):
     try:
         run(bad)
         check("unknown dashboard raises", False)
     except ServiceValidationError as e:
-        check("unknown dashboard raises", e.translation_key == key and "casora-home" in e.translation_placeholders["dashboards"])
+        check("unknown dashboard raises", e.translation_key == key and "hestara-home" in e.translation_placeholders["dashboards"])
 refs = {}
 try:
     run({"rooms": []})
-    check("no Casora dashboard raises", False)
+    check("no Hestara dashboard raises", False)
 except ServiceValidationError as e:
-    check("no Casora dashboard raises", e.translation_key == "setup_plan_no_dashboard")
+    check("no Hestara dashboard raises", e.translation_key == "setup_plan_no_dashboard")
 check("schema: name, tile optional; extra data ignored",
       sp.SCHEMA({"entity_id": "x", "rooms": [{"area_id": "a", "devices": [{"device_id": "d"}]}]})["rooms"][0]["devices"]
       == [{"device_id": "d"}])
@@ -225,7 +225,7 @@ try:
     asyncio.run(sp.async_setup_setup_plan(h))
 finally:
     sp.async_register_admin_service, sp.websocket_api.async_register_command = real_reg, real_ws
-check("admin service casora.setup_plan, response only", got[:1] == [("casora", "setup_plan", SupportsResponse.ONLY)], got)
+check("admin service hestara.setup_plan, response only", got[:1] == [("hestara", "setup_plan", SupportsResponse.ONLY)], got)
 check("two websocket commands, registered once", [c for c in ws] == [sp.ws_get, sp.ws_clear], ws)
 check("websocket commands are admin only", all("require_admin" in src.split(f"def {n}")[0].rsplit("\n\n\n", 1)[-1]
                                                for n in ("ws_get", "ws_clear")))
@@ -241,7 +241,7 @@ for fn in sorted(os.listdir(os.path.join(PKG, "translations"))):
         ex = d.get("exceptions", {})
         check(f"translation {fn}", bool(t.get("name")) and bool(t.get("description"))
               and all((t.get("fields") or {}).get(f, {}).get("name") for f in ("dashboard", "rooms"))
-              and "{dashboards}" in ex.get("setup_plan_not_casora", {}).get("message", "")
+              and "{dashboards}" in ex.get("setup_plan_not_hestara", {}).get("message", "")
               and ex.get("setup_plan_no_dashboard", {}).get("message"))
 
 print("alle ok" if not fails else f"{len(fails)} FEHLER")

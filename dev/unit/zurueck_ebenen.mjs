@@ -1,18 +1,18 @@
-// u06-01 (26.11.2026): the phone's back closes Casora's own layers first – sub page → page before, popup → closed,
-// room → Home – and only then leaves the dashboard. window.casoraBack (casora-core.js) against a simulated session
+// u06-01 (26.11.2026): the phone's back closes Hestara's own layers first – sub page → page before, popup → closed,
+// room → Home – and only then leaves the dashboard. window.hestaraBack (hestara-core.js) against a simulated session
 // history (entries, async go() with popstate), plus the popup's and the phone room's wiring.
 //   node dev/unit/zurueck_ebenen.mjs
-// @deckt: custom_components/casora/scripts/casora-core.js#casoraBack,_backSync,_histPopup,_backBound
+// @deckt: custom_components/hestara/scripts/hestara-core.js#hestaraBack,_backSync,_histPopup,_backBound
 import fs from 'node:fs';
 import assert from 'node:assert/strict';
 
-const core = fs.readFileSync(new URL('../../custom_components/casora/scripts/casora-core.js', import.meta.url), 'utf8');
+const core = fs.readFileSync(new URL('../../custom_components/hestara/scripts/hestara-core.js', import.meta.url), 'utf8');
 const block = (start) => {
   const i = core.indexOf(start);
   assert.ok(i >= 0, 'block found: ' + start.slice(0, 50));
   return core.slice(i, core.indexOf('\n})();\n', i) + 6);
 };
-const BACK = block('(function () {\n  if (window.casoraBack) return;');
+const BACK = block('(function () {\n  if (window.hestaraBack) return;');
 
 // A session history: entries with state, an index, pushState drops the forward ones, go() traverses later and fires
 // popstate (as browsers do), timers run on flush().
@@ -41,7 +41,7 @@ function browser() {
   new Function('window', 'setTimeout', 'clearTimeout', BACK)(win, st, () => {});
   // A user back: the browser traverses, popstate follows.
   const back = () => { H.go(-1); flush(); };
-  return { win, H, B: win.casoraBack, flush, back };
+  return { win, H, B: win.hestaraBack, flush, back };
 }
 
 // 1. A popup: one entry; back closes it and nothing else; the dashboard stays.
@@ -137,9 +137,9 @@ function browser() {
   const { H, B, flush } = browser();
   const p = B.push('popup', () => {});
   B.release(p);
-  H.pushState(null, '', '/casora-studio');
+  H.pushState(null, '', '/hestara-studio');
   flush();
-  assert.equal(H.entries[H.at].url, '/casora-studio', 'the navigation stands');
+  assert.equal(H.entries[H.at].url, '/hestara-studio', 'the navigation stands');
 }
 
 // 8. A popup that may not be dismissed: back keeps it (a new entry), the next back again.
@@ -155,7 +155,7 @@ function browser() {
 }
 
 // HA's dialog manager (home-assistant-frontend 20260930 to 20261028, make-dialog-manager): opening a dialog with
-// history keeps the entry below and only adds a flag ({...state, opensDialog: true}, so Casora's mark stays), then
+// history keeps the entry below and only adds a flag ({...state, opensDialog: true}, so Hestara's mark stays), then
 // pushes { dialog }; a second dialog over it replaces that entry. Its X closes with history.back().
 const haOpen = (H, tag = 'ha-more-info-dialog') => {
   if (H.state && H.state.dialog) { H.replaceState({ dialog: tag }); return; }
@@ -199,7 +199,7 @@ const haOpen = (H, tag = 'ha-more-info-dialog') => {
   const p = B.push('popup', () => { closed++; });
   haOpen(H);
   back();                                   // the more-info closes
-  assert.ok(H.state && H.state.casoraBack, 'the popup entry still carries its mark');
+  assert.ok(H.state && H.state.hestaraBack, 'the popup entry still carries its mark');
   B.release(p);                             // X on the popup
   flush();
   assert.equal(H.at, 0, 'X takes the popup entry back');
@@ -233,19 +233,19 @@ const haOpen = (H, tag = 'ha-more-info-dialog') => {
 // 11. The state's own keys stay, HA's dialog keys and the photo zoom flag do not travel into a layer's entry.
 {
   const { H, B } = browser();
-  H.replaceState({ root: true, dialog: 'x', open: true, casoraZoom: 1 });
+  H.replaceState({ root: true, dialog: 'x', open: true, hestaraZoom: 1 });
   B.push('popup', () => {});
   assert.equal(H.state.root, true);
-  assert.ok(!('dialog' in H.state) && !('open' in H.state) && !('casoraZoom' in H.state));
+  assert.ok(!('dialog' in H.state) && !('open' in H.state) && !('hestaraZoom' in H.state));
 }
 
 // 12. Not in a frame (Studio preview): no history at all.
 {
   const win = { history: { pushState() { throw new Error('no push in a frame'); } }, addEventListener() {}, top: {} };
   new Function('window', 'setTimeout', 'clearTimeout', BACK)(win, () => 0, () => {});
-  const l = win.casoraBack.push('popup', () => {});
-  win.casoraBack.release(l);
-  assert.deepEqual(win.casoraBack.layers(), []);
+  const l = win.hestaraBack.push('popup', () => {});
+  win.hestaraBack.release(l);
+  assert.deepEqual(win.hestaraBack.layers(), []);
 }
 
 // ── Wiring ──────────────────────────────────────────────────────────────────
@@ -256,10 +256,10 @@ const haOpen = (H, tag = 'ha-more-info-dialog') => {
   const open = core.slice(core.indexOf('    async open(data) {'), core.indexOf('    _checkEmpty(fresh) {'));
   assert.ok(/this\._backSync\(!wasOpen\);/.test(open), 'open() syncs the back layers after the ‹ is known');
   const close = core.slice(core.indexOf('    close() {\n      if (!this.hasAttribute(\'open\')'), core.indexOf('    close() {\n      if (!this.hasAttribute(\'open\')') + 1500);
-  assert.ok(/casoraBack\.release\(this\._histPopup\)/.test(close), 'close() releases the popup layer');
+  assert.ok(/hestaraBack\.release\(this\._histPopup\)/.test(close), 'close() releases the popup layer');
 
   const { H, B, back, flush } = browser();
-  const Pop = new Function('window', 'return class { ' + cls + ' };')({ casoraBack: B });
+  const Pop = new Function('window', 'return class { ' + cls + ' };')({ hestaraBack: B });
   const el = new Pop();
   let attrs = { open: true }, closes = 0, backs = 0;
   el.hasAttribute = (a) => !!attrs[a];
@@ -287,13 +287,13 @@ const haOpen = (H, tag = 'ha-more-info-dialog') => {
 
 // The phone room: Home → room pushes, room → room keeps, Home by another way releases; back goes Home.
 {
-  const ROOM = block('(function () {\n  var F = window._casoraFilter;\n  if (!F || F._backBound');
+  const ROOM = block('(function () {\n  var F = window._hestaraFilter;\n  if (!F || F._backBound');
   const { H, B, back, flush } = browser();
   let cur = 'all';
   const fns = [];
   const F = { get: () => cur, set: (v) => { cur = v; fns.forEach((f) => f(v)); return v; }, share() {}, onChange: (f) => { fns.push(f); } };
   const owner = { isConnected: true, _closeMenu() {}, _set: (v) => F.set(v) };
-  new Function('window', 'document', ROOM)({ _casoraFilter: F, casoraBack: B, _hmnOwner: owner }, { querySelector: () => null });
+  new Function('window', 'document', ROOM)({ _hestaraFilter: F, hestaraBack: B, _hmnOwner: owner }, { querySelector: () => null });
   F.set('room_kitchen');
   assert.deepEqual(B.layers(), ['room']);
   F.set('room_bath');

@@ -1,14 +1,14 @@
-// A stage's data-casora-dial names the dial kind the dial builder really drew (value, level or segs). An S7 status stage
+// A stage's data-hestara-dial names the dial kind the dial builder really drew (value, level or segs). An S7 status stage
 // without segs and without progress is drawn as one segment in the tone colour (kind segs), but the attribute said level.
-// Runs UI.stage from casora-core.js with stubs, no HA; cases are made up.   node dev/unit/stage_dial_attr.mjs
-// @deckt: custom_components/casora/scripts/casora-core.js#stage,dial
+// Runs UI.stage from hestara-core.js with stubs, no HA; cases are made up.   node dev/unit/stage_dial_attr.mjs
+// @deckt: custom_components/hestara/scripts/hestara-core.js#stage,dial
 import fs from 'node:fs';
 import assert from 'node:assert/strict';
 
-const core = fs.readFileSync(new URL('../../custom_components/casora/scripts/casora-core.js', import.meta.url), 'utf8');
-const a = core.indexOf('(function () {\n  if (window._casoraUI) return;');
+const core = fs.readFileSync(new URL('../../custom_components/hestara/scripts/hestara-core.js', import.meta.url), 'utf8');
+const a = core.indexOf('(function () {\n  if (window._hestaraUI) return;');
 const b = core.indexOf('\n})();', a);
-assert.ok(a > 0 && b > a, 'UI block of casora-core.js');
+assert.ok(a > 0 && b > a, 'UI block of hestara-core.js');
 const noop = () => {};
 const el = () => new Proxy({ style: {}, classList: { add: noop, remove: noop, toggle: noop, contains: () => false }, appendChild: noop,
   setAttribute: noop, addEventListener: noop, querySelector: () => null, querySelectorAll: () => [] }, { get: (t, k) => (k in t ? t[k] : noop) });
@@ -17,10 +17,10 @@ const document = { querySelector: () => null, querySelectorAll: () => [], create
   addEventListener: noop, getElementById: () => null };
 new Function('window', 'document', 'CSS', 'localStorage', 'navigator', 'getComputedStyle', core.slice(a, b + 6))(window, document,
   { supports: () => false }, { getItem: () => null, setItem: noop }, { userAgent: '' }, () => ({ getPropertyValue: () => '' }));
-const UI = window._casoraUI;
+const UI = window._hestaraUI;
 assert.equal(typeof UI.stage, 'function', 'UI.stage exists');
 
-const kind = (type, o) => { const m = UI.stage(type, o).match(/data-casora-dial="([^"]*)"/); return m ? m[1] : null; };
+const kind = (type, o) => { const m = UI.stage(type, o).match(/data-hestara-dial="([^"]*)"/); return m ? m[1] : null; };
 const seg = [{ ok: true, w: 3 }, { ok: false, tone: 'warn', w: 1 }];
 
 // The case of this fix: S7 without segs and without progress.

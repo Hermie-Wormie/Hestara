@@ -1,4 +1,4 @@
-"""The platform skip of the test integration's startup (dev/casora_mock/skip.txt) without HA.
+"""The platform skip of the test integration's startup (dev/hestara_mock/skip.txt) without HA.
 
   python3 dev/unit/mock_platform_skip_test.py
 
@@ -7,7 +7,7 @@ platform under the mock config entry - on the first start and on a second one - 
 registry platforms (hassio, music_assistant, openweathermap) and the mock's own entities stay.
 Without skip.txt (and with plain entity ids in it) startup behaves exactly as before.
 
-Seam: async_setup_entry with a fake hass; the mock runs from a copy of dev/casora_mock with a
+Seam: async_setup_entry with a fake hass; the mock runs from a copy of dev/hestara_mock with a
 neutral fixture, so the shared fixture of the workspace is never read. Neutral names only.
 """
 
@@ -27,7 +27,7 @@ from pathlib import Path
 from types import SimpleNamespace
 
 ROOT = Path(__file__).resolve().parents[2]
-MOCK = ROOT / "dev" / "casora_mock"
+MOCK = ROOT / "dev" / "hestara_mock"
 
 # The neutral fixture: one entity per registry platform, plus one of the mock's own.
 ENTITIES = [
@@ -44,7 +44,7 @@ ENTITIES = [
     {"entity_id": "light.test_lamp", "state": "on", "attributes": {}},
 ]
 OTHER_PLATFORMS = ("hassio", "music_assistant", "openweathermap")
-AFFECTED = re.compile(r"^(casora_mock(\..*)?|homeassistant(\..*)?|voluptuous|aiohttp)$")
+AFFECTED = re.compile(r"^(hestara_mock(\..*)?|homeassistant(\..*)?|voluptuous|aiohttp)$")
 
 
 class FakeEntities:
@@ -153,25 +153,25 @@ def ha_stubs() -> None:
 
 
 def load_mock(tmp: Path, skip: str | None):
-    """Copies dev/casora_mock into tmp (code only), writes the neutral fixture and skip.txt, imports the
+    """Copies dev/hestara_mock into tmp (code only), writes the neutral fixture and skip.txt, imports the
     package from there and returns it. The setup side-effect modules are stubbed out."""
-    shutil.copytree(MOCK, tmp / "casora_mock", ignore=shutil.ignore_patterns(
-        "__pycache__", "fixture.json", "scenarios*.json", "settings.json", "hacs_casora.json",
+    shutil.copytree(MOCK, tmp / "hestara_mock", ignore=shutil.ignore_patterns(
+        "__pycache__", "fixture.json", "scenarios*.json", "settings.json", "hacs_hestara.json",
         "stress.json", "bilder", "translations"))
     fixture = {"areas": [], "devices": [], "entities": [dict(e) for e in ENTITIES]}
-    (tmp / "casora_mock" / "fixture.json").write_text(json.dumps(fixture), encoding="utf-8")
+    (tmp / "hestara_mock" / "fixture.json").write_text(json.dumps(fixture), encoding="utf-8")
     if skip is not None:
-        (tmp / "casora_mock" / "skip.txt").write_text(skip, encoding="utf-8")
+        (tmp / "hestara_mock" / "skip.txt").write_text(skip, encoding="utf-8")
     ha_stubs()
-    # Must match the setup modules in dev/casora_mock/__init__.py (a new one there needs a stub here).
+    # Must match the setup modules in dev/hestara_mock/__init__.py (a new one there needs a stub here).
     for name in ("frigate", "klingel", "kamerabild", "coffee", "dishwasher", "live", "velair", "smart_heating", "tv_remote", "repairs"):
-        sys.modules[f"casora_mock.{name}"] = types.ModuleType(f"casora_mock.{name}")
-        sys.modules[f"casora_mock.{name}"].setup = lambda hass, mock=None: None
+        sys.modules[f"hestara_mock.{name}"] = types.ModuleType(f"hestara_mock.{name}")
+        sys.modules[f"hestara_mock.{name}"].setup = lambda hass, mock=None: None
     spec = importlib.util.spec_from_file_location(
-        "casora_mock", tmp / "casora_mock" / "__init__.py",
-        submodule_search_locations=[str(tmp / "casora_mock")])
+        "hestara_mock", tmp / "hestara_mock" / "__init__.py",
+        submodule_search_locations=[str(tmp / "hestara_mock")])
     module = importlib.util.module_from_spec(spec)
-    sys.modules["casora_mock"] = module
+    sys.modules["hestara_mock"] = module
     spec.loader.exec_module(module)
     # The startup builds the full house; this test only wants the neutral fixture, so compose does nothing.
     module.compose = lambda *args: None
@@ -231,7 +231,7 @@ class PlatformSkipTest(unittest.TestCase):
 
     def test_the_mocks_own_entities_are_still_created(self):
         self.world("platform:example_integration\n")
-        own = [c for c in self.registry.created if c.platform == "casora_mock"]
+        own = [c for c in self.registry.created if c.platform == "hestara_mock"]
         self.assertTrue(any(c.domain == "light" for c in own))
 
     def test_without_skip_txt_every_platform_is_created_as_before(self):

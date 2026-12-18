@@ -1,17 +1,17 @@
 // Owner, 06.11.2026: „Heizung hat gar kein Diagramm“. The v3 heating popups (floor heating and thermostat group:
-// _casoraFbhPopup, 03-popups.js) show the temperature history under the dial like the single thermostat
+// _hestaraFbhPopup, 03-popups.js) show the temperature history under the dial like the single thermostat
 // (richtlinien §7.1: Verlauf 120 high, temperature orange, readout in its own head):
 //   - the group: the house sensor set on the tile, else the group's own reading (current_temperature, a climate
 //     group's mean) – before, the v3 group had no chart at all;
 //   - a room: its sensor, else the thermostat's current_temperature – before, a room without a sensor had none.
 // Without any reading there is no empty chart.
 //   node dev/unit/heating_chart_v3.mjs
-// @deckt: custom_components/casora/scripts/local/03-popups.js#_casoraFbhPopup
+// @deckt: custom_components/hestara/scripts/local/03-popups.js#_hestaraFbhPopup
 import fs from 'node:fs';
 import assert from 'node:assert/strict';
 
-const src = fs.readFileSync(new URL('../../custom_components/casora/scripts/local/03-popups.js', import.meta.url), 'utf8');
-const a = src.indexOf('(function () {\n  if (window._casoraFbh) return;');
+const src = fs.readFileSync(new URL('../../custom_components/hestara/scripts/local/03-popups.js', import.meta.url), 'utf8');
+const a = src.indexOf('(function () {\n  if (window._hestaraFbh) return;');
 const b = src.indexOf('\n})();', a);
 assert.ok(a > 0 && b > a, 'floor heating module found');
 
@@ -20,16 +20,16 @@ const run = (entity, states, variables = {}) => {
   let lay = null;
   const w = {
     addEventListener() {},
-    _casoraSoft: () => true,
-    _casoraUI: { soft: () => true, stage: () => 'STAGE', tokens: { font: 'x', ink: '#000', ink2: '#111', ink3: '#222' }, group: () => 'G', hero: () => 'H' },
-    _casoraHH: { on: () => true, chart: (t) => '<div class="hp-ct">' + t + '</div><div class="hp-chart-slot"></div>',
+    _hestaraSoft: () => true,
+    _hestaraUI: { soft: () => true, stage: () => 'STAGE', tokens: { font: 'x', ink: '#000', ink2: '#111', ink3: '#222' }, group: () => 'G', hero: () => 'H' },
+    _hestaraHH: { on: () => true, chart: (t) => '<div class="hp-ct">' + t + '</div><div class="hp-chart-slot"></div>',
       layout: (o) => { lay = o; return { type: 'layout' }; }, more: () => '', moreCard: () => ({}) },
     _hpChartCfg: (eid, label, span, color, height) => { const c = { span, height, series: [{ entity: eid, name: label, color }] }; made.push(c); return c; },
     _hpChartTitle: () => 'Temperatur · 24 Std.', _hpChartInit: (k) => inits.push(k), _hpSmooth: () => {},
   };
   const doc = { querySelector: () => ({ hass: { config: { unit_system: { temperature: '°C' } } } }) };
   new Function('window', 'document', 'localStorage', src.slice(a, b + 6))(w, doc, { getItem: () => null });
-  w._casoraFbhPopup(entity, variables, states, { entities: {}, devices: {}, areas: {} });
+  w._hestaraFbhPopup(entity, variables, states, { entities: {}, devices: {}, areas: {} });
   return { lay, made, inits };
 };
 const room = (id, cur) => ({ entity_id: id, state: 'heat', attributes: Object.assign({ temperature: 21, hvac_modes: ['off', 'heat'] }, cur == null ? {} : { current_temperature: cur }) });

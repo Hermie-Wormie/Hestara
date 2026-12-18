@@ -1,18 +1,18 @@
 // @zustand: arbeit
 // @parallel: ui
-// @deckt: custom_components/casora/scripts/casora-core.js#stepSpec,_casoraSoft,_casoraSoftWatch,_casoraSepScan,_casoraSoftColor,_casoraSuppressDismiss,_casoraUIBound,_casoraUILastTap,_casoraLastScrollTs,casoraCoverKind
+// @deckt: custom_components/hestara/scripts/hestara-core.js#stepSpec,_hestaraSoft,_hestaraSoftWatch,_hestaraSepScan,_hestaraSoftColor,_hestaraSuppressDismiss,_hestaraUIBound,_hestaraUILastTap,_hestaraLastScrollTs,hestaraCoverKind
 // Gemeldet (Personas 10.10.2026, per-02): Thermostat-Popup – 4 schnelle Tipps auf „+“ (150 ms Abstand)
 // ergaben +1,0 °C statt +2,0. Die 400-ms-Sperre schluckte Tipps, und bis zum Neuzeichnen trug die Taste
 // noch das alte Ziel. Erwartet: jeder Tipp zählt – per Finger (Plus) und per Maus (Minus).
-// CASORA_LOCAL=1: casora_thermostat aus diesem Checkout nur im Browser unterschieben.
+// HESTARA_LOCAL=1: hestara_thermostat aus diesem Checkout nur im Browser unterschieben.
 import fs from 'node:fs';
-import { open, casoraDashboard, dashboard, check, need, finish, atFinish, stable } from './lib.mjs';
+import { open, hestaraDashboard, dashboard, check, need, finish, atFinish, stable } from './lib.mjs';
 
-const LOCAL_TPL = process.env.CASORA_LOCAL
-  ? JSON.parse(fs.readFileSync(new URL('../../../dashboards/casora/button_card_templates.json', import.meta.url), 'utf8'))
+const LOCAL_TPL = process.env.HESTARA_LOCAL
+  ? JSON.parse(fs.readFileSync(new URL('../../../dashboards/hestara/button_card_templates.json', import.meta.url), 'utf8'))
   : null;
-const dash = await casoraDashboard((d) => !d.mobile && JSON.stringify(d.config).includes('casora_thermostat'));
-await need('ein Casora-Dashboard', dash);
+const dash = await hestaraDashboard((d) => !d.mobile && JSON.stringify(d.config).includes('hestara_thermostat'));
+await need('ein Hestara-Dashboard', dash);
 const { page } = await open({ width: 1180, height: 820, touch: true });
 let hit = null;
 for (const v of (dash.config.views || []).map((x, i) => x.path || String(i))) {
@@ -22,7 +22,7 @@ for (const v of (dash.config.views || []).map((x, i) => x.path || String(i))) {
     const e = b._stateObj || (b.hass && b.hass.states[c.entity]);
     const r = b.getBoundingClientRect();
     return { i, t, id: c.entity, grp: !!(e && e.attributes && e.attributes.member_entities), heat: !!(e && (e.attributes.hvac_modes || []).includes('heat')), w: r.width };
-  }).filter((c) => c.t.includes('casora_thermostat') && !c.t.includes('casora_popup_fbh') && c.id && !c.grp && c.heat && c.w > 40));
+  }).filter((c) => c.t.includes('hestara_thermostat') && !c.t.includes('hestara_popup_fbh') && c.id && !c.grp && c.heat && c.w > 40));
   if (list.length) { hit = { v, ...list[0] }; break; }
 }
 await need('eine Thermostat-Kachel (einzelnes Gerät mit Heizen)', hit);
@@ -30,7 +30,7 @@ if (LOCAL_TPL) {
   await page.evaluate((T) => {
     const pl = window.__pierce('ha-panel-lovelace')[0];
     const L = pl.lovelace;
-    pl._setLovelaceConfig({ ...L.config, button_card_templates: { ...(L.config.button_card_templates || {}), casora_thermostat: T.casora_thermostat } }, L.rawConfig, L.mode);
+    pl._setLovelaceConfig({ ...L.config, button_card_templates: { ...(L.config.button_card_templates || {}), hestara_thermostat: T.hestara_thermostat } }, L.rawConfig, L.mode);
   }, LOCAL_TPL);
   await page.waitForTimeout(2500);
 }
@@ -46,7 +46,7 @@ await svc('climate', 'set_hvac_mode', { hvac_mode: 'heat' });
 await svc('climate', 'set_temperature', { temperature: 20 });
 await page.waitForTimeout(1200);
 const tile = await page.evaluate((id) => { const b = window.__pierce('button-card').find((x) => x._config && x._config.entity === id
-    && [].concat(x._config.template || []).includes('casora_thermostat') && x.getBoundingClientRect().width > 40);
+    && [].concat(x._config.template || []).includes('hestara_thermostat') && x.getBoundingClientRect().width > 40);
   b.scrollIntoView({ block: 'center' }); const r = b.getBoundingClientRect(); return { x: r.x + 40, y: r.y + r.height - 30 }; }, hit.id);
 await page.waitForTimeout(500);
 await page.touchscreen.tap(tile.x, tile.y);

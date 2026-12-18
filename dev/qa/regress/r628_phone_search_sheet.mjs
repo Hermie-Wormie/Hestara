@@ -1,6 +1,6 @@
 // @zustand: arbeit
 // @parallel: ui
-// @deckt: custom_components/casora/scripts/local/38-search.js#open,close,fitViewport,glide,iconFor,tileLook,rowFor, dashboards/casora/button_card_templates.json#casora_mobile_weather
+// @deckt: custom_components/hestara/scripts/local/38-search.js#open,close,fitViewport,glide,iconFor,tileLook,rowFor, dashboards/hestara/button_card_templates.json#hestara_mobile_weather
 // Phone search, variant B (owner, 29.11.2026): the field glides up from the Home's field to the top, the results sit
 // right under it and reach down to the keyboard, the page behind is dimmed like the phone's menus (not a cream wash),
 // group headings in sentence case, rows with the tile's own symbol and tone. Expected on a 390×844 phone (WebKit):
@@ -12,26 +12,26 @@
 // another name only when it tells something new (not „Küche“ under „Küche · An“); players and covers show the
 // tile's symbol, not HA's bookmark placeholder. qa-arbeit has no plant or energy tile on the phone: the test hands the
 // search a copy of the config with one of each (nothing is saved).
-import { open, usePage, casoraDashboard, dashboard, check, need, shot, finish } from './lib.mjs';
+import { open, usePage, hestaraDashboard, dashboard, check, need, shot, finish } from './lib.mjs';
 
-const dash = await casoraDashboard((d) => true);
-await need('Casora-Dashboard mit Handy-Gegenstück', dash && dash.phone);
+const dash = await hestaraDashboard((d) => true);
+await need('Hestara-Dashboard mit Handy-Gegenstück', dash && dash.phone);
 const phoneUrl = dash.phone.url + '/' + (dash.phone.config.views[0].path || '0');
 
 const { page } = await open({ width: 390, height: 844, mobile: true, safari: true });
 usePage(page);
-await page.addInitScript(() => { try { localStorage.removeItem('casora.search.recent'); localStorage.setItem('casora_mobile_filter', 'all'); } catch (e) { /* none */ } });
+await page.addInitScript(() => { try { localStorage.removeItem('hestara.search.recent'); localStorage.setItem('hestara_mobile_filter', 'all'); } catch (e) { /* none */ } });
 await dashboard(page, phoneUrl);
-await page.waitForFunction(() => window.__pierce('[data-casora-search]').length > 0, null, { timeout: 20000 }).catch(() => {});
-await need('Suchfeld auf Home', await page.evaluate(() => window.__pierce('[data-casora-search]').length > 0));
+await page.waitForFunction(() => window.__pierce('[data-hestara-search]').length > 0, null, { timeout: 20000 }).catch(() => {});
+await need('Suchfeld auf Home', await page.evaluate(() => window.__pierce('[data-hestara-search]').length > 0));
 
 const homeField = () => page.evaluate(() => {
-  const f = window.__pierce('[data-casora-search]')[0];
+  const f = window.__pierce('[data-hestara-search]')[0];
   if (!f) return null;
   const r = f.getBoundingClientRect();
   return { x: r.x, y: r.y, w: r.width, h: r.height, vis: getComputedStyle(f).visibility };
 });
-await page.evaluate(() => window._casoraSearch.reveal(true));
+await page.evaluate(() => window._hestaraSearch.reveal(true));
 await page.waitForTimeout(450);
 const hf = await homeField();
 await need('Suchfeld sichtbar', hf && hf.h >= 40, hf);
@@ -81,7 +81,7 @@ const under = await page.evaluate(() => {
   const scrim = document.querySelector('.cs-root .cs-scrim');
   const out = {};
   const nav = document.querySelector('.hmn-bar');
-  const title = window.__pierce('button-card').find((b) => [].concat(b._config?.template || []).includes('casora_mobile_weather'));
+  const title = window.__pierce('button-card').find((b) => [].concat(b._config?.template || []).includes('hestara_mobile_weather'));
   const weather = title && title.shadowRoot && title.shadowRoot.querySelector('#weather');
   [['nav', nav], ['weather', weather]].forEach(([k, el]) => {
     const r = el && el.getBoundingClientRect();
@@ -98,7 +98,7 @@ await check('Wetter von Home unter der Abdunkelung', !under.weather || (under.we
 // Probe 29.11.: "Abbrechen" was drawn over the Home's weather ("20° Teilweise bewölkt" showed through the light scrim);
 // the weather fades with the title while the search is open.
 const fade = await page.evaluate(() => {
-  const t = window.__pierce('button-card').find((b) => [].concat(b._config?.template || []).includes('casora_mobile_weather'));
+  const t = window.__pierce('button-card').find((b) => [].concat(b._config?.template || []).includes('hestara_mobile_weather'));
   const w = t && t.shadowRoot && t.shadowRoot.querySelector('#weather');
   return w ? getComputedStyle(w).filter : null;
 });
@@ -111,7 +111,7 @@ const own = await page.evaluate(() => [...document.querySelectorAll('.cs-row[dat
 await check('Player und Jalousien mit dem Symbol der Kachel (kein Lesezeichen)', own.every((x) => x.icon && x.mask && !x.stateIcon), own);
 // A second line with another name only when it adds a word not shown in name and first line.
 const repeats = await page.evaluate(() => {
-  const S = window._casoraSearch, words = (t) => S.fold(t || '').s.split(/[^a-z0-9]+/).filter(Boolean);
+  const S = window._hestaraSearch, words = (t) => S.fold(t || '').s.split(/[^a-z0-9]+/).filter(Boolean);
   return [...document.querySelectorAll('.cs-row')].map((r) => {
     const al = r.querySelector('.cs-alias');
     if (!al) return null;
@@ -135,18 +135,18 @@ if (!cut.fits) await check('Volle Liste: letzte Zeile halb angeschnitten', cut.p
 
 // Plant and energy rows: the tile's symbol in green, not HA's state icon (mdi:eye for a plain sensor).
 const made = await page.evaluate(() => {
-  const S = window._casoraSearch, h = document.querySelector('home-assistant').hass, st = h.states;
+  const S = window._hestaraSearch, h = document.querySelector('home-assistant').hass, st = h.states;
   const ids = Object.keys(st);
   const plant = ids.find((i) => /^plant\./.test(i)) || ids.find((i) => /^sensor\./.test(i) && !st[i].attributes.device_class && !st[i].attributes.icon);
   const energy = ids.find((i) => /^sensor\./.test(i) && /^(power|energy)$/.test(st[i].attributes.device_class || '') && i !== plant)
     || ids.find((i) => /^sensor\./.test(i) && i !== plant);
   if (!plant || !energy) return null;
   const cfg = JSON.parse(JSON.stringify(S._configNow()));
-  if (!cfg.button_card_templates || !cfg.button_card_templates.casora_plant) return { noTemplates: true };
-  cfg.views[0].cards.push({ type: 'custom:button-card', template: 'casora_mobile_header', name: 'QA Prüfraum' },
-    { type: 'custom:casora-smart-row', cards: [
-      { type: 'custom:button-card', template: 'casora_plant', entity: plant, name: 'QA Monstera' },
-      { type: 'custom:button-card', template: 'casora_energy', entity: energy, name: 'QA Stromzähler' }] });
+  if (!cfg.button_card_templates || !cfg.button_card_templates.hestara_plant) return { noTemplates: true };
+  cfg.views[0].cards.push({ type: 'custom:button-card', template: 'hestara_mobile_header', name: 'QA Prüfraum' },
+    { type: 'custom:hestara-smart-row', cards: [
+      { type: 'custom:button-card', template: 'hestara_plant', entity: plant, name: 'QA Monstera' },
+      { type: 'custom:button-card', template: 'hestara_energy', entity: energy, name: 'QA Stromzähler' }] });
   S.close(true);
   S.open({ config: cfg });
   return { plant, energy };
@@ -160,7 +160,7 @@ const rowLook = (id) => page.evaluate((id) => {
   if (!ic) return null;
   const si = ic.querySelector('ha-state-icon');
   return { icon: ic.dataset.icon || null, tone: ic.dataset.tone || null, mask: !!ic.querySelector('i'), stateIcon: !!si,
-    color: getComputedStyle(ic).color, green: getComputedStyle(document.querySelector('.cs-root')).getPropertyValue('--casora-tone-energy').trim() };
+    color: getComputedStyle(ic).color, green: getComputedStyle(document.querySelector('.cs-root')).getPropertyValue('--hestara-tone-energy').trim() };
 }, id);
 let lk = await rowLook(made.plant);
 await check('Pflanze: Symbol der Kachel (plant), grün, kein mdi:eye', lk && lk.icon === 'plant' && lk.tone === 'energy' && lk.mask && !lk.stateIcon, lk);
@@ -169,7 +169,7 @@ lk = await rowLook(made.energy);
 await check('Energie: Symbol der Kachel (energy), grün, kein mdi:eye', lk && lk.icon === 'energy' && lk.tone === 'energy' && lk.mask && !lk.stateIcon, lk);
 // Found by the entity's own name: that name shows in a second line, marked.
 const alias = await page.evaluate(() => {
-  const S = window._casoraSearch, h = document.querySelector('home-assistant').hass;
+  const S = window._hestaraSearch, h = document.querySelector('home-assistant').hass;
   const idx = S.index(S._configNow(), h, h.user, { url: location.pathname.split('/')[1] });
   const fold = (x) => S.fold(x).s;
   for (const d of idx.devices) {

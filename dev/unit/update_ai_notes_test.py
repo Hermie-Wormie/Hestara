@@ -5,7 +5,7 @@
 
 @ha-venv: needs the real homeassistant package (update's DATA_COMPONENT, UpdateEntityFeature).
 
-Before: only Casora's own update got notes; the AI had to web_fetch all others, could not, and answered
+Before: only Hestara's own update got notes; the AI had to web_fetch all others, could not, and answered
 "unknown" for every update. Invented updates here, a local aiohttp server plays GitHub's API and a
 maker's changelog page:
 - app/add-on with its own full changelog (UpdateEntity.async_release_notes) → only the new versions
@@ -36,7 +36,7 @@ import yaml  # noqa: E402
 from aiohttp import web  # noqa: E402
 from homeassistant.components.update import DATA_COMPONENT  # noqa: E402
 
-from custom_components.casora import ki, update_notes, update_source  # noqa: E402
+from custom_components.hestara import ki, update_notes, update_source  # noqa: E402
 
 fails: list[str] = []
 
@@ -156,7 +156,7 @@ async def main():
         st("update.json_page", "9.9.8", "9.9.9", url=f"http://127.0.0.1:{port}/p/json"),
         st("update.limited", "v1.8.0", "v2.0.0", url="https://github.com/acme/limited/releases/tag/v2.0.0",
            summary="Short summary"),
-        st("sensor.casora_update_ki_analyse", "", ""),
+        st("sensor.hestara_update_ki_analyse", "", ""),
     ])
     async def executor(fn, *args):
         return fn(*args)
@@ -171,7 +171,7 @@ async def main():
     async def fake_run(name, variables):
         runs.append(variables)
     r._run = fake_run
-    ki._sensor_of = lambda hass, key: "sensor.casora_update_ki_analyse"
+    ki._sensor_of = lambda hass, key: "sensor.hestara_update_ki_analyse"
     ki.ai_entity = lambda *a, **k: "ai_task.test"
 
     async def notes_of(eid):
@@ -226,10 +226,10 @@ async def main():
         n = await notes_of("update.limited")
         check("GitHub limit: summary only, marked partial", n.get("text") == "Short summary" and n.get("partial"), repr(n))
         # the 429 paused GitHub requests: lift the pause and let the cache entry age
-        hass.data.get("casora", {}).pop("gh_paused_until", None)
+        hass.data.get("hestara", {}).pop("gh_paused_until", None)
         GH_MODE["now"] = "ok"
         key = "update.limited|v1.8.0|v2.0.0"
-        c = hass.data["casora"]["update_ai_notes"]
+        c = hass.data["hestara"]["update_ai_notes"]
         c[key] = (c[key][0] - update_notes.NEGATIVE_TTL_S - 1, c[key][1])
         n = await notes_of("update.limited")
         check("partial result is fetched again later", "size` removed" in n.get("text", "") and not n.get("partial"), repr(n))
@@ -237,14 +237,14 @@ async def main():
               and n.get("text", "").rstrip().endswith("option `size` removed"), repr(n))
 
         # The instructions in ki/update.yaml read the entity's notes (and take the "no notes" branch otherwise).
-        with open(os.path.join(ROOT, "custom_components/casora/ki/update.yaml"), encoding="utf-8") as fh:
+        with open(os.path.join(ROOT, "custom_components/hestara/ki/update.yaml"), encoding="utf-8") as fh:
             seq = yaml.safe_load(fh)
         rep = next(s["repeat"]["sequence"] for s in seq if "repeat" in s)
         check("update.yaml: no notes variable (HA would parse JSON-like notes)",
               not any("notizen" in (s.get("variables") or {}) for s in rep))
         env = jinja2.Environment()
         notes = {"update.lamp_firmware": {"text": '{"a": 1} relay state', "source": "x"}}
-        tpl = next(s for s in rep if s.get("action") == "casora.ai_generate")["data"]["instructions"]
+        tpl = next(s for s in rep if s.get("action") == "hestara.ai_generate")["data"]["instructions"]
         out = env.from_string(tpl).render(release_notes=notes, eid="update.lamp_firmware")
         check("update.yaml: instructions carry the entity's notes", '{"a": 1} relay state' in out
               and "Werte sie aus" in out, out[:400])

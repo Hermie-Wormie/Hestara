@@ -1,4 +1,4 @@
-// @deckt: custom_components/casora/scripts/local/46-screensaver.js#openCam,_openCam,camHold,camHeld,hold,held,hide,mount,html
+// @deckt: custom_components/hestara/scripts/local/46-screensaver.js#openCam,_openCam,camHold,camHeld,hold,held,hide,mount,html
 // Cameras screensaver: the Live picture says how to get back (pill "Zurück zu den Kameras"), the Cameras head says
 // where a tap leads, and in mix mode the Cameras screensaver stays on show while a Live picture is open and for 60 s
 // after it closes (its own slot: a held music player is not touched). All entities invented.
@@ -9,7 +9,7 @@ import vm from 'node:vm';
 import { loadSaverClock } from './lib/core_clock.mjs';
 
 const read = (p) => fs.readFileSync(new URL('../../' + p, import.meta.url), 'utf8');
-const SRC = read('custom_components/casora/scripts/local/46-screensaver.js');
+const SRC = read('custom_components/hestara/scripts/local/46-screensaver.js');
 const TURN = 300000; // a mix turn: five minutes on the wall clock
 let clock = 1000 * TURN;
 class FakeDate extends Date {
@@ -26,18 +26,18 @@ const hass = { states: {
   'camera.example_door': { state: 'idle', attributes: { friendly_name: 'Door', entity_picture: '/p/door?token=x' } },
   'camera.example_yard': { state: 'idle', attributes: { friendly_name: 'Yard', entity_picture: '/p/yard?token=x' } } },
   entities: {}, devices: {}, locale: { time_format: '24' }, themes: {} };
-const rootEl = { isConnected: true, lovelace: { editMode: false, config: { views: [{ path: 'home', cards: [{ variables: { casora_screensaver_kind: 'mix' } }] }] } } };
+const rootEl = { isConnected: true, lovelace: { editMode: false, config: { views: [{ path: 'home', cards: [{ variables: { hestara_screensaver_kind: 'mix' } }] }] } } };
 const doc = { nodeType: 9, hidden: false, body: el(), head: el(), getElementById: () => null, createElement: el, addEventListener() {},
   querySelector: (t) => (t === 'hui-root' ? rootEl : t === 'home-assistant' ? { hass } : null), querySelectorAll: () => [] };
-const win = { matchMedia: () => ({ matches: false }), addEventListener() {}, dispatchEvent() {}, casoraIsWallTablet: () => false };
+const win = { matchMedia: () => ({ matches: false }), addEventListener() {}, dispatchEvent() {}, hestaraIsWallTablet: () => false };
 loadSaverClock(win);
 win.document = doc;
 const box = { window: win, document: doc, console, Intl, Date: FakeDate, Math, parseFloat, isFinite, isNaN, parseInt, String, Number, JSON, Object, Array, Promise,
-  setInterval: () => 0, clearInterval() {}, setTimeout: () => 0, clearTimeout() {}, location: { search: '?casora_saver=1', pathname: '/home' },
+  setInterval: () => 0, clearInterval() {}, setTimeout: () => 0, clearTimeout() {}, location: { search: '?hestara_saver=1', pathname: '/home' },
   history: { pushState() {} }, CustomEvent: class { constructor(type) { this.type = type; } } };
 vm.createContext(box);
 vm.runInContext(SRC, box);
-const S = win._casoraSaver;
+const S = win._hestaraSaver;
 
 // The Cameras head: where a tap on a camera and a tap elsewhere lead.
 const cams = S.cameras(hass);
@@ -61,7 +61,7 @@ cam._close();
 S.camHold(null);
 
 // The camera hold in mix mode: the alternation over wort (even turns) and kameras (odd turns).
-const vars = { casora_screensaver_mix: ['wort', 'kameras'] };
+const vars = { hestara_screensaver_mix: ['wort', 'kameras'] };
 const kindAt = (t) => { clock = t; const host = { ...el(), isConnected: true };
   const live = S.mount(host, 'mix', { kind: () => 'mix', context: () => ({ hass, now: new Date(t), vars }) }); const k = live.kind; live.destroy(); return k; };
 const turn = 1001 * TURN; // odd: kameras

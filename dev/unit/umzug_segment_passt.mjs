@@ -1,5 +1,5 @@
 // fix3 (Feinschliff 1.3, AB-01): Im Umzug-Schritt „Einige Kacheln hast du angepasst“ ragte das Segment
-// „Meine | Casora | ✦ KI (≈ 0,05 €)“ einer Karte allein in der Reihe (Karte 256 px) ≈ 26 px über Pille und
+// „Meine | Hestara | ✦ KI (≈ 0,05 €)“ einer Karte allein in der Reihe (Karte 256 px) ≈ 26 px über Pille und
 // Karte hinaus. Prüft mit dem echten CSS aus chooseCss (Chromium): bei Rasterbreiten von Handy bis Desktop
 // bleibt jeder Segment-Knopf in Pille und Karte (de + en, mit Preis).
 //   node dev/unit/umzug_segment_passt.mjs
@@ -7,8 +7,8 @@ import fs from 'node:fs';
 import os from 'node:os';
 import path from 'node:path';
 import assert from 'node:assert/strict';
-const src = fs.readFileSync(new URL('../../custom_components/casora/panel/casora-panel-umzug.js', import.meta.url), 'utf8');
-const block = src.slice(src.indexOf('st.id = "casora-choose-css"'), src.indexOf('root.appendChild(st)', src.indexOf('st.id = "casora-choose-css"')));
+const src = fs.readFileSync(new URL('../../custom_components/hestara/panel/hestara-panel-umzug.js', import.meta.url), 'utf8');
+const block = src.slice(src.indexOf('st.id = "hestara-choose-css"'), src.indexOf('root.appendChild(st)', src.indexOf('st.id = "hestara-choose-css"')));
 const css = [...block.matchAll(/^\s*(?:st\.textContent = |\+ )("(?:[^"\\]|\\.)*")/gm)].map((m) => JSON.parse(m[1])).join('');
 assert.ok(css.includes('.cc-grid{') && css.includes('.cc-card .cc-seg'), 'chooseCss gefunden');
 const pw = (() => {
@@ -25,7 +25,7 @@ const svg = '<svg viewBox="0 0 24 24"><path d="M12 2.5l1.9 5.6 5.6 1.9-5.6 1.9L1
 const card = (l) => `<div class="cc-card"><div class="cc-seg"><button class="on">${l[0]}</button><button>${l[1]}</button>`
   + `<button class="cc-seg-ai">${svg}<span>${l[2]}</span><span class="cc-cost"> (${l[3]})</span></button></div></div>`;
 const fails = [];
-for (const [lang, l] of [['de', ['Meine', 'Casora', 'KI', '≈ 0,05 €']], ['en', ['Mine', 'Casora', 'AI', '≈ €0.05']]]) {
+for (const [lang, l] of [['de', ['Meine', 'Hestara', 'KI', '≈ 0,05 €']], ['en', ['Mine', 'Hestara', 'AI', '≈ €0.05']]]) {
   for (const w of [330, 361, 600, 736, 1052]) {
     await pg.setContent(`<style>:root{--t-foot:13px;--t-callout:15px;--r-l:18px}body{margin:0;font-family:system-ui}${css}</style>`
       + `<div class="cc-grid" style="width:${w}px">${card(l)}</div>`);

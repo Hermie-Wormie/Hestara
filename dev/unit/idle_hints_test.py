@@ -11,8 +11,8 @@ import os
 import re
 import sys
 
-ROOT = os.path.join(os.path.dirname(__file__), "..", "..", "custom_components", "casora")
-with open(os.path.join(ROOT, "panel", "casora-panel.js"), encoding="utf-8") as f:
+ROOT = os.path.join(os.path.dirname(__file__), "..", "..", "custom_components", "hestara")
+with open(os.path.join(ROOT, "panel", "hestara-panel.js"), encoding="utf-8") as f:
     PANEL = f.read()
 
 
@@ -21,12 +21,12 @@ def hint(key):
     return m.group(1) if m else ""
 
 
-home, close = hint("casora_idle_home"), hint("casora_idle_close")
+home, close = hint("hestara_idle_home"), hint("hestara_idle_close")
 fails = []
 if not re.search(r"\bwaits?\b.*\bpopup\b", home, re.I):
-    fails.append(f"casora_idle_home hint does not say it waits while a popup is open: {home!r}")
+    fails.append(f"hestara_idle_home hint does not say it waits while a popup is open: {home!r}")
 if "Return to Home when idle" not in close:
-    fails.append(f"casora_idle_close hint does not name \"Return to Home when idle\": {close!r}")
+    fails.append(f"hestara_idle_close hint does not name \"Return to Home when idle\": {close!r}")
 tr_dir = os.path.join(ROOT, "translations", "panel")
 for name in sorted(os.listdir(tr_dir)):
     if not name.endswith(".json") or name == "en.json":

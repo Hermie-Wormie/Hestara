@@ -1,21 +1,21 @@
 // @zustand: arbeit
-// @deckt: custom_components/casora/panel/casora-panel-updates.js custom_components/casora/update*.py custom_components/casora/release_notes.py
-// Casora installs nothing itself (HACS default-store review, hacs/default#12143): Studio › Updates
-// asks HACS. "Install" calls HA's update.install on HACS' update entity for Casora (HACS downloads
-// casora.zip); a beta row installs exactly that version (version = its tag). "Open in HACS" opens
-// Casora's page in HACS (/hacs/repository/<id>), without that page HACS' update entry (more-info).
+// @deckt: custom_components/hestara/panel/hestara-panel-updates.js custom_components/hestara/update*.py custom_components/hestara/release_notes.py
+// Hestara installs nothing itself (HACS default-store review, hacs/default#12143): Studio › Updates
+// asks HACS. "Install" calls HA's update.install on HACS' update entity for Hestara (HACS downloads
+// hestara.zip); a beta row installs exactly that version (version = its tag). "Open in HACS" opens
+// Hestara's page in HACS (/hacs/repository/<id>), without that page HACS' update entry (more-info).
 // After HACS installed: "restart needed". Without a HACS entry: no button, only the hint.
-// Browser only: the answer of casora/updates/list, states and service calls are faked
+// Browser only: the answer of hestara/updates/list, states and service calls are faked
 // (fakeStates, callService/callWS intercepted), nothing goes to HA.
 // @parallel: ui
 import { open, studio, studioDashboard, fakeStates, shot, check, need, finish } from './lib.mjs';
 
 const dash = await studioDashboard();
 await need('ein Dashboard fürs Studio', dash);
-const { page } = await open({ width: 1440, height: 900, theme: 'Casora', dark: false });
+const { page } = await open({ width: 1440, height: 900, theme: 'Hestara', dark: false });
 await studio(page, dash);
 
-const E = 'update.qa_hacs_casora';
+const E = 'update.qa_hacs_hestara';
 const URL_HACS = '/hacs/repository/424242';
 await page.evaluate(({ E, URL_HACS }) => {
   const ha = document.querySelector('home-assistant');
@@ -28,20 +28,20 @@ await page.evaluate(({ E, URL_HACS }) => {
     const svc = h.callService.bind(h);
     h.callWS = async (msg) => {
       const r = await ws(msg);
-      if (msg && msg.type === 'casora/updates/list') {
+      if (msg && msg.type === 'hestara/updates/list') {
         const q = window.__qaUpd;
         const latest = bump(r.installed);
         Object.assign(r, { hacs: true, own_check: false, entity_id: q.entity, via: q.entity ? 'hacs' : null,
           hacs_url: q.url, latest, update_available: !q.done, pending_restart: q.done ? (q.doneVer || latest) : null });
-        const g = (r.groups || []).find((x) => x.kind === 'casora');
+        const g = (r.groups || []).find((x) => x.kind === 'hestara');
         // A beta after the new stable one (e.g. 26.10.62b1).
         const beta = bump(latest) + 'b1';
         if (g && !g.releases.some((x) => x.version === beta)) {
-          g.releases.unshift({ kind: 'casora', version: beta, date: '2026-10-07', source: 'github', prerelease: true,
+          g.releases.unshift({ kind: 'hestara', version: beta, date: '2026-10-07', source: 'github', prerelease: true,
             notes_md: '- **QA beta**', notes_html: '<ul><li><strong>QA beta</strong></li></ul>', summary: 'QA beta' });
         }
         if (g && !g.releases.some((x) => x.version === latest)) {
-          g.releases.unshift({ kind: 'casora', version: latest, date: '2026-10-08', source: 'github', notes_md: '- **QA neu**',
+          g.releases.unshift({ kind: 'hestara', version: latest, date: '2026-10-08', source: 'github', notes_md: '- **QA neu**',
             notes_html: '<ul><li><strong>QA neu</strong></li></ul>', summary: 'QA neu' });
         }
       }
@@ -73,9 +73,9 @@ await page.evaluate(({ E, URL_HACS }) => {
   };
   window.addEventListener('hass-more-info', (ev) => window.__qaUpd.moreInfo.push(ev.detail && ev.detail.entityId), true);
 }, { E, URL_HACS });
-// The Marketplace's entry knows the same newest version as Casora's list (the usual case).
-const NEWEST = await page.evaluate(async () => (await document.querySelector('home-assistant').hass.callWS({ type: 'casora/updates/list', force: false, language: 'de' })).latest);
-const hacsEntry = (latest) => fakeStates(page, { [E]: { state: latest === 'v1.0.0' ? 'off' : 'on', attributes: { friendly_name: 'Casora Update', installed_version: 'v1.0.0',
+// The Marketplace's entry knows the same newest version as Hestara's list (the usual case).
+const NEWEST = await page.evaluate(async () => (await document.querySelector('home-assistant').hass.callWS({ type: 'hestara/updates/list', force: false, language: 'de' })).latest);
+const hacsEntry = (latest) => fakeStates(page, { [E]: { state: latest === 'v1.0.0' ? 'off' : 'on', attributes: { friendly_name: 'Hestara Update', installed_version: 'v1.0.0',
   latest_version: latest, in_progress: false, supported_features: 23, release_url: 'https://github.com/Hermie-Wormie/Hestara/releases/' + latest } } },
 { sticky: true });
 await hacsEntry('v' + NEWEST);
@@ -154,10 +154,10 @@ const inst = await page.evaluate(() => {
 });
 await check('installierte Version: kein Knopf', inst === 0 || inst === null, inst);
 
-// 4) "Open in HACS" opens Casora's HACS page; without that page HACS' update entry (more-info).
+// 4) "Open in HACS" opens Hestara's HACS page; without that page HACS' update entry (more-info).
 await check('Im Marketplace öffnen gedrückt', await clickHero(LABEL.source));
 const q4 = await page.evaluate(() => window.__qaUpd);
-await check('öffnet die HACS-Seite von Casora', q4.pushed.length === 1 && q4.pushed[0] === URL_HACS, q4.pushed);
+await check('öffnet die HACS-Seite von Hestara', q4.pushed.length === 1 && q4.pushed[0] === URL_HACS, q4.pushed);
 await page.evaluate(() => Object.assign(window.__qaUpd, { url: null, pushed: [], moreInfo: [] }));
 await openUpdates();
 await clickHero(LABEL.source);
@@ -166,7 +166,7 @@ await check('ohne HACS-Seite: Mehr-Info von HACS\' Eintrag', q5.moreInfo.include
 
 // 4b) GitHub issue 153: right after a release the Marketplace (HACS before HA 2026.11) has not noticed the new
 // version yet (its entry: no update), while
-// Casora's own list already offers it. "Install" sent no version, Home Assistant answered "No update available" and
+// Hestara's own list already offers it. "Install" sent no version, Home Assistant answered "No update available" and
 // the button seemed dead. It now asks for exactly the version it names.
 await page.evaluate((u) => Object.assign(window.__qaUpd, { calls: [], done: false, doneVer: null, url: u }), URL_HACS);
 await hacsEntry('v1.0.0');
@@ -179,7 +179,7 @@ const h6 = await hero();
 await check('danach: Neustart nötig, kein „hat nicht geklappt“', h6 && /Neustart nötig|restart needed/i.test(h6.text) && !/geklappt|didn't work|No update available/i.test(h6.text), h6);
 await hacsEntry('v' + NEWEST);
 
-// 5) No HACS entry for Casora: no button, hint.
+// 5) No HACS entry for Hestara: no button, hint.
 await page.evaluate(() => Object.assign(window.__qaUpd, { done: false, entity: null, url: null }));
 await openUpdates();
 const h5 = await hero();

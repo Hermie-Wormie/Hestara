@@ -5,11 +5,11 @@
 // Gerät über sein × entfernen, sichern. Erwartet: In HA fehlt es in energy_entities und steht in
 // energy_exclude; nach neuem Laden des Studios trägt die Automatik es nicht wieder ein (nichts
 // ungespeichert). Schreibt ins Prüf-Dashboard – am Ende wird der vorherige Stand zurückgeschrieben.
-import { open, studio, casoraDashboard, check, need, finish, usePage, atFinish } from './lib.mjs';
+import { open, studio, hestaraDashboard, check, need, finish, usePage, atFinish } from './lib.mjs';
 import { ws } from '../ws.mjs';
 
-const dash = await casoraDashboard();
-await need('Casora-Dashboard', dash);
+const dash = await hestaraDashboard();
+await need('Hestara-Dashboard', dash);
 const URLS = [dash.url, dash.phone && dash.phone.url].filter(Boolean);
 const saved0 = {};
 { const c = await ws(); for (const u of URLS) saved0[u] = await c.cmd({ type: 'lovelace/config', url_path: u }); c.close(); }
@@ -24,7 +24,7 @@ let H = (fn, a) => o.page.evaluate(fn, a);
 try {
   await studio(o.page, dash.url);
   const room = await H(async () => {
-    const p = window.__panel(), I = window.__casoraPanelInternals, rooms = p._state.compact.rooms;
+    const p = window.__panel(), I = window.__hestaraPanelInternals, rooms = p._state.compact.rooms;
     for (let i = 0; i < rooms.length; i++) {
       const ents = (rooms[i].variables || {}).energy_entities;
       if (I.isHomeRoom(rooms[i], rooms) || !Array.isArray(ents) || ents.length < 2) continue;
@@ -57,7 +57,7 @@ try {
   await o.page.keyboard.press('Meta+s');
   const ok = await o.page.waitForFunction(() => !window.__panel()._isDirty() && !window.__panel()._saving, null, { timeout: 30000 }).then(() => true).catch(() => false);
   await check('⌘S sichert', ok);
-  const card = ((await cfgOf(dash.url)).views.find((v) => v.path === room.path).cards || []).find((c) => [].concat(c.template || []).includes('casora_room'));
+  const card = ((await cfgOf(dash.url)).views.find((v) => v.path === room.path).cards || []).find((c) => [].concat(c.template || []).includes('hestara_room'));
   const vs = (card && card.variables) || {};
   await check('HA: Gerät fehlt in energy_entities, steht in energy_exclude',
     !(vs.energy_entities || []).includes(gone[0]) && (vs.energy_exclude || []).includes(gone[0]), { ents: vs.energy_entities, ex: vs.energy_exclude });

@@ -1,4 +1,4 @@
-// @deckt: custom_components/casora/scripts/local/48-energie-verlauf.js#casoraUsagePeriod custom_components/casora/scripts/casora-core.js#paintLive,group,softGroup custom_components/casora/scripts/local/05-weich-mehr.js#statusWords,usageToday custom_components/casora/scripts/local/20-energie-fokus.js#rows,useKwh dashboards/casora/button_card_templates.json#casora_popup_energy
+// @deckt: custom_components/hestara/scripts/local/48-energie-verlauf.js#hestaraUsagePeriod custom_components/hestara/scripts/hestara-core.js#paintLive,group,softGroup custom_components/hestara/scripts/local/05-weich-mehr.js#statusWords,usageToday custom_components/hestara/scripts/local/20-energie-fokus.js#rows,useKwh dashboards/hestara/button_card_templates.json#hestara_popup_energy
 // #223: the house's energy popup showed „Heute 528 kWh“ and „Diesen Monat 528 kWh“ with a Shelly 3-phase meter in
 // both fields – the meter's running total (state_class total_increasing, never resets), while the day was 5,9 kWh.
 // A running meter now shows its change today / this month from HA's long-term statistics (period day, change in kWh),
@@ -13,7 +13,7 @@ const read = (p) => fs.readFileSync(new URL('../../' + p, import.meta.url), 'utf
 globalThis.window = globalThis;
 const NOW = new Date(2026, 10, 20, 15, 0).getTime(); // Friday 20 Nov 2026, 15:00
 Date.now = () => NOW;
-new Function(read('custom_components/casora/scripts/local/48-energie-verlauf.js'))();
+new Function(read('custom_components/hestara/scripts/local/48-energie-verlauf.js'))();
 const tick = () => new Promise((r) => setTimeout(r, 0));
 
 // Day rows of the statistics: 12 kWh a day from 31 Oct, today 5,9 kWh so far; the meter's reading ends at 528 kWh.
@@ -38,8 +38,8 @@ const mkHass = (states, answer) => ({
   callWS: (msg) => { calls.push(msg); return Promise.resolve(answer(msg)); },
 });
 
-// ── The energy popup's rows „Heute“ / „Diesen Monat“ (casora_popup_energy, Standard and Casora look) ────────────
-const T = JSON.parse(read('dashboards/casora/button_card_templates.json'));
+// ── The energy popup's rows „Heute“ / „Diesen Monat“ (hestara_popup_energy, Standard and Hestara look) ────────────
+const T = JSON.parse(read('dashboards/hestara/button_card_templates.json'));
 const useRows = (content, states, hass, v) => {
   const a = content.indexOf('  const usage = [];'), b = content.indexOf('  /* This had no heading', a);
   const f0 = content.indexOf('const fmtN'), f1 = content.indexOf('const _m2', f0);
@@ -55,7 +55,7 @@ const useRows = (content, states, hass, v) => {
 for (const look of ['tap_action', 'hold_action']) {
   // Each look its own sensor: the statistics are cached per sensor.
   const id = 'sensor.shelly_total_' + look;
-  const content = T.casora_popup_energy[look].casora_popup.content;
+  const content = T.hestara_popup_energy[look].hestara_popup.content;
   calls.length = 0;
   const states = { [id]: shelly };
   const hass = mkHass(states, (msg) => ({ [msg.statistic_ids[0]]: rows }));
@@ -73,9 +73,9 @@ for (const look of ['tap_action', 'hold_action']) {
   u = useRows(content, states, hass, v);
   assert.deepEqual(u.map((r) => r.value), ['5,9 kWh', '234 kWh'], look + ': today 5,9 kWh, the month 233,9 kWh');
   // The live marker writes the same.
-  assert.equal(window.casoraUsagePeriod.text(hass, id, 'day', 'n'), '5,9 kWh');
-  assert.equal(window.casoraUsagePeriod.text(hass, id, 'month', 'n'), '234 kWh');
-  assert.equal(window.casoraUsagePeriod.value(hass, id, 'month'), MONTH);
+  assert.equal(window.hestaraUsagePeriod.text(hass, id, 'day', 'n'), '5,9 kWh');
+  assert.equal(window.hestaraUsagePeriod.text(hass, id, 'month', 'n'), '234 kWh');
+  assert.equal(window.hestaraUsagePeriod.value(hass, id, 'month'), MONTH);
 }
 
 // A daily counter (utility_meter: total_increasing with last_reset) and one without state_class: their state as
@@ -87,7 +87,7 @@ for (const look of ['tap_action', 'hold_action']) {
     'sensor.month_tpl': { state: '41.5', attributes: { unit_of_measurement: 'kWh' } },
   };
   const hass = mkHass(states, () => ({}));
-  const content = T.casora_popup_energy.tap_action.casora_popup.content;
+  const content = T.hestara_popup_energy.tap_action.hestara_popup.content;
   const u = useRows(content, states, hass, { entity_usage_today: 'sensor.day_um', entity_usage_month: 'sensor.month_tpl' });
   assert.deepEqual(u.map((r) => r.value), ['3,2 kWh', '41,5 kWh'], 'resetting counters show their state');
   assert.ok(u.every((r) => !r.livePeriod), 'no live marker');
@@ -103,25 +103,25 @@ for (const look of ['tap_action', 'hold_action']) {
   }
   const states = { 'sensor.today': { state: '3.2', attributes: { state_class: 'total_increasing', unit_of_measurement: 'kWh' } } };
   const hass = mkHass(states, () => ({ 'sensor.today': daily }));
-  assert.equal(window.casoraUsagePeriod.value(hass, 'sensor.today', 'day'), 'wait');
+  assert.equal(window.hestaraUsagePeriod.value(hass, 'sensor.today', 'day'), 'wait');
   await tick();
-  assert.equal(window.casoraUsagePeriod.value(hass, 'sensor.today', 'day'), 3.2, 'a daily counter keeps its state');
-  assert.equal(window.casoraUsagePeriod.mode(daily), 'daily');
+  assert.equal(window.hestaraUsagePeriod.value(hass, 'sensor.today', 'day'), 3.2, 'a daily counter keeps its state');
+  assert.equal(window.hestaraUsagePeriod.mode(daily), 'daily');
 }
 // No statistics at all (recorder excludes it): the state as before. Wh meter: the change in the sensor's unit.
 {
   const states = { 'sensor.nostat': { state: '7.5', attributes: { state_class: 'total_increasing', unit_of_measurement: 'kWh' } },
     'sensor.wh': { state: '528000', attributes: { state_class: 'total', unit_of_measurement: 'Wh' } } };
   const hass = mkHass(states, (msg) => (msg.statistic_ids[0] === 'sensor.wh' ? { 'sensor.wh': rows } : {}));
-  window.casoraUsagePeriod.value(hass, 'sensor.nostat', 'day'); window.casoraUsagePeriod.value(hass, 'sensor.wh', 'day');
+  window.hestaraUsagePeriod.value(hass, 'sensor.nostat', 'day'); window.hestaraUsagePeriod.value(hass, 'sensor.wh', 'day');
   await tick();
-  assert.equal(window.casoraUsagePeriod.value(hass, 'sensor.nostat', 'day'), 7.5);
-  assert.equal(Math.round(window.casoraUsagePeriod.value(hass, 'sensor.wh', 'day')), 5900, 'Wh meter: 5900 Wh');
-  assert.equal(window.casoraUsagePeriod.text(hass, 'sensor.wh', 'day', 'n'), '5,9 kWh');
+  assert.equal(window.hestaraUsagePeriod.value(hass, 'sensor.nostat', 'day'), 7.5);
+  assert.equal(Math.round(window.hestaraUsagePeriod.value(hass, 'sensor.wh', 'day')), 5900, 'Wh meter: 5900 Wh');
+  assert.equal(window.hestaraUsagePeriod.text(hass, 'sensor.wh', 'day', 'n'), '5,9 kWh');
 }
 // Pure parts: kind, mode, sums (today = the row holding now, also when HA's midnight is an hour off the browser's).
 {
-  const UP = window.casoraUsagePeriod;
+  const UP = window.hestaraUsagePeriod;
   assert.equal(UP.kind({ a: shelly }, 'a'), 'check');
   assert.equal(UP.kind({ a: { state: '1', attributes: { state_class: 'measurement', unit_of_measurement: 'kWh' } } }, 'a'), 'state');
   assert.equal(UP.kind({ a: { state: '1', attributes: { state_class: 'total', unit_of_measurement: '€' } } }, 'a'), 'state');
@@ -132,26 +132,26 @@ for (const look of ['tap_action', 'hold_action']) {
   assert.equal(s2.day, 5.9); assert.equal(s2.month, MONTH);
 }
 
-// ── The live marker: casora-core's rows carry it, paintLive writes the loaded value ─────────────────────────────
+// ── The live marker: hestara-core's rows carry it, paintLive writes the loaded value ─────────────────────────────
 {
-  const core = read('custom_components/casora/scripts/casora-core.js');
-  assert.equal((core.match(/data-casora-live="period"/g) || []).length, 2, 'both row builders (group, softGroup) mark the value');
-  const a = core.indexOf('  var casoraLiveNum = function'), b = core.indexOf('  // Live-bridge hosts', a);
+  const core = read('custom_components/hestara/scripts/hestara-core.js');
+  assert.equal((core.match(/data-hestara-live="period"/g) || []).length, 2, 'both row builders (group, softGroup) mark the value');
+  const a = core.indexOf('  var hestaraLiveNum = function'), b = core.indexOf('  // Live-bridge hosts', a);
   assert.ok(a > 0 && b > a, 'paintLive found');
   const paint = new Function(core.slice(a, b) + '\nreturn paintLive;')();
   const states = { 'sensor.shelly_total': shelly };
   const hass = mkHass(states, (msg) => ({ [msg.statistic_ids[0]]: rows }));
-  window.casoraUsagePeriod.value(hass, 'sensor.shelly_total', 'day');
+  window.hestaraUsagePeriod.value(hass, 'sensor.shelly_total', 'day');
   await tick();
-  const el = { dataset: { casoraLive: 'period', casoraEnt: 'sensor.shelly_total', casoraPer: 'month', casoraFmt: 'n', casoraSuffix: '  ·  12,00 €' }, textContent: '—  ·  12,00 €' };
+  const el = { dataset: { hestaraLive: 'period', hestaraEnt: 'sensor.shelly_total', hestaraPer: 'month', hestaraFmt: 'n', hestaraSuffix: '  ·  12,00 €' }, textContent: '—  ·  12,00 €' };
   paint([el], hass);
   assert.equal(el.textContent, '234 kWh  ·  12,00 €', 'cached statistics: the month written into the row');
 }
 
-// ── Casora look: the status line in the head („Heute … kWh“) ───────────────────────────────────────────────────
+// ── Hestara look: the status line in the head („Heute … kWh“) ───────────────────────────────────────────────────
 {
-  new Function(read('custom_components/casora/scripts/local/05-weich-mehr.js'))();
-  const E = window._casoraSoftEnergy;
+  new Function(read('custom_components/hestara/scripts/local/05-weich-mehr.js'))();
+  const E = window._hestaraSoftEnergy;
   const states = { 'sensor.home': { state: '400', attributes: { unit_of_measurement: 'W' } }, 'sensor.shelly_total': shelly };
   const hass = mkHass(states, (msg) => ({ [msg.statistic_ids[0]]: rows }));
   assert.equal(E.statusWords({ home: 'sensor.home', today: 'sensor.shelly_total' }, states, hass).main, 'Heute 5,9 kWh');
@@ -163,7 +163,7 @@ for (const look of ['tap_action', 'hold_action']) {
 
 // ── Energy focus page „Haus“: rows „Heute“ / „Diesen Monat“ ──────────────────────────────────────────────────────
 {
-  const src = read('custom_components/casora/scripts/local/20-energie-fokus.js');
+  const src = read('custom_components/hestara/scripts/local/20-energie-fokus.js');
   const a = src.indexOf('  function rows(UI, C, states, hass) {'), b = src.indexOf('\n  }\n', a);
   const h0 = src.indexOf('  var num = function'), h1 = src.indexOf('  var key = function', h0);
   assert.ok(a > 0 && b > a && h0 > 0 && h1 > h0, 'rows found');

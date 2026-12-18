@@ -1,15 +1,15 @@
 // Prod-Nachbau: echte Dashboards eines Nutzers (private Kopie, NIE im Repo) in ein Wegwerf-Test-HA
 // einspielen und mit dem aktuellen Checkout so prüfen, wie der Nutzer sie sieht.
 //
-//   CASORA_PRODKOPIE=/privater/ordner CASORA_URL=http://localhost:8197 node dev/qa/prodnachbau.mjs --out /pfad/bericht
+//   HESTARA_PRODKOPIE=/privater/ordner HESTARA_URL=http://localhost:8197 node dev/qa/prodnachbau.mjs --out /pfad/bericht
 //
 // Der Ordner enthält Dateien wie in HAs .storage: lovelace_dashboards, lovelace.<id> (je Dashboard),
-// optional lovelace_resources und casora_entry.json. Ohne CASORA_PRODKOPIE: übersprungen (Rückgabe 0).
+// optional lovelace_resources und hestara_entry.json. Ohne HESTARA_PRODKOPIE: übersprungen (Rückgabe 0).
 // Echte Entitäts-IDs stehen nur in der Kopie und im Bericht (außerhalb des Repos), nie hier im Code.
 //
 // Ablauf:
 //   1. Dashboards 1:1 anlegen (gleiche URL, Titel, Symbol) und Konfiguration speichern,
-//      Casora-Optionen vergleichen, HA neu starten (wie nach einem Update: Casora frischt Vorlagen auf).
+//      Hestara-Optionen vergleichen, HA neu starten (wie nach einem Update: Hestara frischt Vorlagen auf).
 //   2. Desktop (1440×900) jede Ansicht, Handy (390×844) Startseite + jeder Raum: Fehlerkarten,
 //      Konsolenfehler, „undefined/NaN“ im Text, Bildschirmfotos.
 //   3. Badge-Reihe je Raum: Sicherheit bei Kontakt/Schloss/Kamera, Energie bei Leistungssensor,
@@ -18,20 +18,20 @@
 //   5. Studio öffnen und ohne Änderung schließen: darf nichts als ungespeichert markieren.
 //   6. Studio einmal speichern: Kacheln je Raum und eigene Karten vorher/nachher gleich.
 //
-// Schalter: --out <ordner> (Standard /tmp/casora-prodnachbau), --kein-neustart, --kein-speichern
+// Schalter: --out <ordner> (Standard /tmp/hestara-prodnachbau), --kein-neustart, --kein-speichern
 import fs from 'node:fs';
 import os from 'node:os';
 import path from 'node:path';
 import { execFileSync } from 'node:child_process';
 
-const DIR = process.env.CASORA_PRODKOPIE;
-if (!DIR) { console.log('prodnachbau: CASORA_PRODKOPIE nicht gesetzt – übersprungen'); process.exit(0); }
+const DIR = process.env.HESTARA_PRODKOPIE;
+if (!DIR) { console.log('prodnachbau: HESTARA_PRODKOPIE nicht gesetzt – übersprungen'); process.exit(0); }
 const HERE = path.dirname(new URL(import.meta.url).pathname);
 const arg = (k, d) => { const i = process.argv.indexOf('--' + k); return i > 0 ? process.argv[i + 1] : d; };
 const flag = (k) => process.argv.includes('--' + k);
-const BASE = process.env.CASORA_URL || 'http://localhost:8124';
-if (/:8124\b/.test(BASE) && !flag('auch-8124')) { console.error('prodnachbau: nie gegen casora-test (:8124) – CASORA_URL auf ein Wegwerf-HA setzen'); process.exit(2); }
-const OUT = path.resolve(arg('out', '/tmp/casora-prodnachbau'));
+const BASE = process.env.HESTARA_URL || 'http://localhost:8124';
+if (/:8124\b/.test(BASE) && !flag('auch-8124')) { console.error('prodnachbau: nie gegen hestara-test (:8124) – HESTARA_URL auf ein Wegwerf-HA setzen'); process.exit(2); }
+const OUT = path.resolve(arg('out', '/tmp/hestara-prodnachbau'));
 fs.mkdirSync(path.join(OUT, 'bilder'), { recursive: true });
 const T0 = Date.now();
 const read = (f) => JSON.parse(fs.readFileSync(path.join(DIR, f), 'utf8'));
@@ -39,7 +39,7 @@ const befunde = []; // { schwere: fehler|warnung|info, art, wo, text, bild? }
 const add = (schwere, art, wo, text, bild) => { befunde.push({ schwere, art, wo, text, bild }); console.log(`  [${schwere}] ${art} · ${wo}: ${text}`); };
 const sleep = (ms) => new Promise((r) => setTimeout(r, ms));
 
-function token() { return JSON.parse(execFileSync(process.execPath, [path.join(HERE, 'token.mjs')], { env: { ...process.env, CASORA_URL: BASE } }).toString()); }
+function token() { return JSON.parse(execFileSync(process.execPath, [path.join(HERE, 'token.mjs')], { env: { ...process.env, HESTARA_URL: BASE } }).toString()); }
 let TOK = token();
 async function wsc() {
   const sock = new WebSocket(BASE.replace(/^http/, 'ws') + '/api/websocket');
@@ -69,19 +69,19 @@ for (const d of dashMeta) {
   await c.cmd({ type: 'lovelace/config/save', url_path: d.url_path, config: read('lovelace.' + d.id).data.config });
   console.log(`eingespielt: /${d.url_path} (${read('lovelace.' + d.id).data.config.views.length} Ansichten)`);
 }
-// Casora-Optionen wie im Original?
+// Hestara-Optionen wie im Original?
 try {
-  const want = fs.existsSync(path.join(DIR, 'casora_entry.json')) ? read('casora_entry.json') : null;
-  const entries = await c.cmd({ type: 'config_entries/get', domain: 'casora' });
-  const w = want ? [].concat(want).find((e) => e.domain === 'casora') : null;
-  if (!entries.length) add('fehler', 'einrichtung', 'Casora', 'kein Casora-Eintrag im Test-HA');
+  const want = fs.existsSync(path.join(DIR, 'hestara_entry.json')) ? read('hestara_entry.json') : null;
+  const entries = await c.cmd({ type: 'config_entries/get', domain: 'hestara' });
+  const w = want ? [].concat(want).find((e) => e.domain === 'hestara') : null;
+  if (!entries.length) add('fehler', 'einrichtung', 'Hestara', 'kein Hestara-Eintrag im Test-HA');
   else if (w) {
     const opts = await fetch(BASE + '/api/config/config_entries/entry/' + entries[0].entry_id, { headers: { Authorization: 'Bearer ' + TOK.access_token } }).then((r) => r.ok ? r.json() : null).catch(() => null);
     const same = JSON.stringify(w.options || {}) === JSON.stringify((opts && opts.options) || {});
-    add(same || !Object.keys(w.options || {}).length ? 'info' : 'warnung', 'einrichtung', 'Casora-Optionen',
+    add(same || !Object.keys(w.options || {}).length ? 'info' : 'warnung', 'einrichtung', 'Hestara-Optionen',
       Object.keys(w.options || {}).length ? (same ? 'wie im Original' : 'weichen ab (Original: ' + Object.keys(w.options).join(', ') + ')') : 'Original hat keine Optionen (Standard) – Test-HA ebenso');
   }
-} catch (e) { add('info', 'einrichtung', 'Casora-Optionen', 'nicht prüfbar: ' + e.message); }
+} catch (e) { add('info', 'einrichtung', 'Hestara-Optionen', 'nicht prüfbar: ' + e.message); }
 // Ressourcen, die im Original stehen, im Test-HA aber fehlen (Fremdkarten) – deren Karten zeigen hier Fehler.
 const fremd = [];
 try {
@@ -93,12 +93,12 @@ try {
 } catch (e) { /* egal */ }
 c.close();
 
-// Neustart wie nach einem Update – Casora frischt Vorlagen der Dashboards auf.
+// Neustart wie nach einem Update – Hestara frischt Vorlagen der Dashboards auf.
 if (!flag('kein-neustart')) {
   console.log('Neustart …');
   await fetch(BASE + '/api/services/homeassistant/restart', { method: 'POST', headers: { Authorization: 'Bearer ' + TOK.access_token, 'Content-Type': 'application/json' }, body: '{}' }).catch(() => {});
   await sleep(8000);
-  execFileSync(process.execPath, [path.join(HERE, 'bereit.mjs'), '--max', '180'], { env: { ...process.env, CASORA_URL: BASE }, stdio: 'inherit' });
+  execFileSync(process.execPath, [path.join(HERE, 'bereit.mjs'), '--max', '180'], { env: { ...process.env, HESTARA_URL: BASE }, stdio: 'inherit' });
   TOK = token();
 }
 c = await wsc();
@@ -106,18 +106,18 @@ const cfgVorher = {};
 for (const d of dashMeta) cfgVorher[d.url_path] = await c.cmd({ type: 'lovelace/config', url_path: d.url_path });
 const states = Object.fromEntries((await c.cmd({ type: 'get_states' })).map((s) => [s.entity_id, s]));
 c.close();
-// Hat Casora die Vorlagen aufgefrischt (wie nach einem echten Update)? Die Auffrischung läuft je
-// Dashboard-URL nur einmal je Vorlagen-Bundle (.storage/casora.template_refresh) – wurde dieselbe URL
+// Hat Hestara die Vorlagen aufgefrischt (wie nach einem echten Update)? Die Auffrischung läuft je
+// Dashboard-URL nur einmal je Vorlagen-Bundle (.storage/hestara.template_refresh) – wurde dieselbe URL
 // in diesem Test-HA schon einmal eingespielt, bleibt der alte Vorlagenstand des Originals stehen und
 // alle Befunde zeigen die alte Version. Dann: frisches Wegwerf-HA nehmen.
 try {
-  const repo = JSON.parse(fs.readFileSync(path.join(HERE, '../../custom_components/casora/panel/casora-templates.json'), 'utf8')).templates;
+  const repo = JSON.parse(fs.readFileSync(path.join(HERE, '../../custom_components/hestara/panel/hestara-templates.json'), 'utf8')).templates;
   for (const d of dashMeta) {
     const have = cfgVorher[d.url_path].button_card_templates || {};
     const alt = Object.keys(repo).filter((k) => have[k] && JSON.stringify(have[k]) !== JSON.stringify(repo[k]));
     const orig = read('lovelace.' + d.id).data.config.button_card_templates || {};
     const unver = alt.filter((k) => JSON.stringify(have[k]) === JSON.stringify(orig[k]));
-    if (unver.length > 5) add('warnung', 'vorlagen-alt', '/' + d.url_path, `${unver.length} Casora-Vorlagen noch auf dem Stand des Originals (nicht aufgefrischt – URL schon einmal eingespielt? frisches Wegwerf-HA nehmen): ${unver.slice(0, 8).join(', ')}`);
+    if (unver.length > 5) add('warnung', 'vorlagen-alt', '/' + d.url_path, `${unver.length} Hestara-Vorlagen noch auf dem Stand des Originals (nicht aufgefrischt – URL schon einmal eingespielt? frisches Wegwerf-HA nehmen): ${unver.slice(0, 8).join(', ')}`);
     else add('info', 'vorlagen-alt', '/' + d.url_path, `Vorlagen aufgefrischt (${alt.length} weichen vom Repo ab, davon ${unver.length} unverändert vom Original – eigene Anpassungen bleiben)`);
   }
 } catch (e) { add('info', 'vorlagen-alt', 'Vorlagen', 'nicht prüfbar: ' + e.message); }
@@ -144,7 +144,7 @@ const PIERCE = `
       r.querySelectorAll('*').forEach((e) => { if (e.shadowRoot) walk(e.shadowRoot); }); })(root || document);
     return out;
   };
-  window.__panel = function () { return window.__pierce('casora-panel')[0] || null; };
+  window.__panel = function () { return window.__pierce('hestara-panel')[0] || null; };
   // sichtbar und antippbar? (Treffer an der Mitte führt ins Element)
   window.__hit = function (b) {
     const q = b.getBoundingClientRect(); if (!q.width || !q.height) return false;
@@ -160,16 +160,16 @@ const VP = {
   handy: { viewport: { width: 390, height: 844 }, deviceScaleFactor: 2, isMobile: true, hasTouch: true,
     userAgent: 'Mozilla/5.0 (iPhone; CPU iPhone OS 18_5 like Mac OS X) AppleWebKit/605.1.15 (KHTML, like Gecko) Mobile/15E148' },
 };
-async function page(vp, { filter, dark = false, theme = 'Casora' } = {}) {
+async function page(vp, { filter, dark = false, theme = 'Hestara' } = {}) {
   const ctx = await browser.newContext({ ...VP[vp], colorScheme: dark ? 'dark' : 'light', locale: 'de-DE', timezoneId: 'Europe/Berlin', serviceWorkers: 'block' });
-  const version = JSON.parse(fs.readFileSync(path.join(HERE, '../../custom_components/casora/manifest.json'), 'utf8')).version;
+  const version = JSON.parse(fs.readFileSync(path.join(HERE, '../../custom_components/hestara/manifest.json'), 'utf8')).version;
   await ctx.addInitScript(([tk, base, version, theme, dark, filter]) => {
     localStorage.setItem('hassTokens', JSON.stringify({ access_token: tk.access_token, token_type: 'Bearer', expires_in: tk.expires_in,
       refresh_token: tk.refresh_token, hassUrl: base, clientId: base + '/', expires: Date.now() + tk.expires_in * 1000 }));
     localStorage.setItem('selectedTheme', JSON.stringify({ theme, dark }));
-    localStorage.setItem('casora.seenVersion', version);
-    localStorage.setItem('casora.umzug.off', '1');
-    if (filter) localStorage.setItem('casora_mobile_filter', filter);
+    localStorage.setItem('hestara.seenVersion', version);
+    localStorage.setItem('hestara.umzug.off', '1');
+    if (filter) localStorage.setItem('hestara_mobile_filter', filter);
     const sw = navigator.serviceWorker;
     if (sw) { const p = Object.getPrototypeOf(sw); const o = p.register;
       p.register = async function () { try { const r = await o.apply(this, arguments); if (r) return r; } catch (e) {} return Object.assign(new EventTarget(), { update: async () => {}, unregister: async () => true }); }; }
@@ -181,7 +181,7 @@ async function page(vp, { filter, dark = false, theme = 'Casora' } = {}) {
   return { ctx, pg, errors };
 }
 // HA-Frontend registriert auf localhost einen Service Worker; mit serviceWorkers: 'block' wirft es
-// „reading 'addEventListener'“ (kein Casora-Fehler, siehe dev/e2e/harness.mjs) – nicht melden.
+// „reading 'addEventListener'“ (kein Hestara-Fehler, siehe dev/e2e/harness.mjs) – nicht melden.
 const konsole = (list) => [...new Set(list)].filter((e) => !/reading 'addEventListener'/.test(e));
 // Handy-Räume: Schlüssel aus der Raumliste des Handy-Layouts ({ key: 'room_…', name }) –
 // so wie die Räume-Leiste sie setzt (Umlaute fallen dort weg: „Küche“ → room_kche).
@@ -232,13 +232,13 @@ async function badges(pg) {
     const out = [];
     for (const b of window.__pierce('button-card')) {
       const tpl = [].concat((b._config || {}).template || []).join(',');
-      if (!/casora_badge_/.test(tpl)) continue;
+      if (!/hestara_badge_/.test(tpl)) continue;
       if (!b.getBoundingClientRect().width) continue;
       // Reihe quer scrollen, damit auch Badges rechts außerhalb geprüft werden
       b.scrollIntoView({ block: 'nearest', inline: 'nearest' });
       if (!window.__hit(b)) continue;
       const t = (b.shadowRoot && b.shadowRoot.querySelector('ha-card') ? b.shadowRoot.querySelector('ha-card').innerText : '').replace(/\s+/g, ' ').trim();
-      out.push({ tpl: tpl.split(',').filter((x) => /casora_badge_/.test(x)).pop(), text: t.slice(0, 60), x: b.getBoundingClientRect().x });
+      out.push({ tpl: tpl.split(',').filter((x) => /hestara_badge_/.test(x)).pop(), text: t.slice(0, 60), x: b.getBoundingClientRect().x });
     }
     return out;
   });
@@ -256,7 +256,7 @@ function expected(vars) {
   return e;
 }
 function roomVars(view) {
-  const room = (view.cards || []).find((x) => [].concat(x.template || []).includes('casora_room'));
+  const room = (view.cards || []).find((x) => [].concat(x.template || []).includes('hestara_room'));
   return (room && room.variables) || {};
 }
 
@@ -277,7 +277,7 @@ const rooms = [];
     // Badge ohne Wert („–“): konfigurierter Sensor fehlt bzw. ist nicht verfügbar
     for (const x of b) if (/(^|\s)[–-]$/.test(x.text)) add('warnung', 'badge-ohne-wert', wo, `${x.tpl}: „${x.text}“ – Sensor fehlt/nicht verfügbar, Badge steht trotzdem da`, bild);
     const vars = roomVars(v), exp = expected(vars), got = [...new Set(b.map((x) => cat(x.tpl)))];
-    rooms.push({ view: v.path || String(i), title: v.title, badges: b.map((x) => `${cat(x.tpl)}:${x.tpl.replace('casora_badge_', '')}${x.text ? ' „' + x.text.slice(0, 30) + '“' : ''}`), erwartet: Object.keys(exp), bild });
+    rooms.push({ view: v.path || String(i), title: v.title, badges: b.map((x) => `${cat(x.tpl)}:${x.tpl.replace('hestara_badge_', '')}${x.text ? ' „' + x.text.slice(0, 30) + '“' : ''}`), erwartet: Object.keys(exp), bild });
     for (const k of Object.keys(exp)) if (!got.includes(k)) add('fehler', 'badge-fehlt', wo, `${k} erwartet (laut Raum-Variablen), Badge-Reihe zeigt: ${got.join(', ') || 'nichts'}`, bild);
     const seq = got.filter((k) => ORDER.includes(k));
     const sorted = [...seq].sort((a, b) => ORDER.indexOf(a) - ORDER.indexOf(b));
@@ -286,15 +286,15 @@ const rooms = [];
   // Glocke
   try {
     await openDash(P.pg, `/${desk.url_path}/${deskCfg.views[0].path || 0}`);
-    const dot = await P.pg.evaluate(() => { const b = window.__pierce('button-card').find((x) => /casora_notifications_button/.test([].concat((x._config || {}).template || []).join())); if (!b) return null;
+    const dot = await P.pg.evaluate(() => { const b = window.__pierce('button-card').find((x) => /hestara_notifications_button/.test([].concat((x._config || {}).template || []).join())); if (!b) return null;
       const r = b.getBoundingClientRect(); return { x: r.x + r.width / 2, y: r.y + r.height / 2, html: b.shadowRoot ? b.shadowRoot.innerHTML.length : 0 }; });
     if (!dot) add('fehler', 'glocke', 'Desktop Startseite', 'Glocke nicht gefunden');
     else {
       await P.pg.mouse.click(dot.x, dot.y); await P.pg.waitForTimeout(1800);
-      // Die Glocke öffnet ein eigenes Mitteilungsfenster (kein Casora-Popup): an „Alles gelesen“ erkennen.
+      // Die Glocke öffnet ein eigenes Mitteilungsfenster (kein Hestara-Popup): an „Alles gelesen“ erkennen.
       const rows = await P.pg.evaluate(() => {
         const hit = []; (function w(r) { r.querySelectorAll('*').forEach((e) => { if (e.shadowRoot) w(e.shadowRoot); if (!e.children.length && /^(Alles gelesen|Mark all read)$/.test((e.textContent || '').trim()) && e.getBoundingClientRect().width) hit.push(e); }); })(document);
-        let e = hit[0]; if (!e) { const s = window.casoraPopup && window.casoraPopup.surface; return { open: !!s, txt: s ? s.innerText.replace(/\s+/g, ' ').trim().slice(0, 1500) : '' }; }
+        let e = hit[0]; if (!e) { const s = window.hestaraPopup && window.hestaraPopup.surface; return { open: !!s, txt: s ? s.innerText.replace(/\s+/g, ' ').trim().slice(0, 1500) : '' }; }
         for (let i = 0; i < 4 && (e.parentElement || (e.parentNode && e.parentNode.host)); i++) e = e.parentElement || e.parentNode.host;
         return { open: true, txt: (e.innerText || '').replace(/\s+/g, ' ').trim().slice(0, 1500) };
       });
@@ -308,12 +308,12 @@ const rooms = [];
   } catch (e) { add('warnung', 'glocke', 'Desktop Startseite', 'nicht prüfbar: ' + e.message.split('\n')[0]); }
   // Wäsche-Kacheln: Popup je Gerät
   for (const [i, v] of deskCfg.views.entries()) {
-    if (!/casora_(waschmaschine|trockner|geschirrspueler)/.test(JSON.stringify(v))) continue;
+    if (!/hestara_(waschmaschine|trockner|geschirrspueler)/.test(JSON.stringify(v))) continue;
     const url = `/${desk.url_path}/${v.path || i}`;
     try {
       await openDash(P.pg, url);
       const keys = await P.pg.evaluate(() => window.__pierce('button-card').map((b, n) => ({ n, t: [].concat((b._config || {}).template || []).join(','), e: (b._config || {}).entity || '' }))
-        .filter((x) => /casora_(waschmaschine|trockner|geschirrspueler)/.test(x.t)));
+        .filter((x) => /hestara_(waschmaschine|trockner|geschirrspueler)/.test(x.t)));
       for (const k of keys) {
         const txt0 = await P.pg.evaluate((n) => { const b = window.__pierce('button-card')[n]; b.scrollIntoView({ block: 'center' }); const r = b.getBoundingClientRect();
           window.__bvPos = { x: r.x + Math.min(40, r.width / 2), y: r.y + r.height / 2 }; return (b.shadowRoot.querySelector('ha-card') || {}).innerText || ''; }, k.n);
@@ -321,12 +321,12 @@ const rooms = [];
         const bildK = await shot(P.pg, `desktop-waesche-kachel-${k.e}`);
         add('info', 'waesche', `Desktop ${url}`, `Kachel ${k.t.split(',').pop()} (${k.e}): „${txt0.replace(/\s+/g, ' ').trim().slice(0, 80)}“`, bildK);
         await P.pg.mouse.click(pos.x, pos.y); await P.pg.waitForTimeout(1800);
-        const pop = await P.pg.evaluate(() => { const s = window.casoraPopup && window.casoraPopup.surface;
+        const pop = await P.pg.evaluate(() => { const s = window.hestaraPopup && window.hestaraPopup.surface;
           return { open: !!s, txt: s ? (s.innerText || '').replace(/\s+/g, ' ').trim().slice(0, 600) : '' }; });
         const bild = await shot(P.pg, `desktop-waesche-popup-${k.e}`);
         if (!pop.open) add('fehler', 'waesche', `Desktop ${url}`, `Popup ${k.e} öffnet nicht`, bild);
         else add(/undefined|NaN|\[object/.test(pop.txt) ? 'fehler' : 'info', 'waesche', `Desktop ${url}`, `Popup ${k.e}: ${pop.txt.slice(0, 240)}`, bild);
-        await P.pg.evaluate(() => { try { window.casoraPopup.close(); } catch (e) {} }); await P.pg.waitForTimeout(600);
+        await P.pg.evaluate(() => { try { window.hestaraPopup.close(); } catch (e) {} }); await P.pg.waitForTimeout(600);
       }
     } catch (e) { add('warnung', 'waesche', `Desktop ${url}`, 'nicht prüfbar: ' + e.message.split('\n')[0]); }
   }
@@ -346,8 +346,8 @@ if (phone) {
       await openDash(P.pg, url);
       // Raum wie ein Tipp auf den Raumkopf wählen (das Handy-Layout startet auf „Alle“)
       if (f !== 'all') {
-        await P.pg.waitForFunction(() => !!window._casoraFilter, null, { timeout: 30000 });
-        await P.pg.evaluate((v) => window._casoraFilter.set(v), f);
+        await P.pg.waitForFunction(() => !!window._hestaraFilter, null, { timeout: 30000 });
+        await P.pg.evaluate((v) => window._hestaraFilter.set(v), f);
         await P.pg.waitForTimeout(2000);
       }
     } catch (e) { add('fehler', 'laedt-nicht', wo, e.message.split('\n')[0], await shot(P.pg, 'handy-' + f)); await P.ctx.close(); continue; }
@@ -377,7 +377,7 @@ const summary = (cfg) => {
       if (!o || typeof o !== 'object') return;
       if (o.type) {
         const tpl = [].concat(o.template || []).join(',');
-        if (tpl !== 'casora_room') cards.push(`${o.type}${tpl ? '[' + tpl + ']' : ''}${o.entity ? ' ' + o.entity : ''}`);
+        if (tpl !== 'hestara_room') cards.push(`${o.type}${tpl ? '[' + tpl + ']' : ''}${o.entity ? ' ' + o.entity : ''}`);
       }
       for (const k of ['cards', 'card', 'sections']) if (o[k]) walk(o[k]);
     })(v.cards || []);
@@ -389,7 +389,7 @@ const studio = { offen: null, nachSchliessen: null, gespeichert: null, vergleich
 {
   const P = await page('desktop');
   const ready = async () => {
-    await P.pg.goto(BASE + '/casora-studio', { waitUntil: 'domcontentloaded' });
+    await P.pg.goto(BASE + '/hestara-studio', { waitUntil: 'domcontentloaded' });
     await P.pg.addScriptTag({ content: PIERCE });
     await P.pg.waitForFunction(() => { const x = window.__panel && window.__panel(); return !!(x && x._hass && (x._state || x._flowMode)); }, null, { timeout: 60000 });
     await P.pg.evaluate(async (d) => { const x = window.__panel(); x._setDash(d); x._remember(d); await x._load(); }, desk.url_path);

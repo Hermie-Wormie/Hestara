@@ -46,7 +46,7 @@ Bis zur Wahl gilt der heutige Stand der Nachbarstellen, nicht die Empfehlung.
 | Lädt / Entlädt | Charging / Discharging | – | Akku |
 | Aktiv / Inaktiv | Active / Inactive | – | Netzwerk |
 | Standby | Standby | „Bereitschaft“ (1× im Luftreiniger) | Medien, Energie |
-| Offline | Offline | „Nicht verfügbar“, „Unavailable“ roh und „?“ an Unter-Badges | HA-Zustand unavailable im Zustandswort jeder Entität (Gerätezeilen in Popups, Suche; Entscheidung 07.12.2026, Upstream-Issue #362, Test `offline_word.mjs`); Lichtpopup: Lampenzeile und Text unter dem Dial bei unavailable und unknown, wie die gemeinsame Lampenzahl; Unter-Badges, deren Sensor unavailable/unknown ist: gedämpft, Symbol der Art, „Offline“ (Entscheidung 01.11.2026, Test `badge_offline.mjs`); Kacheln: „Offline · seit 2 Std.“ in Warnfarbe mit gestricheltem Rand (V2 14.11.2026, `casora_offline` in `casora_entity`, Test `tile_offline.mjs`) |
+| Offline | Offline | „Nicht verfügbar“, „Unavailable“ roh und „?“ an Unter-Badges | HA-Zustand unavailable im Zustandswort jeder Entität (Gerätezeilen in Popups, Suche; Entscheidung 07.12.2026, Upstream-Issue #362, Test `offline_word.mjs`); Lichtpopup: Lampenzeile und Text unter dem Dial bei unavailable und unknown, wie die gemeinsame Lampenzahl; Unter-Badges, deren Sensor unavailable/unknown ist: gedämpft, Symbol der Art, „Offline“ (Entscheidung 01.11.2026, Test `badge_offline.mjs`); Kacheln: „Offline · seit 2 Std.“ in Warnfarbe mit gestricheltem Rand (V2 14.11.2026, `hestara_offline` in `hestara_entity`, Test `tile_offline.mjs`) |
 | Hat geklingelt / Bewegung erkannt / Ruhig | Someone rang / Motion detected / All quiet | „Klingel“ als Zustand (bleibt Popup-Titel) | Kamera-Hinweis auf Kachel und Badges |
 | „<Name> erkannt“ (der Name gehört dem Auslöser in Home Assistant, z. B. ein Personenname) | „<name> detected“ (nl „<name> gedetecteerd“) | „Erkannt“ ohne den Namen davor | Kamera-Kachel, Kamera-Badges, Kamera-Popup und Glocke (immer Name + „erkannt“) |
 | Nicht verfügbar | Unavailable | – | Entität fehlt; Module mit eigenem Wort für unavailable (noch nicht umgestellt) |
@@ -55,13 +55,13 @@ Bis zur Wahl gilt der heutige Stand der Nachbarstellen, nicht die Empfehlung.
 | Zuhause / Unterwegs | Home / Away | „Daheim“, „Abwesend“ für Personen | Personen-Badge |
 | Alle zuhause / Alle unterwegs / 2 unterwegs | All home / All away / 2 away **(V5)** | – | Personen-Gruppe |
 | Abwesend | Away | – | nur Alarm-Modus („Aktiviert · Abwesend“) |
-| Schwach / Fast leer / OK | Low / Almost empty / OK | – | Akku-Stufen (`casoraBattery`), gezählt „2 schwach“ klein |
+| Schwach / Fast leer / OK | Low / Almost empty / OK | – | Akku-Stufen (`hestaraBattery`), gezählt „2 schwach“ klein |
 
 ## 3. Dinge in der Oberfläche
 
 | Begriff DE | EN | nicht verwenden | Beispiel |
 |---|---|---|---|
-| Kachel | tile | Karte (für Casora-Kacheln), Widget | „Kachel bearbeiten“ |
+| Kachel | tile | Karte (für Hestara-Kacheln), Widget | „Kachel bearbeiten“ |
 | Karte | card | – | nur fremde Lovelace-Karten: „Eigene Karte“, „Karten aus anderen Quellen“, „Karten-Update“ |
 | Kachelart **(V3)** | tile type | Kacheltyp (heute 12×), Vorlage (= button_card-Template, technisch) | „Kachelart wählen“ |
 | Popup | popup | Fenster, Dialog, Einstellungsfenster | „Popup-Karte bearbeiten“ |
@@ -80,13 +80,13 @@ Bis zur Wahl gilt der heutige Stand der Nachbarstellen, nicht die Empfehlung.
 | Lampe (Gerät) / Beleuchtung (Bereich) | lamp / lighting | Leuchte, Licht für ein einzelnes Gerät in Popups (Entscheidung 03.11.2026) | Licht-Popup: Titel „Beleuchtung“, Liste „Lampen im Raum · 2 von 5 an“, Rad „Ø von 3 Lampen“, Haus „Räume · 4 von 17 Lampen an“ |
 | Design | design | Theme (nur „Hemma-Theme“ als Eigenname) | „Design wechseln“ |
 | Symbol | icon | Icon | „Symbol festgelegt“ |
-| Sicherung | backup (Casora) | – | „casora_sicherungen“; HAs eigenes heißt „Backup“ |
+| Sicherung | backup (Hestara) | – | „hestara_sicherungen“; HAs eigenes heißt „Backup“ |
 | Gerät / Entität | device / entity | – | „Entität“ nur in Studio-Feldern |
 | Knopf | button | Schaltfläche, Button | „Szenen-Knöpfe“ (Oberfläche) |
 | Taste | button | – | physische Taste am Gerät („Taste 1“) |
 | Akku | battery | – | wiederaufladbar: Handy, Auto, Sauger, Solar, Akku-Stufen |
 | Batterie **(V7)** | battery | – | Wegwerf-Batterie: Sensoren, Pulse |
-| Entfernen / Löschen | Remove / Delete | – | Entfernen = aus Casora nehmen; Löschen = endgültig weg |
+| Entfernen / Löschen | Remove / Delete | – | Entfernen = aus Hestara nehmen; Löschen = endgültig weg |
 | Rückgängig / Fertig / Speichern | Undo / Done / Save | – | Studio-Leiste |
 | KI | AI | – | „KI-Einschätzung“, „KI:“ |
 
@@ -94,12 +94,12 @@ Bis zur Wahl gilt der heutige Stand der Nachbarstellen, nicht die Empfehlung.
 
 | Begriff DE | EN | nicht verwenden | Beispiel |
 |---|---|---|---|
-| Prozent „62 %“ (mit Leerzeichen) | „62%“ (ohne; macht `casora-i18n` automatisch) | „62%“ im Deutschen **(V1: heute 9 Stellen)**, „62 %“ im Englischen | „Akku 62 %“ / „Battery 62%“ |
+| Prozent „62 %“ (mit Leerzeichen) | „62%“ (ohne; macht `hestara-i18n` automatisch) | „62%“ im Deutschen **(V1: heute 9 Stellen)**, „62 %“ im Englischen | „Akku 62 %“ / „Battery 62%“ |
 | Temperatur „21,5 °C“, kurz „22°“ | „21.5 °C“, „22°“ | „21.5 °C“ im Deutschen | Thermostat „Heizt auf 22°“ |
 | Thermostat-/Fußbodenheizungs-Kachel (jede Breite, auch Gruppe/Haus): Raum vorn, dann nur der Zustand – „21,4° · Heizt“, „25,1° · Kühlt“, am Ziel/Leerlauf „22° · Bereit“, „21° · Automatik“, „21° · Aus“ (ohne Messwert nur „Aus“); Symbol grau, Schalter aus und Fläche inaktiv nur bei Aus – Automatik gilt als „An“. Popup und Popup-Kopf: „Heizt auf 22°“ / „Kühlt auf 24°“, am Ziel „Bereit“ wie die Kachel (das Ziel steht auf der Bühne, 14.11.2026), „Automatik · 20–24°“ | Kachel „21.4° · Heating“, „Ready“, „Auto“; Popup „Heating to 22°“, „Ready“, „Auto · 20–24°“ | auf der Kachel „Heizt auf 22°“, „Ziel 22°“ oder eine Spanne; „An · 22°“ (Schalterwort neben zwei Zahlen), roher Modus („cool“) | Kachel, Kachel-Popup, Popup-Kopf (`dev/unit/thermostat_wording.mjs`, `dev/qa/regress/r483_thermostat_kachel_ruhig.mjs`) |
 | „Zielwert“ als Rad-Beschriftung der Solltemperatur (eigene Phrase, Entscheidung 14.11.2026) | „Target“ (fr „Consigne“, es „Consigna“, it „Impostata“, nl „Doel“, pl „Zadana“, pt „Alvo“, nb „Mål“) | „Ziel“ allein als Rad-Beschriftung – das ist das Tagesziel des Haustiers („Goal“) | Velair, Wasserkocher (`dev/unit/i18n_setpoint_caption.mjs`) |
-| Energie/Leistung | „3,2 kWh“, „850 W“ | „3,2 kWh“ im Englischen (Zahl kommt aus `casoraLocale`) | Energie-Popup |
-| Dezimal / Tausender | „1,5“ / „1.234“ – immer `toLocaleString(casoraLocale())` bzw. `casoraNum` | `toFixed()` für Anzeige, `replace('.', ',')` | – |
+| Energie/Leistung | „3,2 kWh“, „850 W“ | „3,2 kWh“ im Englischen (Zahl kommt aus `hestaraLocale`) | Energie-Popup |
+| Dezimal / Tausender | „1,5“ / „1.234“ – immer `toLocaleString(hestaraLocale())` bzw. `hestaraNum` | `toFixed()` für Anzeige, `replace('.', ',')` | – |
 | Uhrzeit | „14:30“, „um 8 Uhr“ | „14.30 Uhr“ | EN „7:00 PM“ kommt aus dem Browser-Format |
 | Dauer | „1 Std. 30 Min.“, „vor 5 Min.“, „noch 25 Min.“ | „1h 30m“ | EN „1 h 30 min“, „5 min ago“, „25 min left“ |
 | Tage | „vor 3 Tagen“, „in 3 Tagen“, „1 Tag“ | – | EN „3 days ago“ |
@@ -134,7 +134,7 @@ Bis zur Wahl gilt der heutige Stand der Nachbarstellen, nicht die Empfehlung.
 | V5 | Englisch Groß/klein bei Zuständen („All Away“ vs „All away“) | Satzschreibung | Title Case | A |
 | V6 | Netzwerk WLAN aus: Unterzeile „Ausgeschaltet“ neben Knopf „Aus“ | „Aus“ | lassen (Ausnahme notieren) | B |
 | V7 | Batterien-Popup: Titel „Batterien“, Kopf „Alle Akkus OK“ | Titel „Akkus“ | Kopf „Alle Batterien OK“ | **entschieden B, umgesetzt 1.3** |
-| V8 | Integrations-Anzeigenamen mit Bindestrich („Casora Kamera-KI“) | mit Bindestrich | lassen | A (entity_id bleibt) |
+| V8 | Integrations-Anzeigenamen mit Bindestrich („Hestara Kamera-KI“) | mit Bindestrich | lassen | A (entity_id bleibt) |
 | V9 | Auslassung im Dashboard („Läuft…“ 19× / „Läuft …“ 39×) | wie Studio: DE „Läuft …“, EN „Running…“ | überall ohne Leerzeichen | A |
 
 **Entschieden 1.3:** V1 A (die Übersetzungs-Laufzeit setzt U+202F in allen button-card-Texten, Test

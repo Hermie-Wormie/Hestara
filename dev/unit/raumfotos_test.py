@@ -20,7 +20,7 @@ sys.path.insert(0, ROOT)
 
 from PIL import Image  # noqa: E402
 
-from custom_components.casora import images as I  # noqa: E402
+from custom_components.hestara import images as I  # noqa: E402
 
 fails = 0
 

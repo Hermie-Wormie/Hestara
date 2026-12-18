@@ -1,11 +1,11 @@
-// Checkup 10/2026: casora-popup – ein später Neuaufbau (ll-rebuild, whenDefined, langsames
+// Checkup 10/2026: hestara-popup – ein später Neuaufbau (ll-rebuild, whenDefined, langsames
 // createCardElement) der vorigen Runde überschrieb ein inzwischen geöffnetes anderes Popup.
 // Erwartet: open() zählt die Runde hoch, _buildCard verwirft alles aus einer älteren Runde.
 //   node dev/unit/checkup_scripts_popup_runde.mjs
 import fs from 'node:fs';
 import assert from 'node:assert/strict';
 
-const core = fs.readFileSync(new URL('../../custom_components/casora/scripts/casora-core.js', import.meta.url), 'utf8');
+const core = fs.readFileSync(new URL('../../custom_components/hestara/scripts/hestara-core.js', import.meta.url), 'utf8');
 const a = core.indexOf('    async _buildCard(config, host) {');
 const b = core.indexOf('\n    _syncTargets() {', a);
 assert.ok(a > 0 && b > a, '_buildCard gefunden');

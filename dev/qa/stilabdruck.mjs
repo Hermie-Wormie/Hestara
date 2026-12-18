@@ -1,14 +1,14 @@
 // Stil-Abdruck: berechnete Stile aller Elemente (auch in Shadow-Roots) von Dashboard (Desktop +
 // Handy) und Studio als JSON – für „Optik unverändert“ bei reinen Aufräum-Änderungen (tote CSS-
-// Regeln, tote Funktionen). Zwei Läufe vergleichen: vorher ohne, nachher mit CASORA_LOCAL=1.
+// Regeln, tote Funktionen). Zwei Läufe vergleichen: vorher ohne, nachher mit HESTARA_LOCAL=1.
 //
 //   node dev/qa/stilabdruck.mjs --out /pfad/vorher.json
-//   CASORA_LOCAL=1 node dev/qa/stilabdruck.mjs --out /pfad/nachher.json
+//   HESTARA_LOCAL=1 node dev/qa/stilabdruck.mjs --out /pfad/nachher.json
 //   node dev/qa/stilabdruck.mjs --vergleich /pfad/vorher.json /pfad/nachher.json
 //
 // Bewusst ohne Breite/Höhe/Transform/Opacity (Uhr, Animationen); Text zählt nicht.
 import fs from 'node:fs';
-import { open, studio, casoraDashboard, dashboard } from './regress/lib.mjs';
+import { open, studio, hestaraDashboard, dashboard } from './regress/lib.mjs';
 
 const arg = (k) => { const i = process.argv.indexOf('--' + k); return i > 0 ? process.argv[i + 1] : null; };
 const PROPS = ['display', 'position', 'margin-top', 'margin-right', 'margin-bottom', 'margin-left',
@@ -54,7 +54,7 @@ const collect = (pg, props) => pg.evaluate((props) => {
 }, props);
 
 const settle = (pg) => pg.waitForTimeout(4000);
-const dash = await casoraDashboard();
+const dash = await hestaraDashboard();
 const res = {};
 {
   const { page } = await open({ width: 1440, height: 900, dark: false });

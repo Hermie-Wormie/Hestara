@@ -1,4 +1,4 @@
-// @deckt: dashboards/casora/button_card_templates.json#casora_camera, custom_components/casora/scripts/casora-core.js#casoraCameraAlert
+// @deckt: dashboards/hestara/button_card_templates.json#hestara_camera, custom_components/hestara/scripts/hestara-core.js#hestaraCameraAlert
 // Regression: the plain camera tile (no listed triggers) must show "Hat geklingelt" for a short press of a Reolink-style
 // doorbell sensor even when the first render had no entity registry (hass.entities) or no doorbell rule yet. button-card
 // redraws only for monitored states, and the bell is read only once the registry and the rule are there, so the helper
@@ -12,8 +12,8 @@ import assert from 'node:assert/strict';
 import { loadCameraAlert } from './_detection_rule.mjs';
 import fs from 'node:fs';
 
-const templates = JSON.parse(fs.readFileSync(new URL('../../dashboards/casora/button_card_templates.json', import.meta.url)));
-const finderSrc = fs.readFileSync(new URL('../../custom_components/casora/scripts/local/00-finder.js', import.meta.url), 'utf8');
+const templates = JSON.parse(fs.readFileSync(new URL('../../dashboards/hestara/button_card_templates.json', import.meta.url)));
+const finderSrc = fs.readFileSync(new URL('../../custom_components/hestara/scripts/local/00-finder.js', import.meta.url), 'utf8');
 globalThis.window = globalThis;
 globalThis.document = { documentElement: {} };
 globalThis.getComputedStyle = () => ({ getPropertyValue: () => '' });
@@ -37,13 +37,13 @@ globalThis.clearInterval = (id) => { timers.delete(id); };
 globalThis.setTimeout = (fn, ms) => { const id = timerId++; timers.set(id, { at: now + ms, every: 0, fn }); return id; };
 globalThis.clearTimeout = (id) => { timers.delete(id); };
 
-const stateDisplay = templates.casora_camera.state_display.trim().slice(3, -3);
+const stateDisplay = templates.hestara_camera.state_display.trim().slice(3, -3);
 const render = new Function('hass', 'states', 'entity', 'variables', stateDisplay);
 
 // A fresh page: the helper is global; the doorbell rule comes from the finder, now or at a later time (ruleAt).
 const freshPage = (withRule) => {
-  for (const k of ['casoraCameraAlert', '_casoraListedCameraAlerts', 'casoraIsDoorbell', 'casoraIsReolinkVisitor', 'casoraDevice', 'casoraDeviceEntities', 'casoraRings']) delete window[k];
-  window.CASORA_SETTINGS = { cameras: [] };
+  for (const k of ['hestaraCameraAlert', '_hestaraListedCameraAlerts', 'hestaraIsDoorbell', 'hestaraIsReolinkVisitor', 'hestaraDevice', 'hestaraDeviceEntities', 'hestaraRings']) delete window[k];
+  window.HESTARA_SETTINGS = { cameras: [] };
   timers.clear();
   loadCameraAlert();
   if (withRule) new Function(finderSrc)();
@@ -252,13 +252,13 @@ expectWait('registry arrives after the cap: no redraw (gave up)', registryAt(wai
   const card = new FakeButtonCard(10);
   freshPage(true);
   card.hass = BASE; card._hass = BASE; card.pHass = { ...BASE, states: card.pStates };
-  window.casoraCameraAlert(card.pHass, card.pStates, [CAM], 5, card);
+  window.hestaraCameraAlert(card.pHass, card.pStates, [CAM], 5, card);
   expectWait('listed-trigger caller (no ringOnly): no redraw', registryAt(card, 5000), 0);
 }
 {
   // The cameras group calls the helper without a card.
   freshPage(true);
-  expectWait('cameras group call (no card): no alert', window.casoraCameraAlert({}, BASE.states, [CAM], 5), '');
+  expectWait('cameras group call (no card): no alert', window.hestaraCameraAlert({}, BASE.states, [CAM], 5), '');
 }
 assert.deepEqual(failed, [], 'rows that do not match the expected result');
 console.log('ok');

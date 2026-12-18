@@ -1,14 +1,14 @@
 // Glocke (1.0.8): Saugroboter-„fertig“ stand zweimal in der Glocke (05.10.2026, Roborock Qrevo).
 // Echter Ablauf: eine Reinigung 10:02–11:33 mit sieben kurzen Stopps (Mopp waschen, je ~3 Min.).
 // Die Integration setzt „Letztes Reinigungsende“ nach jedem Abschnitt neu – eine Abfrage während
-// eines Stopps hielt ihn für fertig und merkte sich das (casora_notify_done_v1). Am Ende muss
+// eines Stopps hielt ihn für fertig und merkte sich das (hestara_notify_done_v1). Am Ende muss
 // genau EIN „hat fertig gereinigt“ übrig bleiben, zur letzten Andockzeit.
 //   node dev/unit/glocke_sauger_doppelt.mjs
 import fs from 'node:fs';
 import assert from 'node:assert/strict';
 
-const core = fs.readFileSync(process.env.CASORA_CORE || new URL('../../custom_components/casora/scripts/casora-core.js', import.meta.url), 'utf8');
-const start = core.indexOf('(function () {\n  if (window._casoraNotify) return;');
+const core = fs.readFileSync(process.env.HESTARA_CORE || new URL('../../custom_components/hestara/scripts/hestara-core.js', import.meta.url), 'utf8');
+const start = core.indexOf('(function () {\n  if (window._hestaraNotify) return;');
 assert.ok(start > 0, 'Mitteilungs-Modul gefunden');
 const mod = core.slice(start, core.indexOf('\n})();', start) + 6);
 
@@ -28,8 +28,8 @@ globalThis.document = {
 globalThis.addEventListener = () => {};
 globalThis.dispatchEvent = () => true;
 globalThis.setInterval = () => 0;
-window.casoraSecurityIcon = () => 'door-open';
-window.CASORA_NOTIFY_EXTENSIONS = [];
+window.hestaraSecurityIcon = () => 'door-open';
+window.HESTARA_NOTIFY_EXTENSIONS = [];
 
 const callWS = (msg) => {
   if (msg.type !== 'logbook/get_events') return Promise.resolve(null);
@@ -74,10 +74,10 @@ function load(t) {
     },
     callWS, entities: { [VAC]: { entity_id: VAC, device_id: 'd1' }, [END]: { entity_id: END, device_id: 'd1' } }, devices: {}, areas: {},
   };
-  delete window._casoraNotify;
+  delete window._hestaraNotify;
     globalThis.setTimeout = () => 0;
   new Function(mod)();
-  return window._casoraNotify;
+  return window._hestaraNotify;
 }
 const done = (rows) => rows.filter((x) => x.label === 'Robo hat fertig gereinigt');
 let fails = 0;
@@ -96,7 +96,7 @@ await check('Logbuch mit Lücke (Neustart mitten im Lauf) + gemerkter Zwischenst
   for (const k of Object.keys(store)) delete store[k];
   // Eine frühere Abfrage hielt den Stopp um 11:01 für fertig und merkte ihn sich.
   const mid = at(59.4);
-  store.casora_notify_done_v1 = JSON.stringify([{ id: VAC + '@' + mid, when: mid, label: 'Robo hat fertig gereinigt', entity: VAC, done: true }]);
+  store.hestara_notify_done_v1 = JSON.stringify([{ id: VAC + '@' + mid, when: mid, label: 'Robo hat fertig gereinigt', entity: VAC, done: true }]);
   const n = load(NOW);
   // Logbuch erst ab dem Ende dieses Stopps (Lücke davor): kein „cleaning“ vor dem gemerkten Eintrag.
   logbook = logbook.filter((e) => e.when * 1000 > mid);

@@ -1,14 +1,14 @@
 // Prüfrunde d01-05: the Studio search showed "Change the look – Settings › Design", but the settings tile is called
 // "Look & feel" (de "Aussehen"); "Design" is only a block inside it. Expected: every path "Settings › tile › block"
-// in the search names a tile and a block that exist in the settings table (casora-panel-settings.js, NEU).
+// in the search names a tile and a block that exist in the settings table (hestara-panel-settings.js, NEU).
 //   node dev/unit/studio_suche_wege.mjs
-// @deckt: custom_components/casora/panel/casora-panel-b-mehr.js#_mSearchItems custom_components/casora/panel/casora-panel-settings.js
+// @deckt: custom_components/hestara/panel/hestara-panel-b-mehr.js#_mSearchItems custom_components/hestara/panel/hestara-panel-settings.js
 import fs from 'node:fs';
 import assert from 'node:assert/strict';
 
-const read = (p) => fs.readFileSync(new URL('../../custom_components/casora/panel/' + p, import.meta.url), 'utf8');
-const mehr = read('casora-panel-b-mehr.js');
-const set = read('casora-panel-settings.js');
+const read = (p) => fs.readFileSync(new URL('../../custom_components/hestara/panel/' + p, import.meta.url), 'utf8');
+const mehr = read('hestara-panel-b-mehr.js');
+const set = read('hestara-panel-settings.js');
 
 // Tiles of NEU: `{ id: "...", label: "...", ...` followed by their blocks' titles up to the next tile.
 const neu = set.slice(set.indexOf('const NEU = ['));

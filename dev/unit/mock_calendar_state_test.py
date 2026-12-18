@@ -1,4 +1,4 @@
-"""Replay calendar state through HA's calendar getters and Casora's greeting.
+"""Replay calendar state through HA's calendar getters and Hestara's greeting.
 
   uv run --python 3.14 --with homeassistant python dev/unit/mock_calendar_state_test.py
 
@@ -18,7 +18,7 @@ ROOT = Path(__file__).resolve().parents[2]
 sys.path.insert(0, str(ROOT))
 
 from homeassistant.util import dt as dt_util
-from dev.casora_mock.entity import build_calendar_class
+from dev.hestara_mock.entity import build_calendar_class
 
 
 class CalendarStateTest(unittest.TestCase):
@@ -54,34 +54,34 @@ class CalendarStateTest(unittest.TestCase):
             "event-1": {"title": "Termin-cccccc", "matches": ["Termin-aaaaaa"]}},
             "message": {"title": "Termin-old", "matches": []}}
         calendar = self.calendar([event], {"start_time": "Termin-start", "end_time": "Termin-end",
-                                           "message": "Termin-old", "casora_filter_match": meta})
+                                           "message": "Termin-old", "hestara_filter_match": meta})
         api = asyncio.run(calendar.async_get_events(None, now, start + timedelta(hours=2)))
         state = self.served(calendar)
         self.assertEqual(api[0].summary, state["attributes"]["message"])
         self.assertEqual(state["attributes"]["start_time"], api[0].start_datetime_local.strftime("%Y-%m-%d %H:%M:%S"))
-        self.assertEqual(state["attributes"]["casora_filter_match"]["message"], meta["events"]["event-1"])
+        self.assertEqual(state["attributes"]["hestara_filter_match"]["message"], meta["events"]["event-1"])
         script = """
 const fs = require('fs'), vm = require('vm');
 const [state, now] = JSON.parse(fs.readFileSync(0, 'utf8'));
-const window = { addEventListener() {}, casoraSettings: () => ({}) };
+const window = { addEventListener() {}, hestaraSettings: () => ({}) };
 const ctx = vm.createContext({window, document: {querySelector: () => null}, console, setTimeout});
-const filter = 'custom_components/casora/scripts/local/06a-kalender-filter.js';
+const filter = 'custom_components/hestara/scripts/local/06a-kalender-filter.js';
 if (fs.existsSync(filter)) vm.runInContext(fs.readFileSync(filter, 'utf8'), ctx);
-vm.runInContext(fs.readFileSync('custom_components/casora/scripts/casora-time.js', 'utf8'), ctx);
-vm.runInContext(fs.readFileSync('custom_components/casora/scripts/local/06-kalender.js', 'utf8'), ctx);
-vm.runInContext(fs.readFileSync('custom_components/casora/scripts/local/00-finder.js', 'utf8'), ctx);
+vm.runInContext(fs.readFileSync('custom_components/hestara/scripts/hestara-time.js', 'utf8'), ctx);
+vm.runInContext(fs.readFileSync('custom_components/hestara/scripts/local/06-kalender.js', 'utf8'), ctx);
+vm.runInContext(fs.readFileSync('custom_components/hestara/scripts/local/00-finder.js', 'utf8'), ctx);
 const hass = {states: {'calendar.mock': state}};
-const result = window.casoraHomeNext(hass, {casora_greeting_next: true}, new Date(now));
+const result = window.hestaraHomeNext(hass, {hestara_greeting_next: true}, new Date(now));
 if (!result.includes('Termin-cccccc')) throw Error('missing greeting: ' + result);
 // Only the filter branch has the shared predicate; both branches check the metadata above.
-if (window.casoraCalendarAllows) {
-  window.casoraSettings = () => ({calendar_filter: 'Termin-cccccc'});
-  if (window.casoraHomeNext(hass, {casora_greeting_next: true}, new Date(now)) !== '') throw Error('filter ignored');
+if (window.hestaraCalendarAllows) {
+  window.hestaraSettings = () => ({calendar_filter: 'Termin-cccccc'});
+  if (window.hestaraHomeNext(hass, {hestara_greeting_next: true}, new Date(now)) !== '') throw Error('filter ignored');
   // The mock's replay decision is no product input: an empty match list does not override the entries.
-  state.attributes.casora_filter_match.message.matches = [];
-  if (window.casoraHomeNext(hass, {casora_greeting_next: true}, new Date(now)) !== '') throw Error('mock attribute overrode the filter');
-  window.casoraSettings = () => ({calendar_filter: 'cccc'});
-  if (!window.casoraHomeNext(hass, {casora_greeting_next: true}, new Date(now)).includes('Termin-cccccc')) throw Error('part of a word hid the title');
+  state.attributes.hestara_filter_match.message.matches = [];
+  if (window.hestaraHomeNext(hass, {hestara_greeting_next: true}, new Date(now)) !== '') throw Error('mock attribute overrode the filter');
+  window.hestaraSettings = () => ({calendar_filter: 'cccc'});
+  if (!window.hestaraHomeNext(hass, {hestara_greeting_next: true}, new Date(now)).includes('Termin-cccccc')) throw Error('part of a word hid the title');
 }
 process.exit(0);
 """
@@ -91,13 +91,13 @@ process.exit(0);
 
     def test_empty_replay_drops_old_calendar_fields_and_message_decision(self):
         calendar = self.calendar([], {"message": "Termin-old", "start_time": "Termin-start",
-                                      "casora_filter_match": {"entries": [], "events": {},
+                                      "hestara_filter_match": {"entries": [], "events": {},
                                                               "message": {"title": "Termin-old", "matches": []}}})
         state = self.served(calendar)
         self.assertEqual(state["state"], "off")
         self.assertNotIn("message", state["attributes"])
         self.assertNotIn("start_time", state["attributes"])
-        self.assertNotIn("message", state["attributes"]["casora_filter_match"])
+        self.assertNotIn("message", state["attributes"]["hestara_filter_match"])
 
     def test_legacy_calendar_keeps_snapshot(self):
         calendar = self.calendar(None, {"message": "Termin-old", "start_time": "Termin-start"})
@@ -150,10 +150,10 @@ process.exit(0);
         for events, value in [([first, second], decision),
                               ([first], {"title": "Termin-other", "matches": []})]:
             with self.subTest(events=events, value=value):
-                calendar = self.calendar(events, {"casora_filter_match": {
+                calendar = self.calendar(events, {"hestara_filter_match": {
                     "entries": ["Termin-aaaaaa"], "events": {"event-1": value},
                     "message": decision}})
-                self.assertNotIn("message", self.served(calendar)["attributes"]["casora_filter_match"])
+                self.assertNotIn("message", self.served(calendar)["attributes"]["hestara_filter_match"])
 
 
 if __name__ == "__main__":

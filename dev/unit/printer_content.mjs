@@ -1,6 +1,6 @@
-// @deckt: custom_components/casora/scripts/local/00-finder.js#casoraDevice, custom_components/casora/scripts/local/02-devices.js#_casoraPrint, dev/casora_mock/halten.py
+// @deckt: custom_components/hestara/scripts/local/00-finder.js#hestaraDevice, custom_components/hestara/scripts/local/02-devices.js#_hestaraPrint, dev/hestara_mock/halten.py
 // 3D printer popup content (owner 04.11.2026, v3 popup of a Bambu Lab printer: „ein bisschen nackig, vielleicht ein
-// bisschen mehr Infos“). Roles by ha-bambulab translation_key on the test house's printer (dev/casora_mock/halten.py),
+// bisschen mehr Infos“). Roles by ha-bambulab translation_key on the test house's printer (dev/hestara_mock/halten.py),
 // never by names:
 //   temperatures  nozzle_temp/target_nozzle_temp, bed_temp/target_bed_temp, chamber_temp/target_chamber_temp
 //   fans          cooling_fan/part_fan, aux_fan, chamber_fan (fan entities) or their *_fan_speed sensors
@@ -28,26 +28,26 @@ globalThis.document = { querySelector: () => null, querySelectorAll: () => [], a
 globalThis.customElements = { get: () => null, define: () => {}, whenDefined: () => Promise.resolve() };
 globalThis.addEventListener = () => {};
 Object.defineProperty(globalThis, 'localStorage', { value: { getItem: () => null, setItem: () => {}, removeItem: () => {} }, configurable: true });
-const src = (p) => fs.readFileSync(new URL('../../custom_components/casora/scripts/local/' + p, import.meta.url), 'utf8');
+const src = (p) => fs.readFileSync(new URL('../../custom_components/hestara/scripts/local/' + p, import.meta.url), 'utf8');
 const finder = src('00-finder.js');
-const a = finder.indexOf('(function () {\n  if (window.casoraDevice) return;');
+const a = finder.indexOf('(function () {\n  if (window.hestaraDevice) return;');
 const b = finder.indexOf('\n})();', a);
 assert.ok(a > 0 && b > a, 'device finder found');
 new Function(finder.slice(a, b + 6))();
 try { new Function(src('02-devices.js'))(); } catch (e) { /* the rest needs a DOM – the printer exists before */ }
-const P = window._casoraPrint, H = window._casoraHH, L = window._casoraLaundry;
-assert.ok(P && H && L && window.casoraDevice, 'printer, layout helper and finder loaded');
+const P = window._hestaraPrint, H = window._hestaraHH, L = window._hestaraLaundry;
+assert.ok(P && H && L && window.hestaraDevice, 'printer, layout helper and finder loaded');
 
 // UI stub: groups as JSON, so rows can be read back; Soft + v3 on.
 const groups = (html) => [...String(html).matchAll(/<G>(.*?)<\/G>/g)].map((m) => JSON.parse(m[1]));
-window._casoraUI = {
+window._hestaraUI = {
   group: (rows, title) => '<G>' + JSON.stringify({ title: title || null, rows: rows.filter(Boolean) }) + '</G>',
   row: { toggle: (o) => Object.assign({ toggle: true }, o) },
   segments: () => '<SEG>', settings: () => '', settingsRow: () => null, empty: () => '<E>', stage: () => '<STAGE>',
   esc: (t) => String(t),
 };
 H.on = () => true;
-window._casoraDish = Object.assign(window._casoraDish || {}, { v3: () => true });
+window._hestaraDish = Object.assign(window._hestaraDish || {}, { v3: () => true });
 L.fetch = () => {};
 
 // The test house's printer: the stage sensor of a device with a print status (keys only).

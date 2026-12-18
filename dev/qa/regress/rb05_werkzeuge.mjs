@@ -6,10 +6,10 @@
 // the title menu (dashboard name) switches dashboards and holds rename, icon, delete (UX-03), "…" does not; Rewind is
 // the clock next to undo; the room menu switches and moves rooms and opens "Räume ordnen"; "…" › Hilfe no longer offers
 // the previous Studio. Nothing is saved.
-import { open, studio, casoraDashboard, check, need, finish } from './lib.mjs';
+import { open, studio, hestaraDashboard, check, need, finish } from './lib.mjs';
 
-const dash = await casoraDashboard();
-await need('Casora-Dashboard', dash);
+const dash = await hestaraDashboard();
+await need('Hestara-Dashboard', dash);
 const { page } = await open({ width: 1440, height: 900, dark: false, studio: 'b' });
 await studio(page, dash.url);
 const H = (fn, a) => page.evaluate(fn, a);
@@ -105,6 +105,6 @@ await page.waitForTimeout(600);
 const help = await menu();
 await check('Hilfe ohne „Bisheriges Studio öffnen“', help.length > 0 && !help.some((t) => /Bisheriges Studio|previous Studio/.test(t)), help);
 await page.keyboard.press('Escape');
-const old = await H(() => { localStorage.setItem('casora.studio.b', '0'); return window.__panel()._bOn(); });
+const old = await H(() => { localStorage.setItem('hestara.studio.b', '0'); return window.__panel()._bOn(); });
 await check('früher gewähltes „bisheriges Studio“ zählt nicht mehr', old === true, old);
 await finish();

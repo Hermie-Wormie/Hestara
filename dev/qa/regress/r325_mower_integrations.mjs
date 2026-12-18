@@ -1,7 +1,7 @@
 // @zustand: arbeit
-// @deckt: custom_components/casora/scripts/local/16-maeher.js dev/casora_mock/maeher.py
+// @deckt: custom_components/hestara/scripts/local/16-maeher.js dev/hestara_mock/maeher.py
 // Robot lawn mower with the top integrations (source table SOURCES in 16-maeher.js), at the three made-up mock mowers
-// (dev/casora_mock/maeher.py): Gardena-like "Testmäher", Husqvarna-like "Rasenpilot", Landroid-like "Grasfuchs".
+// (dev/hestara_mock/maeher.py): Gardena-like "Testmäher", Husqvarna-like "Rasenpilot", Landroid-like "Grasfuchs".
 // For each: tile state, popup rows the integration has (and none it lacks), then one real command from the popup:
 //   Gardena    – "Mähen" → lawn_mower.start_mowing → mowing
 //   Husqvarna  – "Parken" → switch.turn_off on the schedule switch (park until further notice)
@@ -10,7 +10,7 @@
 // choice (set up in the Studio or in HA) – the test asks for them to be gone.
 // At the end every mower goes back to the station and the switches/selects back to their start values.
 // MAEHER_BILDER=<folder>: tile + popup per mower, desktop dark and phone.
-import { open, casoraDashboard, dashboard, check, need, finish, atFinish, stable, call } from './lib.mjs';
+import { open, hestaraDashboard, dashboard, check, need, finish, atFinish, stable, call } from './lib.mjs';
 import { tokens } from '../ws.mjs';
 
 const MOWERS = [
@@ -24,8 +24,8 @@ const MOWERS = [
     rows: ['Akku', 'Nächster Start', 'Regen', 'Messer'], not: ['Modus', 'Bereich', 'Verbindung', '-67 dBm', 'Betriebsstunden', 'Schnitthöhe', 'Zone 1'],
     cmd: { sel: '"start_mowing"', check: (s) => s['lawn_mower.grasfuchs'].state === 'mowing', what: 'Mähen startet (lawn_mower.start_mowing)' } },
 ];
-const dash = await casoraDashboard();
-await need('ein Casora-Dashboard', dash);
+const dash = await hestaraDashboard();
+await need('ein Hestara-Dashboard', dash);
 const OUT = process.env.MAEHER_BILDER;
 
 const reset = async () => {
@@ -37,7 +37,7 @@ const reset = async () => {
 atFinish(reset);
 
 const popText = () => {
-  const pop = window.__pierce('casora-popup').find((p) => p.hasAttribute('open'));
+  const pop = window.__pierce('hestara-popup').find((p) => p.hasAttribute('open'));
   if (!pop) return null;
   const parts = [];
   const walk = (n) => n.childNodes.forEach((c) => {
@@ -51,7 +51,7 @@ const popText = () => {
 };
 
 const run = async (view, dark, act) => {
-  const { page } = await open(Object.assign({ theme: 'Casora', dark }, view));
+  const { page } = await open(Object.assign({ theme: 'Hestara', dark }, view));
   await dashboard(page, dash.url, 3);
   const tag = view.mobile ? 'handy' : 'desktop';
   for (const m of MOWERS) {
@@ -60,7 +60,7 @@ const run = async (view, dark, act) => {
       const ha = document.querySelector('home-assistant');
       ha.shadowRoot.querySelectorAll('.qa-r325').forEach((x) => x.remove());
       return window.loadCardHelpers().then((h) => {
-        const el = h.createCardElement({ type: 'custom:button-card', template: 'casora_lawn_mower', entity: id });
+        const el = h.createCardElement({ type: 'custom:button-card', template: 'hestara_lawn_mower', entity: id });
         el.classList.add('qa-r325');
         el.hass = ha.hass;
         const phone = window.innerWidth < 600;
@@ -88,8 +88,8 @@ const run = async (view, dark, act) => {
     if (OUT) await page.screenshot({ path: `${OUT}/${m.tag}-popup-${tag}${dark ? '-dunkel' : ''}.png` });
     if (act) {
       const clicked = await page.evaluate((sel) => {
-        const pop = window.__pierce('casora-popup').find((x) => x.hasAttribute('open'));
-        const b = window.__pierce('[data-casora-svc]', pop.shadowRoot).find((x) => (x.getAttribute('data-casora-svc') || '').includes(sel));
+        const pop = window.__pierce('hestara-popup').find((x) => x.hasAttribute('open'));
+        const b = window.__pierce('[data-hestara-svc]', pop.shadowRoot).find((x) => (x.getAttribute('data-hestara-svc') || '').includes(sel));
         if (!b) return false;
         b.click();
         return true;
@@ -102,7 +102,7 @@ const run = async (view, dark, act) => {
       });
       await check(`${tag}: ${m.tag} ${m.cmd.what}`, m.cmd.check(ok), Object.fromEntries(Object.entries(ok).filter(([k]) => /lawn_mower|enable_schedule|zone/.test(k))));
     }
-    await page.evaluate(() => window.__pierce('casora-popup').forEach((p) => p.hasAttribute('open') && p.close()));
+    await page.evaluate(() => window.__pierce('hestara-popup').forEach((p) => p.hasAttribute('open') && p.close()));
     await page.waitForTimeout(600);
   }
   await page.context().close();

@@ -1,7 +1,7 @@
 // @zustand: arbeit
 // @parallel: ui
 // Wunsch (09.10.2026): Im Updates-Popup ein Knopf „Jetzt nach Updates suchen“, statt auf HAs
-// Intervall zu warten. Erwartet: Knopf sichtbar (Casora-Look Desktop + Handy, Standard-Look);
+// Intervall zu warten. Erwartet: Knopf sichtbar (Hestara-Look Desktop + Handy, Standard-Look);
 // Antippen zeigt „Suche …“, ruft homeassistant.update_entity für alle update.*-Entitäten auf
 // (als Admin mit Supervisor und HACS vorher supervisor/api /refresh_updates und je installiertes
 // HACS-Repo hacs/repository/refresh), danach „Zuletzt gesucht: gerade eben“; Popup bleibt offen.
@@ -9,15 +9,15 @@
 // Suche vorgetäuscht (eigenes hass-Objekt), nichts geht an HA.
 // Popup v3 (c69b0636, 26.11): die Suche ist ein Mond „Suchen“ am Rad, ihr Ergebnis steht unter dem Rad (.huc-v3)
 // – kein eigener Zeilen-Knopf mehr. Während der Suche dreht der Mond (busy) ohne Text dazu (Review 02.11.2026, r477).
-import { open, casoraDashboard, dashboard, shot, check, need, finish } from './lib.mjs';
+import { open, hestaraDashboard, dashboard, shot, check, need, finish } from './lib.mjs';
 
-const dash = await casoraDashboard();
-await need('ein Casora-Dashboard', dash);
+const dash = await hestaraDashboard();
+await need('ein Hestara-Dashboard', dash);
 const view = dash.config.views[0];
 
 const RUNS = [
-  { tag: 'casora_desktop', theme: 'Casora', width: 1440, height: 900 },
-  { tag: 'casora_handy', theme: 'Casora', width: 393, height: 852, mobile: true },
+  { tag: 'hestara_desktop', theme: 'Hestara', width: 1440, height: 900 },
+  { tag: 'hestara_handy', theme: 'Hestara', width: 393, height: 852, mobile: true },
   { tag: 'standard_desktop', theme: null, width: 1440, height: 900 },
 ];
 for (const R of RUNS) {
@@ -29,10 +29,10 @@ for (const R of RUNS) {
 
   // Abfangen: update_entity verzögert (Busy-Zustand sichtbar), Supervisor/HACS beantworten.
   const ok0 = await page.evaluate(() => {
-    const K = window._casoraUpdCheck;
+    const K = window._hestaraUpdCheck;
     if (!K) return false;
     window.__qaChk = { svc: [], ws: [] };
-    try { localStorage.removeItem('casora.updCheck'); } catch (e) { /* egal */ }
+    try { localStorage.removeItem('hestara.updCheck'); } catch (e) { /* egal */ }
     K.last = null; K.found = null; K.err = false;
     const run = K.run;
     K.run = (h) => {
@@ -60,7 +60,7 @@ for (const R of RUNS) {
   const hit = await page.evaluate(async () => {
     const ha = document.querySelector('home-assistant');
     const el = document.createElement('button-card');
-    el.setConfig({ type: 'custom:button-card', template: ['casora_updates'] });
+    el.setConfig({ type: 'custom:button-card', template: ['hestara_updates'] });
     el.hass = ha.hass;
     el.style.cssText = 'position:fixed;left:-9999px;top:0;width:1px;height:1px;opacity:0;pointer-events:none;';
     document.body.appendChild(el);
@@ -68,7 +68,7 @@ for (const R of RUNS) {
     return await new Promise((res) => {
       el.addEventListener('hass-action', (ev) => {
         const act = ev.detail && ev.detail.config && ev.detail.config.tap_action;
-        if (act && act.casora_popup && window.casoraPopup) { ev.stopPropagation(); window.casoraPopup.open(act.casora_popup); res(true); } else res(false);
+        if (act && act.hestara_popup && window.hestaraPopup) { ev.stopPropagation(); window.hestaraPopup.open(act.hestara_popup); res(true); } else res(false);
       }, { capture: true, once: true });
       try { el._handleAction({ detail: { action: 'tap' } }, { isIcon: false }); } catch (e) { res(false); }
       setTimeout(() => res(false), 1500);
@@ -110,12 +110,12 @@ for (const R of RUNS) {
   const b2 = await btn();
   const calls = await page.evaluate(() => ({ chk: window.__qaChk,
     ids: Object.keys(document.querySelector('home-assistant').hass.states).filter((id) => id.startsWith('update.')).sort(),
-    open: !!(window.casoraPopup && window.casoraPopup.element && window.casoraPopup.element.hasAttribute('open')) }));
+    open: !!(window.hestaraPopup && window.hestaraPopup.element && window.hestaraPopup.element.hasAttribute('open')) }));
   const ue = calls.chk.svc.filter((c) => c[0] === 'homeassistant' && c[1] === 'update_entity');
   await check(R.tag + ': update_entity für alle update.*-Entitäten', ue.length === 1
     && JSON.stringify([].concat(ue[0][2].entity_id).sort()) === JSON.stringify(calls.ids) && ue[0][3] === false, { ue, n: calls.ids.length });
   await check(R.tag + ': Supervisor /refresh_updates gefragt', calls.chk.ws.some((m) => m.type === 'supervisor/api' && m.endpoint === '/refresh_updates' && m.method === 'post'), calls.chk.ws);
-  // HA 2026.10 (HACS): only the installed repository is refreshed. HA 2026.11 (built-in Marketplace): Casora asks
+  // HA 2026.10 (HACS): only the installed repository is refreshed. HA 2026.11 (built-in Marketplace): Hestara asks
   // marketplace/info and refreshes repositories only with a connected GitHub account (03-popups.js ~3915) – the test
   // HAs have none, so nothing beyond marketplace/info; never other repositories.
   const hacsRef = calls.chk.ws.filter((m) => m.type === 'hacs/repository/refresh').map((m) => m.repository);

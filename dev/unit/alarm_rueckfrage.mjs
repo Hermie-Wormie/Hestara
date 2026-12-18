@@ -6,12 +6,12 @@ import fs from 'node:fs';
 import assert from 'node:assert/strict';
 import { armEnv } from './lib/arm_warning_env.mjs';
 
-const read = (p) => fs.readFileSync(new URL('../../custom_components/casora/' + p, import.meta.url), 'utf8');
+const read = (p) => fs.readFileSync(new URL('../../custom_components/hestara/' + p, import.meta.url), 'utf8');
 
-// casoraOpenings (Kontakt + Kippsensor = eine Öffnung) aus 00-finder.js, der Kern mit seiner Rückfrage: lib/arm_warning_env.mjs.
+// hestaraOpenings (Kontakt + Kippsensor = eine Öffnung) aus 00-finder.js, der Kern mit seiner Rückfrage: lib/arm_warning_env.mjs.
 const env = armEnv();
 const { w, hass, states, set, shown } = env;
-assert.equal(typeof w.casoraConfirmArm, 'function');
+assert.equal(typeof w.hestaraConfirmArm, 'function');
 
 // Haus: Gruppe „Fenster“ (zwei Fenster), Küchenfenster mit Kippsensor, Haustür (Kontakt), zwei Schlösser.
 set('binary_sensor.fenster', 'on', { friendly_name: 'Fenster', entity_id: ['binary_sensor.bad_fenster', 'binary_sensor.buero_fenster'] });
@@ -24,13 +24,13 @@ set('lock.haustuer', 'unlocked', { friendly_name: 'Haustür' });
 set('lock.keller', 'locked', { friendly_name: 'Keller' });
 set('alarm_control_panel.alarmo', 'disarmed', { friendly_name: 'Alarmo' });
 
-const room = (v) => ({ type: 'custom:button-card', template: 'casora_room', variables: { show_security: true, ...v } });
+const room = (v) => ({ type: 'custom:button-card', template: 'hestara_room', variables: { show_security: true, ...v } });
 const cfg = { views: [
   { cards: [room({ security_lock_entity: 'lock.haustuer', security_locks: ['lock.haustuer', 'lock.keller'],
     security_entity_1: 'alarm_control_panel.alarmo', security_entity_2: 'binary_sensor.fenster', security_entity_3: 'binary_sensor.haustuer' })] },
   { cards: [room({ security_entity_1: 'binary_sensor.kueche_fenster', security_entity_2: 'binary_sensor.kueche_fenster_kipp' })] },
 ] };
-const warn = (c = cfg, user = hass.user) => w.casoraArmWarnings(hass, w.casoraArmIds(c, user));
+const warn = (c = cfg, user = hass.user) => w.hestaraArmWarnings(hass, w.hestaraArmIds(c, user));
 
 // 1) Zwei Fenster offen (Gruppe zählt über Mitglieder), Haustür entriegelt. Bis drei Öffnungen
 // stehen mit Namen da (07.10.2026: „welche Fenster?“).
@@ -61,11 +61,11 @@ assert.deepEqual(warn(three), ['3 Schlösser entriegelt']);
 // 4) Ausgeblendeter Raum, Raum nur für andere, abgeschaltete Sicherheit, „Wer sieht das?“ der Kachel.
 const only = (v) => ({ views: [{ cards: [room({ security_entity_1: 'binary_sensor.fenster', ...v })] }] });
 assert.deepEqual(warn(only({})), ['Bad Fenster offen']);
-assert.deepEqual(warn(only({ casora_hidden: true })), [], 'ausgeblendeter Raum');
-assert.deepEqual(warn(only({ casora_users: ['kind'] })), [], 'Raum nur für andere');
+assert.deepEqual(warn(only({ hestara_hidden: true })), [], 'ausgeblendeter Raum');
+assert.deepEqual(warn(only({ hestara_users: ['kind'] })), [], 'Raum nur für andere');
 assert.deepEqual(warn(only({ show_security: false })), [], 'Sicherheit im Raum aus');
-assert.deepEqual(warn(only({ casora_entity_users: { 'binary_sensor.fenster': ['kind'] } })), [], 'Kachel nur für andere');
-assert.deepEqual(warn(only({ casora_badge_users: { security: ['kind'] } })), [], 'Badge nur für andere');
+assert.deepEqual(warn(only({ hestara_entity_users: { 'binary_sensor.fenster': ['kind'] } })), [], 'Kachel nur für andere');
+assert.deepEqual(warn(only({ hestara_badge_users: { security: ['kind'] } })), [], 'Badge nur für andere');
 // Vorlagen-Variablen ([[[ … ]]]) und button_card_templates zählen nicht.
 assert.deepEqual(warn({ button_card_templates: { x: { variables: { security_entity_1: 'binary_sensor.fenster' } } },
   views: [{ cards: [room({ security_entity_1: '[[[ return 1 ]]]' })] }] }), []);
@@ -73,7 +73,7 @@ assert.deepEqual(warn({ button_card_templates: { x: { variables: { security_enti
 // 5) Dialog: Wortlaut, Fokus-Knopf „Abbrechen“, Knöpfe untereinander.
 const tap = async (c, yes) => {
   env.host = null; for (const k of Object.keys(shown)) delete shown[k];
-  const p = w.casoraConfirmArm(hass, c);
+  const p = w.hestaraConfirmArm(hass, c);
   const asked = !!env.host;
   if (env.host) env.host.parts[yes ? '.yes' : '.no'].onclick();
   return { ok: await p, asked };
@@ -92,10 +92,10 @@ assert.equal((await tap(cfg, true)).ok, true, 'Trotzdem → scharf');
 
 // 6) Am Dienstaufruf: Scharf mit Offenem fragt, Abbrechen schickt nichts; Unscharf fragt nie;
 // alles zu → ohne Rückfrage.
-w._casoraLovelaceCfg = () => cfg;
+w._hestaraLovelaceCfg = () => cfg;
 const sent = [];
 const conn = { sendMessagePromise(msg) { sent.push(msg.service || msg.type); return Promise.resolve({ context: {} }); } };
-w.__casoraArmGuard(conn);
+w.__hestaraArmGuard(conn);
 const send = async (service, yes) => {
   env.host = null;
   const p = conn.sendMessagePromise({ type: 'call_service', domain: 'alarm_control_panel', service, service_data: { entity_id: 'alarm_control_panel.alarmo' } });
@@ -109,7 +109,7 @@ const send = async (service, yes) => {
   const a = await send('alarm_arm_away', false);
   assert.equal(a.asked, true, 'offenes Fenster → Rückfrage');
   assert.deepEqual(sent, [], 'Abbrechen → kein Dienstaufruf');
-  assert.equal(a.r.casora_cancelled, true, 'Abbrechen ist kein Fehler');
+  assert.equal(a.r.hestara_cancelled, true, 'Abbrechen ist kein Fehler');
   const b = await send('alarm_arm_night', true);
   assert.equal(b.asked, true);
   assert.deepEqual(sent, ['alarm_arm_night'], 'Trotzdem → Dienstaufruf');
@@ -130,9 +130,9 @@ const send = async (service, yes) => {
   assert.deepEqual(sent, ['alarm_arm_home']);
 }
 {
-  // Kein Casora-Dashboard offen (z. B. Alarmo-Seite): wie bisher, ohne Rückfrage.
+  // Kein Hestara-Dashboard offen (z. B. Alarmo-Seite): wie bisher, ohne Rückfrage.
   states['binary_sensor.bad_fenster'].state = 'on';
-  w._casoraLovelaceCfg = () => null;
+  w._hestaraLovelaceCfg = () => null;
   sent.length = 0;
   const a = await send('alarm_arm_away');
   assert.equal(a.asked, false);

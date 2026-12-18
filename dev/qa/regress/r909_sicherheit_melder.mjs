@@ -1,13 +1,13 @@
 // @zustand: arbeit
 // @parallel: allein
-// @deckt: custom_components/casora/scripts/local/00-finder.js#casoraSecDetectors,casoraSecCount,casoraSecuritySummary custom_components/casora/scripts/local/49-security-detectors.js custom_components/casora/scripts/local/35-phone-hub.js custom_components/casora/panel/casora-panel-personal.js dashboards/casora/button_card_templates.json#casora_badge_security_group,casora_badge_security_detectors,casora_badge_security_motion
+// @deckt: custom_components/hestara/scripts/local/00-finder.js#hestaraSecDetectors,hestaraSecCount,hestaraSecuritySummary custom_components/hestara/scripts/local/49-security-detectors.js custom_components/hestara/scripts/local/35-phone-hub.js custom_components/hestara/panel/hestara-panel-personal.js dashboards/hestara/button_card_templates.json#hestara_badge_security_group,hestara_badge_security_detectors,hestara_badge_security_motion
 // Issue #209: under Security only window contacts showed – smoke and water detectors and motion sensors were missing.
 // Expected (owner, 18.11.2026): with the default settings a water/smoke detector that reports leads the phone's Home
 // security badge in red („Wasser · <Raum>“), the badge's popup has a detectors row also when all is calm; switched
 // off (security.detectors: false) nothing of it; motion (security.motion: true) counts only while nobody is home
 // („Bewegung · <Raum>“). Studio › Settings › Home & devices › Security: group „Melder“ with both switches.
-// Writes Casora's settings (test HA only) and restores them; detector, person and alarm states are faked in the browser.
-import { open, casoraDashboard, dashboard, studio, stable, check, need, finish, usePage, atFinish, fakeStates } from './lib.mjs';
+// Writes Hestara's settings (test HA only) and restores them; detector, person and alarm states are faked in the browser.
+import { open, hestaraDashboard, dashboard, studio, stable, check, need, finish, usePage, atFinish, fakeStates } from './lib.mjs';
 import { ws } from '../ws.mjs';
 
 const c = await ws();
@@ -31,46 +31,46 @@ await need('a motion sensor with an area', !!motion);
 const MOTION = motion.entity_id, MAREA = areaOf(MOTION);
 const AWAY = Object.fromEntries(S.filter((s) => /^(person|alarm_control_panel)\./.test(s.entity_id))
   .map((s) => [s.entity_id, { state: s.entity_id.startsWith('person.') ? 'not_home' : 'armed_away' }]));
-const dash = await casoraDashboard((d) => (d.config.views || []).length > 1);
-await need('Casora dashboard with its phone counterpart', dash && dash.phone);
+const dash = await hestaraDashboard((d) => (d.config.views || []).length > 1);
+await need('Hestara dashboard with its phone counterpart', dash && dash.phone);
 
-const r0 = await c.cmd({ type: 'casora/settings/get' });
+const r0 = await c.cmd({ type: 'hestara/settings/get' });
 const before = r0.stored ? r0.settings : null;
 let restored = false;
 atFinish(async () => {
   if (restored) return;
   restored = true;
   const c2 = await ws();
-  await c2.cmd({ type: 'casora/settings/set', settings: before || {} });
+  await c2.cmd({ type: 'hestara/settings/set', settings: before || {} });
   c2.close();
 });
 const put = async (patch) => {
   const k = await ws();
   const sec = { ...((before || {}).security || {}) };
   delete sec.detectors; delete sec.motion; delete sec.smoke_detectors; delete sec.water_detectors; delete sec.detectors_exclude;
-  await k.cmd({ type: 'casora/settings/set', settings: { ...(before || {}), security: { ...sec, ...patch } } });
+  await k.cmd({ type: 'hestara/settings/set', settings: { ...(before || {}), security: { ...sec, ...patch } } });
   k.close();
 };
 await put({});
 c.close();
 
 const badge = () => {
-  const b = window.__pierce('button-card').find((x) => [].concat((x._config || {}).template || []).includes('casora_badge_security_group') && x.getBoundingClientRect().width > 20);
+  const b = window.__pierce('button-card').find((x) => [].concat((x._config || {}).template || []).includes('hestara_badge_security_group') && x.getBoundingClientRect().width > 20);
   if (!b) return null;
   const card = b.shadowRoot.querySelector('ha-card');
   const lead = b.shadowRoot.querySelector('.cs-sum-lead');
   return { sub: ((b.shadowRoot.querySelector('.badge-sub') || {}).textContent || '').replace(/\s+/g, ' ').trim(),
     lead: lead ? lead.textContent.trim() : null,
-    color: card ? getComputedStyle(card).getPropertyValue('--casora-badge-icon-color').trim() : '',
-    alarm: card ? getComputedStyle(card).getPropertyValue('--casora-security-alarm-color').trim() : '' };
+    color: card ? getComputedStyle(card).getPropertyValue('--hestara-badge-icon-color').trim() : '',
+    alarm: card ? getComputedStyle(card).getPropertyValue('--hestara-security-alarm-color').trim() : '' };
 };
 const popupRows = (page) => page.evaluate(() => {
-  const s = window.casoraPopup && window.casoraPopup.surface;
+  const s = window.hestaraPopup && window.hestaraPopup.surface;
   return s ? window.__pierce('.hui-row', s).filter((n) => n.getBoundingClientRect().height > 0).map((n) => n.textContent.replace(/\s+/g, ' ').trim()) : [];
 });
 const openPopup = async (page) => {
   const p = await page.evaluate(() => {
-    const b = window.__pierce('button-card').find((x) => [].concat((x._config || {}).template || []).includes('casora_badge_security_group') && x.getBoundingClientRect().width > 20);
+    const b = window.__pierce('button-card').find((x) => [].concat((x._config || {}).template || []).includes('hestara_badge_security_group') && x.getBoundingClientRect().width > 20);
     b.scrollIntoView({ block: 'center', inline: 'center' });
     const r = b.getBoundingClientRect();
     return { x: r.x + r.width / 2, y: r.y + r.height / 2 };
@@ -80,18 +80,18 @@ const openPopup = async (page) => {
   await page.waitForTimeout(800);
   return popupRows(page);
 };
-const close = async (page) => { await page.evaluate(() => window.casoraPopup && window.casoraPopup.close()); await page.waitForTimeout(900); };
+const close = async (page) => { await page.evaluate(() => window.hestaraPopup && window.hestaraPopup.close()); await page.waitForTimeout(900); };
 const reload = async (page) => {
   await page.reload();
   await dashboard(page, dash.phone.url + '/home', 2);
-  await page.evaluate(() => window._casoraFilter && window._casoraFilter.set('all'));
+  await page.evaluate(() => window._hestaraFilter && window._hestaraFilter.set('all'));
 };
 
-const ph = await open({ width: 393, height: 852, mobile: true, safari: true, scale: 2, dark: true, theme: 'Casora' });
+const ph = await open({ width: 393, height: 852, mobile: true, safari: true, scale: 2, dark: true, theme: 'Hestara' });
 usePage(ph.page);
 const page = ph.page;
 await dashboard(page, dash.phone.url + '/home', 2);
-await page.evaluate(() => window._casoraFilter && window._casoraFilter.set('all'));
+await page.evaluate(() => window._hestaraFilter && window._hestaraFilter.set('all'));
 
 // 1. Default: all dry – the popup lists the detectors anyway.
 let rows = await openPopup(page);
@@ -134,11 +134,11 @@ await ph.browser.close();
 // 5. Studio: Settings › Home & devices › Security, group „Melder“ with its switches (smoke and water apart since #220,
 // both on by default; motion off).
 await put({});
-const dk = await open({ width: 1440, height: 900, dark: true, theme: 'Casora' });
+const dk = await open({ width: 1440, height: 900, dark: true, theme: 'Hestara' });
 usePage(dk.page);
 await studio(dk.page, dash.url);
 for (let i = 0; i < 6; i++) {
-  const gone = await dk.page.evaluate(() => { const h = document.querySelector('[data-casora-welcome]'); const b = h && h.shadowRoot && h.shadowRoot.querySelector('.cw-go'); if (b) b.click(); return !h; });
+  const gone = await dk.page.evaluate(() => { const h = document.querySelector('[data-hestara-welcome]'); const b = h && h.shadowRoot && h.shadowRoot.querySelector('.cw-go'); if (b) b.click(); return !h; });
   if (gone) break;
   await dk.page.waitForTimeout(500);
 }

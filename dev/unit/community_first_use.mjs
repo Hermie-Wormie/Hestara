@@ -1,26 +1,26 @@
-// First use of every Community card against the test house (dev/casora_mock, via dev/casora_mock/haus.py):
+// First use of every Community card against the test house (dev/hestara_mock, via dev/hestara_mock/haus.py):
 // with the card added under Community, (a) adding the tile suggests the test device as a sure match
 // (_tileCandidates) and (b) "What should go on the dashboard?" (_uxDevices) offers the device as that card.
 // Issue #25: the new pet card did not find its device although the test house had one. A new Community card
-// without a test device in TEST_DEVICES fails here: add a made-up device to dev/casora_mock and list it.
+// without a test device in TEST_DEVICES fails here: add a made-up device to dev/hestara_mock and list it.
 //   node dev/unit/community_first_use.mjs
 import assert from 'node:assert/strict';
 import { testhaus, loadPanel } from './lib/testhaus.mjs';
 
-// Community card → made-up devices (dev/casora_mock keys) the card has to find.
+// Community card → made-up devices (dev/hestara_mock keys) the card has to find.
 const TEST_DEVICES = {
-  casora_pet: ['testhund_tracker'], // haustier.py: the tracker carries the device_tracker, the pet hangs behind it
-  casora_frigate: ['frigate_testhof'], // frigate.py
-  casora_reolink_doorbell: ['testklingel'], // klingel.py
-  casora_chart: ['testserver'], // testserver.py: System-Monitor-like CPU load, memory, temperature
-  casora_velair: ['testklimaanlage'], // velair.py: air conditioner planned by Velair (zone sensors under the platform velair)
-  casora_tv_remote: ['teststreamer'], // tv_remote.py: Google TV box, remote under the platform androidtv_remote (+ the ADB player)
-  casora_smart_heating: ['testheizraum'], // smart_heating.py: a room of Smart Heating Control (Decision sensor under the platform advanced_climate)
-  casora_shopping: ['testeinkauf'], // shopping.py: a to-do list named like a shopping list
-  casora_kettle: ['testkocher', 'testwasserkocher'], // kettle.py: Xiaomi-BLE-like kettle (shows only) and one with target + keep warm
-  casora_smart_meter: ['testsmartmeter'], // smartmeter.py: Glow-like daily counters of electricity and gas, costs, standing charge, total
-  casora_co: ['testmelder'], // co.py: Matter-like smoke and CO detector with CO reading, alarm, battery and self-test
-  casora_map: [], // no device of its own: persons and zones of the whole home
+  hestara_pet: ['testhund_tracker'], // haustier.py: the tracker carries the device_tracker, the pet hangs behind it
+  hestara_frigate: ['frigate_testhof'], // frigate.py
+  hestara_reolink_doorbell: ['testklingel'], // klingel.py
+  hestara_chart: ['testserver'], // testserver.py: System-Monitor-like CPU load, memory, temperature
+  hestara_velair: ['testklimaanlage'], // velair.py: air conditioner planned by Velair (zone sensors under the platform velair)
+  hestara_tv_remote: ['teststreamer'], // tv_remote.py: Google TV box, remote under the platform androidtv_remote (+ the ADB player)
+  hestara_smart_heating: ['testheizraum'], // smart_heating.py: a room of Smart Heating Control (Decision sensor under the platform advanced_climate)
+  hestara_shopping: ['testeinkauf'], // shopping.py: a to-do list named like a shopping list
+  hestara_kettle: ['testkocher', 'testwasserkocher'], // kettle.py: Xiaomi-BLE-like kettle (shows only) and one with target + keep warm
+  hestara_smart_meter: ['testsmartmeter'], // smartmeter.py: Glow-like daily counters of electricity and gas, costs, standing charge, total
+  hestara_co: ['testmelder'], // co.py: Matter-like smoke and CO detector with CO reading, alarm, battery and self-test
+  hestara_map: [], // no device of its own: persons and zones of the whole home
 };
 
 const hass = testhaus();
@@ -29,8 +29,8 @@ const community = I.TILE_TYPES.filter((t) => t.community && !t.community.retired
 // Mower and coffee machine are regular cards now (first use: mower_first_use.mjs, coffee_first_use.mjs).
 assert.ok(community.length >= 3, 'community cards loaded');
 const unknown = community.filter((t) => !TEST_DEVICES[t.id]).map((t) => t.id);
-assert.deepEqual(unknown, [], 'Community card without a test device – add one to dev/casora_mock and to TEST_DEVICES');
-window.casoraCommunityOn = new Set(community.map((t) => t.id));
+assert.deepEqual(unknown, [], 'Community card without a test device – add one to dev/hestara_mock and to TEST_DEVICES');
+window.hestaraCommunityOn = new Set(community.map((t) => t.id));
 
 const R = hass.entities, D = hass.devices;
 const devOf = (eid) => ((R[eid] || {}).device_id || '').replace(/^dev_/, '');

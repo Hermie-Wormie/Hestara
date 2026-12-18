@@ -1,12 +1,12 @@
 // @zustand: arbeit
 // @parallel: ui
-// @deckt: custom_components/casora/panel/casora-panel.js#_phoneMap
+// @deckt: custom_components/hestara/panel/hestara-panel.js#_phoneMap
 // Newcomer round (14.11.2026): the Studio's phone preview wrote the weather's raw state under Home ("Partlycloudy",
 // in every language) where the dashboard says "Teilweise bewölkt" / "Partly cloudy". It takes HA's word now.
-import { open, usePage, studio, casoraDashboard, check, need, finish } from './lib.mjs';
+import { open, usePage, studio, hestaraDashboard, check, need, finish } from './lib.mjs';
 
-const d = (await casoraDashboard((x) => x.url === 'qa-arbeit')) || (await casoraDashboard());
-await need('Casora dashboard', d);
+const d = (await hestaraDashboard((x) => x.url === 'qa-arbeit')) || (await hestaraDashboard());
+await need('Hestara dashboard', d);
 for (const locale of ['de-DE', 'en-US']) {
   const { page } = await open({ width: 393, height: 852, mobile: true, dark: false, locale, lang: locale.slice(0, 2) });
   usePage(page);

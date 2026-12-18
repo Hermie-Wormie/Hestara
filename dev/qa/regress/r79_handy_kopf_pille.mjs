@@ -1,17 +1,17 @@
 // @zustand: arbeit
 // @parallel: ui
-// Gewünscht (07.10.2026, 1.1.0): Die Kopfleiste am Handy beim Scrollen wird im Casora-Look eine
+// Gewünscht (07.10.2026, 1.1.0): Die Kopfleiste am Handy beim Scrollen wird im Hestara-Look eine
 // schwebende Pille mit Mini-Status. Raumseite: statt des Vollbreiten-Balkens mit Zurück-Pfeil oben
 // mittig „Raum · 21° · Licht aus“; Startseite: statt einer deckenden Fläche mit harter Unterkante ein
 // weicher Verlauf und links die Pille „Zuhause“, die Glocke/Menü nie überlappt. Seit 15.11.2026 (Owner): am
 // Handy auf der Startseite keine Pille mehr, nur der weiche Verlauf; Raumseiten unverändert.
-// Erwartet (iPhone 393×852, Theme „Casora“ hell und „Casora Nebel“ dunkel): Raum gescrollt = Pille
+// Erwartet (iPhone 393×852, Theme „Hestara“ hell und „Hestara Nebel“ dunkel): Raum gescrollt = Pille
 // sichtbar mit Raumnamen, schmaler als der Bildschirm, kein Vollbreiten-Balken, Zurück-Pfeil
 // ausgeblendet; Startseite gescrollt = weicher Verlauf statt Glasbalken mit Kante, Pille endet vor
-// Glocke/Menü. Ohne Casora-Theme (bis 1.6.0 „Hemma 2“): alter Balken unverändert (Vollbreite, keine Pille).
-import { open, casoraDashboards, dashboard, check, need, finish, usePage } from './lib.mjs';
+// Glocke/Menü. Ohne Hestara-Theme (bis 1.6.0 „Hemma 2“): alter Balken unverändert (Vollbreite, keine Pille).
+import { open, hestaraDashboards, dashboard, check, need, finish, usePage } from './lib.mjs';
 
-const all = await casoraDashboards();
+const all = await hestaraDashboards();
 const phone = all.find((d) => d.mobile);
 await need('Handy-Dashboard', phone);
 
@@ -36,7 +36,7 @@ const scrollHome = (page) => page.evaluate(() => {
 });
 
 const openRoom = (page) => page.evaluate(() => {
-  const nav = window.__pierce('casora-mobile-nav')[0];
+  const nav = window.__pierce('hestara-mobile-nav')[0];
   const k = (nav?._items('rooms') || []).filter((x) => x.label);
   if (!k.length) return null;
   k[0].run();
@@ -44,7 +44,7 @@ const openRoom = (page) => page.evaluate(() => {
 });
 
 const scrollRoom = (page) => page.evaluate(() => {
-  const ov = window.__pierce('casora-filter-overlay').find((o) => o._showing && o._scrollHandler);
+  const ov = window.__pierce('hestara-filter-overlay').find((o) => o._showing && o._scrollHandler);
   if (!ov) return false;
   if (!ov._contentEl.querySelector('#r79-spacer')) {
     const d = document.createElement('div');
@@ -58,12 +58,12 @@ const scrollRoom = (page) => page.evaluate(() => {
 });
 
 const roomState = (page) => page.evaluate(() => {
-  const ov = window.__pierce('casora-filter-overlay').find((o) => o._showing);
+  const ov = window.__pierce('hestara-filter-overlay').find((o) => o._showing);
   const hdr = ov?._compactHeaderEl;
   if (!hdr) return null;
   const r = hdr.getBoundingClientRect();
   return {
-    pill: hdr.classList.contains('casora-head-pill'),
+    pill: hdr.classList.contains('hestara-head-pill'),
     text: hdr.textContent.trim(),
     title: ov._titleEl?.textContent.trim(),
     op: parseFloat(hdr.style.opacity || '0'),
@@ -73,7 +73,7 @@ const roomState = (page) => page.evaluate(() => {
   };
 });
 
-for (const [theme, dark] of [['Casora', false], ['Casora Nebel', true]]) {
+for (const [theme, dark] of [['Hestara', false], ['Hestara Nebel', true]]) {
   const tag = `${theme} ${dark ? 'dunkel' : 'hell'}`;
   const { page } = await open({ width: 393, height: 852, mobile: true, scale: 2, dark, theme });
   usePage(page);
@@ -86,8 +86,8 @@ for (const [theme, dark] of [['Casora', false], ['Casora Nebel', true]]) {
     await scrollHome(page);
     await page.waitForTimeout(400);
     h = await page.evaluate(() => {
-      const pill = window.__pierce('.casora-head-pill').find((p) => !p.closest?.('casora-filter-overlay'));
-      const fade = window.__pierce('.casora-head-fade')[0];
+      const pill = window.__pierce('.hestara-head-pill').find((p) => !p.closest?.('hestara-filter-overlay'));
+      const fade = window.__pierce('.hestara-head-fade')[0];
       if (!pill) return null;
       // Alter Glasbalken: fest oben, über die ganze Breite, mit Unschärfe – muss unsichtbar bleiben.
       const hard = window.__pierce('div').filter((d) => {
@@ -135,26 +135,26 @@ for (const [theme, dark] of [['Casora', false], ['Casora Nebel', true]]) {
   await check(`${tag}: Raum – Pille statt Balken`, r.pill && r.w < r.vw - 40, r);
   await check(`${tag}: Raum – Pille nennt den Raum`, r.title && r.text.startsWith(r.title), r);
   await check(`${tag}: Raum – Zurück-Pfeil ausgeblendet`, r.back === null || r.back < 0.1, r);
-  await check(`${tag}: Raum – weicher Verlauf statt Leinenfläche`, r.fade === 'casora-head-fade', r);
-  if (process.env.R79_BILDER) await page.screenshot({ path: `${process.env.CASORA_OUT}/r79_${tag.replace(/ /g, '_')}.png` });
+  await check(`${tag}: Raum – weicher Verlauf statt Leinenfläche`, r.fade === 'hestara-head-fade', r);
+  if (process.env.R79_BILDER) await page.screenshot({ path: `${process.env.HESTARA_OUT}/r79_${tag.replace(/ /g, '_')}.png` });
 }
 
-// Ohne Casora-Theme (Rückfall-Look, bis 1.6.0 „Hemma 2“): alter Balken unverändert.
+// Ohne Hestara-Theme (Rückfall-Look, bis 1.6.0 „Hemma 2“): alter Balken unverändert.
 {
   const { page } = await open({ width: 393, height: 852, mobile: true, scale: 2, dark: true, theme: 'default' });
   usePage(page);
   await dashboard(page, phone.url, 3);
   await page.waitForTimeout(1500);
-  // Gate 1.1.1: einmal stand die Seite trotz „Hemma 2“ im Casora-Look (Messwerte wie Nebel) – das
+  // Gate 1.1.1: einmal stand die Seite trotz „Hemma 2“ im Hestara-Look (Messwerte wie Nebel) – das
   // Theme hatte noch nicht gegriffen. Erst messen, wenn der Rückfall-Look wirklich gilt; sonst neu setzen.
-  const hemma = () => page.waitForFunction(() => window._casoraSoft && !window._casoraSoft(), null, { timeout: 8000 }).then(() => true, () => false);
+  const hemma = () => page.waitForFunction(() => window._hestaraSoft && !window._hestaraSoft(), null, { timeout: 8000 }).then(() => true, () => false);
   if (!(await hemma())) {
     await page.evaluate(() => document.querySelector('home-assistant')
       .dispatchEvent(new CustomEvent('settheme', { detail: { theme: 'default', dark: true }, bubbles: true, composed: true })));
-    await need('Ohne Casora-Theme: Theme gilt', await hemma());
+    await need('Ohne Hestara-Theme: Theme gilt', await hemma());
   }
   const label = await openRoom(page);
-  await need('Ohne Casora-Theme: Raum öffnen', label);
+  await need('Ohne Hestara-Theme: Raum öffnen', label);
   let r = null;
   for (let i = 0; i < 12 && !(r && r.op > 0.9); i++) {
     await page.waitForTimeout(500);
@@ -162,9 +162,9 @@ for (const [theme, dark] of [['Casora', false], ['Casora Nebel', true]]) {
     await page.waitForTimeout(300);
     r = await roomState(page);
   }
-  console.log('Ohne Casora-Theme Raum', JSON.stringify(r));
-  await need('Ohne Casora-Theme: Raum – Kopf erscheint beim Scrollen', r && r.op > 0.9, r);
-  await check('Ohne Casora-Theme: Raum – Vollbreiten-Balken wie bisher, keine Pille', !r.pill && r.w >= r.vw - 1, r);
-  await check('Ohne Casora-Theme: Raum – Zurück-Pfeil bleibt', r.back !== null && r.back > 0.9, r);
+  console.log('Ohne Hestara-Theme Raum', JSON.stringify(r));
+  await need('Ohne Hestara-Theme: Raum – Kopf erscheint beim Scrollen', r && r.op > 0.9, r);
+  await check('Ohne Hestara-Theme: Raum – Vollbreiten-Balken wie bisher, keine Pille', !r.pill && r.w >= r.vw - 1, r);
+  await check('Ohne Hestara-Theme: Raum – Zurück-Pfeil bleibt', r.back !== null && r.back > 0.9, r);
 }
 await finish();

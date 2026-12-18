@@ -1,9 +1,9 @@
-"""casora.setup_overview without a running HA (issue #131, step 1).
+"""hestara.setup_overview without a running HA (issue #131, step 1).
 
   uv run --python 3.14 --with homeassistant python dev/unit/setup_overview_test.py
 
 1) Every tile type id setup_overview can suggest exists in the Studio's tile types (TILE_TYPES in
-   casora-panel.js, CASORA_TILE_TYPES in casora-panel-types.js), is not hidden and no Community card
+   hestara-panel.js, HESTARA_TILE_TYPES in hestara-panel-types.js), is not hidden and no Community card
    (those are switched on per install).
 2) suggest_tile on invented devices: domain order as in the Studio, air purifier by name, washer/dishwasher/
    vacuum/printer through live_finder, oven and fridge, a vacuum map camera is no camera tile.
@@ -29,10 +29,10 @@ sys.path.insert(0, ROOT)
 
 from homeassistant.core import SupportsResponse  # noqa: E402
 
-from custom_components.casora import setup_overview as so  # noqa: E402
-from custom_components.casora.live_finder import Ent  # noqa: E402
+from custom_components.hestara import setup_overview as so  # noqa: E402
+from custom_components.hestara.live_finder import Ent  # noqa: E402
 
-PKG = os.path.join(ROOT, "custom_components", "casora")
+PKG = os.path.join(ROOT, "custom_components", "hestara")
 fails: list[str] = []
 
 
@@ -46,7 +46,7 @@ def check(name, cond, info=""):
 def studio_types() -> dict[str, str]:
     """id → source text of its entry, from both type lists."""
     out: dict[str, str] = {}
-    for fname, start in (("casora-panel.js", "const TILE_TYPES = ["), ("casora-panel-types.js", "window.CASORA_TILE_TYPES = [")):
+    for fname, start in (("hestara-panel.js", "const TILE_TYPES = ["), ("hestara-panel-types.js", "window.HESTARA_TILE_TYPES = [")):
         src = open(os.path.join(PKG, "panel", fname), encoding="utf-8").read()
         i = src.index(start)
         block = src[i:src.index("\n];", i)]
@@ -59,7 +59,7 @@ def studio_types() -> dict[str, str]:
 
 
 types = studio_types()
-check("Studio type lists read", len(types) > 30 and "light" in types and "casora_washer" in types, len(types))
+check("Studio type lists read", len(types) > 30 and "light" in types and "hestara_washer" in types, len(types))
 for tid in sorted(so.TILE_IDS):
     entry = types.get(tid)
     check(f"tile type {tid} exists in the Studio", entry is not None)
@@ -89,39 +89,39 @@ check("ceiling fan stays a fan", sug("Deckenventilator", [E("fan.dv"), E("light.
 check("robot vacuum (map camera is no camera tile)",
       sug("Robby", [E("camera.robby_map"), E("vacuum.robby"), E("sensor.robby_status", "status")]) == ("vacuum", "vacuum.robby"))
 check("map camera alone is no camera tile", sug("Karte", [E("camera.erdgeschoss_karte")]) is None)
-check("camera", sug("Garten", [E("camera.garten")]) == ("casora_camera", "camera.garten"))
+check("camera", sug("Garten", [E("camera.garten")]) == ("hestara_camera", "camera.garten"))
 check("3D printer", sug("Drucker", [E("sensor.p_status", "print_status"), E("camera.p_cam"), E("light.p_light", "chamber_light")])
-      == ("casora_3d_printer", "sensor.p_status"))
+      == ("hestara_3d_printer", "sensor.p_status"))
 washer = [E("sensor.wm_state", "washer_state", "ha_washdata"), E("sensor.wm_power")]
-check("washer through live_finder (WashData)", sug("Waschmaschine", washer) == ("casora_washer", "sensor.wm_state"), sug("Waschmaschine", washer))
+check("washer through live_finder (WashData)", sug("Waschmaschine", washer) == ("hestara_washer", "sensor.wm_state"), sug("Waschmaschine", washer))
 # Tumble: the tile follows Tumble's appliance type (device model), not the word "tumble" in the name.
 tum = [E("sensor.tumble_status", "status", "tumble"), E("button.tumble_unload", "unload", "tumble"),
        E("binary_sensor.tumble_run", "running", "tumble"), E("sensor.tumble_count", "cycle_count", "tumble")]
-check("Tumble washer: washer tile", sug("Tumble Trockner", tum, "washer ") == ("casora_washer", "sensor.tumble_status"),
+check("Tumble washer: washer tile", sug("Tumble Trockner", tum, "washer ") == ("hestara_washer", "sensor.tumble_status"),
       sug("Tumble Trockner", tum, "washer "))
-check("Tumble dryer: dryer tile", sug("Tumble", tum, "dryer ") == ("casora_dryer", "sensor.tumble_status"))
+check("Tumble dryer: dryer tile", sug("Tumble", tum, "dryer ") == ("hestara_dryer", "sensor.tumble_status"))
 dish = [E("sensor.gs_op", "operation_state", "home_connect"), E("select.gs_prog", "selected_program", "home_connect",
         options=["dishcare_dishwasher_program_eco_50"]), E("sensor.gs_rem", "program_finish_time", "home_connect")]
-check("dishwasher (Home Connect)", sug("Geschirrspüler", dish) == ("casora_dishwasher", "sensor.gs_op"), sug("Geschirrspüler", dish))
+check("dishwasher (Home Connect)", sug("Geschirrspüler", dish) == ("hestara_dishwasher", "sensor.gs_op"), sug("Geschirrspüler", dish))
 oven = [E("sensor.ofen_op", "operation_state", "home_connect"), E("sensor.ofen_cav", "oven_current_cavity_temperature", "home_connect")]
-check("oven before dishwasher (same operation_state)", sug("Backofen", oven) == ("casora_oven", "sensor.ofen_op"), sug("Backofen", oven))
+check("oven before dishwasher (same operation_state)", sug("Backofen", oven) == ("hestara_oven", "sensor.ofen_op"), sug("Backofen", oven))
 fridge = [E("sensor.kue_top", "top_zone", "liebherr"), E("switch.kue_super", "super_cool", "liebherr")]
-check("fridge (Liebherr)", sug("Kühlschrank", fridge) == ("casora_fridge", "sensor.kue_top"), sug("Kühlschrank", fridge))
+check("fridge (Liebherr)", sug("Kühlschrank", fridge) == ("hestara_fridge", "sensor.kue_top"), sug("Kühlschrank", fridge))
 fryer = [E("sensor.af_state", "washer_state", "ha_washdata"), E("sensor.af_power")]
 check("WashData device type 'other' (air fryer) is no washer",
       so.suggest_tile("Heißluftfritteuse", fryer, S.get, "", "other") is None)
 check("finders see entities with a category, as in the Studio",
       sug("Waschmaschine 2", [E("sensor.wm2_state", "washer_state", "ha_washdata", category="diagnostic")])
-      == ("casora_washer", "sensor.wm2_state"))
+      == ("hestara_washer", "sensor.wm2_state"))
 check("finders see hidden entities; the domain step does not",
       so.suggest_tile("Waschmaschine 3", [E("sensor.wm3_state", "washer_state", "ha_washdata")], S.get,
-                      hidden=frozenset({"sensor.wm3_state"})) == ("casora_washer", "sensor.wm3_state")
+                      hidden=frozenset({"sensor.wm3_state"})) == ("hestara_washer", "sensor.wm3_state")
       and so.suggest_tile("Lampe", [E("light.versteckt")], S.get, hidden=frozenset({"light.versteckt"})) is None)
 
 # 3) References in a dashboard.
 dev_id = "0123456789abcdef0123456789abcdef"
-cfg = {"button_card_templates": {"casora_x": {"variables": {"e": "light.only_in_template"}}},
-       "views": [{"cards": [{"template": "casora_room", "variables": {"light_1": "light.kueche", "ids": f"{dev_id}"}},
+cfg = {"button_card_templates": {"hestara_x": {"variables": {"e": "light.only_in_template"}}},
+       "views": [{"cards": [{"template": "hestara_room", "variables": {"light_1": "light.kueche", "ids": f"{dev_id}"}},
                             {"entity": "climate.bad", "custom_fields": {"x": "[[[ return states['sensor.aussen'].state ]]]"}}]}]}
 refs = so.collect_refs(cfg)
 check("entity in variables", "light.kueche" in refs)
@@ -148,8 +148,8 @@ try:
     asyncio.run(so.async_setup_setup_overview(SimpleNamespace()))
 finally:
     so.async_register_admin_service = real
-check("admin service casora.setup_overview, response only",
-      [g[:3] for g in got] == [("casora", "setup_overview", SupportsResponse.ONLY)], got)
+check("admin service hestara.setup_overview, response only",
+      [g[:3] for g in got] == [("hestara", "setup_overview", SupportsResponse.ONLY)], got)
 check("extra call data is ignored (MCP clients may send a target)", bool(got) and got[0][3]({"entity_id": "x"}) == {"entity_id": "x"}, got)
 init = open(os.path.join(PKG, "__init__.py"), encoding="utf-8").read()
 check("set up at start", "await async_setup_setup_overview(hass)" in init)
@@ -163,13 +163,13 @@ for fn in sorted(os.listdir(os.path.join(PKG, "translations"))):
         check(f"translation {fn}", bool(t.get("name")) and bool(t.get("description")))
 
 # 6) The setup assistant's hint without an AI task links to the guide section that exists.
-basis = open(os.path.join(PKG, "panel", "casora-panel-basis.js"), encoding="utf-8").read()
+basis = open(os.path.join(PKG, "panel", "hestara-panel-basis.js"), encoding="utf-8").read()
 guide = open(os.path.join(ROOT, "docs", "guide.md"), encoding="utf-8").read()
-# Also with the AI option "Your own assistant (MCP)" (casora/ki/models → mcp): that wizard step cannot wait for it.
+# Also with the AI option "Your own assistant (MCP)" (hestara/ki/models → mcp): that wizard step cannot wait for it.
 check("wizard hint without any ai_task or in MCP mode",
       "if (noAiTask || mcpMode) {" in basis and "mcpMode = !!(m && m.mcp)" in basis
       # Behind "More" since the newcomer round (14.11.2026); the action's name is in the guide, not on the screen.
-      and 'el("summary", "", mcp, "More")' in basis and "casora.setup_overview" in guide)
+      and 'el("summary", "", mcp, "More")' in basis and "hestara.setup_overview" in guide)
 check("wizard link points to the guide section",
       "docs/guide.md#set-up-with-your-own-assistant-over-mcp" in basis
       and "\n## Set up with your own assistant over MCP\n" in guide)

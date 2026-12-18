@@ -1,18 +1,18 @@
 // @zustand: demo
-// @deckt: custom_components/casora/panel/casora-panel-updates.js custom_components/casora/update*.py custom_components/casora/release_notes.py custom_components/casora/card_updates.py
+// @deckt: custom_components/hestara/panel/hestara-panel-updates.js custom_components/hestara/update*.py custom_components/hestara/release_notes.py custom_components/hestara/card_updates.py
 // Gemeldet (1.0.4, Weich): Im offenen Updates-Popup ein Update installiert, das einen Neustart
 // braucht – „Wartet auf Neustart“ und „Jetzt neu starten“ erschienen erst nach Schließen und
 // erneutem Öffnen. Erwartet: Das offene Popup baut sich selbst um (Zeile raus aus „Verfügbar“,
 // Bereich „Wartet auf Neustart“ rein, Kopf mit „Jetzt neu starten“) und nach dem Neustart wieder
 // zurück. Zustände nur im Browser (fakeStates), nichts geht an HA.
-import { open, casoraDashboard, dashboard, cards, fakeStates, shot, check, need, finish } from './lib.mjs';
+import { open, hestaraDashboard, dashboard, cards, fakeStates, shot, check, need, finish } from './lib.mjs';
 
-const has = (d) => /"casora_updates"/.test(JSON.stringify(d.config));
-const dash = await casoraDashboard(has);
-await need('Casora-Dashboard mit Updates-Kachel', dash);
-const view = dash.config.views.find((v) => /"casora_updates"/.test(JSON.stringify(v))) || dash.config.views[0];
+const has = (d) => /"hestara_updates"/.test(JSON.stringify(d.config));
+const dash = await hestaraDashboard(has);
+await need('Hestara-Dashboard mit Updates-Kachel', dash);
+const view = dash.config.views.find((v) => /"hestara_updates"/.test(JSON.stringify(v))) || dash.config.views[0];
 // Gemeldet im Weich-Look; Standard läuft über denselben Code (Liste/Bereich live) und wird mitgeprüft.
-for (const theme of ['Casora', null]) {
+for (const theme of ['Hestara', null]) {
 const tag = theme ? 'weich' : 'standard';
 console.log('  – ' + tag);
 const { page } = await open(theme ? { width: 1440, height: 900, theme, dark: false } : { width: 1440, height: 900 });
@@ -29,11 +29,11 @@ S[A] = upd('QA Alpha'); S[B] = upd('QA Beta');
 await fakeStates(page, S, { sticky: true });
 
 // Das Demo-Dashboard hat keine eigene Updates-Kachel: wie die Glocke (openTarget in
-// casora-core.js) eine unsichtbare Kachel mit der Vorlage anlegen und antippen.
+// hestara-core.js) eine unsichtbare Kachel mit der Vorlage anlegen und antippen.
 const hit = await page.evaluate(async (ent) => {
   const ha = document.querySelector('home-assistant');
   const el = document.createElement('button-card');
-  el.setConfig({ type: 'custom:button-card', template: ['casora_updates'], entity: ent });
+  el.setConfig({ type: 'custom:button-card', template: ['hestara_updates'], entity: ent });
   el.hass = ha.hass;
   el.style.cssText = 'position:fixed;left:-9999px;top:0;width:1px;height:1px;opacity:0;pointer-events:none;';
   document.body.appendChild(el);
@@ -41,7 +41,7 @@ const hit = await page.evaluate(async (ent) => {
   return await new Promise((res) => {
     el.addEventListener('hass-action', (ev) => {
       const act = ev.detail && ev.detail.config && ev.detail.config.tap_action;
-      if (act && act.casora_popup && window.casoraPopup) { ev.stopPropagation(); window.casoraPopup.open(act.casora_popup); res(true); } else res(false);
+      if (act && act.hestara_popup && window.hestaraPopup) { ev.stopPropagation(); window.hestaraPopup.open(act.hestara_popup); res(true); } else res(false);
     }, { capture: true, once: true });
     try { el._handleAction({ detail: { action: 'tap' } }, { isIcon: false }); } catch (e) { res(false); }
     setTimeout(() => res(false), 1500);
@@ -53,7 +53,7 @@ await page.waitForTimeout(2500);
 
 // Sichtbarer Text des Popups; „Wartet auf Neustart“-Zeilen = Text nach der Überschrift.
 const pop = () => page.evaluate(() => {
-  const p = window.__pierce('casora-popup').find((x) => { const r = x.getBoundingClientRect(); return r.width > 0 && r.height > 0; });
+  const p = window.__pierce('hestara-popup').find((x) => { const r = x.getBoundingClientRect(); return r.width > 0 && r.height > 0; });
   if (!p) return null;
   const vis = (e) => { const r = e.getBoundingClientRect(); return r.width > 0 && r.height > 0; };
   const txt = window.__pierce('ha-card', p.shadowRoot || p).filter(vis).map((c) => c.innerText || '').join('\n');

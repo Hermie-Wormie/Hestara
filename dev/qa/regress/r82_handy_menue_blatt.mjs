@@ -1,23 +1,23 @@
 // @zustand: arbeit
 // @parallel: ui
 // Wunsch (08.10.2026, Richtung C „Leicht“ für 1.1.3): Räume- und Szenen-Menü der Handy-Leiste kommen als
-// Blatt von unten wie ein Casora-Handy-Popup. Erwartet (Casora hell und dunkel, Casora Nebel hell, iPhone 393 × 852):
+// Blatt von unten wie ein Hestara-Handy-Popup. Erwartet (Hestara hell und dunkel, Hestara Nebel hell, iPhone 393 × 852):
 // Seit 08.10.2026 abends schwebendes Fenster über der Leiste (Breite nach Inhalt, mittig, ringsum rund 28 (seit 1.3 Tokens: 34), höchstens 520 hoch,
 // kein Griff, keine Überschrift/Anzahl, Leiste bleibt sichtbar) statt ganzflächigem Blatt.
 // Zeilen 52 px ohne Platten, Symbolkreis 36 in Sand mit
 // dunkler Glyphe, Name 15/600, Zustand rechts als kleiner Wert (13 px). Nur der offene Raum hat eine Fläche
-// (--casora-entity-background-active, Kreis in Ton). Zeilen 8 px vom Fensterrand (links = rechts), Kreis links =
+// (--hestara-entity-background-active, Kreis in Ton). Zeilen 8 px vom Fensterrand (links = rechts), Kreis links =
 // oben = Abstand zum Text (8), Pille konzentrisch zum Kreis, Symbol/Text springen zwischen den Zeilen nicht.
 // Rechts je Raum die Temperatur, davor das Auffälligste (08.10.2026): „Fenster offen“ (orange) vor „Licht an“ vor „Feucht · 70 %“.
 // Szenen: dieselben Zeilen. Seit 1.2 (D4/D6) Farbe heißt aktiv: inaktiv Sand-Kreis mit dunkler Glyphe wie die Räume,
-// aktiv Kreis voll in der Studio-Farbe der Szene (eigene Farbe, sonst --casora-scene-badge-color), weiße Glyphe,
+// aktiv Kreis voll in der Studio-Farbe der Szene (eigene Farbe, sonst --hestara-scene-badge-color), weiße Glyphe,
 // keine Platte, „Aktiv“ rechts im Akzent. Fensterrahmen (D1) wie Glocke, Welle und ⋯-Menü.
 // Viele Räume: Liste scrollt, letzte sichtbare Zeile angeschnitten, offener Raum in der Mitte. Leiste bleibt
 // unverändert und ist ausgeblendet, solange das Blatt offen ist. Wischen nach unten schließt, Hintergrund scrollt nicht.
-import { open, casoraDashboards, dashboard, fakeStates, check, need, finish, usePage } from './lib.mjs';
+import { open, hestaraDashboards, dashboard, fakeStates, check, need, finish, usePage } from './lib.mjs';
 
-const all = await casoraDashboards();
-const phone = (process.env.CASORA_QA_DASH && all.find((d) => d.mobile && d.url === process.env.CASORA_QA_DASH)) || all.find((d) => d.mobile);
+const all = await hestaraDashboards();
+const phone = (process.env.HESTARA_QA_DASH && all.find((d) => d.mobile && d.url === process.env.HESTARA_QA_DASH)) || all.find((d) => d.mobile);
 await need('Handy-Dashboard', phone);
 
 const near = (a, b, t = 1) => a != null && b != null && Math.abs(a - b) <= t;
@@ -25,7 +25,7 @@ const clear = (c) => /rgba\(0, 0, 0, 0\)|transparent/.test(c || '');
 
 // Blatt öffnen (kind: rooms | scenes) und messen.
 const measure = (page, kind) => page.evaluate((kind) => {
-  const nav = window.__pierce('casora-mobile-nav')[0];
+  const nav = window.__pierce('hestara-mobile-nav')[0];
   if (!nav || !nav._hass || !nav._bRooms) return null;
   let m = document.querySelector('.hmn-menu');
   if (!m || m.getAttribute('data-kind') !== kind) {
@@ -93,7 +93,7 @@ const geometry = async (tag, m, what) => {
 
 // Wischen im Browser nachstellen: Hintergrund (Scrim), Liste oben, Kopf. Liefert { touch:false }, wenn der Browser keine Touch-Ereignisse kennt.
 const swipeInPage = async () => {
-    const nav = window.__pierce('casora-mobile-nav')[0];
+    const nav = window.__pierce('hestara-mobile-nav')[0];
     nav._bRooms.click();
     await new Promise((r) => setTimeout(r, 600));
     const m = document.querySelector('.hmn-menu.hmn-sheet.open'); if (!m) return { open: false };
@@ -123,7 +123,7 @@ const swipeChecks = async (tag, swipe) => {
   await check(`${tag}: Liste oben nach unten wischen schließt das Blatt`, swipe.closedList === true, swipe);
 };
 
-for (const [theme, dark] of [['Casora', false], ['Casora', true], ['Casora Nebel', false]]) {
+for (const [theme, dark] of [['Hestara', false], ['Hestara', true], ['Hestara Nebel', false]]) {
   const tag = theme + ' ' + (dark ? 'dunkel' : 'hell');
   const { page, browser } = await open({ width: 393, height: 852, mobile: true, safari: true, scale: 2, dark, theme });
   usePage(page);
@@ -131,15 +131,15 @@ for (const [theme, dark] of [['Casora', false], ['Casora', true], ['Casora Nebel
   // Szenen-Blatt zeigte zuerst dessen Szenen (P-V6) statt der geprüften ersten Haus-Szene.
   await dashboard(page, phone.url, 3);
   await page.evaluate(async () => { const h = document.querySelector('home-assistant').hass;
-    if (h.states['input_select.casora_mobile_filter'] && h.states['input_select.casora_mobile_filter'].state !== 'all') {
-      try { await h.callService('input_select', 'select_option', { entity_id: 'input_select.casora_mobile_filter', option: 'all' }); } catch (e) { /* egal */ } } });
+    if (h.states['input_select.hestara_mobile_filter'] && h.states['input_select.hestara_mobile_filter'].state !== 'all') {
+      try { await h.callService('input_select', 'select_option', { entity_id: 'input_select.hestara_mobile_filter', option: 'all' }); } catch (e) { /* egal */ } } });
   await page.waitForTimeout(1200);
   // Einen Raum öffnen, damit es eine markierte Zeile gibt.
   // Nicht fest warten (1,2 s reichten unter Last nicht, dann war keine Zeile markiert – Gate 1.1.2):
   // erst weiter, wenn die Leiste den Raum wirklich als offen führt.
-  const roomKey = await page.evaluate(() => { const nav = window.__pierce('casora-mobile-nav')[0]; const r = nav && nav._rooms && nav._rooms[0]; if (r) nav._set(r.key); return r ? r.key : null; });
+  const roomKey = await page.evaluate(() => { const nav = window.__pierce('hestara-mobile-nav')[0]; const r = nav && nav._rooms && nav._rooms[0]; if (r) nav._set(r.key); return r ? r.key : null; });
   await need(`${tag}: Leiste kennt Räume`, !!roomKey);
-  await page.waitForFunction((k) => { const nav = window.__pierce('casora-mobile-nav')[0]; return !!nav && nav._cur() === k; }, roomKey, { timeout: 15000, polling: 200 }).catch(() => {});
+  await page.waitForFunction((k) => { const nav = window.__pierce('hestara-mobile-nav')[0]; return !!nav && nav._cur() === k; }, roomKey, { timeout: 15000, polling: 200 }).catch(() => {});
   await page.waitForTimeout(400);
 
   // ── Räume ──
@@ -147,7 +147,7 @@ for (const [theme, dark] of [['Casora', false], ['Casora', true], ['Casora Nebel
   await need(`${tag}: Räume als Blatt`, m && m.kind === 'rooms' && m.on && m.off, m);
   console.log(tag, 'Räume', JSON.stringify({ sheet: m.sheet, on: m.on, off: m.off, list: m.list }));
   await check(`${tag}: Fenster schwebt mittig über der Leiste (Breite nach Inhalt, mind. 12 px seitlich)`, near(m.sheet.left, m.sheet.right) && m.sheet.left >= 11 && m.sheet.bottom > 60 && m.sheet.top > 100, m.sheet);
-  // 1.3 Tokens: Menüfenster = Zeile 26 + Rand 8 = 34 (--casora-menu-radius), konzentrisch zu Kreis 36 + Rand 8.
+  // 1.3 Tokens: Menüfenster = Zeile 26 + Rand 8 = 34 (--hestara-menu-radius), konzentrisch zu Kreis 36 + Rand 8.
   await check(`${tag}: Fenster ringsum rund (34)`, near(m.sheet.radius, 34, 0) && near(m.sheet.radiusBottom, 34, 0), m.sheet);
   await check(`${tag}: Blatt deckend (kein durchscheinender Grund)`, !clear(m.sheet.bg), m.sheet.bg);
   await check(`${tag}: ohne Überschrift, Anzahl und Griff`, !m.head, m.head);
@@ -162,7 +162,7 @@ for (const [theme, dark] of [['Casora', false], ['Casora', true], ['Casora Nebel
 
   // ── Viele Räume (nur im Browser: sechs zusätzliche Räume): scrollt, letzte Zeile angeschnitten, offener Raum mittig. ──
   await page.evaluate(() => {
-    const nav = window.__pierce('casora-mobile-nav')[0];
+    const nav = window.__pierce('hestara-mobile-nav')[0];
     nav._closeMenu();
     nav._qaRooms = nav._rooms;
     nav._rooms = nav._rooms.slice(); // die Konfiguration ist eingefroren
@@ -178,7 +178,7 @@ for (const [theme, dark] of [['Casora', false], ['Casora', true], ['Casora Nebel
   await check(`${tag}: viele Räume – letzte sichtbare Zeile angeschnitten (${v.lastVisible} px sichtbar)`, v.lastVisible != null && v.lastVisible >= 10 && v.lastVisible <= 44, v);
   await check(`${tag}: viele Räume – offener Raum in der Mitte der Liste`, near(v.onMid, 0, 30), v.onMid);
   await page.evaluate(() => {
-    const nav = window.__pierce('casora-mobile-nav')[0];
+    const nav = window.__pierce('hestara-mobile-nav')[0];
     nav._closeMenu(); nav._rooms = nav._qaRooms; nav._set(nav._rooms[0].key);
   });
   await page.waitForTimeout(500);
@@ -188,21 +188,21 @@ for (const [theme, dark] of [['Casora', false], ['Casora', true], ['Casora Nebel
   // selben HA eine Raum-Szene an, war die erste Szene der Liste nicht die oberste Zeile.
   await openSheet(page, 'scenes');
   const top = await page.evaluate(() => { const e = document.querySelector('.hmn-sheet .hmn-sub[data-sid]'); return e ? e.getAttribute('data-sid') : null; });
-  await page.evaluate(() => { const nav = window.__pierce('casora-mobile-nav')[0]; nav._closeMenu(); });
+  await page.evaluate(() => { const nav = window.__pierce('hestara-mobile-nav')[0]; nav._closeMenu(); });
   await page.waitForTimeout(500);
   const colors = await page.evaluate((top) => {
     let first = null;
-    window.casoraSceneColor = (id) => { if (!first) first = top || id; return id === first ? 'var(--casora-color-blue, #5B8FC9)' : null; };
-    // Desktop-Standardfarbe der Szenen (casora_badge_scene: --casora-scene-badge-color; casora_scenes: --casora-color-yellow) aufgelöst.
+    window.hestaraSceneColor = (id) => { if (!first) first = top || id; return id === first ? 'var(--hestara-color-blue, #5B8FC9)' : null; };
+    // Desktop-Standardfarbe der Szenen (hestara_badge_scene: --hestara-scene-badge-color; hestara_scenes: --hestara-color-yellow) aufgelöst.
     const probe = (v) => { const d = document.createElement('div'); d.style.cssText = 'position:fixed;width:1px;height:1px;background:' + v; document.body.appendChild(d); const c = getComputedStyle(d).backgroundColor; d.remove(); return c; };
     // Erste Szene im Browser als aktiv führen (D4/D6: Farbe und „Aktiv“ nur für aktive Szenen).
-    const nav = window.__pierce('casora-mobile-nav')[0];
+    const nav = window.__pierce('hestara-mobile-nav')[0];
     const a = top || (nav._items('scenes')[0] || {}).id;
     // Ohne Szenen-Badge/-Reihe auf der Seite fehlt der Szenen-Kern – dann eine kleine Attrappe (nur isActive).
-    if (!window._casoraSC) window._casoraSC = { isActive: () => false };
-    const SCx = window._casoraSC;
+    if (!window._hestaraSC) window._hestaraSC = { isActive: () => false };
+    const SCx = window._hestaraSC;
     if (SCx && a && !SCx._qaIsActive) { SCx._qaIsActive = SCx.isActive; SCx.isActive = function (id, hs) { return id === a || SCx._qaIsActive.call(this, id, hs); }; }
-    return { badge: probe('var(--casora-scene-badge-color, #C29CFF)'), yellow: probe('var(--casora-color-yellow, #FFCC00)'), blue: probe('var(--casora-color-blue, #5B8FC9)'),
+    return { badge: probe('var(--hestara-scene-badge-color, #C29CFF)'), yellow: probe('var(--hestara-color-yellow, #FFCC00)'), blue: probe('var(--hestara-color-blue, #5B8FC9)'),
       accent: probe('var(--primary-color, #B67A50)') };
   }, top);
   const s = await openSheet(page, 'scenes');
@@ -241,7 +241,7 @@ for (const [theme, dark] of [['Casora', false], ['Casora', true], ['Casora Nebel
   });
   const sc = /matrix\(([\d.]+)/.exec(press.transform || '');
   await check(`${tag}: Tipp hinterlegt die Zeile und schrumpft leicht`, sc && +sc[1] < 0.995 && press.bg !== press.before && !clear(press.bg), press);
-  await page.evaluate(() => { window.__pierce('casora-mobile-nav')[0]._closeMenu(); const SCx = window._casoraSC; if (SCx && SCx._qaIsActive) { SCx.isActive = SCx._qaIsActive; delete SCx._qaIsActive; } });
+  await page.evaluate(() => { window.__pierce('hestara-mobile-nav')[0]._closeMenu(); const SCx = window._hestaraSC; if (SCx && SCx._qaIsActive) { SCx.isActive = SCx._qaIsActive; delete SCx._qaIsActive; } });
   await page.waitForTimeout(500);
   // Hotfix 1.1.2: Die Leiste selbst bleibt wie in 1.1.0 – die Blatt-Regel für den Symbolkreis
   // (früher „.hmn-ic“) zog sie auf 40 px Höhe, rund und eingefärbt.
@@ -280,28 +280,28 @@ for (const [theme, dark] of [['Casora', false], ['Casora', true], ['Casora Nebel
   // Wischen auf dem Hintergrund scrollt die Seite nicht.
   const swipe = await page.evaluate(swipeInPage);
   await swipeChecks(tag, swipe);
-  await page.evaluate(() => window.__pierce('casora-mobile-nav')[0]._closeMenu());
+  await page.evaluate(() => window.__pierce('hestara-mobile-nav')[0]._closeMenu());
   await browser.close();
 }
 
 // Gesten in Chromium (WebKit kennt in Playwright keine Touch-Ereignisse): Wischen nach unten schließt,
 // Hintergrund scrollt nicht.
 {
-  const tag = 'Casora hell (Chromium)';
-  const { page, browser } = await open({ width: 393, height: 852, mobile: true, safari: false, scale: 2, dark: false, theme: 'Casora' });
+  const tag = 'Hestara hell (Chromium)';
+  const { page, browser } = await open({ width: 393, height: 852, mobile: true, safari: false, scale: 2, dark: false, theme: 'Hestara' });
   usePage(page);
   // Handy-Filter auf „alle“: ein vorheriger Test im selben HA ließ sonst einen Raum stehen, und das
   // Szenen-Blatt zeigte zuerst dessen Szenen (P-V6) statt der geprüften ersten Haus-Szene.
   await dashboard(page, phone.url, 3);
   await page.evaluate(async () => { const h = document.querySelector('home-assistant').hass;
-    if (h.states['input_select.casora_mobile_filter'] && h.states['input_select.casora_mobile_filter'].state !== 'all') {
-      try { await h.callService('input_select', 'select_option', { entity_id: 'input_select.casora_mobile_filter', option: 'all' }); } catch (e) { /* egal */ } } });
+    if (h.states['input_select.hestara_mobile_filter'] && h.states['input_select.hestara_mobile_filter'].state !== 'all') {
+      try { await h.callService('input_select', 'select_option', { entity_id: 'input_select.hestara_mobile_filter', option: 'all' }); } catch (e) { /* egal */ } } });
   await page.waitForTimeout(1200);
-  await page.waitForFunction(() => { const nav = window.__pierce('casora-mobile-nav')[0]; return !!(nav && nav._hass && nav._bRooms); }, null, { timeout: 15000, polling: 200 }).catch(() => {});
+  await page.waitForFunction(() => { const nav = window.__pierce('hestara-mobile-nav')[0]; return !!(nav && nav._hass && nav._bRooms); }, null, { timeout: 15000, polling: 200 }).catch(() => {});
   const swipe = await page.evaluate(swipeInPage);
   await need(`${tag}: Touch-Ereignisse nachstellbar`, swipe.touch !== false, swipe);
   await swipeChecks(tag, swipe);
-  await page.evaluate(() => window.__pierce('casora-mobile-nav')[0]._closeMenu());
+  await page.evaluate(() => window.__pierce('hestara-mobile-nav')[0]._closeMenu());
   await browser.close();
 }
 await finish();

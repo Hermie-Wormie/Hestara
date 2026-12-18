@@ -1,5 +1,5 @@
 // Raum-Kategorien: Handy-Raumseite (390×844 WebKit), hell und dunkel, Spalten nebeneinander.
-//   CASORA_URL=… CASORA_TOKENS='{…}' node dev/e2e/raum-kategorien-shots.mjs <ziel-ordner> [dash] [raum …]
+//   HESTARA_URL=… HESTARA_TOKENS='{…}' node dev/e2e/raum-kategorien-shots.mjs <ziel-ordner> [dash] [raum …]
 import fs from 'node:fs';
 import path from 'node:path';
 import { open, ready, webkit } from './harness.mjs';
@@ -15,24 +15,24 @@ fs.mkdirSync(OUTDIR, { recursive: true });
 
 async function shoot(room, mode, variant) {
   const { browser, context, page } = await open({ width: 390, height: 844, mobile: true, safari: true,
-    dark: mode === 'dunkel', scale: 2, theme: 'Casora' });
+    dark: mode === 'dunkel', scale: 2, theme: 'Hestara' });
   await context.addInitScript((v) => {
-    if (v) localStorage.setItem('casora-room-groups', v); else localStorage.removeItem('casora-room-groups');
-    localStorage.setItem('casora_mobile_filter', 'all');
+    if (v) localStorage.setItem('hestara-room-groups', v); else localStorage.removeItem('hestara-room-groups');
+    localStorage.setItem('hestara_mobile_filter', 'all');
   }, variant);
-  await ready(page, `/${DASH}/home`, () => window.__pierce('casora-smart-row').length > 3, 120000);
+  await ready(page, `/${DASH}/home`, () => window.__pierce('hestara-smart-row').length > 3, 120000);
   await page.waitForTimeout(2500);
-  const shown = () => page.evaluate(() => window.__pierce('[data-casora-filter-overlay]')
-    .some((e) => e.style.display !== 'none' && e.querySelector('.casora-entity-grid')));
+  const shown = () => page.evaluate(() => window.__pierce('[data-hestara-filter-overlay]')
+    .some((e) => e.style.display !== 'none' && e.querySelector('.hestara-entity-grid')));
   for (let t = 0; t < 6 && !(await shown()); t++) {
-    await page.evaluate(() => window._casoraFilter.set('all'));
+    await page.evaluate(() => window._hestaraFilter.set('all'));
     await page.waitForTimeout(800);
-    await page.evaluate((k) => { window._casoraFilter.set(k); }, key(room));
+    await page.evaluate((k) => { window._hestaraFilter.set(k); }, key(room));
     await page.waitForTimeout(3500);
   }
   // Overlay scrollt selbst (position:fixed) – Fenster auf volle Inhaltshöhe ziehen.
   const h = await page.evaluate(() => {
-    const o = window.__pierce('[data-casora-filter-overlay]').find((e) => e.style.display !== 'none' && e.scrollHeight > 0);
+    const o = window.__pierce('[data-hestara-filter-overlay]').find((e) => e.style.display !== 'none' && e.scrollHeight > 0);
     return o ? o.scrollHeight : 844;
   });
   await page.setViewportSize({ width: 390, height: Math.max(844, Math.min(h, 3000)) });

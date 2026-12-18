@@ -6,7 +6,7 @@ import assert from 'node:assert/strict';
 import fs from 'node:fs';
 import vm from 'node:vm';
 
-const src = fs.readFileSync(new URL('../../custom_components/casora/scripts/local/38-search.js', import.meta.url), 'utf8');
+const src = fs.readFileSync(new URL('../../custom_components/hestara/scripts/local/38-search.js', import.meta.url), 'utf8');
 const store = {};
 const listeners = {};
 const box = {
@@ -20,7 +20,7 @@ const box = {
 box.window = box;
 vm.createContext(box);
 vm.runInContext(src, box);
-const S = box._casoraSearch;
+const S = box._hestaraSearch;
 // Arrays from the module's realm: compare as plain data.
 const deq = (a, b, msg) => assert.deepEqual(JSON.parse(JSON.stringify(a)), b, msg);
 assert.ok(S, 'module loaded');
@@ -88,37 +88,37 @@ const states = {};
   st('light.qa_kinderzimmer', 'off', 'Kinderlicht'),
 ].forEach((x) => { states[x.entity_id] = x; });
 const tile = (tpl, entity, extra = {}) => ({ type: 'custom:button-card', template: tpl, entity, ...extra });
-const header = (name, extra = {}) => ({ type: 'custom:button-card', template: 'casora_mobile_header', name, ...extra });
-const row = (cards, extra = {}) => ({ type: 'custom:casora-smart-row', cards, ...extra });
+const header = (name, extra = {}) => ({ type: 'custom:button-card', template: 'hestara_mobile_header', name, ...extra });
+const row = (cards, extra = {}) => ({ type: 'custom:hestara-smart-row', cards, ...extra });
 const phoneCfg = { views: [{ path: 'home', cards: [
-  { type: 'custom:button-card', template: 'casora_mobile_bg' },
+  { type: 'custom:button-card', template: 'hestara_mobile_bg' },
   row([
-    { type: 'custom:button-card', template: 'casora_mobile_weather' },
-    { type: 'custom:button-card', template: 'casora_mobile_filter_badges', variables: { light_entity_1: 'light.qa_decke_kueche' } },
-    { type: 'custom:casora-filter-overlay', room: 'Küche', filter_category: 'room_kche' },
-    header('Favoriten'), row([tile('casora_switch', 'switch.qa_kaffee')]),
-    header('Küche'), row([tile('casora_light', 'light.qa_decke_kueche'), tile('casora_light', 'light.qa_desk_only', { variables: { surfaces: 'desktop' } }),
-      tile('casora_scene', 'scene.qa_kochen'), tile('casora_script', 'script.qa_gute_nacht')]),
-    header('Bad'), row([tile('casora_light', 'light.qa_spiegel_bad', { name: 'Spiegel' }), tile('casora_cover', 'cover.qa_jalousie_bad'),
-      { type: 'conditional', conditions: [], card: tile('casora_sensor', 'sensor.qa_tresor', { visibility: [{ condition: 'user', users: [ME] }] }) },
-      tile('casora_light', 'light.qa_geheim', { variables: { enabled: false } })]),
-    header('Kinderzimmer', { visibility: [{ condition: 'user', users: [KID] }] }), row([tile('casora_light', 'light.qa_kinderzimmer')]),
+    { type: 'custom:button-card', template: 'hestara_mobile_weather' },
+    { type: 'custom:button-card', template: 'hestara_mobile_filter_badges', variables: { light_entity_1: 'light.qa_decke_kueche' } },
+    { type: 'custom:hestara-filter-overlay', room: 'Küche', filter_category: 'room_kche' },
+    header('Favoriten'), row([tile('hestara_switch', 'switch.qa_kaffee')]),
+    header('Küche'), row([tile('hestara_light', 'light.qa_decke_kueche'), tile('hestara_light', 'light.qa_desk_only', { variables: { surfaces: 'desktop' } }),
+      tile('hestara_scene', 'scene.qa_kochen'), tile('hestara_script', 'script.qa_gute_nacht')]),
+    header('Bad'), row([tile('hestara_light', 'light.qa_spiegel_bad', { name: 'Spiegel' }), tile('hestara_cover', 'cover.qa_jalousie_bad'),
+      { type: 'conditional', conditions: [], card: tile('hestara_sensor', 'sensor.qa_tresor', { visibility: [{ condition: 'user', users: [ME] }] }) },
+      tile('hestara_light', 'light.qa_geheim', { variables: { enabled: false } })]),
+    header('Kinderzimmer', { visibility: [{ condition: 'user', users: [KID] }] }), row([tile('hestara_light', 'light.qa_kinderzimmer')]),
   ]),
-  { type: 'custom:casora-mobile-nav', scene_exclude: ['scene.qa_versteckt'], rooms: [
-    { key: 'room_kche', name: 'Küche', icon: '/casora_assets/icons/kitchen.svg' },
+  { type: 'custom:hestara-mobile-nav', scene_exclude: ['scene.qa_versteckt'], rooms: [
+    { key: 'room_kche', name: 'Küche', icon: '/hestara_assets/icons/kitchen.svg' },
     { key: 'room_bad', name: 'Bad' },
     { key: 'room_kinderzimmer', name: 'Kinderzimmer', users: [KID] },
   ] },
 ] }] };
-// The room badges' devices come from the server (casoraPhoneRoom.rooms(): desktop room variables).
-box.casoraPhoneRoom = { rooms: () => [{ name: 'Bad', vars: { climate_entity_1: 'climate.qa_bad' } }, { name: 'Kinderzimmer', vars: { light_entity_1: 'light.qa_kinderzimmer' } }] };
+// The room badges' devices come from the server (hestaraPhoneRoom.rooms(): desktop room variables).
+box.hestaraPhoneRoom = { rooms: () => [{ name: 'Bad', vars: { climate_entity_1: 'climate.qa_bad' } }, { name: 'Kinderzimmer', vars: { light_entity_1: 'light.qa_kinderzimmer' } }] };
 // The scene menu's list (04-navigation.js): every scene minus the exclusions.
-box.casoraNavScenes = (h, ex) => Object.keys(h.states).filter((id) => id.startsWith('scene.') && !(ex || []).includes(id));
+box.hestaraNavScenes = (h, ex) => Object.keys(h.states).filter((id) => id.startsWith('scene.') && !(ex || []).includes(id));
 const hass = { states, entities: {}, areas: {}, devices: {} };
 
 assert.equal(S.isPhoneCfg(phoneCfg), true);
-assert.equal(S.isCasoraCfg(phoneCfg), true);
-assert.equal(S.isCasoraCfg({ views: [{ cards: [{ type: 'entities' }] }] }), false, 'not a Casora dashboard: no Cmd+K');
+assert.equal(S.isHestaraCfg(phoneCfg), true);
+assert.equal(S.isHestaraCfg({ views: [{ cards: [{ type: 'entities' }] }] }), false, 'not a Hestara dashboard: no Cmd+K');
 let idx = S.index(phoneCfg, hass, { id: ME });
 const ids = (g) => idx[g].map((x) => x.id).sort();
 deq(idx.rooms.map((r) => r.name), ['Küche', 'Bad'], 'rooms of the nav, the child\'s room hidden for the admin');
@@ -135,11 +135,11 @@ idx = S.index(phoneCfg, hass, { id: KID });
 deq(idx.rooms.map((r) => r.name), ['Küche', 'Bad', 'Kinderzimmer'], 'the child sees its room');
 assert.ok(ids('devices').includes('light.qa_kinderzimmer') && !ids('devices').includes('sensor.qa_tresor'), '"Who sees this?" per user');
 
-// "Who sees this?" on single entities (casora_entity_users) also hides them.
-box.casoraSeesEntity = (id, user) => !(id === 'cover.qa_jalousie_bad' && user && user.id === KID);
+// "Who sees this?" on single entities (hestara_entity_users) also hides them.
+box.hestaraSeesEntity = (id, user) => !(id === 'cover.qa_jalousie_bad' && user && user.id === KID);
 idx = S.index(phoneCfg, hass, { id: KID });
 assert.ok(!ids('devices').includes('cover.qa_jalousie_bad'), 'entity hidden for this user');
-delete box.casoraSeesEntity;
+delete box.hestaraSeesEntity;
 
 // ── Query ─────────────────────────────────────────────────────────────────
 idx = S.index(phoneCfg, hass, { id: ME });
@@ -158,14 +158,14 @@ assert.equal(S.query(many, 'lampe', 3).devices.length, 3);
 
 // ── Index: desktop dashboard ─────────────────────────────────────────────
 const deskCfg = { views: [
-  { path: 'home', cards: [{ type: 'custom:button-card', template: 'casora_room', name: 'Home' }, { type: 'vertical-stack', cards: [
-    { type: 'conditional', conditions: [], card: { type: 'custom:casora-nav', routes: [
+  { path: 'home', cards: [{ type: 'custom:button-card', template: 'hestara_room', name: 'Home' }, { type: 'vertical-stack', cards: [
+    { type: 'conditional', conditions: [], card: { type: 'custom:hestara-nav', routes: [
       { url: '/qa-haus/home', label: 'Home', auto: 'home' }, { url: '/qa-haus/kueche', label: 'Küche', icon: 'mdi:fridge' },
       { url: '/qa-haus/geheim', label: 'Geheim', users: [KID] }] } }] },
-    row([tile('casora_switch', 'switch.qa_kaffee'), { type: 'custom:button-card', template: 'casora_scene_row', variables: { scenes: ['scene.qa_film'] } }])] },
-  { path: 'kueche', cards: [{ type: 'custom:button-card', template: 'casora_room', name: 'Küche', variables: { light_entity_1: 'light.qa_decke_kueche' } }, { type: 'vertical-stack', cards: [] },
-    row([tile('casora_badge_light', 'light.qa_spiegel_bad'), tile('casora_cover', 'cover.qa_jalousie_bad')])] },
-  { path: 'geheim', visible: [{ user: KID }], cards: [{ type: 'custom:button-card', template: 'casora_room', name: 'Geheim' }, { type: 'vertical-stack', cards: [] }, row([tile('casora_light', 'light.qa_geheim')])] },
+    row([tile('hestara_switch', 'switch.qa_kaffee'), { type: 'custom:button-card', template: 'hestara_scene_row', variables: { scenes: ['scene.qa_film'] } }])] },
+  { path: 'kueche', cards: [{ type: 'custom:button-card', template: 'hestara_room', name: 'Küche', variables: { light_entity_1: 'light.qa_decke_kueche' } }, { type: 'vertical-stack', cards: [] },
+    row([tile('hestara_badge_light', 'light.qa_spiegel_bad'), tile('hestara_cover', 'cover.qa_jalousie_bad')])] },
+  { path: 'geheim', visible: [{ user: KID }], cards: [{ type: 'custom:button-card', template: 'hestara_room', name: 'Geheim' }, { type: 'vertical-stack', cards: [] }, row([tile('hestara_light', 'light.qa_geheim')])] },
 ] };
 assert.equal(S.isPhoneCfg(deskCfg), false);
 idx = S.index(deskCfg, hass, { id: ME }, { url: 'qa-haus' });
@@ -181,13 +181,13 @@ assert.ok(idx.rooms.some((r) => r.name === 'Geheim') && ids('devices').includes(
 Object.assign(states, { 'weather.qa_station': st('weather.qa_station', 'sunny', 'Messpunkt Nord'),
   'cover.qa_markise': st('cover.qa_markise', 'open', 'SZ Markise'), 'scene.qa_kino': st('scene.qa_kino', 'scening', 'Kinoabend') });
 const deskStudio = { views: [
-  { path: 'home', cards: [{ type: 'custom:button-card', template: 'casora_room', name: 'Home',
+  { path: 'home', cards: [{ type: 'custom:button-card', template: 'hestara_room', name: 'Home',
     variables: { show_scenes: true, scene_entities: '[[[ return []; ]]]', scene_exclude: ['scene.qa_versteckt'], weather_entity: 'weather.qa_station' } },
-  { type: 'vertical-stack', cards: [{ type: 'conditional', conditions: [], card: { type: 'custom:casora-nav', routes: [
+  { type: 'vertical-stack', cards: [{ type: 'conditional', conditions: [], card: { type: 'custom:hestara-nav', routes: [
     { url: '/qa-haus/home', label: 'Home', auto: 'home' }, { url: '/qa-haus/schlafen', label: 'Schlafzimmer' }] } }] },
-  row([tile('casora_switch', 'switch.qa_kaffee')])] },
-  { path: 'schlafen', cards: [{ type: 'custom:button-card', template: 'casora_room', name: 'Schlafzimmer', variables: { weather_entity: 'weather.qa_station' } },
-    { type: 'vertical-stack', cards: [] }, row([tile('casora_cover', 'cover.qa_markise', { name: 'Markise' })])] },
+  row([tile('hestara_switch', 'switch.qa_kaffee')])] },
+  { path: 'schlafen', cards: [{ type: 'custom:button-card', template: 'hestara_room', name: 'Schlafzimmer', variables: { weather_entity: 'weather.qa_station' } },
+    { type: 'vertical-stack', cards: [] }, row([tile('hestara_cover', 'cover.qa_markise', { name: 'Markise' })])] },
 ] };
 idx = S.index(deskStudio, hass, { id: ME }, { url: 'qa-haus' });
 assert.ok(ids('scenes').includes('scene.qa_kino'), 'scenes of the Home badge (show_scenes) are searchable');
@@ -202,7 +202,7 @@ assert.equal(S.query(idx, 'markise').devices[0]?.item.name, 'Markise', 'shown wi
 deq(S.query(idx, 'markise').devices[0].m.name, [[0, 7]], 'a hit in the tile\'s name is marked there');
 assert.ok(S.match('Markise', 'markise').score > S.match('Rollo', 'markise', null, 'Markise').score, 'the name ranks before another name');
 assert.equal(S.query(idx, 'sz kino').total, 0, 'every word must still be found');
-// A desktop scene menu in the bar (casora-nav route menu: scenes) counts as well.
+// A desktop scene menu in the bar (hestara-nav route menu: scenes) counts as well.
 const deskMenu = JSON.parse(JSON.stringify(deskStudio));
 delete deskMenu.views[0].cards[0].variables.show_scenes;
 assert.equal(S.index(deskMenu, hass, { id: ME }, { url: 'qa-haus' }).scenes.length, 0, 'no scene surface: no scenes');
@@ -216,40 +216,40 @@ assert.equal(S.query(S.index(phoneW, hass, { id: ME }), 'wetter').devices[0]?.it
 
 // ── Row symbol and tone as the tile's (variables.icon over the templates; tones as design-regeln §5) ──
 const lib = {
-  casora_entity: { variables: { enabled: true } },
-  casora_plant: { template: ['casora_entity', 'casora_popup_plant'], variables: { icon: 'plant' } },
-  casora_energy: { template: ['casora_entity', 'casora_popup_energy'], variables: { icon: 'energy' } },
-  casora_light: { template: ['casora_entity', 'casora_popup_light'], variables: { icon: 'light' } },
-  casora_switch: { template: ['casora_entity'], variables: { icon: 'power_on' } },
-  casora_media: { template: ['casora_entity'], variables: { icon: '[[[ return "tv"; ]]]' } },
-  casora_thermostat: { template: ['casora_entity'] },
-  casora_cover: { template: ['casora_entity'] },
-  casora_free: { template: ['casora_entity'], variables: { icon: 'default' } },
+  hestara_entity: { variables: { enabled: true } },
+  hestara_plant: { template: ['hestara_entity', 'hestara_popup_plant'], variables: { icon: 'plant' } },
+  hestara_energy: { template: ['hestara_entity', 'hestara_popup_energy'], variables: { icon: 'energy' } },
+  hestara_light: { template: ['hestara_entity', 'hestara_popup_light'], variables: { icon: 'light' } },
+  hestara_switch: { template: ['hestara_entity'], variables: { icon: 'power_on' } },
+  hestara_media: { template: ['hestara_entity'], variables: { icon: '[[[ return "tv"; ]]]' } },
+  hestara_thermostat: { template: ['hestara_entity'] },
+  hestara_cover: { template: ['hestara_entity'] },
+  hestara_free: { template: ['hestara_entity'], variables: { icon: 'default' } },
 };
 const look = (id, card) => JSON.parse(JSON.stringify(S.tileLook(id, card, lib, hass)));
-deq(look('sensor.qa_pflanze', tile('casora_plant', 'sensor.qa_pflanze')), { icon: 'plant', tone: 'energy' }, 'a plant: its symbol, green');
-deq(look('plant.qa_monstera', tile('casora_plant', 'plant.qa_monstera')), { icon: 'plant', tone: 'energy' });
-deq(look('sensor.qa_strom', tile('casora_energy', 'sensor.qa_strom')), { icon: 'energy', tone: 'energy' }, 'energy: its symbol, green');
-deq(look('light.qa_a', tile('casora_light', 'light.qa_a')), { icon: 'light', tone: 'light' }, 'a light: yellow');
-deq(look('light.qa_a', tile('casora_light', 'light.qa_a', { variables: { icon: 'ceiling-lamp' } })), { icon: 'ceiling-lamp', tone: 'light' }, 'the card\'s own symbol first');
-deq(look('switch.qa_a', tile('casora_switch', 'switch.qa_a')), { icon: 'power_on', tone: 'general' });
-deq(look('media_player.qa_tv', tile('casora_media', 'media_player.qa_tv')), { icon: null, tone: 'media', auto: 'media' }, 'a symbol worked out at runtime: by the device, as the tile');
-deq(look('cover.qa_jalousie', tile('casora_cover', 'cover.qa_jalousie', { variables: { icon_open: 'garage-open' } })),
+deq(look('sensor.qa_pflanze', tile('hestara_plant', 'sensor.qa_pflanze')), { icon: 'plant', tone: 'energy' }, 'a plant: its symbol, green');
+deq(look('plant.qa_monstera', tile('hestara_plant', 'plant.qa_monstera')), { icon: 'plant', tone: 'energy' });
+deq(look('sensor.qa_strom', tile('hestara_energy', 'sensor.qa_strom')), { icon: 'energy', tone: 'energy' }, 'energy: its symbol, green');
+deq(look('light.qa_a', tile('hestara_light', 'light.qa_a')), { icon: 'light', tone: 'light' }, 'a light: yellow');
+deq(look('light.qa_a', tile('hestara_light', 'light.qa_a', { variables: { icon: 'ceiling-lamp' } })), { icon: 'ceiling-lamp', tone: 'light' }, 'the card\'s own symbol first');
+deq(look('switch.qa_a', tile('hestara_switch', 'switch.qa_a')), { icon: 'power_on', tone: 'general' });
+deq(look('media_player.qa_tv', tile('hestara_media', 'media_player.qa_tv')), { icon: null, tone: 'media', auto: 'media' }, 'a symbol worked out at runtime: by the device, as the tile');
+deq(look('cover.qa_jalousie', tile('hestara_cover', 'cover.qa_jalousie', { variables: { icon_open: 'garage-open' } })),
   { icon: null, tone: 'general', auto: 'cover', vars: { icon_open: 'garage-open', icon_closed: null } }, 'a cover: by its state, as the tile (not HA\'s bookmark)');
 deq(look('media_player.qa_box', null), { icon: null, tone: 'media', auto: 'media' }, 'a room badge\'s player too');
-// The media symbol by the device, the rule of casora_media.
+// The media symbol by the device, the rule of hestara_media.
 const mh = (id, name, extra = {}) => S.mediaIcon({ states: { [id]: { entity_id: id, state: 'idle', attributes: { friendly_name: name, ...extra } } }, entities: {}, devices: {} }, id);
 assert.equal(mh('media_player.qa_kueche', 'HomePod Küche'), 'homepod');
 assert.equal(mh('media_player.qa_wz', 'Wohnzimmer', { device_class: 'tv' }), 'tv');
 assert.equal(mh('media_player.qa_box', 'Testlautsprecher'), 'speaker', 'else a speaker');
-deq(look('climate.qa_bad', tile('casora_thermostat', 'climate.qa_bad')), { icon: null, tone: 'heat' }, 'no symbol: the entity\'s own, heat orange');
-deq(look('switch.qa_b', tile('casora_free', 'switch.qa_b')), { icon: null, tone: 'general' }, '"default" is no symbol of its own');
+deq(look('climate.qa_bad', tile('hestara_thermostat', 'climate.qa_bad')), { icon: null, tone: 'heat' }, 'no symbol: the entity\'s own, heat orange');
+deq(look('switch.qa_b', tile('hestara_free', 'switch.qa_b')), { icon: null, tone: 'general' }, '"default" is no symbol of its own');
 deq(look('climate.qa_bad', null), { icon: null, tone: 'heat' }, 'a room badge\'s device (no tile): by its domain');
 deq(look('weather.qa_x', null), { icon: null, tone: 'heat' }, 'the weather orange');
 deq(look('sensor.qa_y', { type: 'custom:button-card', entity: 'sensor.qa_y', icon: 'mdi:sprout' }), { icon: 'mdi:sprout', tone: 'general' }, 'an mdi symbol of the card');
-box.casoraIsPlant = (h, id) => id === 'sensor.qa_monitor';
-deq(look('sensor.qa_monitor', null), { icon: null, tone: 'energy' }, 'a Pflanzenmonitor plant (casoraIsPlant): green');
-delete box.casoraIsPlant;
+box.hestaraIsPlant = (h, id) => id === 'sensor.qa_monitor';
+deq(look('sensor.qa_monitor', null), { icon: null, tone: 'energy' }, 'a Pflanzenmonitor plant (hestaraIsPlant): green');
+delete box.hestaraIsPlant;
 // The index carries it, from the dashboard's own templates.
 {
   const c = JSON.parse(JSON.stringify(phoneCfg));
@@ -262,9 +262,9 @@ delete box.casoraIsPlant;
 assert.equal(S.canToggle(hass, 'light.qa_spiegel_bad'), true);
 assert.equal(S.canToggle(hass, 'cover.qa_jalousie_bad'), false, 'covers open their popup');
 assert.equal(S.canToggle(hass, 'sensor.qa_tresor'), false);
-box.__casoraConfirmIds = ['light.qa_spiegel_bad'];
+box.__hestaraConfirmIds = ['light.qa_spiegel_bad'];
 assert.equal(S.canToggle(hass, 'light.qa_spiegel_bad'), false, 'confirm_toggle: the popup asks');
-delete box.__casoraConfirmIds;
+delete box.__hestaraConfirmIds;
 
 // ── Recently opened ──────────────────────────────────────────────────────
 idx = S.index(phoneCfg, hass, { id: ME });
@@ -280,16 +280,16 @@ deq(S.recent(), [], 'storage blocked: empty, no error');
 S.remember({ kind: 'room', id: 'room_bad' });
 
 // ── Shown on the phone: Studio switch on the phone's header or the desktop's overview room ──
-box.casoraPhoneRoom = { home: () => null };
+box.hestaraPhoneRoom = { home: () => null };
 assert.equal(S.shown({}), true, 'default on');
 assert.equal(S.shown({ show_search: false }), false);
-box.casoraPhoneRoom = { home: () => ({ show_search: false }) };
+box.hestaraPhoneRoom = { home: () => ({ show_search: false }) };
 assert.equal(S.shown({}), false, 'switched off in the Studio, before the phone was saved');
-// ── State words as the popup head says them (casoraStateWord in casora-core.js) ──
-const core = fs.readFileSync(new URL('../../custom_components/casora/scripts/casora-core.js', import.meta.url), 'utf8');
-const stI = core.indexOf('if (window._casoraStateText) return;');
+// ── State words as the popup head says them (hestaraStateWord in hestara-core.js) ──
+const core = fs.readFileSync(new URL('../../custom_components/hestara/scripts/hestara-core.js', import.meta.url), 'utf8');
+const stI = core.indexOf('if (window._hestaraStateText) return;');
 vm.runInContext(core.slice(core.lastIndexOf('(function () {', stI), core.indexOf('})();', stI) + 5), box);
-assert.equal(typeof box.casoraStateWord, 'function', 'core state word loaded');
+assert.equal(typeof box.hestaraStateWord, 'function', 'core state word loaded');
 const fmt = { on: 'Ein', off: 'Aus', idle: 'Leerlauf', playing: 'Wiedergabe', ready: 'ready', heat: 'Heizen', '21.5': '21,5 °C' };
 const hz = { formatEntityState: (e) => fmt[e.state] ?? e.state };
 const sword = (id, state, attrs = {}) => S.stateWord(hz, { entity_id: id, state, attributes: attrs });
@@ -306,46 +306,46 @@ assert.equal(sword('light.qa_a', 'unavailable'), 'Offline');
 
 // ── Room symbols: the Studio's own (room_icon), else the bar's, else none (the sheet draws a house) ──
 const deskIcons = { views: [
-  { path: 'home', cards: [{ type: 'custom:button-card', template: 'casora_room', name: 'Home' }] },
-  { path: 'kueche', cards: [{ type: 'custom:button-card', template: 'casora_room', name: 'Küche', variables: { room_icon: 'kitchen' } }] },
-  { path: 'bad', cards: [{ type: 'custom:button-card', template: 'casora_room', name: 'Bad', variables: { room_icon: '/local/own/bad.svg' } }] },
-  { path: 'flur', cards: [{ type: 'custom:button-card', template: 'casora_room', name: 'Flur' }] },
+  { path: 'home', cards: [{ type: 'custom:button-card', template: 'hestara_room', name: 'Home' }] },
+  { path: 'kueche', cards: [{ type: 'custom:button-card', template: 'hestara_room', name: 'Küche', variables: { room_icon: 'kitchen' } }] },
+  { path: 'bad', cards: [{ type: 'custom:button-card', template: 'hestara_room', name: 'Bad', variables: { room_icon: '/local/own/bad.svg' } }] },
+  { path: 'flur', cards: [{ type: 'custom:button-card', template: 'hestara_room', name: 'Flur' }] },
 ] };
 deq(S.index(deskIcons, hass, { id: ME }, { url: 'qa-haus' }).rooms.map((r) => r.icon),
-  ['/casora_assets/icons/kitchen.svg', '/local/own/bad.svg', null]);
+  ['/hestara_assets/icons/kitchen.svg', '/local/own/bad.svg', null]);
 
 // ── Pull down on Home shows the field (iOS style), scrolling past it hides it again ──
 const vars = box.document.documentElement.style.vars;
 const fire = (type, y, extra = {}) => (listeners[type] || []).forEach((fn) => fn({ type, touches: type === 'touchend' ? [] : [{ clientX: 200, clientY: y }],
   composedPath: () => [], preventDefault() {}, stopPropagation() {}, ...extra }));
 const pullTo = (y0, y1) => { fire('touchstart', y0); for (let i = 1; i <= 6; i++) fire('touchmove', y0 + (y1 - y0) * i / 6); fire('touchend', y1); };
-assert.equal(vars['--casora-search-reveal'], '0px', 'hidden at first');
+assert.equal(vars['--hestara-search-reveal'], '0px', 'hidden at first');
 pullTo(300, 340);
-assert.equal(vars['--casora-search-reveal'], '0px', 'not on Home (no field): nothing');
-box._casoraSearchHead = { isConnected: true };
-box._casoraSearchOn = true;
+assert.equal(vars['--hestara-search-reveal'], '0px', 'not on Home (no field): nothing');
+box._hestaraSearchHead = { isConnected: true };
+box._hestaraSearchOn = true;
 pullTo(300, 330);
-assert.equal(vars['--casora-search-reveal'], '0px', 'pulled a little: back to hidden');
+assert.equal(vars['--hestara-search-reveal'], '0px', 'pulled a little: back to hidden');
 pullTo(300, 360);
-assert.equal(vars['--casora-search-reveal'], S.REVEAL + 'px', 'pulled past half: shown');
+assert.equal(vars['--hestara-search-reveal'], S.REVEAL + 'px', 'pulled past half: shown');
 assert.equal(S.revealed(), true);
 pullTo(400, 330);
-assert.equal(vars['--casora-search-reveal'], '0px', 'pushed back up: hidden');
+assert.equal(vars['--hestara-search-reveal'], '0px', 'pushed back up: hidden');
 pullTo(300, 450);
 box.scrollY = 200;
 fire('scroll', 0);
-assert.equal(vars['--casora-search-reveal'], '0px', 'scrolled down past it: hidden');
+assert.equal(vars['--hestara-search-reveal'], '0px', 'scrolled down past it: hidden');
 assert.equal(box.scrollY, 200 - S.REVEAL, 'the content keeps its place');
 box.scrollY = 0;
 pullTo(300, 450);
 pullTo(300, 450);
 assert.equal(S.revealed(), true);
-box._casoraSearchOn = false;
+box._hestaraSearchOn = false;
 S.reveal(false);
 pullTo(300, 450);
 assert.equal(S.revealed(), false, 'switched off in the Studio: no pull-down');
 pullTo(300, 450);
-box._casoraSearchOn = true;
+box._hestaraSearchOn = true;
 box.scrollY = 120;
 pullTo(300, 450);
 assert.equal(S.revealed(), false, 'not at the top: no pull-down');
@@ -354,16 +354,16 @@ box.scrollY = 0;
 // While pulling, only the field's card gets the values (a custom property on the page's root restyles every card on
 // each move: the field stuttered on the iPhone); at rest the root follows, for a card drawn anew.
 const cardVars = {};
-box._casoraSearchHead = { isConnected: true, style: { setProperty(k, v) { cardVars[k] = v; } } };
+box._hestaraSearchHead = { isConnected: true, style: { setProperty(k, v) { cardVars[k] = v; } } };
 S.reveal(false);
 fire('touchstart', 300);
 fire('touchmove', 320);
 fire('touchmove', 360);
-assert.equal(cardVars['--casora-search-reveal'], '36px', 'the card follows the finger');
-assert.equal(vars['--casora-search-reveal'], '0px', 'the root stays untouched while pulling');
+assert.equal(cardVars['--hestara-search-reveal'], '36px', 'the card follows the finger');
+assert.equal(vars['--hestara-search-reveal'], '0px', 'the root stays untouched while pulling');
 fire('touchend', 360);
-assert.equal(cardVars['--casora-search-reveal'], S.REVEAL + 'px', 'let go past half: shown on the card');
-assert.equal(vars['--casora-search-reveal'], S.REVEAL + 'px', 'and on the root');
+assert.equal(cardVars['--hestara-search-reveal'], S.REVEAL + 'px', 'let go past half: shown on the card');
+assert.equal(vars['--hestara-search-reveal'], S.REVEAL + 'px', 'and on the root');
 // With frames: several moves in one frame draw once, with the latest position.
 const frames = [];
 box.requestAnimationFrame = (fn) => { frames.push(fn); return frames.length; };
@@ -374,15 +374,15 @@ fire('touchmove', 310);
 fire('touchmove', 320);
 fire('touchmove', 330);
 assert.equal(frames.length, 1, 'one frame for three moves');
-assert.equal(cardVars['--casora-search-reveal'], '0px', 'nothing drawn before the frame');
+assert.equal(cardVars['--hestara-search-reveal'], '0px', 'nothing drawn before the frame');
 frames.shift()();
-assert.equal(cardVars['--casora-search-reveal'], '18px', 'the frame draws the latest position');
+assert.equal(cardVars['--hestara-search-reveal'], '18px', 'the frame draws the latest position');
 fire('touchmove', 360);
 fire('touchend', 360);
-assert.equal(cardVars['--casora-search-reveal'], S.REVEAL + 'px', 'let go before the next frame: the latest position decides');
+assert.equal(cardVars['--hestara-search-reveal'], S.REVEAL + 'px', 'let go before the next frame: the latest position decides');
 delete box.requestAnimationFrame;
 delete box.cancelAnimationFrame;
 S.reveal(false);
-box._casoraSearchHead = null;
+box._hestaraSearchHead = null;
 
 console.log('search: ok');

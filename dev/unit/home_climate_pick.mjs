@@ -1,4 +1,4 @@
-// Home's climate badge on setup (#96): which temperature, humidity and thermostats Casora picks.
+// Home's climate badge on setup (#96): which temperature, humidity and thermostats Hestara picks.
 // A NAS's "durchschnittliche_festplattentemperatur" read as the house average ("Durchschnitt"), and a heat pump
 // without an area came first among the thermostats.
 //   node dev/unit/home_climate_pick.mjs
@@ -9,11 +9,11 @@ globalThis.window = globalThis;
 globalThis.document = { querySelector: () => null };
 globalThis.customElements = { whenDefined: () => new Promise(() => {}), get: () => null };
 const src = (p) => fs.readFileSync(new URL('../../' + p, import.meta.url), 'utf8');
-window.__casoraPanelInternals = { TILE_TYPES: [], clone: (x) => JSON.parse(JSON.stringify(x)) };
-new Function(src('custom_components/casora/panel/casora-panel-basis.js'))();
-const B = window.casoraBasis;
-// The assistant's suggestions (casora-panel-assist.js) reduced to what this test needs: thermostats and their room.
-window.casoraAssist = { suggest: (hass) => Object.keys(hass.states).filter((id) => id.startsWith('climate.'))
+window.__hestaraPanelInternals = { TILE_TYPES: [], clone: (x) => JSON.parse(JSON.stringify(x)) };
+new Function(src('custom_components/hestara/panel/hestara-panel-basis.js'))();
+const B = window.hestaraBasis;
+// The assistant's suggestions (hestara-panel-assist.js) reduced to what this test needs: thermostats and their room.
+window.hestaraAssist = { suggest: (hass) => Object.keys(hass.states).filter((id) => id.startsWith('climate.'))
   .map((id) => ({ id, type: 'thermostat', entity: id, name: id, room: hass.entities[id].area_id ? 'Wohnzimmer' : null })) };
 
 function house(extra) {
@@ -60,7 +60,7 @@ const home = (h) => {
   assert.equal(cl[cl.length - 1], 'climate.demo_waermepumpe', 'heat pump last: ' + cl);
   console.log('ok heat pump last:', cl.join(', '));
 }
-// 4. Without a house sensor Home lists the rooms' sensors (their average) and marks it Casora's pick.
+// 4. Without a house sensor Home lists the rooms' sensors (their average) and marks it Hestara's pick.
 {
   const v = home(house());
   const temps = [1, 2, 3, 4, 5].map((n) => v['temp_sensor_' + n]).filter(Boolean);

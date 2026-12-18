@@ -6,12 +6,12 @@ import fs from 'node:fs';
 import vm from 'node:vm';
 import assert from 'node:assert/strict';
 
-const src = fs.readFileSync(new URL('../../custom_components/casora/scripts/local/00-finder.js', import.meta.url), 'utf8');
+const src = fs.readFileSync(new URL('../../custom_components/hestara/scripts/local/00-finder.js', import.meta.url), 'utf8');
 const ctx = { window: {}, document: { querySelector: () => null } };
 ctx.window.window = ctx.window;
 vm.createContext(ctx);
 vm.runInContext(src, ctx);
-const CD = ctx.window.casoraDevice;
+const CD = ctx.window.hestaraDevice;
 assert.ok(CD && CD.vacuumMapFor, 'Finder hat vacuumMapFor');
 
 const st = (state, name) => ({ state, attributes: { friendly_name: name, entity_picture: '/api/image_proxy/x?token=1' } });

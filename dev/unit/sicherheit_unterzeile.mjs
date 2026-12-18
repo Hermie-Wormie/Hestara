@@ -1,5 +1,5 @@
 // Unterzeile des Sicherheits-Sammelbadges (06.10.2026): Weich/Nebel bilden den Text mit
-// window.casoraSecuritySummary (00-finder.js). Variable summary: short (Standard, Symbole mit Zahl)
+// window.hestaraSecuritySummary (00-finder.js). Variable summary: short (Standard, Symbole mit Zahl)
 // | detailed (Liste in Worten). Zustandswörter: „Alles sicher“, „Aktiv · <Modus>“, „Alarm!“.
 //   node dev/unit/sicherheit_unterzeile.mjs
 import fs from 'node:fs';
@@ -9,8 +9,8 @@ globalThis.window = globalThis;
 globalThis.document = { querySelector: () => null };
 globalThis.customElements = { whenDefined: () => new Promise(() => {}), get: () => null };
 const read = (p) => fs.readFileSync(new URL('../../' + p, import.meta.url), 'utf8');
-new Function(read('custom_components/casora/scripts/local/00-finder.js'))();
-window.casoraIconUrl = (k) => '/i/' + k + '.svg';
+new Function(read('custom_components/hestara/scripts/local/00-finder.js'))();
+window.hestaraIconUrl = (k) => '/i/' + k + '.svg';
 
 const Z = { triggered: false, disarmed: false, locks: 0, lockDead: 0, doors: 0, windows: 0,
   doorsTilted: 0, windowsTilted: 0, gates: 0, camDead: 0 };
@@ -20,7 +20,7 @@ const sec = (o = {}) => {
   r.problem = !!(r.camDead || r.lockDead);
   return r;
 };
-const sum = window.casoraSecuritySummary;
+const sum = window.hestaraSecuritySummary;
 const both = (s, o = {}) => [sum(s, { ...o, summary: 'short' }), sum(s, { ...o, summary: 'detailed' })];
 
 // Alles zu: ohne Alarm „Alles sicher“, mit Alarm der Modus, ausgelöst „Alarm!“ – in beiden Arten gleich.
@@ -67,12 +67,12 @@ assert.ok(one({ camDead: 1 }).includes('rotate(-45deg)') && !one({ locks: 1 }).i
 // Zahl bei jedem Symbol, auch bei 1.
 assert.ok(/font-weight:700">1<\/span>/.test(one({ locks: 1 })));
 // Attribute werden übersetzt (Englisch) und maskiert.
-window.casoraTr = (t) => ({ '2 Fenster offen': '2 windows open' }[t] || t);
+window.hestaraTr = (t) => ({ '2 Fenster offen': '2 windows open' }[t] || t);
 assert.ok(sum(sec({ windows: 2, doors: 1 }), {}).html.includes('aria-label="2 windows open"'));
-delete window.casoraTr;
+delete window.hestaraTr;
 
 // Englisch: alle Wörter haben einen Eintrag in phrases/en.json.
-const en = JSON.parse(read('custom_components/casora/translations/dashboard/phrases/en.json'));
+const en = JSON.parse(read('custom_components/hestara/translations/dashboard/phrases/en.json'));
 const enTr = (t) => {
   if (en.exact[t]) return en.exact[t];
   for (const [p, r] of en.patterns) { const m = t.match(new RegExp(p)); if (m) return r.replace(/\{(\d)\}/g, (x, i) => m[+i]); }
@@ -85,16 +85,16 @@ assert.equal(enTr('Aktiv · Abwesend'), 'Active · Away');
 for (const part of sum(all, { summary: 'detailed' }).text.split(' · ')) assert.ok(enTr(part), 'Englisch fehlt: ' + part);
 
 // Vorlage: Weich nutzt den Helfer mit variables.summary (Standard auto, siehe sicherheit_kurz_auto), Standard/Glas sagen „Schloss offen“.
-const T = JSON.parse(read('dashboards/casora/button_card_templates.json'));
-const g = T.casora_badge_security_group;
+const T = JSON.parse(read('dashboards/hestara/button_card_templates.json'));
+const g = T.hestara_badge_security_group;
 assert.equal(g.variables.summary, 'auto');
-assert.ok(g.name.includes('window.casoraSecuritySummary(_sec') && g.name.includes('variables.summary'));
-assert.ok(!g.name.includes('casora-entwurf-sicherheit'), 'Entwurfs-Umschalter entfernt');
+assert.ok(g.name.includes('window.hestaraSecuritySummary(_sec') && g.name.includes('variables.summary'));
+assert.ok(!g.name.includes('hestara-entwurf-sicherheit'), 'Entwurfs-Umschalter entfernt');
 assert.ok(g.name.includes("'Schloss offen', 'Schlösser offen'") && !g.name.includes("'1 Schloss'"));
-for (const host of ['casora_room', 'casora_mobile_filter_badges']) {
+for (const host of ['hestara_room', 'hestara_mobile_filter_badges']) {
   assert.ok(JSON.stringify(T[host]).includes('"summary":"[[[ return variables.security_summary ]]]"'), host + ' reicht security_summary weiter');
   assert.ok(Object.prototype.hasOwnProperty.call(T[host].variables, 'security_summary'), host + ' deklariert security_summary');
 }
-assert.ok(JSON.stringify(T.casora_mobile_sensor_chips).includes('return _rv.security_summary'), 'Handy-Raumseite reicht security_summary weiter');
-assert.ok(fs.existsSync(new URL('../../custom_components/casora/assets/icons/window-tilt.svg', import.meta.url)));
+assert.ok(JSON.stringify(T.hestara_mobile_sensor_chips).includes('return _rv.security_summary'), 'Handy-Raumseite reicht security_summary weiter');
+assert.ok(fs.existsSync(new URL('../../custom_components/hestara/assets/icons/window-tilt.svg', import.meta.url)));
 console.log('ok sicherheit_unterzeile');

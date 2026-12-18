@@ -1,22 +1,22 @@
 // @zustand: arbeit
 // @parallel: allein
-// @deckt: custom_components/casora/scripts/local/00-finder.js#contacts,awayOnly,contactsShared custom_components/casora/panel/casora-panel-personal.js dashboards/casora/button_card_templates.json#casora_popup_contacts,casora_popup_alarm,casora_badge_security
+// @deckt: custom_components/hestara/scripts/local/00-finder.js#contacts,awayOnly,contactsShared custom_components/hestara/panel/hestara-panel-personal.js dashboards/hestara/button_card_templates.json#hestara_popup_contacts,hestara_popup_alarm,hestara_badge_security
 // Issue #141 (wish): an alarm panel leaves bedroom windows out while someone is home (open for air) and watches them all
-// when everyone is away; Casora's security badge called such a window "not secure" all evening. Settings › Doors and
+// when everyone is away; Hestara's security badge called such a window "not secure" all evening. Settings › Doors and
 // windows › "Nur bei Abwesenheit" (contacts.away_only). Expected on Home: with a person home the open window is not in
 // the security summary; when everyone leaves it shows up (the badge redraws by itself). Studio: the rows "Nur bei
 // Abwesenheit" and „Tür oder Fenster nur bei Abwesenheit zählen“ in "Türen und Fenster", the search finds it by
 // "lüften". The doors/windows popup still lists the window while someone is home, in its own group „Zählt nur bei
-// Abwesenheit“ without the warning tone. Pictures before/after: CASORA_R598_BILDER=<folder>. Writes Casora's settings (test HA only) and restores them; states are faked in the browser only.
+// Abwesenheit“ without the warning tone. Pictures before/after: HESTARA_R598_BILDER=<folder>. Writes Hestara's settings (test HA only) and restores them; states are faked in the browser only.
 import fs from 'node:fs';
-import { open, casoraDashboard, dashboard, studio, stable, check, need, finish, usePage, atFinish, fakeStates } from './lib.mjs';
+import { open, hestaraDashboard, dashboard, studio, stable, check, need, finish, usePage, atFinish, fakeStates } from './lib.mjs';
 import { ws } from '../ws.mjs';
 
 const c = await ws();
 const S = await c.cmd({ type: 'get_states' });
 const R = await c.cmd({ type: 'config/entity_registry/list' });
 // A heating controller's "window open" flag (Smart Heating Control, platform advanced_climate, #240) carries the
-// device class window but is no contact of the house: Casora does not count it, so it cannot be the test window.
+// device class window but is no contact of the house: Hestara does not count it, so it cannot be the test window.
 const hiddenReg = new Set(R.filter((e) => e.hidden_by || e.disabled_by || e.entity_category || e.platform === 'advanced_climate').map((e) => e.entity_id));
 const dc = (s) => String(s.attributes.device_class || '');
 const contacts = S.filter((s) => s.entity_id.startsWith('binary_sensor.') && ['door', 'window', 'garage_door', 'opening'].includes(dc(s)));
@@ -27,24 +27,24 @@ const alarms = S.filter((s) => s.entity_id.startsWith('alarm_control_panel.')).m
 await need('a window and a person in the test house', win && persons.length, { win: win && win.entity_id, persons });
 const WIN = win.entity_id;
 
-const r0 = await c.cmd({ type: 'casora/settings/get' });
+const r0 = await c.cmd({ type: 'hestara/settings/get' });
 const before = r0.stored ? r0.settings : null;
 let restored = false;
 atFinish(async () => {
   if (restored) return;
   restored = true;
   const c2 = await ws();
-  await c2.cmd({ type: 'casora/settings/set', settings: before || {} });
+  await c2.cmd({ type: 'hestara/settings/set', settings: before || {} });
   c2.close();
 });
 const base = before || {};
-const BILDER = process.env.CASORA_R598_BILDER || '';
+const BILDER = process.env.HESTARA_R598_BILDER || '';
 if (BILDER) fs.mkdirSync(BILDER, { recursive: true });
 const shoot = async (page, file) => { if (BILDER) { await page.waitForTimeout(900); await page.screenshot({ path: BILDER + '/' + file }); } };
 const setAway = async (list) => {
   const c2 = await ws();
-  await c2.cmd({ type: 'casora/settings/set', settings: { ...base, contacts: { ...(base.contacts || {}), away_only: list } } });
-  const r = await c2.cmd({ type: 'casora/settings/get' });
+  await c2.cmd({ type: 'hestara/settings/set', settings: { ...base, contacts: { ...(base.contacts || {}), away_only: list } } });
+  const r = await c2.cmd({ type: 'hestara/settings/get' });
   c2.close();
   return ((r.settings.contacts || {}).away_only) || [];
 };
@@ -56,9 +56,9 @@ const shut = Object.fromEntries(contacts.map((s) => [s.entity_id, { state: s.ent
 const people = (state) => Object.fromEntries(persons.map((p) => [p, { state, attributes: { friendly_name: p } }]));
 const disarmed = Object.fromEntries(alarms.map((a) => [a, { state: 'disarmed', attributes: {} }]));
 const look = () => {
-  const b = window.__pierce('button-card').find((x) => [].concat((x._config || {}).template || []).includes('casora_badge_security_group') && x.getBoundingClientRect().width > 20);
+  const b = window.__pierce('button-card').find((x) => [].concat((x._config || {}).template || []).includes('hestara_badge_security_group') && x.getBoundingClientRect().width > 20);
   const hass = document.querySelector('home-assistant').hass;
-  const counted = window.casoraHouseContacts ? window.casoraHouseContacts(hass) : null;
+  const counted = window.hestaraHouseContacts ? window.hestaraHouseContacts(hass) : null;
   if (!b) return { badge: null, counted };
   const sub = b.shadowRoot && b.shadowRoot.querySelector('.badge-sub');
   // Each finding's words: the short form's items (lead in words, the rest icons with an aria-label), else the line in
@@ -69,7 +69,7 @@ const look = () => {
   return { badge: sub ? sub.textContent.replace(/\s+/g, ' ').trim() : '', items, counted };
 };
 // Owner (13.11.2026): several findings show the most important one in words and the rest as icons, no „N offen“ any
-// more (casoraSecuritySummary). Count what the findings say is open or tilted: „2 Fenster offen“ = 2, „Tür offen“ = 1.
+// more (hestaraSecuritySummary). Count what the findings say is open or tilted: „2 Fenster offen“ = 2, „Tür offen“ = 1.
 const openN = (v) => ((v && v.items) || []).reduce((n, t) => {
   if (!/\b(offen|gekippt)\b/.test(t)) return n;
   const m = /^(\d+) /.exec(t);
@@ -77,7 +77,7 @@ const openN = (v) => ((v && v.items) || []).reduce((n, t) => {
 }, 0);
 // The window's popup: tap the „Fenster“ sub-badge of the security row, as a person would.
 const SUB = (word) => {
-  const b = window.__pierce('button-card').find((x) => [].concat((x._config || {}).template || []).includes('casora_badge_contact_group')
+  const b = window.__pierce('button-card').find((x) => [].concat((x._config || {}).template || []).includes('hestara_badge_contact_group')
     && x.getBoundingClientRect().width > 20 && new RegExp(word).test(((x.shadowRoot && x.shadowRoot.querySelector('.badge-title')) || {}).textContent || ''));
   if (!b) return null;
   const r = b.getBoundingClientRect();
@@ -85,35 +85,35 @@ const SUB = (word) => {
   return { x: r.x + r.width / 2, y: r.y + r.height / 2, text: sub ? sub.textContent.replace(/\s+/g, ' ').trim() : '' };
 };
 const openPop = async (page) => {
-  await page.evaluate(() => window.casoraPopup && window.casoraPopup.close && window.casoraPopup.close());
+  await page.evaluate(() => window.hestaraPopup && window.hestaraPopup.close && window.hestaraPopup.close());
   await page.waitForTimeout(600);
   for (let t = 0; t < 4; t++) {
     const p = await page.evaluate(SUB, 'Fenster');
     if (!p) return false;
     await page.mouse.click(p.x, p.y);
     for (let w = 0; w < 16; w++) {
-      if (await page.evaluate(() => !!(window.casoraPopup && window.casoraPopup.surface)).catch(() => false)) { await page.waitForTimeout(1500); return true; }
+      if (await page.evaluate(() => !!(window.hestaraPopup && window.hestaraPopup.surface)).catch(() => false)) { await page.waitForTimeout(1500); return true; }
       await page.waitForTimeout(250);
     }
   }
   return false;
 };
 const POP = () => {
-  const s = window.casoraPopup && window.casoraPopup.surface;
+  const s = window.hestaraPopup && window.hestaraPopup.surface;
   if (!s) return null;
   const vis = (n) => n.getBoundingClientRect().height > 0;
   const labels = window.__pierce('*', s).filter((n) => vis(n) && !n.children.length).map((n) => n.textContent.trim()).filter(Boolean);
-  const rows = window.__pierce('.hui-row', s).filter(vis).map((r) => ({ t: r.textContent.replace(/\s+/g, ' ').trim(), mi: r.getAttribute('data-casora-mi') || (r.querySelector('[data-casora-mi]') || {}).dataset?.casoraMi || '' }));
+  const rows = window.__pierce('.hui-row', s).filter(vis).map((r) => ({ t: r.textContent.replace(/\s+/g, ' ').trim(), mi: r.getAttribute('data-hestara-mi') || (r.querySelector('[data-hestara-mi]') || {}).dataset?.hestaraMi || '' }));
   return { labels, rows };
 };
-const dash = await casoraDashboard((d) => !d.mobile);
-await need('Casora dashboard', dash);
-const BASE = { ...shut, ...disarmed, ...people('home'), 'input_select.casora_expanded_row': { state: 'security', attributes: {} } };
+const dash = await hestaraDashboard((d) => !d.mobile);
+await need('Hestara dashboard', dash);
+const BASE = { ...shut, ...disarmed, ...people('home'), 'input_select.hestara_expanded_row': { state: 'security', attributes: {} } };
 
 // ── Before (no setting = as until now): someone home, the window open counts ──
 await setAway([]);
 {
-  const { page, browser } = await open({ width: 1440, height: 900, dark: false, theme: 'Casora' });
+  const { page, browser } = await open({ width: 1440, height: 900, dark: false, theme: 'Hestara' });
   usePage(page);
   await dashboard(page, dash.url + '/home', 3);
   await fakeStates(page, BASE, { sticky: true });
@@ -127,7 +127,7 @@ await setAway([]);
 
 // ── After: „Nur bei Abwesenheit“ ──
 await check('integration stores contacts.away_only', JSON.stringify(await setAway([WIN])) === JSON.stringify([WIN]));
-const dk = await open({ width: 1440, height: 900, dark: false, theme: 'Casora' });
+const dk = await open({ width: 1440, height: 900, dark: false, theme: 'Hestara' });
 usePage(dk.page);
 await dashboard(dk.page, dash.url + '/home', 3);
 let cur = { ...BASE };
@@ -145,7 +145,7 @@ const pp = await stable(dk.page, POP, null, { max: 10000 });
 await check('someone home: tapping „Fenster“ shows the window open (its group or its own page)', pp && pp.labels.some((l) => /Geöffnet|Gekippt/.test(l))
   && (pp.labels.includes('Zählt nur bei Abwesenheit') || pp.labels.length < 60), pp && pp.labels.slice(0, 12));
 await shoot(dk.page, '4-nachher-popup-zuhause.png');
-await dk.page.evaluate(() => window.casoraPopup && window.casoraPopup.close && window.casoraPopup.close());
+await dk.page.evaluate(() => window.hestaraPopup && window.hestaraPopup.close && window.hestaraPopup.close());
 await dk.page.waitForTimeout(900);
 cur = { ...cur, ...people('not_home') };
 await fakeStates(dk.page, cur, { sticky: true });
@@ -157,7 +157,7 @@ if (await openPop(dk.page)) {
   const pa = await stable(dk.page, POP, null, { max: 8000 });
   await check('everyone away: no „Zählt nur bei Abwesenheit“ group', pa && !pa.labels.includes('Zählt nur bei Abwesenheit'), pa && pa.labels.slice(0, 12));
   await shoot(dk.page, '6-nachher-popup-abwesend.png');
-  await dk.page.evaluate(() => window.casoraPopup && window.casoraPopup.close && window.casoraPopup.close());
+  await dk.page.evaluate(() => window.hestaraPopup && window.hestaraPopup.close && window.hestaraPopup.close());
 }
 
 // ── Studio: Home & devices › Doors and windows ──

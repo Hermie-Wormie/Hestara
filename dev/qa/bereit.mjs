@@ -2,21 +2,21 @@
 //   1. login + WebSocket auth_ok,
 //   2. get_config reports state RUNNING (start finished),
 //   3. then quiet: a few seconds without "build" events (integration loaded, service registered,
-//      entity registry, new entity, dashboard saved) - Casora still sets up helpers after the start and
+//      entity registry, new entity, dashboard saved) - Hestara still sets up helpers after the start and
 //      refreshes dashboard templates,
-//   4. Casora's WebSocket command casora/settings/get answers (missing: Casora is not set up in this
+//   4. Hestara's WebSocket command hestara/settings/get answers (missing: Hestara is not set up in this
 //      state - no error),
 //   5. only with --recorder <s>: the test house's demo history is written and the recorder keeps up with new
 //      states again (see below).
 //
 //   node dev/qa/bereit.mjs [--max 60] [--quiet 4] [--recorder 300]
-// Test only: CASORA_BEREIT_SCALE=<factor> (e.g. 0.01) scales every wait and time limit below; unset or 1 = real
+// Test only: HESTARA_BEREIT_SCALE=<factor> (e.g. 0.01) scales every wait and time limit below; unset or 1 = real
 // time. Only dev/unit/bereit_recorder.mjs sets it. Messages print real elapsed seconds and the scaled limits.
 // Exit 0 = ready, 1 = not ready in time, 3 = cannot check (no access).
 import { login } from './token.mjs';
 import { timeScale } from './bereit_scale.mjs';
 
-const BASE = process.env.CASORA_URL || 'http://localhost:8124';
+const BASE = process.env.HESTARA_URL || 'http://localhost:8124';
 const SCALE = timeScale(process.env); // test only, see header
 const arg = (n, d) => { const i = process.argv.indexOf('--' + n); return i > 0 ? Number(process.argv[i + 1]) : d; };
 const MAX = arg('max', 60) * 1000 * SCALE;
@@ -26,7 +26,7 @@ const MIN_AFTER_RUNNING = 1500 * SCALE;
 const t0 = Date.now();
 const secs = () => ((Date.now() - t0) / 1000).toFixed(1);
 const sleep = (ms) => new Promise((r) => setTimeout(r, ms * SCALE));
-// Events that show HA/Casora is still building something.
+// Events that show HA/Hestara is still building something.
 const BUILD = new Set(['component_loaded', 'service_registered', 'entity_registry_updated', 'device_registry_updated',
   'lovelace_updated', 'lovelace_dashboards_updated', 'panels_updated', 'core_config_updated']);
 
@@ -108,16 +108,16 @@ for (;;) {
   await sleep(300);
 }
 
-let casora = '';
-while (!casora) {
+let hestara = '';
+while (!hestara) {
   if (c.closed) await open();
-  try { await c.cmd({ type: 'casora/settings/get' }); casora = 'ok'; } catch (e) {
-    if (e.code === 'unknown_command') casora = 'nicht eingerichtet';
-    else if (Date.now() - t0 > MAX) casora = 'Fehler ' + e.message;
+  try { await c.cmd({ type: 'hestara/settings/get' }); hestara = 'ok'; } catch (e) {
+    if (e.code === 'unknown_command') hestara = 'nicht eingerichtet';
+    else if (Date.now() - t0 > MAX) hestara = 'Fehler ' + e.message;
     else await sleep(500);
   }
 }
-// 5a. With --recorder: the test house (dev/casora_mock) has written its demo history and statistics. They go in
+// 5a. With --recorder: the test house (dev/hestara_mock) has written its demo history and statistics. They go in
 // through the recorder after its statistics catch-up; a probe state alone can come back quickly in the gap
 // before them (r320 found "Keine Daten" right after "ready"). Without the test house: skipped.
 let mockHistory = '';
@@ -126,7 +126,7 @@ if (RECORDER > 0) {
   while (!mockHistory) {
     if (c.closed) await open();
     try {
-      const r = await c.cmd({ type: 'casora_mock/history' });
+      const r = await c.cmd({ type: 'hestara_mock/history' });
       if (r && r.state !== 'pending') mockHistory = `Testhaus-Verlauf ${r.state} nach ${((Date.now() - RECORDER_T0) / 1000).toFixed(0)} s`;
     } catch (e) {
       if (e.code === 'unknown_command') mockHistory = '-';
@@ -138,8 +138,8 @@ if (RECORDER > 0) {
 c.close();
 
 // 5b. The recorder keeps up again (--recorder, the throwaway HAs of gate and probe). Started from a saved state
-// (~/casora-haus/zustaende, days old), the recorder first compiles the 5-minute statistics it missed (keep_days of
-// periods for ~2 300 test entities), then the test house adds its demo history and statistics (dev/casora_mock
+// (~/hestara-haus/zustaende, days old), the recorder first compiles the 5-minute statistics it missed (keep_days of
+// periods for ~2 300 test entities), then the test house adds its demo history and statistics (dev/hestara_mock
 // backfill_history, also through the recorder). Until both are done no new state reaches the history: 2-4 minutes
 // after "ready", longer under load. A test that read a fresh history in that window found none (r303
 // "Zustandswechsel kommt live an": "Änderungen 0", HA's history of the new sensor empty). So probe states go in
@@ -150,7 +150,7 @@ const FAST = 10000 * SCALE;
 let rec = '';
 if (RECORDER > 0) {
   const H = { Authorization: 'Bearer ' + tok.access_token, 'Content-Type': 'application/json' };
-  const id = 'sensor.casora_qa_recorder_ready';
+  const id = 'sensor.hestara_qa_recorder_ready';
   const since = new Date(Date.now() - 600000).toISOString();
   const recorded = async (state) => {
     const res = await fetch(BASE + '/api/history/period/' + since + '?filter_entity_id=' + id + '&minimal_response&no_attributes',
@@ -177,6 +177,6 @@ if (RECORDER > 0) {
     await fetch(BASE + '/api/states/' + id, { method: 'DELETE', headers: H }).catch(() => {});
   }
 }
-console.log(`bereit nach ${secs()} s (läuft, ${builds} Aufbau-Ereignisse, ${QUIET / 1000} s ruhig; Casora: ${casora}`
+console.log(`bereit nach ${secs()} s (läuft, ${builds} Aufbau-Ereignisse, ${QUIET / 1000} s ruhig; Hestara: ${hestara}`
   + (rec ? `; Recorder: ${rec}` : '') + (mockHistory && mockHistory !== '-' ? `; ${mockHistory}` : '') + ')');
-process.exit(casora.startsWith('Fehler') ? 1 : 0);
+process.exit(hestara.startsWith('Fehler') ? 1 : 0);

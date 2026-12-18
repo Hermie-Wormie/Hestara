@@ -6,7 +6,7 @@
 import fs from 'node:fs';
 import assert from 'node:assert/strict';
 
-const all = JSON.parse(fs.readFileSync(new URL('../../custom_components/casora/panel/casora-templates.json', import.meta.url), 'utf8')).templates;
+const all = JSON.parse(fs.readFileSync(new URL('../../custom_components/hestara/panel/hestara-templates.json', import.meta.url), 'utf8')).templates;
 const isObj = (x) => x && typeof x === 'object' && !Array.isArray(x);
 const merge = (a, b) => { const out = { ...a }; for (const k of Object.keys(b)) out[k] = isObj(a[k]) && isObj(b[k]) ? merge(a[k], b[k]) : b[k]; return out; };
 const resolve = (names) => [].concat(names).reduce((acc, n) => {
@@ -15,13 +15,13 @@ const resolve = (names) => [].concat(names).reduce((acc, n) => {
   return merge(merge(acc, resolve(t.template || [])), own);
 }, {});
 
-for (const tpl of [['casora_thermostat'], ['casora_thermostat', 'casora_popup_fbh']]) {
+for (const tpl of [['hestara_thermostat'], ['hestara_thermostat', 'hestara_popup_fbh']]) {
   const ta = resolve(tpl).tap_action || {};
   assert.ok(ta.action && ta.haptic, tpl.join('+') + ': Antippen ohne haptic');
 }
 
-const thermo = JSON.stringify(all.casora_thermostat);
+const thermo = JSON.stringify(all.hestara_thermostat);
 assert.match(thermo, /\.hp-st-b:not\(\.dis\):active\{transform:scale/, 'Thermostat-Popup: Plus/Minus ohne Druck-Rückmeldung');
-const pop = fs.readFileSync(new URL('../../custom_components/casora/scripts/local/03-popups.js', import.meta.url), 'utf8');
+const pop = fs.readFileSync(new URL('../../custom_components/hestara/scripts/local/03-popups.js', import.meta.url), 'utf8');
 assert.match(pop, /\.fb-st-b:not\(\.dis\):active\{transform:scale/, 'Fußbodenheizungs-Popup: Plus/Minus ohne Druck-Rückmeldung');
 console.log('ok klima_tippen');

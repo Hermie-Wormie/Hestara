@@ -10,9 +10,9 @@ import assert from 'node:assert/strict';
 
 const root = new URL('../../', import.meta.url);
 const read = (p) => fs.readFileSync(new URL(p, root), 'utf8');
-const T = JSON.parse(read('dashboards/casora/button_card_templates.json'));
+const T = JSON.parse(read('dashboards/hestara/button_card_templates.json'));
 const body = (s) => s.replace(/^\s*\[\[\[/, '').replace(/\]\]\]\s*$/, '');
-const FIND = read('custom_components/casora/scripts/local/00-finder.js');
+const FIND = read('custom_components/hestara/scripts/local/00-finder.js');
 
 const NOW = Date.parse('2026-10-05T16:40:00Z');
 const realNow = Date.now;
@@ -53,11 +53,11 @@ const document = {
 };
 const localStorage = { getItem: (k) => store[k] || null, setItem: (k, v) => { store[k] = v; } };
 
-// casoraDevice (00-finder.js) mit lastOn.
-const a = FIND.indexOf('(function () {\n  if (window.casoraDevice) return;');
+// hestaraDevice (00-finder.js) mit lastOn.
+const a = FIND.indexOf('(function () {\n  if (window.hestaraDevice) return;');
 const b = FIND.indexOf('\n})();', a);
 new Function('window', 'document', FIND.slice(a, b + 6))(window, document);
-assert.equal(typeof window.casoraDevice.lastOn, 'function');
+assert.equal(typeof window.hestaraDevice.lastOn, 'function');
 
 // Szenen-Kern ausführen.
 const ST = (id, state, lc, attrs) => ({ entity_id: id, state, last_changed: lc || iso('2026-10-05T17:00:00Z'), attributes: attrs || {} });
@@ -71,11 +71,11 @@ const states = {
   'scene.ohne': ST('scene.ohne', iso('2026-10-04T10:00:00Z')),
 };
 // Konfiguration der Szene „Abend“ (Szeneneditor): schaltet genau ein input_boolean ein.
-store.casora_scene_cfg_v1 = JSON.stringify({ 'scene.abend': { entities: { 'light.a': { state: 'on' }, 'input_boolean.nachtmodus': { state: 'on' }, 'input_boolean.x': { state: 'off' } } } });
+store.hestara_scene_cfg_v1 = JSON.stringify({ 'scene.abend': { entities: { 'light.a': { state: 'on' }, 'input_boolean.nachtmodus': { state: 'on' }, 'input_boolean.x': { state: 'off' } } } });
 hass.states = states;
-new Function('window', 'document', 'localStorage', 'states', 'hass', 'variables', 'entity', body(T.casora_scene_core.variables.casora_scene_core_guard.value))(
+new Function('window', 'document', 'localStorage', 'states', 'hass', 'variables', 'entity', body(T.hestara_scene_core.variables.hestara_scene_core_guard.value))(
   window, document, localStorage, states, hass, {}, null);
-const SC = window._casoraSC;
+const SC = window._hestaraSC;
 assert.equal(typeof SC.lastActive, 'function');
 
 // Erkennung des Status-Schalters.
@@ -112,14 +112,14 @@ assert.equal(calls.length, n0);
 assert.ok(SC.activeList.toString().includes('lastActive'));
 
 // Desktop-Badge und Gruppen-Badge: „gerade eben“ bzw. „vor 8 Min.“ statt „vor 2 Tagen“.
-const badge = (id) => new Function('window', 'entity', 'states', 'variables', body(T.casora_badge_scene.name))(
-  { _casoraSC: { isActive: () => false, lastActive: SC.lastActive.bind(SC) } }, states[id], states, {});
+const badge = (id) => new Function('window', 'entity', 'states', 'variables', body(T.hestara_badge_scene.name))(
+  { _hestaraSC: { isActive: () => false, lastActive: SC.lastActive.bind(SC) } }, states[id], states, {});
 assert.ok(badge('scene.stimmung').includes('vor 8 Min.'), badge('scene.stimmung'));
 assert.ok(badge('scene.ohne').includes('gestern'));
 // Handy-Zeile (Kern, chipHtml): gleiche Zeit.
 assert.ok(/vor 8 Min\./.test(SC.chipHtml('scene.stimmung', states, {})), 'Handy-Zeile');
 // Heizdauer über 7 Tage (onHours) fragt ebenfalls bis jetzt ab, nicht nur den ersten Tag.
-window.casoraDevice.onHours(['input_boolean.nachtmodus'], 7);
+window.hestaraDevice.onHours(['input_boolean.nachtmodus'], 7);
 assert.ok(calls.length > 0 && calls.every((u) => /[?&]end_time=/.test(u)), 'jede Verlaufsabfrage mit end_time');
 Date.now = realNow;
 console.log('szenen_zuletzt_aktiv: ok (' + calls.length + ' Verlaufsabfragen)');

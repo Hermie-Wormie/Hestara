@@ -1,9 +1,9 @@
-// @deckt: dashboards/casora/button_card_templates.json#global
+// @deckt: dashboards/hestara/button_card_templates.json#global
 import assert from 'node:assert/strict';
 import { loadCameraAlert } from './_detection_rule.mjs';
 import fs from 'node:fs';
 
-const templates = JSON.parse(fs.readFileSync(new URL('../../dashboards/casora/button_card_templates.json', import.meta.url)));
+const templates = JSON.parse(fs.readFileSync(new URL('../../dashboards/hestara/button_card_templates.json', import.meta.url)));
 globalThis.window = globalThis;
 loadCameraAlert();
 const realNow = Date.now;
@@ -17,34 +17,34 @@ const states = {
   [sensor]: { state: 'off', attributes: { friendly_name: 'Person' } },
   [event]: { state: 'unknown', attributes: { friendly_name: 'Motion' } },
 };
-window.CASORA_SETTINGS = { cameras: [{ entity_id: camera, detection_triggers: [sensor, event] }] };
-assert.equal(window.casoraCameraAlert(hass, states, [camera], 5), '');
+window.HESTARA_SETTINGS = { cameras: [{ entity_id: camera, detection_triggers: [sensor, event] }] };
+assert.equal(window.hestaraCameraAlert(hass, states, [camera], 5), '');
 states[sensor] = { state: 'on', last_changed: new Date(now).toISOString(), attributes: { friendly_name: 'Person' } };
-assert.equal(window.casoraCameraAlert(hass, states, [camera], 5), 'Person erkannt');
-delete window._casoraListedCameraAlerts;
+assert.equal(window.hestaraCameraAlert(hass, states, [camera], 5), 'Person erkannt');
+delete window._hestaraListedCameraAlerts;
 states[sensor].state = 'unavailable';
-assert.equal(window.casoraCameraAlert(hass, states, [camera], 5), '');
+assert.equal(window.hestaraCameraAlert(hass, states, [camera], 5), '');
 states[sensor].state = 'on';
-assert.equal(window.casoraCameraAlert(hass, states, [camera], 5), '', 'restart is not a detection');
+assert.equal(window.hestaraCameraAlert(hass, states, [camera], 5), '', 'restart is not a detection');
 states[sensor].state = 'unknown';
-window.casoraCameraAlert(hass, states, [camera], 5);
+window.hestaraCameraAlert(hass, states, [camera], 5);
 states[sensor].state = 'on';
-assert.equal(window.casoraCameraAlert(hass, states, [camera], 5), '', 'unknown to on is not a detection');
+assert.equal(window.hestaraCameraAlert(hass, states, [camera], 5), '', 'unknown to on is not a detection');
 states[event].state = new Date(now).toISOString();
-assert.equal(window.casoraCameraAlert(hass, states, [camera], 5), 'Motion erkannt');
-for (const name of ['casora_camera', 'casora_reolink_doorbell', 'casora_frigate']) {
+assert.equal(window.hestaraCameraAlert(hass, states, [camera], 5), 'Motion erkannt');
+for (const name of ['hestara_camera', 'hestara_reolink_doorbell', 'hestara_frigate']) {
   const render = new Function('hass', 'states', 'entity', 'variables', templates[name].state_display.trim().slice(3, -3));
   const result = render.call({}, hass, states, { entity_id: camera, state: 'idle' }, {});
   assert.equal(result, 'Motion erkannt', `${name} shows the trigger's name`);
 }
 now += 301000;
-assert.equal(window.casoraCameraAlert(hass, states, [camera], 5), '', 'listed alert expires');
-delete window._casoraListedCameraAlerts;
+assert.equal(window.hestaraCameraAlert(hass, states, [camera], 5), '', 'listed alert expires');
+delete window._hestaraListedCameraAlerts;
 now += 1000;
 const doorbell = 'binary_sensor.doorbell_button';
-window.CASORA_SETTINGS.cameras[0].detection_triggers = [doorbell];
+window.HESTARA_SETTINGS.cameras[0].detection_triggers = [doorbell];
 states[doorbell] = { state: 'off', attributes: { friendly_name: 'Doorbell button' } };
-assert.equal(window.casoraCameraAlert(hass, states, [camera], 5), '');
+assert.equal(window.hestaraCameraAlert(hass, states, [camera], 5), '');
 states[doorbell] = { state: 'on', last_changed: new Date(now).toISOString(), attributes: { friendly_name: 'Doorbell button' } };
-assert.equal(window.casoraCameraAlert(hass, states, [camera], 5), 'Hat geklingelt', 'a listed doorbell sensor alone reads Hat geklingelt');
+assert.equal(window.hestaraCameraAlert(hass, states, [camera], 5), 'Hat geklingelt', 'a listed doorbell sensor alone reads Hat geklingelt');
 Date.now = realNow;

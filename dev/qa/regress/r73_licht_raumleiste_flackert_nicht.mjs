@@ -2,7 +2,7 @@
 // @parallel: ui
 // Gemeldet (07.10.2026): Im Licht-Popup flackerte beim Einschalten eines ganzen Raums die Leiste
 // mit den Räumen (Alle, Raum 1, Raum 2 …). Jede Zustandsänderung zeichnete die Leiste neu und
-// blendete sie dabei für ein Bild aus. Erwartet (Desktop 1600×1000, Casora-Look): während mehrere
+// blendete sie dabei für ein Bild aus. Erwartet (Desktop 1600×1000, Hestara-Look): während mehrere
 // Lichter kurz nacheinander angehen, bleibt die Leiste in jedem Bild sichtbar, sie wird nicht ersetzt,
 // Scrollposition und Hervorhebung bleiben stehen. Andere Größe: R73_W=390 R73_H=844 (Handy, Touch).
 // v3 (01.11.2026): the room bar (pills) is gone; the rooms are the list „Räume“ on the right (.lps-rows). The same
@@ -10,20 +10,20 @@
 // replaced (same card), does not move (same place and height in every frame), keeps its rows and the popup's
 // scroll position. The list element itself is rebuilt with each state change in v3 (the light body is one
 // button-card field); that is logged as info – what users saw (a frame without the list, a jump) is checked.
-import { open, casoraDashboard, dashboard, fakeStates, check, need, finish } from './lib.mjs';
+import { open, hestaraDashboard, dashboard, fakeStates, check, need, finish } from './lib.mjs';
 
 const W = Number(process.env.R73_W || 1600), Hh = Number(process.env.R73_H || 1000);
 // Home's light badge: the house group, or (setup since 26.11.9 when the house group holds more than the rooms) the rooms.
-const dash = await casoraDashboard((d) => /casora_badge_light_group|light_group_entity|light_rooms_auto/.test(JSON.stringify((d.config.views || [])[0] || {})));
-await need('Casora-Dashboard mit Beleuchtungs-Badge auf der Startseite', dash);
-const { page } = await open({ width: W, height: Hh, dark: false, theme: 'Casora', mobile: W < 700 });
+const dash = await hestaraDashboard((d) => /hestara_badge_light_group|light_group_entity|light_rooms_auto/.test(JSON.stringify((d.config.views || [])[0] || {})));
+await need('Hestara-Dashboard mit Beleuchtungs-Badge auf der Startseite', dash);
+const { page } = await open({ width: W, height: Hh, dark: false, theme: 'Hestara', mobile: W < 700 });
 const home = dash.config.views[0];
 await dashboard(page, dash.url + '/' + (home.path || '0'), 3);
 const lights = await page.evaluate(() => Object.keys(document.querySelector('home-assistant').hass.states).filter((id) => id.startsWith('light.')));
 await fakeStates(page, Object.fromEntries(lights.map((id) => [id, { state: 'off' }])), { sticky: true });
 await page.waitForTimeout(600);
 const at = await page.evaluate(() => {
-  const b = window.__pierce('button-card').find((x) => [].concat((x._config || {}).template || []).includes('casora_badge_light_group')
+  const b = window.__pierce('button-card').find((x) => [].concat((x._config || {}).template || []).includes('hestara_badge_light_group')
     && x.getBoundingClientRect().width > 0);
   if (!b) return null;
   const r = b.getBoundingClientRect();
@@ -49,7 +49,7 @@ const info = await page.evaluate(() => {
     const m = st[id].attributes.entity_id; return Array.isArray(m) ? m.flatMap((x) => exp(x, seen)) : [id]; };
   const room = rooms.map((r) => ({ r, l: exp(r) })).sort((a, b) => b.l.length - a.l.length)[0];
   window.__qaRow = row;
-  const sc = window.__pierce('.content', window.__pierce('casora-popup')[0].shadowRoot)[0] || null;
+  const sc = window.__pierce('.content', window.__pierce('hestara-popup')[0].shadowRoot)[0] || null;
   window.__qaSc = sc;
   return { gid, room: room && room.r, lights: room ? room.l : [], rows: row.shadowRoot.querySelectorAll('.lps-row').length };
 });

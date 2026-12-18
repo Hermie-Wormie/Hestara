@@ -1,20 +1,20 @@
 // @zustand: arbeit
 // @parallel: ui
-// @deckt: custom_components/casora/scripts/filter-overlay.js
-// Handy-Leiste B (1.3, Casora-Look): Glocke, Sprechblase und ⋯ sitzen unten in der Leiste in EINER Kapsel.
+// @deckt: custom_components/hestara/scripts/filter-overlay.js
+// Handy-Leiste B (1.3, Hestara-Look): Glocke, Sprechblase und ⋯ sitzen unten in der Leiste in EINER Kapsel.
 // Ein Tipp auf ⋯ ließ Glocke und Sprechblase mit aufleuchten (Meldung 10.10.2026: „wenn man unten auf die
 // 3 Punkte klickt kommt ein Hovereffekt auf Assist und Glocke mit“). Ursache: der Tipp-Schein der alten
 // Kopf-Kapsel (filter-overlay, ein Lichtfleck über die ganze Kapsel) lief in der Leiste weiter.
 // Erwartet (Handy 393, WebKit mit Touch, hell): Während und nach dem Tipp auf ⋯ (bzw. Glocke, Sprechblase)
 // bleiben die anderen Knöpfe wie in Ruhe – gleiche berechnete Fläche, Filter, Deckkraft, Größe, und keine
 // zusätzliche sichtbare Ebene liegt über ihnen. Der getippte Knopf darf (und soll) reagieren.
-process.env.CASORA_THEME = process.env.CASORA_THEME || 'Casora';
-import { open, usePage, casoraDashboard, dashboard, check, need, finish } from './lib.mjs';
+process.env.HESTARA_THEME = process.env.HESTARA_THEME || 'Hestara';
+import { open, usePage, hestaraDashboard, dashboard, check, need, finish } from './lib.mjs';
 
-const d = (await casoraDashboard((x) => x.url === 'qa-arbeit')) || (await casoraDashboard());
-await need('Casora-Dashboard mit Handy-Gegenstück', d && d.phone, d && d.url);
+const d = (await hestaraDashboard((x) => x.url === 'qa-arbeit')) || (await hestaraDashboard());
+await need('Hestara-Dashboard mit Handy-Gegenstück', d && d.phone, d && d.url);
 
-const { page } = await open({ width: 393, height: 852, mobile: true, touch: true, safari: true, scale: 2, dark: false, theme: 'Casora' });
+const { page } = await open({ width: 393, height: 852, mobile: true, touch: true, safari: true, scale: 2, dark: false, theme: 'Hestara' });
 usePage(page);
 await dashboard(page, d.phone.url, 3);
 await page.waitForFunction(() => !!document.querySelector('.hmn-bar.hmn-act .hmn-dock button-card'), null, { timeout: 30000 }).catch(() => {});
@@ -40,7 +40,7 @@ const ready = await page.evaluate(() => {
   const inside = (el, b) => { for (let n = el; n; n = n.parentNode || n.host) { if (n === b) return true; } return false; };
   const sig = (b) => {
     const hc = b.shadowRoot.querySelector('ha-card');
-    const g = b.shadowRoot.querySelector('.casora-bell,.casora-assist,.casora-settings');
+    const g = b.shadowRoot.querySelector('.hestara-bell,.hestara-assist,.hestara-settings');
     const cs = getComputedStyle(hc), gs = g ? getComputedStyle(g) : null, bs = getComputedStyle(b);
     const r = hc.getBoundingClientRect();
     const cx = r.left + r.width / 2, cy = r.top + r.height / 2;

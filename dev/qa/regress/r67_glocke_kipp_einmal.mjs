@@ -3,20 +3,20 @@
 // „… ist offen“ (Kombi-Sensor) und „… Kippsensor ist offen“ statt einmal „… ist gekippt“. Ursache: Die
 // Glocke sammelte vor den lokalen Modulen (00-finder fasst Kontakt + Kippsensor zusammen, 01-basis
 // schreibt „gekippt“) und erst nach 60 s wieder. Nachgestellt mit einem künstlich langsamen Lader
-// (casora-local.js 20 s verzögert). Erwartet: spätestens 3 s nach dem Laden der Module je Tür nur ein
+// (hestara-local.js 20 s verzögert). Erwartet: spätestens 3 s nach dem Laden der Module je Tür nur ein
 // Eintrag, kein „Kippsensor“ in der Glocke.
-import { open, usePage, casoraDashboard, check, need, finish, ready } from './lib.mjs';
+import { open, usePage, hestaraDashboard, check, need, finish, ready } from './lib.mjs';
 
-const dash = await casoraDashboard((d) => !d.mobile);
-await need('Casora-Dashboard (Desktop)', dash);
+const dash = await hestaraDashboard((d) => !d.mobile);
+await need('Hestara-Dashboard (Desktop)', dash);
 const { page, context } = await open({ width: 1600, height: 1000 });
 usePage(page);
-await context.route(/\/casora-local\.js(\?|$)/, async (r) => { await new Promise((x) => setTimeout(x, 20000)); r.fallback(); });
-await ready(page, '/' + dash.url + '/' + (dash.config.views[0].path || '0'), () => !!window._casoraNotify, 60000);
+await context.route(/\/hestara-local\.js(\?|$)/, async (r) => { await new Promise((x) => setTimeout(x, 20000)); r.fallback(); });
+await ready(page, '/' + dash.url + '/' + (dash.config.views[0].path || '0'), () => !!window._hestaraNotify, 60000);
 
-const openRows = () => page.evaluate(() => (window._casoraNotify ? window._casoraNotify.rows : [])
-  .filter((r) => /^casora:open:/.test(r.id)).map((r) => ({ id: r.entity, label: r.label })));
-await page.waitForFunction(() => !!window._casoraLocalLoaded, null, { timeout: 60000 });
+const openRows = () => page.evaluate(() => (window._hestaraNotify ? window._hestaraNotify.rows : [])
+  .filter((r) => /^hestara:open:/.test(r.id)).map((r) => ({ id: r.entity, label: r.label })));
+await page.waitForFunction(() => !!window._hestaraLocalLoaded, null, { timeout: 60000 });
 // Gibt es im Testhaus überhaupt eine Öffnung mit Kippsensor, die gerade offen/gekippt ist?
 const kipp = await page.evaluate(() => {
   const S = document.querySelector('home-assistant').hass.states;

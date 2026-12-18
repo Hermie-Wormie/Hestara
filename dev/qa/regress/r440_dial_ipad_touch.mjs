@@ -1,6 +1,6 @@
 // @zustand: arbeit
 // @parallel: ui
-// @deckt: custom_components/casora/scripts/casora-core.js
+// @deckt: custom_components/hestara/scripts/hestara-core.js
 // Reported (the owner, real iPad and iPhone, 26.11.1): in the v3 popups the dial (thermostat, cover, light) could
 // not be turned by finger – dragging scrolled the page. iOS/iPadOS WebKit decides scroll vs. page on the FIRST
 // touchmove: if that one is not prevented, the page scrolls and every later touchmove is non-cancelable. The
@@ -16,10 +16,10 @@
 // ring never got the finger and the sheet dragged instead); a tap in the gap and the middle change nothing; a
 // swipe down from the grab handle still closes the sheet. Desktop mouse
 // still drags the ring. A linear slider (brightness bar) follows the finger. Service calls are only recorded.
-import { open, casoraDashboard, dashboard, check, need, finish, usePage } from './lib.mjs';
+import { open, hestaraDashboard, dashboard, check, need, finish, usePage } from './lib.mjs';
 
-const dash = (await casoraDashboard((d) => d.url === 'qa-arbeit')) || (await casoraDashboard());
-await need('a Casora dashboard', dash);
+const dash = (await hestaraDashboard((d) => d.url === 'qa-arbeit')) || (await hestaraDashboard());
+await need('a Hestara dashboard', dash);
 const IPAD_UA = 'Mozilla/5.0 (iPad; CPU OS 18_0 like Mac OS X) AppleWebKit/605.1.15 (KHTML, like Gecko) Version/18.0 Mobile/15E148 Safari/604.1';
 const MAC_UA = 'Mozilla/5.0 (Macintosh; Intel Mac OS X 10_15_7) AppleWebKit/605.1.15 (KHTML, like Gecko) Version/18.0 Safari/605.1.15';
 
@@ -31,7 +31,7 @@ const spy = (page) => page.evaluate(() => {
   const conn = ha.hass.connection;
   window.__qaCalls = [];
   window.__qaPaints = [];
-  const UI = window._casoraUI;
+  const UI = window._hestaraUI;
   if (UI && !UI.__qaWrap) {
     UI.__qaWrap = true;
     const p0 = UI.dialPaint;
@@ -72,10 +72,10 @@ const pick = (page) => page.evaluate(() => {
   const light = ids.find((k) => k.startsWith('light.') && st[k].state === 'on' && (st[k].attributes.supported_color_modes || []).some((m) => m !== 'onoff') && !st[k].attributes.entity_id);
   return { climate, cover, light };
 });
-const TPL = { climate: 'casora_thermostat', cover: 'casora_cover', light: 'casora_light' };
+const TPL = { climate: 'hestara_thermostat', cover: 'hestara_cover', light: 'hestara_light' };
 
 async function popupFor(page, kind, id, mobile) {
-  await page.evaluate(() => { const p = window.casoraPopup; if (p && p.element && p.element.hasAttribute('open')) p.close(); });
+  await page.evaluate(() => { const p = window.hestaraPopup; if (p && p.element && p.element.hasAttribute('open')) p.close(); });
   await page.waitForTimeout(700);
   await page.evaluate(([tpl, id]) => window.loadCardHelpers().then((h) => {
     document.querySelectorAll('home-assistant').forEach((ha) => ha.shadowRoot.querySelectorAll('.qa-dial-tile').forEach((e) => e.remove()));
@@ -85,12 +85,12 @@ async function popupFor(page, kind, id, mobile) {
     document.querySelector('home-assistant').shadowRoot.appendChild(el);
   }), [TPL[kind], id]);
   await page.waitForTimeout(1500);
-  const isOpen = () => page.evaluate(() => { const p = window.casoraPopup && window.casoraPopup.element; return !!(p && p.hasAttribute('open') && window.__pierce('.hui-dl', p.shadowRoot).some((e) => e.getBoundingClientRect().width > 0)); });
+  const isOpen = () => page.evaluate(() => { const p = window.hestaraPopup && window.hestaraPopup.element; return !!(p && p.hasAttribute('open') && window.__pierce('.hui-dl', p.shadowRoot).some((e) => e.getBoundingClientRect().width > 0)); });
   for (const [fx, fy] of [[-30, 0.5], [40, -30], [0.5, 0.5]]) {
     const t = await page.evaluate(([fx, fy]) => { const r = document.querySelector('home-assistant').shadowRoot.querySelector('.qa-dial-tile').getBoundingClientRect();
       return { x: fx < 0 ? r.x + r.width + fx : fx < 1 ? r.x + r.width * fx : r.x + fx, y: fy < 0 ? r.y + r.height + fy : r.y + r.height * fy }; }, [fx, fy]);
     if (mobile) await page.touchscreen.tap(t.x, t.y); else await page.mouse.click(t.x, t.y);
-    await page.waitForFunction(() => { const p = window.casoraPopup && window.casoraPopup.element; return p && p.hasAttribute('open') && window.__pierce('.hui-dl', p.shadowRoot).some((e) => e.getBoundingClientRect().width > 0); }, null, { timeout: 6000 }).catch(() => {});
+    await page.waitForFunction(() => { const p = window.hestaraPopup && window.hestaraPopup.element; return p && p.hasAttribute('open') && window.__pierce('.hui-dl', p.shadowRoot).some((e) => e.getBoundingClientRect().width > 0); }, null, { timeout: 6000 }).catch(() => {});
     if (await isOpen()) break;
   }
   await page.evaluate(() => document.querySelector('home-assistant').shadowRoot.querySelectorAll('.qa-dial-tile').forEach((e) => e.remove()));
@@ -100,7 +100,7 @@ async function popupFor(page, kind, id, mobile) {
 }
 
 const state = (page) => page.evaluate(() => {
-  const pop = window.casoraPopup && window.casoraPopup.element;
+  const pop = window.hestaraPopup && window.hestaraPopup.element;
   if (!pop || !pop.hasAttribute('open') || pop.hasAttribute('closing')) return { open: false, calls: window.__qaCalls.slice() };
   const dl = window.__pierce('.hui-dl', pop.shadowRoot).find((e) => e.getBoundingClientRect().width > 0);
   const r = dl && dl.getBoundingClientRect();
@@ -114,7 +114,7 @@ const pt = (box, deg, rad) => ({ x: box.x + (210 + rad * Math.cos(deg * Math.PI 
 const ios = (page, points, { gap = 16, hold = 0, jitter = false } = {}) => page.evaluate(async ({ points, gap, hold, jitter }) => {
   const deepAt = (x, y) => { let el = document.elementFromPoint(x, y); while (el && el.shadowRoot) { const inner = el.shadowRoot.elementFromPoint(x, y); if (!inner || inner === el) break; el = inner; } return el; };
   const target = deepAt(points[0].x, points[0].y);
-  const pop = window.casoraPopup && window.casoraPopup.element;
+  const pop = window.hestaraPopup && window.hestaraPopup.element;
   const content = pop && pop.shadowRoot && pop.shadowRoot.querySelector('.content');
   const surface = pop && pop.shadowRoot && pop.shadowRoot.querySelector('.surface');
   let first = true, scrolling = false, last = points[0], sheetMoved = 0;
@@ -228,17 +228,17 @@ for (const [tag, ua] of [['iPad', IPAD_UA], ['iPad desktop website', MAC_UA]]) {
   // there and took the finger – a test artefact, not the slider (26.11.19 gate).
   const sl = {};
   await page.evaluate((L) => {
-    const pop = window.casoraPopup.element;
+    const pop = window.hestaraPopup.element;
     const box = document.createElement('div'); box.className = 'qa-lin'; box.style.cssText = 'padding:12px 0;';
-    box.innerHTML = window._casoraUI.slider({ value: 20, softHeight: 58, bar: true, icon: 'light', svc: { domain: 'light', service: 'turn_on', field: 'brightness_pct', target: { entity_id: L } } });
+    box.innerHTML = window._hestaraUI.slider({ value: 20, softHeight: 58, bar: true, icon: 'light', svc: { domain: 'light', service: 'turn_on', field: 'brightness_pct', target: { entity_id: L } } });
     pop.container.after(box);
     box.scrollIntoView({ block: 'center' });
   }, ids.light);
   await page.waitForTimeout(400);
   // Measured after the popup settled; the finger's first point must land on the bar itself.
   Object.assign(sl, await page.evaluate(() => {
-    const pop = window.casoraPopup.element;
-    const el = pop.shadowRoot.querySelector('.qa-lin [data-casora-slider]'); const r = el.getBoundingClientRect();
+    const pop = window.hestaraPopup.element;
+    const el = pop.shadowRoot.querySelector('.qa-lin [data-hestara-slider]'); const r = el.getBoundingClientRect();
     const x = r.x + r.width * 0.2, y = r.y + r.height / 2;
     let hit = document.elementFromPoint(x, y);
     while (hit && hit.shadowRoot) { const i = hit.shadowRoot.elementFromPoint(x, y); if (!i || i === hit) break; hit = i; }
@@ -269,7 +269,7 @@ for (const [tag, ua] of [['iPad', IPAD_UA], ['iPad desktop website', MAC_UA]]) {
   const ok = ids.climate && await popupFor(page, 'climate', ids.climate, true);
   await need('WebKit iPad: thermostat popup', ok, ids);
   await page.waitForTimeout(700);
-  const btn = (l) => page.evaluate((l) => window.__pierce('.hui-st-b', window.casoraPopup.element.shadowRoot)
+  const btn = (l) => page.evaluate((l) => window.__pierce('.hui-st-b', window.hestaraPopup.element.shadowRoot)
     .filter((b) => b.getAttribute('role') === 'button' && b.getBoundingClientRect().width > 0 && !b.classList.contains('dis') && b.getAttribute('aria-label') === l)
     .map((b) => { const r = b.getBoundingClientRect(); return { x: r.x + r.width / 2, y: r.y + r.height / 2, l }; })[0] || null, l);
   // Calls are only recorded, so the target stays: at a limit one of them is greyed – check the other.
@@ -325,7 +325,7 @@ for (const [tag, ua] of [['iPad', IPAD_UA], ['iPad desktop website', MAC_UA]]) {
   }
   // Off the dial the sheet still follows the finger: a swipe down from the grab handle closes it.
   if (ids.cover && await popupFor(page, 'cover', ids.cover, true)) {
-    const gr = await page.evaluate(() => { const g = window.casoraPopup.element.shadowRoot.querySelector('.grab'); const r = g && g.getBoundingClientRect();
+    const gr = await page.evaluate(() => { const g = window.hestaraPopup.element.shadowRoot.querySelector('.grab'); const r = g && g.getBoundingClientRect();
       return r && r.width ? { x: r.x + r.width / 2, y: r.y + r.height / 2 } : null; });
     if (await check('phone cover: grab handle of the sheet found', !!gr, gr)) {
       await ios(page, line(gr, 0, 30, 10));

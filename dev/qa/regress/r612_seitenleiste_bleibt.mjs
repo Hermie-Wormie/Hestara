@@ -1,12 +1,12 @@
 // @zustand: arbeit
 // @parallel: ui
-// @deckt: custom_components/casora/panel/casora-panel.js#_livePreview
+// @deckt: custom_components/hestara/panel/hestara-panel.js#_livePreview
 // #154: a live preview starts without HA's sidebar, but leaves the viewer's own sidebar setting alone. It used to write
 // "always hidden" into the browser for a moment, and a reload in that moment left the sidebar hidden for good.
-import { open, usePage, studio, casoraDashboard, check, need, finish } from './lib.mjs';
+import { open, usePage, studio, hestaraDashboard, check, need, finish } from './lib.mjs';
 
-const d = (await casoraDashboard((x) => x.url === 'qa-arbeit')) || (await casoraDashboard());
-await need('Casora dashboard', d);
+const d = (await hestaraDashboard((x) => x.url === 'qa-arbeit')) || (await hestaraDashboard());
+await need('Hestara dashboard', d);
 const { page } = await open({ width: 1440, height: 900, dark: false });
 usePage(page);
 await studio(page, d.url);

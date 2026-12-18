@@ -5,10 +5,10 @@
 import fs from 'node:fs';
 import assert from 'node:assert/strict';
 
-const read = (p) => fs.readFileSync(new URL('../../custom_components/casora/' + p, import.meta.url), 'utf8');
+const read = (p) => fs.readFileSync(new URL('../../custom_components/hestara/' + p, import.meta.url), 'utf8');
 class Panel {}
 const ce = { whenDefined: () => Promise.resolve(), get: () => Panel };
-new Function('window', 'customElements', 'requestAnimationFrame', 'setTimeout', read('panel/casora-panel-b-mehr.js'))(
+new Function('window', 'customElements', 'requestAnimationFrame', 'setTimeout', read('panel/hestara-panel-b-mehr.js'))(
   { document: {} }, ce, (f) => f(), (f) => f());
 await new Promise((r) => setImmediate(r));
 const P = Panel.prototype;

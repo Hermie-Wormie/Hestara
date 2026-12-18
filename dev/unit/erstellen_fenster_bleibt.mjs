@@ -3,13 +3,13 @@
 // rooms part forces the full page now: the frame chosen at the start (sheet from the Studio, full page in the first
 // run without a dashboard) stays for all three steps.
 //   node dev/unit/erstellen_fenster_bleibt.mjs
-// @deckt: custom_components/casora/panel/casora-panel-basis.js#_fillStep,_fillPreview
+// @deckt: custom_components/hestara/panel/hestara-panel-basis.js#_fillStep,_fillPreview
 import fs from 'node:fs';
 import assert from 'node:assert/strict';
 
 const rd = (p) => fs.readFileSync(new URL('../../' + p, import.meta.url), 'utf8');
-const basis = rd('custom_components/casora/panel/casora-panel-basis.js');
-const panel = rd('custom_components/casora/panel/casora-panel.js');
+const basis = rd('custom_components/hestara/panel/hestara-panel-basis.js');
+const panel = rd('custom_components/hestara/panel/hestara-panel.js');
 const screenOpts = (src, title) => {
   const t = src.indexOf('title: "' + title + '"');
   assert.ok(t > 0, title);

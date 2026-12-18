@@ -1,4 +1,4 @@
-// @deckt: custom_components/casora/scripts/local/06-kalender.js#row
+// @deckt: custom_components/hestara/scripts/local/06-kalender.js#row
 // Calendar popup (06-kalender.js): an all-day appointment on the day the clocks go back (25.10.2026, 25 hours) is
 // one day; it said „bis So“ (until itself) like a two-day one. One that really spans two days still says until when.
 //   node dev/unit/kalender_ganztags_umstellung.mjs
@@ -15,8 +15,8 @@ loadSaverClock(globalThis);
 globalThis.document = { querySelector: (q) => (q === 'home-assistant' ? { hass } : null) };
 globalThis.addEventListener = () => {};
 globalThis.setTimeout = () => 0;
-new Function(fs.readFileSync(new URL('../../custom_components/casora/scripts/local/06-kalender.js', import.meta.url), 'utf8'))();
-const K = window._casoraCalendar;
+new Function(fs.readFileSync(new URL('../../custom_components/hestara/scripts/local/06-kalender.js', import.meta.url), 'utf8'))();
+const K = window._hestaraCalendar;
 const ev = (name, d0, d1) => ({ name, loc: '', start: new Date(2026, 9, d0), end: new Date(2026, 9, d1), allDay: true, cal: 'calendar.family' });
 const sub = (html, name) => (html.split(name + '</div><div class="hcal-ts">')[1] || '').split('</div>')[0];
 

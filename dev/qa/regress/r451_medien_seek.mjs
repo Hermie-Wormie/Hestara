@@ -2,16 +2,16 @@
 // @parallel: ui
 // Owner wish (01.11.2026, desktop, media popup with music playing): the progress bar had no knob and could not be
 // moved; the play button was purple while the dial's ring and the bar were pink.
-// Expected (Casora look): a player with SEEK and a duration gets a knob on the bar; dragging (mouse) or a click on
+// Expected (Hestara look): a player with SEEK and a duration gets a knob on the bar; dragging (mouse) or a click on
 // the bar calls media_player.media_seek with seek_position, the time label shows the target while dragging and the
 // bar stays at the target (no jump back) until HA reports it; keys move it ±5 s. On the phone (WebKit, touch) a drag
 // along the bar and a tap seek, a vertical swipe over the bar does not. Without SEEK: no knob, no slider. Ring, bar
 // fill and play button share one colour taken from the cover. The player is faked in the browser, service calls are
 // only recorded.
-import { open, usePage, dashboard, casoraDashboards, fakeStates, check, need, finish, shot } from './lib.mjs';
+import { open, usePage, dashboard, hestaraDashboards, fakeStates, check, need, finish, shot } from './lib.mjs';
 
-const all = await casoraDashboards();
-const hasTile = (v) => /"template":"casora_media"|"template":\["casora_media"/.test(JSON.stringify(v));
+const all = await hestaraDashboards();
+const hasTile = (v) => /"template":"hestara_media"|"template":\["hestara_media"/.test(JSON.stringify(v));
 const DUR = 129;
 
 const spy = (page) => page.evaluate(() => {
@@ -30,18 +30,18 @@ const cover = (pg) => pg.evaluate(() => { const c = document.createElement('canv
 async function setup(mobile, safari) {
   const d = all.find((x) => !!x.mobile === mobile && (x.config.views || []).some(hasTile));
   await need((mobile ? 'phone' : 'desktop') + ' dashboard with a media tile', d, all.map((x) => x.url));
-  const opts = mobile ? { width: 390, height: 844, mobile: true, safari, dark: false, theme: 'Casora' }
-    : { width: 1280, height: 900, safari, dark: false, theme: 'Casora' };
+  const opts = mobile ? { width: 390, height: 844, mobile: true, safari, dark: false, theme: 'Hestara' }
+    : { width: 1280, height: 900, safari, dark: false, theme: 'Hestara' };
   const { page } = await open(opts);
   usePage(page);
   const views = d.config.views.map((v, i) => [v, v.path || String(i)]);
   const mv = views.find(([v]) => hasTile(v)) || views[0];
   await dashboard(page, d.url + '/' + mv[1], 3);
-  if (mobile) await page.evaluate(() => window.dispatchEvent(new CustomEvent('ll-custom', { detail: { casora_filter: 'media' } })));
+  if (mobile) await page.evaluate(() => window.dispatchEvent(new CustomEvent('ll-custom', { detail: { hestara_filter: 'media' } })));
   await page.waitForTimeout(1500);
   const ent = await page.evaluate(() => {
     const h = document.querySelector('home-assistant').hass;
-    const b = window.__pierce('button-card').find((x) => [].concat((x._config || {}).template || []).includes('casora_media')
+    const b = window.__pierce('button-card').find((x) => [].concat((x._config || {}).template || []).includes('hestara_media')
       && x.getBoundingClientRect().width > 50 && /^media_player\./.test(x._config.entity || '') && h.states[x._config.entity]);
     return b ? b._config.entity : null;
   });
@@ -55,14 +55,14 @@ async function openPopup(page, ent, mobile) {
   // The tile can sit on the second page of the room's tile row (qa-arbeit: HomePod in Badezimmer): scroll it into
   // view, wait until the row stopped moving, measure again and tap; retry until the popup shows its bar (a tap on the
   // still scrolling row went beside the tile in the gate).
-  // Only the media tile itself: with input_select.casora_expanded_row on „media“ (the gate's base state) another
+  // Only the media tile itself: with input_select.hestara_expanded_row on „media“ (the gate's base state) another
   // button-card of the same player exists outside the tile row, and the tap went there.
   const where = () => page.evaluate((id) => { const b = window.__pierce('button-card').find((x) => x._config && x._config.entity === id
-    && [].concat(x._config.template || []).includes('casora_media') && x.getBoundingClientRect().width > 50);
+    && [].concat(x._config.template || []).includes('hestara_media') && x.getBoundingClientRect().width > 50);
     if (!b) return null; b.scrollIntoView({ block: 'center', inline: 'center' }); const r = b.getBoundingClientRect();
     return { x: r.x + r.width / 2, y: r.y + r.height / 2, in: r.left >= 0 && r.right <= innerWidth && r.top >= 0 && r.bottom <= innerHeight }; }, ent);
-  const hasBar = () => page.evaluate(() => { const s = window.casoraPopup && window.casoraPopup.surface; return !!s && window.__pierce('.hm-prog', s).some((x) => x.getBoundingClientRect().width > 0); }).catch(() => false);
-  const isOpen = () => page.evaluate(() => !!(window.casoraPopup && window.casoraPopup.surface)).catch(() => false);
+  const hasBar = () => page.evaluate(() => { const s = window.hestaraPopup && window.hestaraPopup.surface; return !!s && window.__pierce('.hm-prog', s).some((x) => x.getBoundingClientRect().width > 0); }).catch(() => false);
+  const isOpen = () => page.evaluate(() => !!(window.hestaraPopup && window.hestaraPopup.surface)).catch(() => false);
   for (let t = 0; t < 4 && !(await hasBar()); t++) {
     if (!(await isOpen())) {
       let pos = await where(), last = null;
@@ -72,13 +72,13 @@ async function openPopup(page, ent, mobile) {
       if (!pos) break;
       if (mobile) await page.touchscreen.tap(pos.x, pos.y); else await page.mouse.click(pos.x, pos.y);
     }
-    await page.waitForFunction(() => { const s = window.casoraPopup && window.casoraPopup.surface; return s && window.__pierce('.hm-prog', s).some((x) => x.getBoundingClientRect().width > 0); }, null, { timeout: 8000 }).catch(() => {});
+    await page.waitForFunction(() => { const s = window.hestaraPopup && window.hestaraPopup.surface; return s && window.__pierce('.hm-prog', s).some((x) => x.getBoundingClientRect().width > 0); }, null, { timeout: 8000 }).catch(() => {});
   }
   await page.waitForTimeout(1500);
 }
 // Bar, knob, label, colours of the open popup.
 const bar = (page) => page.evaluate(() => {
-  const s = window.casoraPopup && window.casoraPopup.surface; if (!s) return null;
+  const s = window.hestaraPopup && window.hestaraPopup.surface; if (!s) return null;
   const vis = (q) => window.__pierce(q, s).find((x) => x.getBoundingClientRect().width > 0);
   const sk = vis('.hm-seek'), tr = vis('.hm-prog .hm-track'), f = vis('.hm-prog .hm-fill'), lb = vis('.hm-pos'), kn = vis('.hm-knob');
   // With a cover the popup shows the cinema stage (r9740): the volume is a bar there, not the dial's ring.
@@ -131,7 +131,7 @@ const at = (b, f) => ({ x: b.track.x + b.track.w * f, y: b.track.y });
   await page.waitForTimeout(700);
   b = await bar(page);
   await check('desktop: arrow right seeks 5 s on', seeks(b).length === 3 && Math.abs(seeks(b)[2] - (seeks(b)[1] + 5)) <= 1, b.calls);
-  await check('desktop: the popup stays open', await page.evaluate(() => !!(window.casoraPopup && window.casoraPopup.element && window.casoraPopup.element.hasAttribute('open'))));
+  await check('desktop: the popup stays open', await page.evaluate(() => !!(window.hestaraPopup && window.hestaraPopup.element && window.hestaraPopup.element.hasAttribute('open'))));
   // Without SEEK: the bar only shows.
   await fakeStates(page, { [ent]: { state: 'playing', attributes: { supported_features: 448439 & ~2, media_position: 20, media_position_updated_at: new Date().toISOString() } } }, { sticky: true });
   b = await bar(page);
@@ -184,7 +184,7 @@ const at = (b, f) => ({ x: b.track.x + b.track.w * f, y: b.track.y });
   await page.waitForTimeout(500);
   b = await bar(page);
   await check('phone: tap on the bar seeks there', seeks(b).length === 2 && Math.abs(seeks(b)[1] - Math.round(DUR * 0.85)) <= 2, b.calls);
-  await check('phone: the popup stays open', await page.evaluate(() => !!(window.casoraPopup && window.casoraPopup.element && window.casoraPopup.element.hasAttribute('open'))));
+  await check('phone: the popup stays open', await page.evaluate(() => !!(window.hestaraPopup && window.hestaraPopup.element && window.hestaraPopup.element.hasAttribute('open'))));
   await shot('phone seekable bar');
 }
 await finish();

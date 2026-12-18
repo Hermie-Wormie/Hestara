@@ -4,12 +4,12 @@ import fs from 'node:fs';
 import assert from 'node:assert/strict';
 import { loadSaverClock } from './lib/core_clock.mjs';
 
-const src = fs.readFileSync(new URL('../../custom_components/casora/scripts/local/15-person.js', import.meta.url), 'utf8');
+const src = fs.readFileSync(new URL('../../custom_components/hestara/scripts/local/15-person.js', import.meta.url), 'utf8');
 const win = {};
 const doc = { addEventListener() {}, querySelector() { return null; } };
 loadSaverClock(win);
 new Function('window', 'document', src)(win, doc);
-const P = win._casoraPerson;
+const P = win._hestaraPerson;
 assert.ok(P && P.popup && P.sec && P.phone, 'Bausteine fehlen');
 
 // Orte
@@ -90,7 +90,7 @@ assert.equal(P.away(withProx, 'person.anna'), 7500);
 // „Ganzer Verlauf“ öffnet HAs Verlauf auch ohne Benachrichtigungsdienst (14.10.: Knopf tat nichts).
 let pushed = null, closed = false, nav = 0;
 globalThis.history = { pushState: (a, b, u) => { pushed = u; } };
-win.casoraPopup = { close: () => { closed = true; } };
+win.hestaraPopup = { close: () => { closed = true; } };
 win.dispatchEvent = () => { nav++; };
 doc.querySelector = (q) => (q === 'home-assistant' ? { hass: { states: {} } } : null);
 P.act('hist', 'person.anna', null);

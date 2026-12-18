@@ -1,7 +1,7 @@
 // A lamp that is unavailable or unknown is never switched or dimmed by the light popup: its row has no toggle tap,
 // its own page's dial is inert ('na'), and a room's dial targets only the working lamps.
 //   node dev/unit/licht_nicht_verfuegbar.mjs
-// @deckt: custom_components/casora/scripts/local/03-popups.js#v3Stage,lampRow
+// @deckt: custom_components/hestara/scripts/local/03-popups.js#v3Stage,lampRow
 import assert from 'node:assert/strict';
 import { loadLightPopup } from './lib/light_popup_env.mjs';
 
@@ -10,16 +10,16 @@ const types = [];
 const UI = { stage: (t, o) => { types.push(t); stages.push(o); return ''; }, quick: () => '', settings: () => '', esc: (x) => String(x), page: () => {} };
 const states = {};
 const hass = { states, entities: {}, devices: {}, areas: {}, callService: () => {} };
-const pop = { getAttribute: (k) => (k === 'data-casora-pv' ? 'v3' : null) };
+const pop = { getAttribute: (k) => (k === 'data-hestara-pv' ? 'v3' : null) };
 globalThis.window = globalThis;
-window._casoraUI = UI;
-window.casoraPopup = { element: pop, shown: pop };
+window._hestaraUI = UI;
+window.hestaraPopup = { element: pop, shown: pop };
 globalThis.document = { querySelector: () => ({ hass }), documentElement: {}, addEventListener: () => {} };
 globalThis.addEventListener = () => {};
 globalThis.getComputedStyle = () => ({ getPropertyValue: () => 'soft' });
-globalThis.casoraLocale = () => 'de-DE';
+globalThis.hestaraLocale = () => 'de-DE';
 loadLightPopup();
-const L = window._casoraLightSoft;
+const L = window._hestaraLightSoft;
 
 const lamp = (id, state) => {
   states[id] = { entity_id: id, state, attributes: { friendly_name: id, supported_color_modes: ['brightness'], ...(state === 'on' ? { brightness: 128 } : {}) } };

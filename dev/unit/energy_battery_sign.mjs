@@ -5,16 +5,16 @@
 import fs from 'node:fs';
 import assert from 'node:assert/strict';
 
-const src = fs.readFileSync(new URL('../../custom_components/casora/scripts/local/05-weich-mehr.js', import.meta.url), 'utf8');
+const src = fs.readFileSync(new URL('../../custom_components/hestara/scripts/local/05-weich-mehr.js', import.meta.url), 'utf8');
 globalThis.window = globalThis;
 new Function(src)();
-const E = window._casoraSoftEnergy;
+const E = window._hestaraSoftEnergy;
 const W = (s) => ({ state: String(s), attributes: { unit_of_measurement: 'W', device_class: 'power' } });
 const S = { 'sensor.solar': W(1840), 'sensor.home': W(620), 'sensor.bat': W(-700), 'sensor.grid': W(-520) };
 const hass = { states: S, entities: {} };
 const C = { solar: 'sensor.solar', home: 'sensor.home', battery: 'sensor.bat', grid: 'sensor.grid' };
 const run = (prefsBattery) => {
-  window.casoraEnergyPowers = () => ({ grid: ['sensor.grid'], solar: ['sensor.solar'], battery: prefsBattery });
+  window.hestaraEnergyPowers = () => ({ grid: ['sensor.grid'], solar: ['sensor.solar'], battery: prefsBattery });
   const F = E.flowSources(C, hass, S, false);
   return { F, v: E.flowValues(F, S) };
 };
@@ -38,7 +38,7 @@ const v2 = E.flowValues(Object.assign({}, F2, { home: null }), S);
 if (F2.batTile) assert.equal(v2.dis, 700, 'no balance: the tile sign');
 // A battery that discharges by the tile's sign and adds up stays discharging.
 const S3 = { 'sensor.solar': W(0), 'sensor.home': W(900), 'sensor.bat': W(-700), 'sensor.grid': W(200) };
-window.casoraEnergyPowers = () => ({ grid: [], solar: [], battery: [] });
+window.hestaraEnergyPowers = () => ({ grid: [], solar: [], battery: [] });
 const F3 = E.flowSources(C, { states: S3, entities: {} }, S3, false);
 const v3 = E.flowValues(F3, S3);
 assert.equal(v3.dis, 700, 'tile sign kept when it adds up (0 + 200 + 700 = 900)');

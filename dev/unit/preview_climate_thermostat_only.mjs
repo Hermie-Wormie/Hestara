@@ -1,12 +1,12 @@
 // A room with a thermostat but no temperature, humidity or air quality sensor has no Climate badge on the dashboard
-// (casora_badge_climate_group shows only with a sensor) - the Studio preview (_miniModel) showed one anyway, so the
+// (hestara_badge_climate_group shows only with a sensor) - the Studio preview (_miniModel) showed one anyway, so the
 // phone preview differed from the real phone. Found by r44 with the radiator thermostat in the test house's garage
-// (dev/casora_mock/hubs.py).
+// (dev/hestara_mock/hubs.py).
 //   node dev/unit/preview_climate_thermostat_only.mjs
 import fs from 'node:fs';
 import assert from 'node:assert/strict';
 
-const src = fs.readFileSync(new URL('../../custom_components/casora/panel/casora-panel.js', import.meta.url), 'utf8');
+const src = fs.readFileSync(new URL('../../custom_components/hestara/panel/hestara-panel.js', import.meta.url), 'utf8');
 const start = src.indexOf('\n  _miniModel(room, opts) {');
 assert.ok(start > 0, '_miniModel found');
 const end = src.indexOf('\n  }\n', start);
@@ -28,8 +28,8 @@ assert.ok(ids({ climate_entity_1: 'climate.heizkoerper', temp_sensor_1: 'sensor.
 assert.ok(ids({ temp_sensor_1: 'sensor.temperatur' }).includes('climate'), 'sensor alone: badge');
 
 // The dashboard's rule this mirrors.
-const T = JSON.parse(fs.readFileSync(new URL('../../dashboards/casora/button_card_templates.json', import.meta.url), 'utf8'));
-const display = JSON.stringify(T.casora_badge_climate_group.styles);
+const T = JSON.parse(fs.readFileSync(new URL('../../dashboards/hestara/button_card_templates.json', import.meta.url), 'utf8'));
+const display = JSON.stringify(T.hestara_badge_climate_group.styles);
 assert.ok(display.includes('variables.temp_sensor || variables.humidity_sensor || variables.quality_sensor'),
-  'casora_badge_climate_group shows only with a sensor');
+  'hestara_badge_climate_group shows only with a sensor');
 console.log('preview_climate_thermostat_only: ok');

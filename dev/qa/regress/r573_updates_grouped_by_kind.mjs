@@ -1,16 +1,16 @@
 // @zustand: arbeit
 // @parallel: ui
-// @deckt: custom_components/casora/scripts/local/08-weich-kompakt.js#_casoraSoftUpd custom_components/casora/scripts/local/03-popups.js#_casoraUpdX
+// @deckt: custom_components/hestara/scripts/local/08-weich-kompakt.js#_hestaraSoftUpd custom_components/hestara/scripts/local/03-popups.js#_hestaraUpdX
 // Owner (05.11.2026): the Software-Updates popup listed all updates in one list by name. A router's firmware
 // ("Dream Router 7") and the Marketplace integration for that router ("UniFi Dream Router 7") stood one under the
 // other with the same picture and were hard to tell apart. Expected: the updates grouped by kind, in this order:
 // "Home Assistant" (platform hassio), "Marketplace" (marketplace, older HA: hacs), "Geräte" (everything else), each
-// heading with its count; headings only when more than one kind has entries. Desktop 1440 and phone 393, Casora look
+// heading with its count; headings only when more than one kind has entries. Desktop 1440 and phone 393, Hestara look
 // dark, states and registry only in the browser.
-import { open, casoraDashboard, dashboard, fakeStates, check, need, finish, usePage, shot } from './lib.mjs';
+import { open, hestaraDashboard, dashboard, fakeStates, check, need, finish, usePage, shot } from './lib.mjs';
 
-const dash = await casoraDashboard();
-await need('ein Casora-Dashboard', dash);
+const dash = await hestaraDashboard();
+await need('ein Hestara-Dashboard', dash);
 const upd = (name, from, to, extra) => ({ state: 'on', attributes: { friendly_name: name, title: name, installed_version: from,
   latest_version: to, in_progress: false, release_summary: '', skipped_version: null, auto_update: false, supported_features: 1, ...extra } });
 const MOCK = {
@@ -24,7 +24,7 @@ const MOCK = {
 const openPopup = (page) => page.evaluate(async (ent) => {
   const ha = document.querySelector('home-assistant');
   const el = document.createElement('button-card');
-  el.setConfig({ type: 'custom:button-card', template: ['casora_updates'], entity: ent });
+  el.setConfig({ type: 'custom:button-card', template: ['hestara_updates'], entity: ent });
   el.hass = ha.hass;
   el.style.cssText = 'position:fixed;left:-9999px;top:0;width:1px;height:1px;opacity:0;pointer-events:none;';
   document.body.appendChild(el);
@@ -32,7 +32,7 @@ const openPopup = (page) => page.evaluate(async (ent) => {
   return await new Promise((res) => {
     el.addEventListener('hass-action', (ev) => {
       const act = ev.detail && ev.detail.config && ev.detail.config.tap_action;
-      if (act && act.casora_popup && window.casoraPopup) { ev.stopPropagation(); window.casoraPopup.open(act.casora_popup); res(true); } else res(false);
+      if (act && act.hestara_popup && window.hestaraPopup) { ev.stopPropagation(); window.hestaraPopup.open(act.hestara_popup); res(true); } else res(false);
     }, { capture: true, once: true });
     try { el._handleAction({ detail: { action: 'tap' } }, { isIcon: false }); } catch (e) { res(false); }
     setTimeout(() => res(false), 1500);
@@ -40,7 +40,7 @@ const openPopup = (page) => page.evaluate(async (ent) => {
 }, 'update.qa_core');
 
 for (const [label, size] of [['Desktop', { width: 1440, height: 900 }], ['Handy', { width: 393, height: 852, mobile: true }]]) {
-  const { page } = await open({ ...size, dark: true, theme: 'Casora' });
+  const { page } = await open({ ...size, dark: true, theme: 'Hestara' });
   usePage(page);
   await dashboard(page, dash.url);
   // The house's own updates out of the way: only the mock ones are pending.
@@ -58,7 +58,7 @@ for (const [label, size] of [['Desktop', { width: 1440, height: 900 }], ['Handy'
   await need(label + ': Updates-Popup geöffnet', await openPopup(page));
   await page.waitForTimeout(3000);
   const text = () => page.evaluate(() => {
-    const s = window.casoraPopup && window.casoraPopup.surface; if (!s) return '';
+    const s = window.hestaraPopup && window.hestaraPopup.surface; if (!s) return '';
     const vis = (e) => { const r = e.getBoundingClientRect(); return r.width > 0 && r.height > 0; };
     return window.__pierce('ha-card', s).filter(vis).map((c) => c.innerText || '').join('\n').replace(/[ \t]+/g, ' ');
   });

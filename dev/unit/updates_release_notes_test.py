@@ -9,7 +9,7 @@ import sys
 
 ROOT = os.path.dirname(os.path.dirname(os.path.dirname(os.path.abspath(__file__))))
 spec = importlib.util.spec_from_file_location(
-    "release_notes", os.path.join(ROOT, "custom_components/casora/release_notes.py"))
+    "release_notes", os.path.join(ROOT, "custom_components/hestara/release_notes.py"))
 rn = importlib.util.module_from_spec(spec)
 spec.loader.exec_module(rn)
 
@@ -62,7 +62,7 @@ check("changelog: Datum ISO", entries[0]["date"] == "2026-10-02", entries[0]["da
 check("changelog: Datum deutsch", entries[1]["date"] == "2026-09-29", entries[1]["date"])
 check("changelog: Datum einstellig", entries[2]["date"] == "2026-09-27", entries[2]["date"])
 check("changelog: Codeblock bleibt im Text", "9.9.9" in entries[1]["notes_md"])
-check("changelog: Quelle/Art", entries[0]["source"] == "changelog" and entries[0]["kind"] == "casora")
+check("changelog: Quelle/Art", entries[0]["source"] == "changelog" and entries[0]["kind"] == "hestara")
 check("changelog: Einleitung weg", all("Einleitung" not in e["notes_md"] for e in entries))
 
 # Echte CHANGELOG des Repos und die mitgelieferte Kopie.
@@ -70,7 +70,7 @@ real = rn.parse_changelog(open(os.path.join(ROOT, "CHANGELOG.md"), encoding="utf
 check("echte CHANGELOG: 0.4.0 vorhanden", any(e["version"] == "0.4.0" and e["date"] == "2026-09-29" for e in real))
 check("Kopie in der Integration aktuell",
       open(os.path.join(ROOT, "CHANGELOG.md"), encoding="utf-8").read()
-      == open(os.path.join(ROOT, "custom_components/casora/CHANGELOG.md"), encoding="utf-8").read())
+      == open(os.path.join(ROOT, "custom_components/hestara/CHANGELOG.md"), encoding="utf-8").read())
 
 # ── GitHub + Zusammenlegen ───────────────────────────────────────────────────
 GH = [
@@ -86,9 +86,9 @@ GH = [
 gh = rn.from_github(GH)
 check("github: Entwurf und Unlesbares weg", [e["version"] for e in gh] == ["0.5.0", "0.4.0", "0.5.1-beta.1"],
       [e["version"] for e in gh])
-check("github: Karten-Tags nie eine Casora-Version", all(e["version"] != "9.9.9" for e in gh))
-check("latest_casora: ohne Vorab/Entwurf/Karten", rn.latest_casora(GH)["tag_name"] == "v0.5.0")
-check("latest_casora: nur Karten → None", rn.latest_casora([GH[5]]) is None)
+check("github: Karten-Tags nie eine Hestara-Version", all(e["version"] != "9.9.9" for e in gh))
+check("latest_hestara: ohne Vorab/Entwurf/Karten", rn.latest_hestara(GH)["tag_name"] == "v0.5.0")
+check("latest_hestara: nur Karten → None", rn.latest_hestara([GH[5]]) is None)
 check("github: CRLF → LF", gh[0]["notes_md"] == "### Neu\n- **Studio-Updates:** Seite")
 check("github: nur https-Links", gh[1]["url"] is None)
 merged = rn.merge_releases(gh, entries)
@@ -146,7 +146,7 @@ WRAP = """
   Versionen zum Aufklappen, mit `code`
   und Link.
 - **Kachel hinzufügen** und „Passt zu <Raum>“; bei unklarer Zuordnung fragt
-  Casora nach.
+  Hestara nach.
   - Unterpunkt bleibt
     eigene Zeile
 
@@ -163,7 +163,7 @@ code
 ha = rn.ha_markdown(WRAP)
 check("ha: Listenpunkt eine Zeile",
       "- **Updates im Studio:** eigener Bereich in der Seitenleiste. Alle Versionen zum Aufklappen, mit `code` und Link." in ha, ha)
-check("ha: <Raum> als Text", "„Passt zu &lt;Raum>“; bei unklarer Zuordnung fragt Casora nach." in ha, ha)
+check("ha: <Raum> als Text", "„Passt zu &lt;Raum>“; bei unklarer Zuordnung fragt Hestara nach." in ha, ha)
 check("ha: Unterpunkt bleibt eigener Punkt", "\n  - Unterpunkt bleibt eigene Zeile\n" in ha, ha)
 check("ha: Absatz zusammen, harter Umbruch bleibt", "Absatz über zwei Zeilen.  \nNach hartem Umbruch." in ha, ha)
 check("ha: Codeblock unverändert", "```\ncode\n  eingerückt\n```" in ha, ha)

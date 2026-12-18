@@ -1,11 +1,11 @@
 // Syntaxprüfung aller JavaScript-Vorlagen [[[ … ]]] in den Kartenvorlagen – so, wie
 // button-card sie übersetzt (new Function). Ein offenes String-Literal legt sonst ganze
 // Dashboards lahm, ohne dass es beim Bauen auffällt.
-//   node dev/qa/check-templates.mjs [datei.json …]   (Standard: dashboards/casora/button_card_templates.json)
+//   node dev/qa/check-templates.mjs [datei.json …]   (Standard: dashboards/hestara/button_card_templates.json)
 import fs from 'node:fs';
 
 const files = process.argv.slice(2).length ? process.argv.slice(2)
-  : [new URL('../../dashboards/casora/button_card_templates.json', import.meta.url).pathname];
+  : [new URL('../../dashboards/hestara/button_card_templates.json', import.meta.url).pathname];
 const ARGS = ['states', 'entity', 'user', 'hass', 'variables', 'html'];
 let n = 0;
 const bad = [];

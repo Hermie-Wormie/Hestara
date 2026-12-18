@@ -1,6 +1,6 @@
-// @deckt: custom_components/casora/scripts/local/12-tanken.js#haMapCreate
-// Shared ha-map loader (window._casoraHaMap in scripts/local/12-tanken.js): create() sets up one ha-map element for
-// every Casora map: HA's connection, theme, properties, style, then (once the engine shows) gestures off and CSS in the
+// @deckt: custom_components/hestara/scripts/local/12-tanken.js#haMapCreate
+// Shared ha-map loader (window._hestaraHaMap in scripts/local/12-tanken.js): create() sets up one ha-map element for
+// every Hestara map: HA's connection, theme, properties, style, then (once the engine shows) gestures off and CSS in the
 // shadow root. Pinned through the loader's interface with a fake element.
 //   node dev/unit/ha_map_create.mjs
 import fs from 'node:fs';
@@ -13,8 +13,8 @@ globalThis.document = {
   addEventListener: () => {},
   createElement: (tag) => ({ tag, style: {}, textContent: '', shadowRoot: { kids: [], appendChild(k) { this.kids.push(k); } } }),
 };
-new Function(fs.readFileSync(new URL('../../custom_components/casora/scripts/local/12-tanken.js', import.meta.url), 'utf8'))();
-const H = window._casoraHaMap;
+new Function(fs.readFileSync(new URL('../../custom_components/hestara/scripts/local/12-tanken.js', import.meta.url), 'utf8'))();
+const H = window._hestaraHaMap;
 assert.equal(typeof H.create, 'function', 'the loader offers create()');
 
 const gesture = (names) => Object.fromEntries(names.map((n) => [n, { off: 0, disable() { this.off++; } }]));

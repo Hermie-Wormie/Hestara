@@ -1,8 +1,8 @@
 #!/usr/bin/env node
-// Contrast audit of Casora's designs: every visible text and icon against the background that is really behind it.
+// Contrast audit of Hestara's designs: every visible text and icon against the background that is really behind it.
 //
-//   CASORA_URL=http://localhost:<port> CASORA_TOKENS=… node dev/qa/theme-kontrast.mjs --out <dir>
-//       [--designs "Casora,Casora Nebel"] [--modes light,dark] [--devices desktop,phone] [--views 4] [--no-popups]
+//   HESTARA_URL=http://localhost:<port> HESTARA_TOKENS=… node dev/qa/theme-kontrast.mjs --out <dir>
+//       [--designs "Hestara,Hestara Nebel"] [--modes light,dark] [--devices desktop,phone] [--views 4] [--no-popups]
 //
 // Per design, mode and device: open every view of the check dashboard, then tap the first tile of every template not
 // seen yet and measure the popup it opens. A measurement takes two screenshots' worth of truth from one: all texts
@@ -13,12 +13,12 @@
 // Only for a throwaway HA: tiles are tapped.
 import fs from 'node:fs';
 import path from 'node:path';
-import { open, dashboard, casoraDashboards } from './regress/lib.mjs';
+import { open, dashboard, hestaraDashboards } from './regress/lib.mjs';
 
 const arg = (n, d) => { const i = process.argv.indexOf('--' + n); return i > 0 ? process.argv[i + 1] : d; };
 const flag = (n) => process.argv.includes('--' + n);
-const OUT = arg('out', '/tmp/casora-qa/theme-kontrast');
-const DESIGNS = arg('designs', 'Casora,Casora Nebel,Casora Salbei,Casora Marine,Casora Dämmerung,Casora Farbe,Casora Glas').split(',');
+const OUT = arg('out', '/tmp/hestara-qa/theme-kontrast');
+const DESIGNS = arg('designs', 'Hestara,Hestara Nebel,Hestara Salbei,Hestara Marine,Hestara Dämmerung,Hestara Farbe,Hestara Glas').split(',');
 const MODES = arg('modes', 'light,dark').split(',');
 const DEVICES = arg('devices', 'desktop,phone').split(',');
 const MAXVIEWS = Number(arg('views', 99));
@@ -55,11 +55,11 @@ const COLLECT = () => {
       if (el.shadowRoot) walk(el.shadowRoot);
       const tag = el.tagName;
       if (tag === 'STYLE' || tag === 'SCRIPT' || tag === 'TEMPLATE') return;
-      if (inSidebar(el)) return;                                      // HA's own sidebar is not Casora's surface
+      if (inSidebar(el)) return;                                      // HA's own sidebar is not Hestara's surface
       const cs = getComputedStyle(el);
       if (cs.display === 'none' || cs.visibility === 'hidden') return;
-      if (tag === 'HA-ICON' || tag === 'HA-STATE-ICON' || tag === 'HA-SVG-ICON' || tag === 'CASORA-ICON' || tag === 'svg') {
-        if (tag === 'svg') { for (let x = up(el); x; x = up(x)) if (/^(HA-ICON|HA-STATE-ICON|HA-SVG-ICON|CASORA-ICON)$/.test(x.tagName)) return; }
+      if (tag === 'HA-ICON' || tag === 'HA-STATE-ICON' || tag === 'HA-SVG-ICON' || tag === 'HESTARA-ICON' || tag === 'svg') {
+        if (tag === 'svg') { for (let x = up(el); x; x = up(x)) if (/^(HA-ICON|HA-STATE-ICON|HA-SVG-ICON|HESTARA-ICON)$/.test(x.tagName)) return; }
         if (tag === 'HA-SVG-ICON' || tag === 'HA-ICON') { for (let x = up(el); x; x = up(x)) if (/^(HA-ICON|HA-STATE-ICON)$/.test(x.tagName)) return; }
         const r = el.getBoundingClientRect(); if (r.width > 80 || r.height > 80) return;
         // The colour that is really drawn: the fill (or stroke) of the innermost svg's first shape.
@@ -136,8 +136,8 @@ async function measure(page, helper, scale, where, sink) {
   });
 }
 
-const all = await casoraDashboards();
-const pick = (mobile) => all.find((d) => d.url === (process.env.CASORA_QA_DASH || 'qa-arbeit') && !!d.mobile === mobile) || all.find((d) => !!d.mobile === mobile && !/import/.test(d.title || ''));
+const all = await hestaraDashboards();
+const pick = (mobile) => all.find((d) => d.url === (process.env.HESTARA_QA_DASH || 'qa-arbeit') && !!d.mobile === mobile) || all.find((d) => !!d.mobile === mobile && !/import/.test(d.title || ''));
 const SIZES = { desktop: { width: 1440, height: 900 }, phone: { width: 393, height: 852, mobile: true } };
 
 for (const design of DESIGNS) for (const mode of MODES) for (const device of DEVICES) {
@@ -163,19 +163,19 @@ for (const design of DESIGNS) for (const mode of MODES) for (const device of DEV
         .filter((x) => x.ok && x.t && !/popup|room$|header|title/.test(x.t)));
       for (const t of tiles) {
         if (seen.has(t.t)) continue; seen.add(t.t);
-        const isOpen = () => page.evaluate(() => !!(window.casoraPopup && window.casoraPopup.surface)).catch(() => false);
+        const isOpen = () => page.evaluate(() => !!(window.hestaraPopup && window.hestaraPopup.surface)).catch(() => false);
         if (device === 'phone') await page.touchscreen.tap(t.x, t.y); else await page.mouse.click(t.x, t.y);
         let opened = false; for (let w = 0; w < 10 && !(opened = await isOpen()); w++) await page.waitForTimeout(250);
         if (!opened) continue;
         // The enter animation fades the popup in: measure once nothing is translucent any more and the size stands.
         let last = ''; for (let w = 0, same = 0; w < 30 && same < 3; w++) { await page.waitForTimeout(250);
-          const now = await page.evaluate(() => { const s = window.casoraPopup && window.casoraPopup.surface; if (!s) return 'x'; const up = (e) => e.parentElement || (e.parentNode && e.parentNode.host) || null;
+          const now = await page.evaluate(() => { const s = window.hestaraPopup && window.hestaraPopup.surface; if (!s) return 'x'; const up = (e) => e.parentElement || (e.parentNode && e.parentNode.host) || null;
             let o = 1; for (let x = s; x; x = up(x)) o *= parseFloat(getComputedStyle(x).opacity) || 1; const r = s.getBoundingClientRect(); return [o.toFixed(2), Math.round(r.y), Math.round(r.height)].join('/'); });
           same = now === last && now.startsWith('1.00') ? same + 1 : 0; last = now; }
         await page.waitForTimeout(700);
         await measure(page, helper, scale, 'popup ' + t.t, sink);
         if (seen.size <= 6) await page.screenshot({ path: path.join(OUT, `${tag}-popup-${t.t}.png`) });
-        await page.evaluate(() => window.casoraPopup && window.casoraPopup.close && window.casoraPopup.close());
+        await page.evaluate(() => window.hestaraPopup && window.hestaraPopup.close && window.hestaraPopup.close());
         for (let w = 0; w < 12 && (await isOpen()); w++) await page.waitForTimeout(250);
         await page.waitForTimeout(400);
       }

@@ -1,7 +1,7 @@
-"""HA's repair issues in the dashboard's Updates popup (#379): casora/updates/repairs and open_repairs.
+"""HA's repair issues in the dashboard's Updates popup (#379): hestara/updates/repairs and open_repairs.
 
-A user relied on Casora's Updates popup and did not see HA's repair "Update Home Assistant Core to address orjson
-vulnerabilities" (homeassistant_alerts, severity warning). Real issue registry, Casora's websocket command.
+A user relied on Hestara's Updates popup and did not see HA's repair "Update Home Assistant Core to address orjson
+vulnerabilities" (homeassistant_alerts, severity warning). Real issue registry, Hestara's websocket command.
 """
 
 from __future__ import annotations
@@ -20,7 +20,7 @@ def _alert(hass, issue_id="orjson.markdown_homeassistant", severity=ir.IssueSeve
 
 
 async def test_open_repairs_order_and_filters(hass: HomeAssistant) -> None:
-    from custom_components.casora.updates import open_repairs  # noqa: PLC0415
+    from custom_components.hestara.updates import open_repairs  # noqa: PLC0415
 
     assert open_repairs(hass) == []
     _alert(hass)
@@ -40,7 +40,7 @@ async def test_open_repairs_order_and_filters(hass: HomeAssistant) -> None:
 
 async def test_store_restart_issue_left_out_when_its_update_entity_exists(hass: HomeAssistant) -> None:
     """The popup shows that one as "Restart required" on the update's row already."""
-    from custom_components.casora.updates import open_repairs  # noqa: PLC0415
+    from custom_components.hestara.updates import open_repairs  # noqa: PLC0415
 
     ir.async_create_issue(hass, "marketplace", "restart_required_111_tags/v1.0.0", is_fixable=True,
                           severity=ir.IssueSeverity.WARNING, translation_key="restart_required")
@@ -52,12 +52,12 @@ async def test_store_restart_issue_left_out_when_its_update_entity_exists(hass: 
 
 
 async def test_repairs_subscription(hass: HomeAssistant, hass_ws_client) -> None:
-    from custom_components.casora import updates  # noqa: PLC0415
+    from custom_components.hestara import updates  # noqa: PLC0415
 
     assert await async_setup_component(hass, "websocket_api", {})
     updates.async_setup_updates(hass)
     client = await hass_ws_client(hass)
-    await client.send_json({"id": 5, "type": "casora/updates/repairs"})
+    await client.send_json({"id": 5, "type": "hestara/updates/repairs"})
     assert (await client.receive_json())["success"]
     assert (await client.receive_json())["event"] == {"issues": []}
     _alert(hass)
@@ -71,11 +71,11 @@ async def test_repairs_subscription(hass: HomeAssistant, hass_ws_client) -> None
 
 async def test_repairs_subscription_admins_only(hass: HomeAssistant, hass_ws_client, hass_read_only_access_token) -> None:
     """Like HA's repairs/list_issues: a non-admin gets an error (the dashboard does not ask then)."""
-    from custom_components.casora import updates  # noqa: PLC0415
+    from custom_components.hestara import updates  # noqa: PLC0415
 
     assert await async_setup_component(hass, "websocket_api", {})
     updates.async_setup_updates(hass)
     client = await hass_ws_client(hass, hass_read_only_access_token)
-    await client.send_json({"id": 6, "type": "casora/updates/repairs"})
+    await client.send_json({"id": 6, "type": "hestara/updates/repairs"})
     msg = await client.receive_json()
     assert not msg["success"] and msg["error"]["code"] == "unauthorized"

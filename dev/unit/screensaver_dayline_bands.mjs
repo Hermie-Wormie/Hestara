@@ -1,4 +1,4 @@
-// @deckt: custom_components/casora/scripts/local/46-screensaver.js#S.dayLine,S.dayBands,DRAW.linie,CSS custom_components/casora/scripts/casora-time.js#casoraNextDay
+// @deckt: custom_components/hestara/scripts/local/46-screensaver.js#S.dayLine,S.dayBands,DRAW.linie,CSS custom_components/hestara/scripts/hestara-time.js#hestaraNextDay
 // Day line: all-day appointments and appointments ending past the same wall time the next day are Bands (strips above the
 // line), never Bars, never the lead. At most 3 rows, the Band that ends soonest gets a row first, the rest is counted
 // in "+N" at the top right. A Band that runs past the window says until when, in every language.
@@ -18,8 +18,8 @@ loadSaverClock(win);
 loadDayWord(win);
 const box = { window: win, console, Intl, Date, Math, parseFloat, isFinite, isNaN, parseInt, String, Number, JSON, Object, Array, setInterval: () => 0, clearInterval() {}, location: { search: '', pathname: '/' } };
 vm.createContext(box);
-vm.runInContext(read('custom_components/casora/scripts/local/46-screensaver.js'), box);
-const S = win._casoraSaver;
+vm.runInContext(read('custom_components/hestara/scripts/local/46-screensaver.js'), box);
+const S = win._hestaraSaver;
 
 const hass = { locale: { time_format: '24' }, themes: { darkMode: false }, states: {} };
 // Fri 20.11.2026 is "today"; the window of a day line at 19:00 runs from 16:00 to Saturday 10:00.
@@ -89,18 +89,18 @@ const moreOf = (html) => { const x = html.match(/<em class="cs-bmore">\+(\d+)<\/
 
 // ---- 4. End texts, in all 9 languages ----
 const translator = (lang) => {
-  const w2 = { __casoraI18nPhrases: phrases() };
+  const w2 = { __hestaraI18nPhrases: phrases() };
   const doc = { querySelector: (q) => (q === 'home-assistant' ? { hass: { locale: { language: lang } } } : null), addEventListener() {} };
-  try { new Function('window', 'document', 'customElements', 'MutationObserver', read('custom_components/casora/scripts/casora-i18n.js'))(w2, doc, { whenDefined: () => new Promise(() => {}), get: () => null }, class { observe() {} }); } catch (e) { /* no DOM */ }
-  assert.equal(typeof w2.casoraTr, 'function');
-  return w2.casoraTr;
+  try { new Function('window', 'document', 'customElements', 'MutationObserver', read('custom_components/hestara/scripts/hestara-i18n.js'))(w2, doc, { whenDefined: () => new Promise(() => {}), get: () => null }, class { observe() {} }); } catch (e) { /* no DOM */ }
+  assert.equal(typeof w2.hestaraTr, 'function');
+  return w2.hestaraTr;
 };
 const LANGS = { de: 'de-DE', en: 'en-US', es: 'es-ES', fr: 'fr-FR', it: 'it-IT', nl: 'nl-NL', pl: 'pl-PL', pt: 'pt-PT', nb: 'nb-NO' };
 const UNTIL = { de: 'bis', en: 'until', es: 'hasta', fr: 'jusqu\'à', it: 'fino a', nl: 'tot', pl: 'do', pt: 'até', nb: 'til' };
 const endsIn = (lang, events) => {
-  win.casoraTr = translator(lang);
-  win.casoraLocale = () => LANGS[lang];
-  try { return bandsOf(draw(events, NOW)).map((x) => [x.title, x.end.replace(/[\u00a0\u202f]/g, ' ').replace(/&#39;/g, "'")]); } finally { delete win.casoraTr; delete win.casoraLocale; }
+  win.hestaraTr = translator(lang);
+  win.hestaraLocale = () => LANGS[lang];
+  try { return bandsOf(draw(events, NOW)).map((x) => [x.title, x.end.replace(/[\u00a0\u202f]/g, ' ').replace(/&#39;/g, "'")]); } finally { delete win.hestaraTr; delete win.hestaraLocale; }
 };
 {
   // School holiday: all-day over several days, last day Sat 28.11. Hotel: timed, until Sun 22.11. 18:00.

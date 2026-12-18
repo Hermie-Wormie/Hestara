@@ -6,8 +6,8 @@
 import fs from 'node:fs';
 import assert from 'node:assert/strict';
 const read = (p) => fs.readFileSync(new URL('../../' + p, import.meta.url), 'utf8');
-const T = JSON.parse(read('custom_components/casora/panel/casora-templates.json')).templates;
-const css = T.casora_badge_base.extra_styles;
+const T = JSON.parse(read('custom_components/hestara/panel/hestara-templates.json')).templates;
+const css = T.hestara_badge_base.extra_styles;
 assert.ok(/\.badge-wrap\{[^}]*align-items:flex-start/.test(css), 'Spalte wie erwartet');
 for (const cls of ['badge-title', 'badge-sub']) {
   const m = css.match(new RegExp('\\n\\.' + cls + '\\{([^}]*)\\}'));

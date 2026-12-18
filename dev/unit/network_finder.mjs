@@ -1,12 +1,12 @@
-// Network finder without a browser: casoraDevice.network(), netRate() and netFields() with mocked devices
+// Network finder without a browser: hestaraDevice.network(), netRate() and netFields() with mocked devices
 // of several makers.  node dev/unit/network_finder.mjs
 import fs from 'node:fs';
 import assert from 'node:assert/strict';
 
 globalThis.window = globalThis;
 globalThis.document = { querySelector: () => null };
-new Function(fs.readFileSync(new URL('../../custom_components/casora/scripts/local/00-finder.js', import.meta.url), 'utf8'))();
-const CD = window.casoraDevice;
+new Function(fs.readFileSync(new URL('../../custom_components/hestara/scripts/local/00-finder.js', import.meta.url), 'utf8'))();
+const CD = window.hestaraDevice;
 
 function makeHass() {
   const hass = { entities: {}, devices: {}, states: {} };
@@ -186,18 +186,18 @@ for (const en of [false, true]) {
 }
 
 // ── #226: the popup with SSIDs sharing one counter: rows "Aktiv", the head line counts the Wi-Fi total once ──
-// @deckt: 05-weich-mehr.js#_casoraSoftNet
+// @deckt: 05-weich-mehr.js#_hestaraSoftNet
 {
   document.addEventListener = () => {};
-  new Function(fs.readFileSync(new URL('../../custom_components/casora/scripts/local/05-weich-mehr.js', import.meta.url), 'utf8'))();
-  window._casoraUI = {
+  new Function(fs.readFileSync(new URL('../../custom_components/hestara/scripts/local/05-weich-mehr.js', import.meta.url), 'utf8'))();
+  window._hestaraUI = {
     line: (text, parts) => [text].concat(parts || []).join(' · '),
     row: { toggle: (o) => o },
     group: (rows, label) => label + ': ' + rows.map((r) => r.label + '|' + r.sub).join(' ; '),
   };
   const h = udr7House();
   const C = { wlans: CD.network(h).wlans };
-  const N = window._casoraSoftNet;
+  const N = window._hestaraSoftNet;
   assert.equal(N.sec('wl', C, h.states, h), 'WLAN: Seestern|Aktiv ; Seestern_IoT|Aktiv');
   assert.equal(N.sec('line', C, h.states, h), '2 WLANs an · 37 Geräte');
   h.states['switch.router_testhaus_wlan_seestern_iot'].state = 'off';
@@ -209,7 +209,7 @@ for (const en of [false, true]) {
   const own = { wlans: [{ sw: 'switch.a', clients: 'sensor.a', label: 'A' }, { sw: 'switch.b', clients: 'sensor.b', label: 'B' }] };
   assert.equal(N.sec('line', own, S, h), '2 WLANs an · 24 Geräte');
   assert.equal(N.sec('wl', own, S, h), 'WLAN: A|21 Clients ; B|3 Clients');
-  delete window._casoraUI;
+  delete window._hestaraUI;
 }
 
 // ── #226: HA core unifi stays as it is: every WLAN a device of its own with its own client counter ──

@@ -4,32 +4,32 @@
 // Raum-Kopf stehen; Einzel-Anzeige (show_*_inline) galt am Handy nicht. Erwartet: dieselben
 // Badges in derselben Reihenfolge, Abweichungen nur über Handy-Schalter in room_chips.
 // Ohne Browser:
-//   1. window.casoraPhoneRoom.merge (casora-core.js) = phoneRoomBadgeVars (Studio).
-//   2. casora_mobile_sensor_chips/rooms_row zeigt mit diesen Variablen genau die Karten, die
-//      casora_room/badges am Desktop zeigt (Art, Entität, Reihenfolge), außer Szenen.
+//   1. window.hestaraPhoneRoom.merge (hestara-core.js) = phoneRoomBadgeVars (Studio).
+//   2. hestara_mobile_sensor_chips/rooms_row zeigt mit diesen Variablen genau die Karten, die
+//      hestara_room/badges am Desktop zeigt (Art, Entität, Reihenfolge), außer Szenen.
 //   3. Handy-Schalter (room_chips) wirken nur am Handy; Bewegung bleibt Handy-Extra.
-//   4. Unter-Reihen: Sammel-Badges klappen je Gerät auf (casora_phone_row), Quelle = Desktop-Feld.
+//   4. Unter-Reihen: Sammel-Badges klappen je Gerät auf (hestara_phone_row), Quelle = Desktop-Feld.
 import fs from 'node:fs';
 import assert from 'node:assert/strict';
 import { execFileSync } from 'node:child_process';
 
 const read = (p) => fs.readFileSync(new URL('../../' + p, import.meta.url), 'utf8');
-const core = read('custom_components/casora/scripts/casora-core.js');
-const panel = read('custom_components/casora/panel/casora-panel.js');
-const T = JSON.parse(read('dashboards/casora/button_card_templates.json'));
+const core = read('custom_components/hestara/scripts/hestara-core.js');
+const panel = read('custom_components/hestara/panel/hestara-panel.js');
+const T = JSON.parse(read('dashboards/hestara/button_card_templates.json'));
 
 // ── 1. Zusammenführen: Dashboard und Studio gleich ───────────────────────────
 globalThis.window = globalThis;
 globalThis.document = { addEventListener() {}, querySelector() { return null; } };
 globalThis.location = { pathname: '/qa-haus-mobile/home' };
-const energyAt = core.indexOf('window._casoraEnergyOn = function (V) {');
+const energyAt = core.indexOf('window._hestaraEnergyOn = function (V) {');
 new Function(core.slice(energyAt, core.indexOf('\n  };', energyAt) + 4))();
 const coreAt = core.indexOf('// Raum-Badges am Handy wie im Raum-Kopf am Desktop/Tablet');
-assert.ok(coreAt > 0, 'casoraPhoneRoom fehlt in casora-core.js');
-const coreEnd = core.indexOf('\n})();\n', core.indexOf('window.casoraPhoneRoom = {', coreAt)) + 6;
+assert.ok(coreAt > 0, 'hestaraPhoneRoom fehlt in hestara-core.js');
+const coreEnd = core.indexOf('\n})();\n', core.indexOf('window.hestaraPhoneRoom = {', coreAt)) + 6;
 new Function(core.slice(coreAt, coreEnd))();
-const PR = window.casoraPhoneRoom;
-assert.ok(PR && PR.merge && PR.vars, 'window.casoraPhoneRoom');
+const PR = window.hestaraPhoneRoom;
+assert.ok(PR && PR.merge && PR.vars, 'window.hestaraPhoneRoom');
 
 const one = (re) => { const m = re.exec(panel); assert.ok(m, 'nicht gefunden: ' + re); return m[0]; };
 const fnOf = (name) => {
@@ -94,8 +94,8 @@ assert.equal(PR.vars('all', {}), null);
 assert.equal(PR.vars('room_x', {}), null, 'ohne Server-Antwort und ohne Auszug nichts');
 assert.equal(PR.vars('room_x', { room_x: CHIP }).temp_sensor_1, 'sensor.beispiel_temperatur');
 
-// ── 2. Vorlagen: gleiche Badges wie casora_room ──────────────────────────────
-const R = T.casora_room, C = T.casora_mobile_sensor_chips;
+// ── 2. Vorlagen: gleiche Badges wie hestara_room ──────────────────────────────
+const R = T.hestara_room, C = T.hestara_mobile_sensor_chips;
 const body = (s) => String(s).trim().replace(/^\[\[\[/, '').replace(/\]\]\]$/, '');
 const ev = (s, V, name) => (typeof s === 'string' && s.trim().startsWith('[[[')
   ? new Function('variables', 'states', 'hass', 'entity', body(s)).call({ _config: { name } }, V, {}, { states: {}, config: {} }, null)
@@ -117,38 +117,38 @@ const variants = [
 ];
 for (const x of variants) {
   const V = { ...ROOM, ...ON, ...x };
-  const d = shown(desk, V, 'Beispielraum').filter((t) => !t.startsWith('casora_badge_scene_group'));
-  const p = shown(phone, { casora_rv: PR.merge(V, null, 'Beispielraum') }, null);
+  const d = shown(desk, V, 'Beispielraum').filter((t) => !t.startsWith('hestara_badge_scene_group'));
+  const p = shown(phone, { hestara_rv: PR.merge(V, null, 'Beispielraum') }, null);
   assert.deepEqual(p, d, 'Handy = Desktop für ' + JSON.stringify(x));
 }
 // Energie und Sicherheit (gemeldet) stehen am Handy.
-const base = shown(phone, { casora_rv: PR.merge(ROOM, null, 'Beispielraum') }, null);
-assert.ok(base.some((t) => t.startsWith('casora_badge_energy_group')), 'Energie am Handy');
-assert.ok(base.some((t) => t.startsWith('casora_badge_security_group')), 'Sicherheit am Handy');
+const base = shown(phone, { hestara_rv: PR.merge(ROOM, null, 'Beispielraum') }, null);
+assert.ok(base.some((t) => t.startsWith('hestara_badge_energy_group')), 'Energie am Handy');
+assert.ok(base.some((t) => t.startsWith('hestara_badge_security_group')), 'Sicherheit am Handy');
 // Einzeln: Kontakte als eigene Badges am Handy.
-const inl = shown(phone, { casora_rv: PR.merge({ ...ROOM, show_security_inline: true }, null, 'R') }, null);
-assert.ok(inl.includes('casora_badge_contact_group:binary_sensor.beispiel_fenster'), 'Fenster einzeln am Handy');
-assert.ok(!inl.some((t) => t.startsWith('casora_badge_security_group')), 'keine Sammel-Badge bei einzeln');
+const inl = shown(phone, { hestara_rv: PR.merge({ ...ROOM, show_security_inline: true }, null, 'R') }, null);
+assert.ok(inl.includes('hestara_badge_contact_group:binary_sensor.beispiel_fenster'), 'Fenster einzeln am Handy');
+assert.ok(!inl.some((t) => t.startsWith('hestara_badge_security_group')), 'keine Sammel-Badge bei einzeln');
 // Handy-Schalter: Energie nur am Handy aus.
-const off = shown(phone, { casora_rv: PR.merge(ROOM, { show_energy: false }, 'R') }, null);
-assert.ok(!off.some((t) => t.startsWith('casora_badge_energy')), 'Handy-Schalter show_energy');
-assert.ok(shown(desk, ROOM, 'R').some((t) => t.startsWith('casora_badge_energy_group')), 'Desktop unberührt');
+const off = shown(phone, { hestara_rv: PR.merge(ROOM, { show_energy: false }, 'R') }, null);
+assert.ok(!off.some((t) => t.startsWith('hestara_badge_energy')), 'Handy-Schalter show_energy');
+assert.ok(shown(desk, ROOM, 'R').some((t) => t.startsWith('hestara_badge_energy_group')), 'Desktop unberührt');
 // Szenen nie als Badge auf der Raumseite.
-assert.ok(!phone.some((c) => c.template === 'casora_badge_scene_group'));
+assert.ok(!phone.some((c) => c.template === 'hestara_badge_scene_group'));
 // Popup-Titel: Raumname wie am Desktop (this._config.name → _name).
-const temp = phone.find((c) => c.template === 'casora_badge_temp');
-assert.equal(ev(temp.variables.room_name, { casora_rv: PR.merge(ROOM, null, 'Beispielraum') }), 'Beispielraum');
-const dtemp = desk.find((c) => c.template === 'casora_badge_temp');
+const temp = phone.find((c) => c.template === 'hestara_badge_temp');
+assert.equal(ev(temp.variables.room_name, { hestara_rv: PR.merge(ROOM, null, 'Beispielraum') }), 'Beispielraum');
+const dtemp = desk.find((c) => c.template === 'hestara_badge_temp');
 assert.equal(ev(dtemp.variables.room_name, ROOM, 'Beispielraum'), 'Beispielraum');
 
-// Reihenfolge: dieselben --casora-badge-order-* wie der Raum-Kopf.
-const ordD = Object.assign({}, ...R.styles.card.filter((e) => Object.keys(e)[0].startsWith('--casora-badge-order-')));
-const ordP = Object.assign({}, ...C.styles.custom_fields.rooms_row.filter((e) => Object.keys(e)[0].startsWith('--casora-badge-order-')));
+// Reihenfolge: dieselben --hestara-badge-order-* wie der Raum-Kopf.
+const ordD = Object.assign({}, ...R.styles.card.filter((e) => Object.keys(e)[0].startsWith('--hestara-badge-order-')));
+const ordP = Object.assign({}, ...C.styles.custom_fields.rooms_row.filter((e) => Object.keys(e)[0].startsWith('--hestara-badge-order-')));
 assert.deepEqual(Object.keys(ordP).sort(), Object.keys(ordD).sort(), 'alle Reihenfolge-Werte');
 for (const k of Object.keys(ordD)) {
   for (const bo of [undefined, ['energy', 'security'], ['media', 'climate', 'people']]) {
     const V = { ...ROOM, badge_order: bo };
-    assert.equal(ev(ordP[k], { casora_rv: PR.merge(V, null, 'R') }), ev(ordD[k], V, 'R'), k + ' ' + JSON.stringify(bo));
+    assert.equal(ev(ordP[k], { hestara_rv: PR.merge(V, null, 'R') }), ev(ordD[k], V, 'R'), k + ' ' + JSON.stringify(bo));
   }
 }
 // Bewegung (Handy-Extra) hinten.
@@ -156,42 +156,42 @@ const motion = phone.find((c) => c.icon === 'mdi:motion-sensor');
 assert.ok(motion && motion.extra_styles.includes(':host{order:99;}'), 'Bewegung hinten');
 
 // ── 3. Unter-Reihen ──────────────────────────────────────────────────────────
-const groups = { casora_badge_security_group: 'security', casora_badge_climate_group: 'climate',
-  casora_badge_light_group: 'lights', casora_badge_presence_group: 'presence', casora_badge_media_group: 'media' };
+const groups = { hestara_badge_security_group: 'security', hestara_badge_climate_group: 'climate',
+  hestara_badge_light_group: 'lights', hestara_badge_presence_group: 'presence', hestara_badge_media_group: 'media' };
 for (const [tpl, kind] of Object.entries(groups)) {
   const c = phone.find((x) => x.template === tpl);
-  // Media opens its popup like on the desktop (#64, casora_popup_media) – no tap override.
+  // Media opens its popup like on the desktop (#64, hestara_popup_media) – no tap override.
   if (kind === 'media') assert.equal(c.tap_action, undefined, tpl);
   // Lights: a tap switches with „Tap on badges: Switch“ when the badge has no row of lamps (issue 119, badge_tap_mode.mjs), else the row event as before.
-  else if (kind === 'lights') assert.deepEqual(c.tap_action, { action: "[[[ const _rv = variables.casora_rv || {}; return window.casoraLightBadgeTapFrom && window.casoraLightBadgeTapFrom(states, hass, _rv, _rv.light_rooms_auto === true && !_rv.light_entity_1 && !_rv.light_group_entity) ? 'call-service' : 'fire-dom-event'; ]]]", casora_phone_row: kind, haptic: 'light' }, tpl);
-  else assert.deepEqual(c.tap_action, { action: 'fire-dom-event', casora_phone_row: kind, haptic: 'light' }, tpl);
+  else if (kind === 'lights') assert.deepEqual(c.tap_action, { action: "[[[ const _rv = variables.hestara_rv || {}; return window.hestaraLightBadgeTapFrom && window.hestaraLightBadgeTapFrom(states, hass, _rv, _rv.light_rooms_auto === true && !_rv.light_entity_1 && !_rv.light_group_entity) ? 'call-service' : 'fire-dom-event'; ]]]", hestara_phone_row: kind, haptic: 'light' }, tpl);
+  else assert.deepEqual(c.tap_action, { action: 'fire-dom-event', hestara_phone_row: kind, haptic: 'light' }, tpl);
   assert.ok(C.custom_fields['room_sub_' + kind], 'Unter-Reihe ' + kind);
   const dsub = R.custom_fields[{ lights: 'badges_lights', presence: 'badges_presence' }[kind] || 'badges_' + kind];
   assert.equal(JSON.stringify(C.custom_fields['room_sub_' + kind]).length > JSON.stringify(dsub).length * 0.9, true);
   const disp = Object.assign({}, ...C.styles.custom_fields['room_sub_' + kind]).display;
-  const st = (row) => ({ 'input_select.casora_mobile_filter': { state: 'room_x', attributes: { casora_row: row } } });
-  const run = (row) => new Function('variables', 'states', body(disp))({ casora_rv: {} }, st(row));
+  const st = (row) => ({ 'input_select.hestara_mobile_filter': { state: 'room_x', attributes: { hestara_row: row } } });
+  const run = (row) => new Function('variables', 'states', body(disp))({ hestara_rv: {} }, st(row));
   assert.equal(run(kind), 'block');
   assert.equal(run(null), 'none');
 }
-const en = phone.find((x) => x.template === 'casora_badge_energy_group');
-assert.equal(ev(en.tap_action.casora_phone_row, { casora_rv: PR.merge(ROOM, null, 'R') }), 'energy');
-assert.equal(ev(en.tap_action.casora_phone_row, { casora_rv: PR.merge({ ...ROOM, energy_entity_1: null }, null, 'R') }), null,
+const en = phone.find((x) => x.template === 'hestara_badge_energy_group');
+assert.equal(ev(en.tap_action.hestara_phone_row, { hestara_rv: PR.merge(ROOM, null, 'R') }), 'energy');
+assert.equal(ev(en.tap_action.hestara_phone_row, { hestara_rv: PR.merge({ ...ROOM, energy_entity_1: null }, null, 'R') }), null,
   'ohne Unter-Badges: gleich das Popup');
-// Sub-Reihen lesen nie den gemeinsamen Helfer casora_expanded_row.
+// Sub-Reihen lesen nie den gemeinsamen Helfer hestara_expanded_row.
 for (const k of Object.keys(C.custom_fields).filter((k) => k.startsWith('room_sub_') || k === 'rooms_row')) {
-  assert.ok(!JSON.stringify(C.custom_fields[k]).includes('casora_expanded_row'), k + ' ohne casora_expanded_row');
+  assert.ok(!JSON.stringify(C.custom_fields[k]).includes('hestara_expanded_row'), k + ' ohne hestara_expanded_row');
 }
 
 // ── 4. Filter je Gerät: Unter-Reihe, Neuzeichnen ─────────────────────────────
-const fAt = core.indexOf('(function () {\n  if (window._casoraFilter) return;');
+const fAt = core.indexOf('(function () {\n  if (window._hestaraFilter) return;');
 const fEnd = core.indexOf('\n})();\n', fAt) + 6;
 const store = {};
 globalThis.localStorage = { getItem: (k) => store[k] ?? null, setItem: (k, v) => { store[k] = String(v); } };
 const L = [];
 globalThis.addEventListener = (type, fn) => L.push([type, fn]);
 new Function(core.slice(fAt, fEnd))();
-const F = window._casoraFilter;
+const F = window._hestaraFilter;
 F.set('room_x');
 const ent = { entity_id: F.ENTITY, state: 'all', attributes: { options: [] } };
 const hass = { states: { [F.ENTITY]: ent, 'light.a': { state: 'on' } } };
@@ -201,20 +201,20 @@ assert.equal(F.apply({ ...hass, states: { ...hass.states, 'light.a': { state: 'o
   'Zustand des Filters bleibt dasselbe Objekt, solange er sich nicht ändert (kein Neuzeichnen bei jedem Update)');
 const ll = L.find(([t]) => t === 'll-custom')[1];
 const fire = (detail) => ll({ detail, stopPropagation() {} });
-fire({ casora_phone_row: 'security' });
+fire({ hestara_phone_row: 'security' });
 assert.equal(F.row(), 'security');
 const h2 = F.apply(hass);
-assert.equal(h2.states[F.ENTITY].attributes.casora_row, 'security');
-fire({ casora_phone_row: 'security' });
+assert.equal(h2.states[F.ENTITY].attributes.hestara_row, 'security');
+fire({ hestara_phone_row: 'security' });
 assert.equal(F.row(), null, 'zweites Antippen klappt zu');
-fire({ casora_phone_row: 'lights' });
+fire({ hestara_phone_row: 'lights' });
 F.set('room_y');
 assert.equal(F.row(), null, 'Raumwechsel klappt zu');
 const t0 = F.apply(hass).states[F.ENTITY];
 F.bump();
 assert.notEqual(F.apply(hass).states[F.ENTITY], t0, 'neue Raum-Badges vom Server zeichnen neu');
 
-// ── 5. Vorlage auf dem Stand von casora_room ─────────────────────────────────
+// ── 5. Vorlage auf dem Stand von hestara_room ─────────────────────────────────
 execFileSync('python3', [new URL('../../tools/phone_room_badges.py', import.meta.url).pathname, '--check'], { stdio: 'pipe' });
 
 console.log('handy_raum_badges: ok');

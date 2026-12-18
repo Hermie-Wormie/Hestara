@@ -4,7 +4,7 @@
   uv run --python 3.14 --prerelease=allow --with 'pytest-homeassistant>=2026.11.0b0,<2026.12' \
       pytest dev/pytest -q -p no:respx                                                          # HA 2026.11
 
-Das Repo-Wurzelverzeichnis steht auf sys.path, damit custom_components.casora gefunden wird.
+Das Repo-Wurzelverzeichnis steht auf sys.path, damit custom_components.hestara gefunden wird.
 """
 
 from __future__ import annotations
@@ -18,7 +18,7 @@ ROOT = os.path.dirname(os.path.dirname(os.path.dirname(os.path.abspath(__file__)
 sys.path.insert(0, ROOT)
 
 # Das Plugin bringt ein eigenes Paket „custom_components“ (testing_config) mit, das zuerst
-# geladen wird – dort Casoras Ordner mit eintragen.
+# geladen wird – dort Hestaras Ordner mit eintragen.
 import custom_components  # noqa: E402
 
 if os.path.join(ROOT, "custom_components") not in list(custom_components.__path__):

@@ -1,7 +1,7 @@
 // Türen/Fenster mit zwei Sensoren (Kontakt + Kippsensor) und Kombi-Sensor: eine Öffnung
 // zählt einmal, „gekippt“ kommt vom Kippsensor bzw. vom tilt-Attribut des Kombi-Sensors.
-// Prüft die Laufzeit (window.casoraOpenings, 00-finder.js), die Studio-Fassung
-// (casoraBasis.openings, casora-panel-basis.js), das Sicherheits-Badge (Text wie im
+// Prüft die Laufzeit (window.hestaraOpenings, 00-finder.js), die Studio-Fassung
+// (hestaraBasis.openings, hestara-panel-basis.js), das Sicherheits-Badge (Text wie im
 // Produktiv-Dashboard) und das Befüllen der Badges im Studio.
 //   node dev/unit/oeffnungen.mjs
 import fs from 'node:fs';
@@ -11,9 +11,9 @@ globalThis.window = globalThis;
 globalThis.document = { querySelector: () => null };
 globalThis.customElements = { whenDefined: () => new Promise(() => {}), get: () => null };
 const src = (p) => fs.readFileSync(new URL('../../' + p, import.meta.url), 'utf8');
-new Function(src('custom_components/casora/scripts/local/00-finder.js'))();
-window.__casoraPanelInternals = { TILE_TYPES: [], clone: (x) => JSON.parse(JSON.stringify(x)) };
-new Function(src('custom_components/casora/panel/casora-panel-basis.js'))();
+new Function(src('custom_components/hestara/scripts/local/00-finder.js'))();
+window.__hestaraPanelInternals = { TILE_TYPES: [], clone: (x) => JSON.parse(JSON.stringify(x)) };
+new Function(src('custom_components/hestara/panel/hestara-panel-basis.js'))();
 
 // Synthetisches Haus: Balkontür mit Kontakt + Kippsensor (ein Gerät) + Kombi-Vorlage ohne Gerät,
 // Küchenfenster mit Kontakt + Kippsensor (zwei Geräte, gleicher Namenskern) ohne Kombi,
@@ -53,7 +53,7 @@ const ALL = ['binary_sensor.balkontuer_contact', 'binary_sensor.balkontuer_kipps
 const brief = (us) => us.map((u) => ({ main: u.main, ids: u.ids.slice().sort(), combo: u.combo, kind: u.kind, state: u.state }));
 
 // ── Gruppierung: beide Fassungen gleich ──
-for (const [name, fn] of [['Laufzeit', window.casoraOpenings], ['Studio', window.casoraBasis.openings]]) {
+for (const [name, fn] of [['Laufzeit', window.hestaraOpenings], ['Studio', window.hestaraBasis.openings]]) {
   const h = house();
   const u = fn(h, ALL);
   assert.equal(u.length, 4, name + ': 4 Öffnungen (Balkontür, Küchenfenster, Bürofenster, Haustür)');
@@ -80,13 +80,13 @@ for (const [name, fn] of [['Laufzeit', window.casoraOpenings], ['Studio', window
   assert.equal(pair.length, 1, name + ': Paar ohne Kombi = eine Öffnung');
   assert.equal(pair[0].main, 'binary_sensor.balkontuer_contact');
 }
-assert.deepEqual(brief(window.casoraOpenings(house(), ALL)), brief(window.casoraBasis.openings(house(), ALL)), 'Laufzeit und Studio gleich');
+assert.deepEqual(brief(window.hestaraOpenings(house(), ALL)), brief(window.hestaraBasis.openings(house(), ALL)), 'Laufzeit und Studio gleich');
 
 // ── Kontakt-Popups: Kombi ersetzt die Einzelsensoren, Kippsensor ohne Kombi fällt weg ──
 {
   const h = house();
-  window.CASORA_SETTINGS = {};
-  const cc = window.casoraContacts(h);
+  window.HESTARA_SETTINGS = {};
+  const cc = window.hestaraContacts(h);
   const mem = (arr) => arr.filter((x) => !cc.excl.includes(x)).map((x) => cc.sub[x] || x).filter((x, i, a) => a.indexOf(x) === i);
   const shown = [].concat(...cc.groups.map((g) => mem(g.members)));
   assert.equal(shown.filter((x) => x.startsWith('binary_sensor.balkontuer')).length, 1, 'Balkontür einmal: ' + shown);
@@ -99,19 +99,19 @@ assert.deepEqual(brief(window.casoraOpenings(house(), ALL)), brief(window.casora
 {
   const h = house();
   const T = [{ name: 'Wohnzimmer', vars: {} }, { name: 'Küche', vars: {} }];
-  window.casoraBasis.fillBadges(h, T);
+  window.hestaraBasis.fillBadges(h, T);
   const sec = (v) => Object.keys(v).filter((k) => /^security_entity_\d+$/.test(k)).map((k) => v[k]);
   assert.deepEqual(sec(T[0].vars), ['binary_sensor.balkontuer_kombi'], 'Wohnzimmer: nur der Kombi-Sensor');
   assert.deepEqual(sec(T[1].vars).sort(), ['binary_sensor.kuechenfenster_contact', 'binary_sensor.kuechenfenster_kipp'], 'Küche: Paar');
 }
 
 // ── Sicherheits-Badge: Text wie im Produktiv-Dashboard (Standard/Glas; „Schloss offen“ seit 06.10.2026) ──
-const tpl = JSON.parse(src('dashboards/casora/button_card_templates.json')).casora_badge_security_group;
+const tpl = JSON.parse(src('dashboards/hestara/button_card_templates.json')).hestara_badge_security_group;
 const body = (s) => s.trim().replace(/^\[\[\[/, '').replace(/\]\]\]$/, '');
 const nameFn = new Function('hass', 'states', 'entity', 'variables', 'user', body(tpl.name));
 const sub = (h, variables) => {
   const html = nameFn(h, h.states, null, { enabled: true, ...variables }, {});
-  // Seit 1.3 bei mehreren Meldungen lange und kurze Zeile (Kurzform nur bei Platzmangel, casoraSecFit).
+  // Seit 1.3 bei mehreren Meldungen lange und kurze Zeile (Kurzform nur bei Platzmangel, hestaraSecFit).
   const lang = /class="sec-lang">([^<]*)</.exec(html);
   return lang ? lang[1] : /badge-sub">([^<]*)</.exec(html)[1];
 };
@@ -151,14 +151,14 @@ const kurz = (h, variables) => { const m = /class="sec-kurz">([^<]*)</.exec(name
 }
 // Ohne geladene Module (Rückfall im Badge selbst): gleicher Wortlaut für die Hauptfälle.
 {
-  const keep = window.casoraOpenings;
-  delete window.casoraOpenings;
+  const keep = window.hestaraOpenings;
+  delete window.hestaraOpenings;
   const h = house();
   const V = { locks: ['lock.haustuer'], entities: ['binary_sensor.buerofenster', 'binary_sensor.haustuer'] };
   set(h, 'lock.haustuer', 'unlocked'); set(h, 'binary_sensor.buerofenster', 'on');
   assert.equal(sub(h, V), 'Schloss offen · Fenster offen');
   set(h, 'binary_sensor.buerofenster', 'on', { tilt: true });
   assert.equal(sub(h, V), 'Schloss offen · Fenster gekippt');
-  window.casoraOpenings = keep;
+  window.hestaraOpenings = keep;
 }
 console.log('ok oeffnungen');

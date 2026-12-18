@@ -6,7 +6,7 @@
 import fs from 'node:fs';
 import assert from 'node:assert/strict';
 
-const read = (p) => fs.readFileSync(new URL('../../custom_components/casora/' + p, import.meta.url), 'utf8');
+const read = (p) => fs.readFileSync(new URL('../../custom_components/hestara/' + p, import.meta.url), 'utf8');
 const clone = (x) => JSON.parse(JSON.stringify(x));
 
 // Kleines Panel als Ersatz: Rückgängig-Stapel wie im echten Panel (_undo nimmt den obersten Stand).
@@ -32,11 +32,11 @@ const win = {
   requestAnimationFrame: (f) => f(),
 };
 const ce = { whenDefined: () => Promise.resolve(), get: () => Panel };
-new Function('window', 'customElements', 'requestAnimationFrame', 'setTimeout', read('panel/casora-panel-b-mehr.js'))(win, ce, (f) => f(), (f) => f());
+new Function('window', 'customElements', 'requestAnimationFrame', 'setTimeout', read('panel/hestara-panel-b-mehr.js'))(win, ce, (f) => f(), (f) => f());
 await new Promise((r) => setImmediate(r));
-assert.ok(Panel.prototype.__casoraMehr, 'Modul hat das Panel erweitert');
+assert.ok(Panel.prototype.__hestaraMehr, 'Modul hat das Panel erweitert');
 
-const tile = (name, entity) => ({ type: 'custom:button-card', template: 'casora_light', name, entity });
+const tile = (name, entity) => ({ type: 'custom:button-card', template: 'hestara_light', name, entity });
 const room = (path, name, tiles, variables) => ({ path, name, tiles: tiles || [], variables: variables || {} });
 const state = (rooms) => ({ s: [{ rooms }, {}, {}, null], m: null });
 
@@ -101,20 +101,20 @@ const state = (rooms) => ({ s: [{ rooms }, {}, {}, null], m: null });
   p._uxAddDevice = (c, o) => { added = { c, o }; };
   const items = p._mSearchItems();
   assert.ok(!items.some((x) => x.id === 'd:light.a'), 'Geräte mit Kachel nicht doppelt');
-  const hit = win.__casoraStudioMehr.searchRank(items, 'Stehlampe')[0];
+  const hit = win.__hestaraStudioMehr.searchRank(items, 'Stehlampe')[0];
   assert.ok(hit && hit.kind === 'device', 'Stehlampe wird gefunden');
   assert.equal(hit.label, 'Add tile for Stehlampe');
   assert.equal(hit.path, 'New in Schlafzimmer – no tile yet');
   hit.run();
   assert.equal(added.c.entity, 'light.lightstrip');
   assert.deepEqual(added.o, { direct: true }, 'ohne Rückfrage in den Raum des Geräts');
-  assert.ok(!win.__casoraStudioMehr.searchRank(items, '').length, 'leere Suche zeigt keine Geräte');
+  assert.ok(!win.__hestaraStudioMehr.searchRank(items, '').length, 'leere Suche zeigt keine Geräte');
 }
 
 // ── Menüs: QR im „…“, ausgeblendete Räume im Raummenü ──
 {
   const p = new Panel();
-  const rooms = [room('home', 'Home'), room('bad', 'Bad'), room('garten', 'Garten', [], { casora_hidden: true })];
+  const rooms = [room('home', 'Home'), room('bad', 'Bad'), room('garten', 'Garten', [], { hestara_hidden: true })];
   p._state = { compact: { rooms } };
   p._room = 1;
   p._dashUrl = 'test-neu';
@@ -135,15 +135,15 @@ const state = (rooms) => ({ s: [{ rooms }, {}, {}, null], m: null });
   assert.ok(it[0].label.endsWith(' · Show again'), it[0].label);
   assert.ok(it.find((x) => x.id === 'go:2').label.endsWith('· Hidden'), 'Raum selbst bleibt gekennzeichnet');
   p.menu.onPick('mshow:2');
-  assert.ok(!rooms[2].variables.casora_hidden, 'ein Tipp blendet ein');
+  assert.ok(!rooms[2].variables.hestara_hidden, 'ein Tipp blendet ein');
   // viele ausgeblendet: Hinweis führt zu „Räume ordnen“
-  rooms.forEach((r, i) => { if (i) { r.variables = r.variables || {}; r.variables.casora_hidden = true; } });
+  rooms.forEach((r, i) => { if (i) { r.variables = r.variables || {}; r.variables.hestara_hidden = true; } });
   if (rooms.length - 1 > 3) {
     p._menuAt(null, rooms.map((r, i) => ({ id: 'go:' + i, label: r.name, group: 'Rooms' })).concat([{ id: 'rename', group: 'This Room' }]), () => {});
     p.menu.onPick('mhidden');
     assert.equal(arrange, 1, 'führt zu „Räume ordnen“');
   }
-  rooms.forEach((r) => { if (r.variables) delete r.variables.casora_hidden; });
+  rooms.forEach((r) => { if (r.variables) delete r.variables.hestara_hidden; });
   // ohne ausgeblendeten Raum kein Hinweis
   p._menuAt(null, rooms.map((r, i) => ({ id: 'go:' + i, label: r.name, group: 'Rooms' })).concat([{ id: 'rename', group: 'This Room' }]), () => {});
   assert.ok(!p.menu.items.some((x) => x.id === 'mhidden'));

@@ -1,9 +1,9 @@
 // @zustand: arbeit
 // @parallel: ui
-// @deckt: custom_components/casora/panel/casora-panel-settings.js custom_components/casora/panel/casora-panel-personal.js custom_components/casora/panel/casora-panel-b-ux.js custom_components/casora/panel/casora-panel-live.js custom_components/casora/panel/casora-panel.js
+// @deckt: custom_components/hestara/panel/hestara-panel-settings.js custom_components/hestara/panel/hestara-panel-personal.js custom_components/hestara/panel/hestara-panel-b-ux.js custom_components/hestara/panel/hestara-panel-live.js custom_components/hestara/panel/hestara-panel.js
 // Settings in eight tiles (since 03.11.2026 the only structure: the topics of 26.10., their subpages and the preview
 // switch are gone). Walks the map
-// (window.casoraSettingsMap) and clicks through every tile:
+// (window.hestaraSettingsMap) and clicks through every tile:
 //   - the gear opens the start with eight tiles; every tile shows its frequent blocks, "Advanced" draws its blocks only
 //     when opened; dashboard sections are drawn in the tile (no links) and say "Only this dashboard";
 //   - every switch of every tile (dashboard sections and settings for all dashboards) is flipped, saved with the one
@@ -15,32 +15,32 @@
 //     phone width without sideways scrolling.
 // Whatever happens, the dashboards, settings and options are written back at the end (atFinish).
 import { ws } from '../ws.mjs';
-import { open, usePage, studio, studioDashboard, casoraDashboards, check, need, finish, atFinish } from './lib.mjs';
+import { open, usePage, studio, studioDashboard, hestaraDashboards, check, need, finish, atFinish } from './lib.mjs';
 
 const dash = await studioDashboard();
 await need('Dashboard fürs Studio', dash);
 const c = await ws();
 const getCfg = async (u) => { try { return await c.cmd({ type: 'lovelace/config', url_path: u }); } catch (e) { return null; } };
-const pair = (await casoraDashboards()).find((d) => d.url === dash + '-mobile');
+const pair = (await hestaraDashboards()).find((d) => d.url === dash + '-mobile');
 const tryCmd = async (m) => { try { return await c.cmd(m); } catch (e) { return null; } };
 const optsOf = (r) => (r && r.options) || null;
 const tankOf = (r) => (r ? { radius: r.radius, cars: Object.fromEntries((r.cars || []).map((x) => [x.device_id, x.fuel])) } : null);
 const liveOf = (r) => (r ? { targets: r.targets, devices: r.devices } : null);
 const saved = { dash: await getCfg(dash), mobile: pair ? await getCfg(pair.url) : null,
-  settings: (await c.cmd({ type: 'casora/settings/get' })).settings || {},
-  options: optsOf(await tryCmd({ type: 'casora/options/get' })),
-  tank: tankOf(await tryCmd({ type: 'casora/tanken/get' })),
-  live: liveOf(await tryCmd({ type: 'casora/live/get' })) };
+  settings: (await c.cmd({ type: 'hestara/settings/get' })).settings || {},
+  options: optsOf(await tryCmd({ type: 'hestara/options/get' })),
+  tank: tankOf(await tryCmd({ type: 'hestara/tanken/get' })),
+  live: liveOf(await tryCmd({ type: 'hestara/live/get' })) };
 // Whatever happened: every store back as it was (only what changed, options reload the integration).
 atFinish(async () => {
   if (saved.dash) await c.cmd({ type: 'lovelace/config/save', url_path: dash, config: saved.dash });
   if (saved.mobile) await c.cmd({ type: 'lovelace/config/save', url_path: pair.url, config: saved.mobile });
-  await c.cmd({ type: 'casora/settings/set', settings: saved.settings });
+  await c.cmd({ type: 'hestara/settings/set', settings: saved.settings });
   const same = (a, b) => JSON.stringify(a) === JSON.stringify(b);
-  if (saved.options && !same(optsOf(await tryCmd({ type: 'casora/options/get' })), saved.options)) await tryCmd({ type: 'casora/options/set', options: saved.options });
-  if (saved.tank && !same(tankOf(await tryCmd({ type: 'casora/tanken/get' })), saved.tank)) await tryCmd({ type: 'casora/tanken/set', ...saved.tank });
-  if (saved.live && !same(liveOf(await tryCmd({ type: 'casora/live/get' })), saved.live)) {
-    await tryCmd({ type: 'casora/live/set', targets: saved.live.targets, devices: saved.live.devices, devices_replace: true });
+  if (saved.options && !same(optsOf(await tryCmd({ type: 'hestara/options/get' })), saved.options)) await tryCmd({ type: 'hestara/options/set', options: saved.options });
+  if (saved.tank && !same(tankOf(await tryCmd({ type: 'hestara/tanken/get' })), saved.tank)) await tryCmd({ type: 'hestara/tanken/set', ...saved.tank });
+  if (saved.live && !same(liveOf(await tryCmd({ type: 'hestara/live/get' })), saved.live)) {
+    await tryCmd({ type: 'hestara/live/set', targets: saved.live.targets, devices: saved.live.devices, devices_replace: true });
   }
   c.close();
 });
@@ -82,7 +82,7 @@ const SW = `const out = []; const seen = {};
       if (!sw.getClientRects().length) return;
       const keyRow = sw.closest('.row[data-key]');
       const tog = sw.closest('.togglecard');
-      const row = sw.closest('.frow, .row, .casora-prow') || sw.parentElement;
+      const row = sw.closest('.frow, .row, .hestara-prow') || sw.parentElement;
       const base = b + ':' + (keyRow ? 'k=' + keyRow.dataset.key : tog ? 'toggle' : (row.textContent || '').replace(/\\s+/g, ' ').trim().slice(0, 50));
       seen[base] = (seen[base] || 0) + 1;
       out.push({ id: base + '#' + seen[base], on: sw.type === 'checkbox' ? String(sw.checked) : sw.getAttribute('aria-checked'), el: sw });
@@ -112,7 +112,7 @@ await P('p._bOpenSettings(null);');
 await wait(1500);
 const start = await P(`return { page: p._csPage, tiles: [...p.shadowRoot.querySelectorAll('.cn-grid .cs-hubtile')].map((b) => b.dataset.tile) };`);
 await check('Zahnrad öffnet die neue Startseite mit neun Kacheln', start.page === 'n-start' && start.tiles.length === 9, start);
-map = await P(`return window.casoraSettingsMap.tiles.map((t) => ({ id: t.id, blocks: t.blocks.map((b) => ({ k: b.k, adv: !!b.adv, sec: b.sec || null, link: !!b.updates, personal: !!b.personal })) }));`);
+map = await P(`return window.hestaraSettingsMap.tiles.map((t) => ({ id: t.id, blocks: t.blocks.map((b) => ({ k: b.k, adv: !!b.adv, sec: b.sec || null, link: !!b.updates, personal: !!b.personal })) }));`);
 for (const tile of map) {
   await openTile(tile.id, false);
   const seen = await P(`return [...p.shadowRoot.querySelectorAll('#pane .cn-block')].map((b) => ({ k: b.dataset.pkey.slice(3),
@@ -133,7 +133,7 @@ for (const [q, k] of [['müll', 'waste'], ['uhr', 'time'], ['rollladen', 'securi
   const hits = await P('return p._csNeuFind(arg).map((h) => h.b.k);', q);
   await check(`Suche „${q}“ findet ${k}`, hits.includes(k), hits);
 }
-const hit = await P(`p._nOpen = new Set(); const t = window.casoraSettingsMap.tiles.find((x) => x.id === 'house'); p._csNeuGo(t, t.blocks.find((b) => b.k === 'security'));
+const hit = await P(`p._nOpen = new Set(); const t = window.hestaraSettingsMap.tiles.find((x) => x.id === 'house'); p._csNeuGo(t, t.blocks.find((b) => b.k === 'security'));
   await new Promise((r) => setTimeout(r, 1500)); const box = p.shadowRoot.querySelector('#pane [data-pkey="nb-security"]');
   const closed = [...p.shadowRoot.querySelectorAll('#pane .cn-fold:not(.open)')].map((b) => b.dataset.pkey);
   return { page: p._csPage, open: !!(box && box.classList.contains('open')), block: !!box, closed, shows: !!(box && box.querySelector('.frow')?.getClientRects().length) };`);
@@ -191,7 +191,7 @@ const pickCombo = (block, key, label) => P(`const row = p.shadowRoot.querySelect
 const comboVal = (block, key) => P(`const row = p.shadowRoot.querySelector('#pane [data-pkey="nb-' + arg[0] + '"] .row[data-key="' + arg[1] + '"]');
   return row ? row.querySelector('.combo input').value : null;`, [block, key]);
 await part('Auswahl, Text, Bereich, Option', async () => {
-const SELECTS = [['look', 'font', 'font', 'Systemschrift'], ['use', 'hold', 'hold_mode', 'Popup öffnen'], ['use', 'screen', 'casora_idle_home', 'Nach 1 Minute'], ['use', 'screen', 'casora_idle_close', 'Nach 1 Minute'],['use', 'perf', 'performance', 'An']];
+const SELECTS = [['look', 'font', 'font', 'Systemschrift'], ['use', 'hold', 'hold_mode', 'Popup öffnen'], ['use', 'screen', 'hestara_idle_home', 'Nach 1 Minute'], ['use', 'screen', 'hestara_idle_close', 'Nach 1 Minute'],['use', 'perf', 'performance', 'An']];
 for (const [tile, block, key, label] of SELECTS) {
   await openTile(tile);
   const was = await comboVal(block, key);
@@ -226,19 +226,19 @@ for (const [tile, block, key, sel, v] of [['house', 'scenes', 'scenes_title', 'i
 }
 // An option of the integration (electricity price): saved through the same bar.
 await openTile('wx');
-const priceWas = (await c.cmd({ type: 'casora/options/get' })).options?.price_kwh;
+const priceWas = (await c.cmd({ type: 'hestara/options/get' })).options?.price_kwh;
 const priceSet = await P(`const inp = p.shadowRoot.querySelector('#pane [data-pkey="nb-outdoor"] .cs-num input'); if (!inp) return false;
   inp.value = '0,31'; inp.dispatchEvent(new Event('input', { bubbles: true })); return true;`);
 const pbar = await saveBar();
 await wait(4000);
-const priceNow = (await c.cmd({ type: 'casora/options/get' })).options?.price_kwh;
+const priceNow = (await c.cmd({ type: 'hestara/options/get' })).options?.price_kwh;
 await check('Strompreis (Integrations-Option) über die Leiste gespeichert', priceSet && pbar.clicked && priceNow === 0.31, { priceWas, priceNow, pbar });
 await reopen(); await openTile('wx');
 await P(`const inp = p.shadowRoot.querySelector('#pane [data-pkey="nb-outdoor"] .cs-num input'); inp.value = arg == null ? '' : String(arg).replace('.', ',');
   inp.dispatchEvent(new Event('input', { bubbles: true }));`, priceWas ?? null);
 await saveBar();
 await wait(4000);
-await check('Strompreis zurück', (await c.cmd({ type: 'casora/options/get' })).options?.price_kwh === priceWas, priceWas);
+await check('Strompreis zurück', (await c.cmd({ type: 'hestara/options/get' })).options?.price_kwh === priceWas, priceWas);
 });
 
 // ── Unsaved changes: "Done", switching dashboards, HA sidebar ─────────────────────
@@ -262,19 +262,19 @@ await check('„Zurück“ bleibt im Studio, Änderung wartet', await P('return 
 await P(`p.$('donebtn').click();`); await ask();
 await answer('^Verwerfen$');
 await wait(1500);
-await check('„Verwerfen“ verlässt das Studio ohne zu speichern', !/casora-studio/.test(page.url()) && (await cfg12()) === c12, { url: page.url() });
+await check('„Verwerfen“ verlässt das Studio ohne zu speichern', !/hestara-studio/.test(page.url()) && (await cfg12()) === c12, { url: page.url() });
 await reopen();
 await flipClock();
 await P(`p.$('donebtn').click();`); await ask();
 await answer('^Speichern$');
 await wait(2500);
-await check('„Speichern“ speichert und verlässt das Studio', !/casora-studio/.test(page.url()) && (await cfg12()) !== c12, { url: page.url() });
+await check('„Speichern“ speichert und verlässt das Studio', !/hestara-studio/.test(page.url()) && (await cfg12()) !== c12, { url: page.url() });
 await reopen();
 await flipClock();
 await saveBar();
 const saved12 = await cfg12();
 // Switching dashboards with unsaved settings.
-const other = (await casoraDashboards()).find((d) => !d.mobile && d.url !== dash);
+const other = (await hestaraDashboards()).find((d) => !d.mobile && d.url !== dash);
 if (other) {
   await flipClock();
   await P(`p._dashSwitchPick('dash:' + arg);`, other.url);
@@ -296,7 +296,7 @@ if (nav) {
   const d3 = await ask();
   await check('HA-Seitenleiste fragt bei Ungespeichertem', !!d3 && d3.includes('Verwerfen'), d3);
   await answer('^Zurück$');
-  await check('„Zurück“ bleibt im Studio', /casora-studio/.test(page.url()), page.url());
+  await check('„Zurück“ bleibt im Studio', /hestara-studio/.test(page.url()), page.url());
 }
 await P(`await p._csDiscardAll();`);
 // The bell's own switch: the card stays open (rows visible), switched back it is as before.

@@ -1,12 +1,12 @@
 // Nav motion badge: only a plain entity ID goes into the expression.   node dev/unit/motion_badge_entity_only.mjs
-// @deckt: custom_components/casora/panel/casora-panel.js#retargetRoutes
+// @deckt: custom_components/hestara/panel/hestara-panel.js#retargetRoutes
 // HACS review round 5, point 3: retargetRoutes() builds "[[[ … states['<motion_entity>'] … ]]]" from a room
 // variable. A value from an imported file (or a hand edit) like "binary_sensor.x'];steal();//" must not become
 // code: such a room gets no badge, a plain entity ID still does.
 import fs from 'node:fs';
 import assert from 'node:assert/strict';
 
-const src = fs.readFileSync(new URL('../../custom_components/casora/panel/casora-panel.js', import.meta.url), 'utf8');
+const src = fs.readFileSync(new URL('../../custom_components/hestara/panel/hestara-panel.js', import.meta.url), 'utf8');
 function grab(re) {
   const m = re.exec(src);
   assert.ok(m, 'not found: ' + re);
@@ -40,7 +40,7 @@ const rooms = [
   { name: 'Bath', path: 'bath', variables: { motion_entity: 'binary_sensor.bath_door', motion_entity_2: 'binary_sensor.bath_shower' } },
   { name: 'Attic', path: 'attic', variables: { motion_entity: 'binary_sensor.attic', motion_entity_2: "binary_sensor.x'];steal();//" } },
 ];
-const r = S.retargetRoutes({ views: [{ cards: [{ type: 'custom:casora-nav', routes: [] }] }] }, 'd', rooms);
+const r = S.retargetRoutes({ views: [{ cards: [{ type: 'custom:hestara-nav', routes: [] }] }] }, 'd', rooms);
 const routes = (r.config || r).views[0].cards[0].routes;
 const by = Object.fromEntries(routes.map((x) => [x.label, x]));
 assert.ok(by.Kitchen.badge && by.Kitchen.badge.show.includes("states['binary_sensor.example_motion']"), 'plain entity ID: badge');

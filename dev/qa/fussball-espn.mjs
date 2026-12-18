@@ -1,4 +1,4 @@
-// Feste ESPN-Antworten für die Fußball-Kachel im Testhaus (Sensor aus dev/casora_mock/fussball.py).
+// Feste ESPN-Antworten für die Fußball-Kachel im Testhaus (Sensor aus dev/hestara_mock/fussball.py).
 // Das Popup lädt Tabelle und Form direkt bei ESPN – Tests sollen nicht vom Netz abhängen, deshalb
 // fängt espnRoute(page|context) alle Aufrufe an site.api.espn.com ab und antwortet mit erfundenen
 // Vereinen (18er-Liga, FC Nordhafen auf Platz 7, SV Lindenberg auf 11). Aufbau wie echte ESPN-Antworten
@@ -80,7 +80,7 @@ export async function espnRoute(target, { next = null } = {}) {
 export async function espnInit(context, { next = null } = {}) {
   await context.addInitScript(([bodies]) => {
     const orig = window.fetch;
-    if (!orig || orig.__casoraEspn) return;
+    if (!orig || orig.__hestaraEspn) return;
     const wrapped = function (input, init) {
       const u = String((input && input.url) || input || '');
       if (/^https:\/\/site\.api\.espn\.com\//.test(u)) {
@@ -89,7 +89,7 @@ export async function espnInit(context, { next = null } = {}) {
       }
       return orig.call(this, input, init);
     };
-    wrapped.__casoraEspn = true;
+    wrapped.__hestaraEspn = true;
     window.fetch = wrapped;
   }, [{ standings, summary, team: team(next) }]);
 }

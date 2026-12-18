@@ -1,13 +1,13 @@
 // #383: a Verlauf whose sensor is unavailable showed its last recorded value as „Jetzt“. It is the last known one.
 //   node dev/unit/chart_offline_not_now.mjs
-// @deckt: custom_components/casora/scripts/casora-chart.js#_line
+// @deckt: custom_components/hestara/scripts/hestara-chart.js#_line
 import fs from 'node:fs';
 import assert from 'node:assert/strict';
 
-const src = fs.readFileSync(new URL('../../custom_components/casora/scripts/casora-chart.js', import.meta.url), 'utf8');
+const src = fs.readFileSync(new URL('../../custom_components/hestara/scripts/hestara-chart.js', import.meta.url), 'utf8');
 const node = () => ({ style: {}, children: [], setAttribute() {}, appendChild(c) { this.children.push(c); }, insertBefore() {}, querySelectorAll: () => [] });
 let Chart = null;
-const win = { casoraLocale: () => 'de', casoraTr: (s) => s, casoraEsc: String };
+const win = { hestaraLocale: () => 'de', hestaraTr: (s) => s, hestaraEsc: String };
 new Function('window', 'customElements', 'HTMLElement', 'document', src)(win, { get: () => null, define: (n, c) => { Chart = c; } }, class {},
   { createElementNS: node, createElement: node });
 

@@ -5,10 +5,10 @@
 // opens „Türen & Fenster“ of the whole house; since 26.10.63 the badge's overview popup „Sicherheit“ (rows Türen,
 // Fenster, Jalousien lead there) on every device. Copies of the arbeit dashboards without security entries
 // on Home (qa-sicher-leer, deleted at the end); door and window states only faked in the browser.
-import { open, casoraDashboard, dashboard, fakeStates, stable, check, need, finish, atFinish } from './lib.mjs';
+import { open, hestaraDashboard, dashboard, fakeStates, stable, check, need, finish, atFinish } from './lib.mjs';
 import { ws } from '../ws.mjs';
 
-const dash = await casoraDashboard((d) => (d.config.views || []).length > 1);
+const dash = await hestaraDashboard((d) => (d.config.views || []).length > 1);
 await need('Desktop dashboard with its phone counterpart', dash && dash.phone);
 const SEC = /^(security_(entity_\d+|locks|lock_entity(_2)?|cameras|label_\d+)|alarm_entity|lock_entity(_2)?)$/;
 const homeIdx = (cfg) => Math.max(0, (cfg.views || []).findIndex((v) => v.path === 'home'));
@@ -43,12 +43,12 @@ atFinish(async () => {
 c.close();
 
 const badge = () => window.__pierce('button-card')
-  .filter((b) => [].concat((b._config || {}).template || []).includes('casora_badge_security_group'))
+  .filter((b) => [].concat((b._config || {}).template || []).includes('hestara_badge_security_group'))
   .map((b) => { const r = b.getBoundingClientRect(); return { x: r.x + r.width / 2, y: r.y + r.height / 2, w: r.width,
     text: ((b.shadowRoot && b.shadowRoot.querySelector('ha-card')) || {}).innerText || '' }; })
   .filter((b) => b.w > 0);
 const popup = () => {
-  const p = window.__pierce('casora-popup').find((x) => x.hasAttribute('open'));
+  const p = window.__pierce('hestara-popup').find((x) => x.hasAttribute('open'));
   if (!p) return null;
   const out = [];
   const walk = (root) => root.childNodes.forEach((n) => {
@@ -68,9 +68,9 @@ const openAll = async (page) => {
 };
 
 for (const dev of [
-  { name: 'Desktop', url: 'qa-sicher-leer', idx: homeIdx(D), o: { width: 1440, height: 900, theme: 'Casora' } },
-  { name: 'Tablet quer', url: 'qa-sicher-leer', idx: homeIdx(D), o: { width: 1024, height: 768, theme: 'Casora' } },
-  { name: 'Handy', url: 'qa-sicher-leer-mobile', idx: homeIdx(M), o: { width: 393, height: 852, mobile: true, theme: 'Casora' } },
+  { name: 'Desktop', url: 'qa-sicher-leer', idx: homeIdx(D), o: { width: 1440, height: 900, theme: 'Hestara' } },
+  { name: 'Tablet quer', url: 'qa-sicher-leer', idx: homeIdx(D), o: { width: 1024, height: 768, theme: 'Hestara' } },
+  { name: 'Handy', url: 'qa-sicher-leer-mobile', idx: homeIdx(M), o: { width: 393, height: 852, mobile: true, theme: 'Hestara' } },
 ]) {
   const { page } = await open(dev.o);
   const views = (dev.url.endsWith('-mobile') ? M : D).views;
@@ -83,7 +83,7 @@ for (const dev of [
   const p = await stable(page, popup);
   // Since 26.10.63 (owner): the badge's overview popup „Sicherheit“ with Türen and Fenster as rows (was „Türen & Fenster“).
   await check(`${dev.name}: tap opens the overview „Sicherheit“ with Türen/Fenster rows`, !!p && /Sicherheit/.test(p) && /Türen|Fenster/.test(p) && !/Türen & Fenster/.test(p), p);
-  const filter = await page.evaluate(() => (document.querySelector('home-assistant').hass.states['input_select.casora_mobile_filter'] || {}).state);
+  const filter = await page.evaluate(() => (document.querySelector('home-assistant').hass.states['input_select.hestara_mobile_filter'] || {}).state);
   if (dev.o.mobile) await check(`${dev.name}: no filter set instead`, filter !== 'security', filter);
 }
 await finish();

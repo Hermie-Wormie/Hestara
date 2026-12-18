@@ -1,32 +1,32 @@
 // @zustand: arbeit
 // @parallel: ui
-// @deckt: custom_components/casora/scripts/casora-core.js#cinema
+// @deckt: custom_components/hestara/scripts/hestara-core.js#cinema
 // Reported 14.12.2026 (cinema stage, light): at 0:00 the knob of the progress bar was cut in half by the content's
 // edge. Expected (phone WebKit 393, desktop 1440): at the start and at the end the whole knob with its ring is
 // visible, nothing around it clips, and the bar keeps the width of the times below it.
-import { open, casoraDashboards, dashboard, check, need, finish, usePage, fakeStates } from './lib.mjs';
+import { open, hestaraDashboards, dashboard, check, need, finish, usePage, fakeStates } from './lib.mjs';
 
-const all = await casoraDashboards();
+const all = await hestaraDashboards();
 const desk = all.find((d) => !d.mobile && d.url === 'qa-arbeit') || all.find((d) => !d.mobile);
-await need('a Casora dashboard', desk, all.map((d) => d.url));
+await need('a Hestara dashboard', desk, all.map((d) => d.url));
 
 const openMedia = (page, id) => page.evaluate(async (id) => {
   const ha = document.querySelector('home-assistant');
-  try { window.casoraPopup.close(); } catch (e) { /* closed */ }
+  try { window.hestaraPopup.close(); } catch (e) { /* closed */ }
   await new Promise((r) => setTimeout(r, 700));
   const old = window.__pierce('button-card').find((b) => { const q = b.getBoundingClientRect(); return q.width > 120 && q.height > 60 && q.top > 60; });
   const el = document.createElement('button-card');
-  el.setConfig({ type: 'custom:button-card', template: 'casora_media', entity: id });
+  el.setConfig({ type: 'custom:button-card', template: 'hestara_media', entity: id });
   el.hass = ha.hass; old.parentNode.insertBefore(el, old);
   await new Promise((r) => setTimeout(r, 700));
-  el.addEventListener('hass-action', (ev) => { ev.stopPropagation(); window.casoraPopup.open(ev.detail.config.tap_action.casora_popup); }, { capture: true, once: true });
+  el.addEventListener('hass-action', (ev) => { ev.stopPropagation(); window.hestaraPopup.open(ev.detail.config.tap_action.hestara_popup); }, { capture: true, once: true });
   el._handleAction({ detail: { action: 'tap' } }, { isIcon: false });
   await new Promise((r) => setTimeout(r, 2200));
   el.remove();
 }, id);
 // The knob with its 4 px ring against every clipping box around it (through the shadow roots).
 const knob = (page) => page.evaluate(() => {
-  const s = window.casoraPopup.surface, one = (q) => window.__pierce(q, s).find((n) => n.getBoundingClientRect().width > 0);
+  const s = window.hestaraPopup.surface, one = (q) => window.__pierce(q, s).find((n) => n.getBoundingClientRect().width > 0);
   const k = one('.hm-knob'), t = one('.hm-prog .hm-track'), w = one('.hm-times');
   if (!k) return null;
   const r = k.getBoundingClientRect(), cut = [];
@@ -42,7 +42,7 @@ const knob = (page) => page.evaluate(() => {
 });
 
 for (const [dev, o] of [['phone', { width: 393, height: 852, mobile: true, safari: true }], ['desktop', { width: 1440, height: 900 }]]) {
-  const { page } = await open({ theme: 'Casora', dark: false, ...o });
+  const { page } = await open({ theme: 'Hestara', dark: false, ...o });
   usePage(page);
   await dashboard(page, desk.url);
   const id = await page.evaluate(() => Object.values(document.querySelector('home-assistant').hass.states).filter((s) => s.entity_id.startsWith('media_player.') && !/playstation|xbox/i.test(s.attributes.friendly_name || s.entity_id)).map((s) => s.entity_id)[0]);

@@ -1,5 +1,5 @@
 // Popup-Geometrie und Kontrast (Design-Audit 1.3, 10.10.2026) – Messfunktion für dev/qa/popup-raender.mjs --geo.
-// Läuft im Browser am offenen Popup (Casora-Popup bzw. HA-Dialog), durch alle Shadow-DOMs. Gemessen wird:
+// Läuft im Browser am offenen Popup (Hestara-Popup bzw. HA-Dialog), durch alle Shadow-DOMs. Gemessen wird:
 //  - Zeilen-Platten (Fläche mit Rundung, 36–110 px hoch) mit Symbolkreis links: Abstand Kreis–Platte
 //    links = oben = unten (±1 px, „ring“), Radius konzentrisch: min(Plattenradius, Höhe/2) = Kreisradius
 //    + Abstand (±2 px, „radius“); je Popup gleicher linker Abstand in allen Zeilen gleicher Höhe („zeilen“).
@@ -17,7 +17,7 @@ export const MEASURE_GEO = () => {
   const parentOf = (e) => e.assignedSlot || e.parentNode || (e.host || null);
   const up = (e) => { const p = parentOf(e); return p && p.nodeType === 11 ? p.host : p; };
   // window.__qaGeoRoot: andere Wurzel als das Popup (z. B. eine Kachel, dev/qa/matrix-bilder.mjs).
-  let frame = window.__qaGeoRoot || (window.casoraPopup && window.casoraPopup.surface);
+  let frame = window.__qaGeoRoot || (window.hestaraPopup && window.hestaraPopup.surface);
   if (!frame) {
     for (const d of window.__pierce('ha-dialog, ha-adaptive-dialog, ha-md-dialog, ha-wa-dialog, ha-more-info-dialog')) {
       const r = d.getBoundingClientRect(); if (r.width > 80 && r.height > 80) { frame = d; break; }

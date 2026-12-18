@@ -27,7 +27,7 @@ sys.path.insert(0, ROOT)
 
 from homeassistant.config_entries import ConfigEntryState  # noqa: E402
 
-from custom_components.casora import mealie_plan as M  # noqa: E402
+from custom_components.hestara import mealie_plan as M  # noqa: E402
 
 fails = 0
 
@@ -149,7 +149,7 @@ async def main():
     # Signed images: only meals with an image, the key as ?v=.
     out = M.with_images(hass, data, "rt1")
     img = out["featured"].get("image")
-    check("featured image signed", img == f"/api/casora/mealie/image/{RID_A}?v=AiIo&authSig=rt1", img)
+    check("featured image signed", img == f"/api/hestara/mealie/image/{RID_A}?v=AiIo&authSig=rt1", img)
     check("no image without one", "image" not in out["days"][0]["meals"][1])
     check("image key not sent", all("image_key" not in m and "has_image" not in m for d in out["days"] for m in d["meals"]))
 
@@ -183,7 +183,7 @@ async def main():
     check("recipe failing: plan without detail", d7["state"] == "ok" and d7["featured"]["name"] == "Pumpkin soup" and "detail" not in d7["featured"])
 
     # Image view: recipes outside the plan and malformed ids are refused before anything is fetched.
-    view = M.CasoraMealieImageView()
+    view = M.HestaraMealieImageView()
     req = SimpleNamespace(app={"hass": hass}, query={})
     r1 = await view.get(req, "5b055066-d57d-4fd0-8dfd-a2c2f07b36ff")
     check("image: recipe outside the plan refused", r1.status == 404)

@@ -1,10 +1,10 @@
 // Studio screensaver preview loader: the Studio loads the calendar title rule and passes its settings draft.
-// @deckt: custom_components/casora/panel/casora-panel-settings.js#_csSaverPreview
+// @deckt: custom_components/hestara/panel/hestara-panel-settings.js#_csSaverPreview
 //   node dev/unit/calendar_studio_preview_loader.mjs
 import assert from 'node:assert/strict';
 import fs from 'node:fs';
 
-const src = fs.readFileSync(new URL('../../custom_components/casora/panel/casora-panel-settings.js', import.meta.url), 'utf8');
+const src = fs.readFileSync(new URL('../../custom_components/hestara/panel/hestara-panel-settings.js', import.meta.url), 'utf8');
 const start = src.indexOf('P._csSaverPreview = function');
 const end = src.indexOf('P._csFillNeu = function');
 assert.ok(start > 0 && end > start, 'the Studio screensaver preview function is found in the settings panel');

@@ -6,10 +6,10 @@
 //        --neu http://localhost:8196 [--neu-dir .] --out /pfad/bildvergleich [--jobs 8]
 //
 // Weitere Schalter:
-//   --neu-lokal        Skripte/Studio-JS der Seite „neu“ aus --neu-dir statt aus ihrem HA (wie CASORA_LOCAL=1):
+//   --neu-lokal        Skripte/Studio-JS der Seite „neu“ aus --neu-dir statt aus ihrem HA (wie HESTARA_LOCAL=1):
 //                      so reicht ein HA für vorher/nachher, wenn sich nur JS geändert hat (--neu = --alt).
-//   --theme "Casora"   HA-Theme beider Seiten (Standard Casora), immer hell und dunkel
-//   --dash a,b               Desktop-Dashboards (Handy = <url>-mobile); Standard: alle Casora-Dashboards
+//   --theme "Hestara"   HA-Theme beider Seiten (Standard Hestara), immer hell und dunkel
+//   --dash a,b               Desktop-Dashboards (Handy = <url>-mobile); Standard: alle Hestara-Dashboards
 //                            außer Fixture/Importkopien (dashboard-hemma*, *importiert*)
 //   --vp desktop,tablet,handy  Viewports (Standard alle drei)
 //   --popups n               höchstens n Popup-Arten (Standard 16)
@@ -30,7 +30,7 @@ const HERE = path.dirname(new URL(import.meta.url).pathname);
 const arg = (k, d) => { const i = process.argv.indexOf('--' + k); return i > 0 ? process.argv[i + 1] : d; };
 const flag = (k) => process.argv.includes('--' + k);
 
-const OUT = path.resolve(arg('out', '/tmp/casora-bildvergleich'));
+const OUT = path.resolve(arg('out', '/tmp/hestara-bildvergleich'));
 const BEW = arg('bewertung', null);
 fs.mkdirSync(path.join(OUT, 'bilder'), { recursive: true });
 
@@ -83,11 +83,11 @@ if (flag('nur-bericht')) { bericht(); process.exit(0); }
 // ── Aufbau ────────────────────────────────────────────────────────────────────
 const SIDES = {
   alt: { url: arg('alt'), dir: path.resolve(arg('alt-dir', '.')) },
-  neu: { url: arg('neu', process.env.CASORA_URL || 'http://localhost:8124'), dir: path.resolve(arg('neu-dir', path.join(HERE, '../..'))) },
+  neu: { url: arg('neu', process.env.HESTARA_URL || 'http://localhost:8124'), dir: path.resolve(arg('neu-dir', path.join(HERE, '../..'))) },
 };
 if (!SIDES.alt.url) { console.error('--alt <url> fehlt'); process.exit(2); }
 const JOBS = Number(arg('jobs', 8));
-const THEME = arg('theme', 'Casora');
+const THEME = arg('theme', 'Hestara');
 const MAXPOP = Number(arg('popups', 16));
 const VPS = arg('vp', 'desktop,tablet,handy').split(',');
 const FARBE = 40;           // Kanal-Abstand, ab dem ein Pixel als verändert gilt (Kantenglättung bleibt darunter)
@@ -108,8 +108,8 @@ function findPlaywright() {
 const { chromium } = await import(findPlaywright());
 
 for (const [k, s] of Object.entries(SIDES)) {
-  s.tok = JSON.parse(execFileSync(process.execPath, [path.join(HERE, 'token.mjs')], { env: { ...process.env, CASORA_URL: s.url } }).toString());
-  s.version = JSON.parse(fs.readFileSync(path.join(s.dir, 'custom_components/casora/manifest.json'), 'utf8')).version;
+  s.tok = JSON.parse(execFileSync(process.execPath, [path.join(HERE, 'token.mjs')], { env: { ...process.env, HESTARA_URL: s.url } }).toString());
+  s.version = JSON.parse(fs.readFileSync(path.join(s.dir, 'custom_components/hestara/manifest.json'), 'utf8')).version;
   s.name = k + ' ' + s.version;
 }
 
@@ -138,9 +138,9 @@ for (const d of dashList.filter((x) => x.mode === 'storage')) {
   if (desk.length && !desk.includes(d.url_path) && !desk.includes(d.url_path.replace(/-mobile$/, ''))) continue;
   if (!desk.length && (/^dashboard-hemma|importiert|^map$/.test(d.url_path))) continue;
   try { cfgs[d.url_path] = await c.cmd({ type: 'lovelace/config', url_path: d.url_path }); } catch (e) { continue; }
-  if (!/casora_room|casora_mobile/.test(JSON.stringify(cfgs[d.url_path]))) delete cfgs[d.url_path];
+  if (!/hestara_room|hestara_mobile/.test(JSON.stringify(cfgs[d.url_path]))) delete cfgs[d.url_path];
 }
-const expOpts = await c.cmd({ type: 'get_states' }).then((s) => ((s.find((x) => x.entity_id === 'input_select.casora_expanded_row') || {}).attributes || {}).options || []);
+const expOpts = await c.cmd({ type: 'get_states' }).then((s) => ((s.find((x) => x.entity_id === 'input_select.hestara_expanded_row') || {}).attributes || {}).options || []);
 c.close();
 if (!desk.length) desk = Object.keys(cfgs).filter((u) => !/-mobile$/.test(u));
 const firstDash = desk[0];
@@ -180,7 +180,7 @@ for (const vp of VPS) {
       });
     }
   }
-  if (firstDash) views.push({ vp, studio: firstDash, url: '/casora-studio', titel: `Studio (${firstDash})` });
+  if (firstDash) views.push({ vp, studio: firstDash, url: '/hestara-studio', titel: `Studio (${firstDash})` });
 }
 const tasks = [];
 for (const v of views) for (const [thema, dark] of THEMES) tasks.push({ ...v, thema, dark });
@@ -196,7 +196,7 @@ const PIERCE = `
       r.querySelectorAll('*').forEach((e) => { if (e.shadowRoot) walk(e.shadowRoot); }); })(root || document);
     return out;
   };
-  window.__panel = function () { return window.__pierce('casora-panel')[0] || null; };`;
+  window.__panel = function () { return window.__pierce('hestara-panel')[0] || null; };`;
 
 // Schreibsperre: jeder schreibende Aufruf (Dienste, …/save, set_user_data …) wird nur protokolliert.
 const BLOCK = `(() => {
@@ -230,9 +230,9 @@ async function newPage(browser, side, t) {
     userAgent: vp.mobile ? 'Mozilla/5.0 (iPhone; CPU iPhone OS 18_5 like Mac OS X) AppleWebKit/605.1.15 (KHTML, like Gecko) Mobile/15E148' : undefined,
   });
   if (side === SIDES.neu && flag('neu-lokal')) {
-    const CC = path.join(SIDES.neu.dir, 'custom_components/casora/');
-    await ctx.route(/\/casora_(scripts|panel|studio|assets)\/[^?]*\.js(\?|$)/, async (r) => {
-      const m = new URL(r.request().url()).pathname.match(/^\/casora_(\w+)\/(.*)$/);
+    const CC = path.join(SIDES.neu.dir, 'custom_components/hestara/');
+    await ctx.route(/\/hestara_(scripts|panel|studio|assets)\/[^?]*\.js(\?|$)/, async (r) => {
+      const m = new URL(r.request().url()).pathname.match(/^\/hestara_(\w+)\/(.*)$/);
       const f = [CC + (m[1] === 'scripts' ? 'scripts' : 'panel') + '/' + m[2], CC + m[2]].find((c) => fs.existsSync(c));
       if (!f) return r.continue();
       return r.fulfill({ contentType: 'application/javascript', body: fs.readFileSync(f, 'utf8') });
@@ -255,9 +255,9 @@ async function newPage(browser, side, t) {
     localStorage.setItem('hassTokens', JSON.stringify({ access_token: tk.access_token, token_type: 'Bearer', expires_in: tk.expires_in,
       refresh_token: tk.refresh_token, hassUrl: base, clientId: base + '/', expires: Date.now() + tk.expires_in * 1000 }));
     localStorage.setItem('selectedTheme', JSON.stringify({ theme, dark }));
-    localStorage.setItem('casora.seenVersion', version);
-    localStorage.setItem('casora.umzug.off', '1');
-    localStorage.setItem('casora_mobile_filter', filter || 'all');
+    localStorage.setItem('hestara.seenVersion', version);
+    localStorage.setItem('hestara.umzug.off', '1');
+    localStorage.setItem('hestara_mobile_filter', filter || 'all');
   }, [side.tok, side.url, side.version, THEME, t.dark, t.filter]);
   await ctx.addInitScript(BLOCK);
   const page = await ctx.newPage();
@@ -289,8 +289,8 @@ async function openView(p, side, t) {
     // Handy-Raum: Filter wie ein Tipp auf den Raumkopf setzen (der gespeicherte Wert allein reicht
     // nicht – das Handy-Layout startet auf „Alle“).
     if (t.filter && t.filter !== 'all') {
-      await p.page.waitForFunction(() => !!window._casoraFilter, null, { timeout: 30000 });
-      await p.page.evaluate((f) => window._casoraFilter.set(f), t.filter);
+      await p.page.waitForFunction(() => !!window._hestaraFilter, null, { timeout: 30000 });
+      await p.page.evaluate((f) => window._hestaraFilter.set(f), t.filter);
       await p.page.waitForTimeout(1500);
     }
     // warten, bis die Zahl der Karten 1,5 s stabil ist
@@ -306,7 +306,7 @@ async function openView(p, side, t) {
   await settle(p.page);
 }
 
-// Größter innerer Scroll-Bereich (Casora-Räume scrollen in der Raum-Karte, nicht im Dokument).
+// Größter innerer Scroll-Bereich (Hestara-Räume scrollen in der Raum-Karte, nicht im Dokument).
 async function scroller(page) {
   return page.evaluate(() => {
     const se = document.scrollingElement;
@@ -329,7 +329,7 @@ async function reset(p, side, t) {
   await closePopups(p.page);
   if (!p.page.url().endsWith(t.url)) await openView(p, side, t);
   await p.page.evaluate((f) => {
-    try { if (window._casoraFilter && f) window._casoraFilter.set(f); } catch (e) {}
+    try { if (window._hestaraFilter && f) window._hestaraFilter.set(f); } catch (e) {}
     if (window.__bvScroll) window.__bvScroll.scrollTop = 0; window.scrollTo(0, 0);
   }, t.filter || (t.vp === 'handy' ? 'all' : null)).catch(() => {});
   await p.page.waitForTimeout(500);
@@ -342,14 +342,14 @@ async function shoot(page, file) {
 
 async function closePopups(page) {
   await page.evaluate(() => {
-    try { window.casoraPopup && window.casoraPopup.close(); } catch (e) {}
+    try { window.hestaraPopup && window.hestaraPopup.close(); } catch (e) {}
     window.__pierce('ha-more-info-dialog, ha-dialog[open]').forEach((d) => { try { d.closeDialog ? d.closeDialog() : d.close && d.close(); } catch (e) {} });
   }).catch(() => {});
   await page.keyboard.press('Escape').catch(() => {});
   await page.waitForTimeout(700);
 }
 
-// Popup-Kandidaten: Karten mit Casora-Popup (je Vorlage einmal) + Glocke + Einstellungen.
+// Popup-Kandidaten: Karten mit Hestara-Popup (je Vorlage einmal) + Glocke + Einstellungen.
 async function popupTargets(page) {
   return page.evaluate(() => {
     const out = [], seen = new Set();
@@ -358,8 +358,8 @@ async function popupTargets(page) {
       if (!r.width || !r.height) return;
       const tpl = [].concat(c.template || []).join(',');
       const ta = c.tap_action || {};
-      const special = /casora_notifications_button|casora_settings_button/.test(tpl);
-      if (!special && !(ta.casora_popup && String(ta.action) !== 'call-service')) return;
+      const special = /hestara_notifications_button|hestara_settings_button/.test(tpl);
+      if (!special && !(ta.hestara_popup && String(ta.action) !== 'call-service')) return;
       const key = tpl + '|' + (c.entity || '');
       const dedupe = tpl || key;
       if (seen.has(dedupe)) return;
@@ -384,7 +384,7 @@ async function clickTarget(page, key) {
     if (!b) return null;
     b.scrollIntoView({ block: 'center' });
     const r = b.getBoundingClientRect();
-    window._casoraLastTile = { el: b, at: Date.now() };
+    window._hestaraLastTile = { el: b, at: Date.now() };
     return { x: r.x + Math.min(r.width / 2, 40), y: r.y + r.height / 2 };
   }, key);
   if (!pos) return false;
@@ -395,9 +395,9 @@ async function clickTarget(page, key) {
 }
 async function fakeExpanded(page, v) {
   return page.evaluate((v) => {
-    const ha = document.querySelector('home-assistant'); const id = 'input_select.casora_expanded_row';
+    const ha = document.querySelector('home-assistant'); const id = 'input_select.hestara_expanded_row';
     const s = ha && ha.hass && ha.hass.states[id]; if (!s) return false;
-    // A fake from no person that changed now: the per-device row (u05-09, casora-core _casoraRow) follows it like an
+    // A fake from no person that changed now: the per-device row (u05-09, hestara-core _hestaraRow) follows it like an
     // automation's change; the old version shows the state as it is.
     const t = new Date().toISOString();
     const states = { ...ha.hass.states, [id]: { ...s, state: v, context: { id: 'qa' }, last_changed: t, last_updated: t } };

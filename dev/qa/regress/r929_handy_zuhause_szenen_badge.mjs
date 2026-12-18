@@ -1,18 +1,18 @@
 // @zustand: arbeit
-// @deckt: dashboards/casora/button_card_templates.json#casora_mobile_filter_badges, custom_components/casora/phone_badges.py#home_badges, custom_components/casora/panel/casora-panel.js#_miniModel,PHONE_FILTERS, custom_components/casora/panel/casora-panel-addons.js#__casoraSceneMode
+// @deckt: dashboards/hestara/button_card_templates.json#hestara_mobile_filter_badges, custom_components/hestara/phone_badges.py#home_badges, custom_components/hestara/panel/hestara-panel.js#_miniModel,PHONE_FILTERS, custom_components/hestara/panel/hestara-panel-addons.js#__hestaraSceneMode
 // #243: the Scenes badge on the phone's Home. The desktop's Home shows scenes as a badge (show_scenes). Expected:
 // with the new switch off (default) the phone's Home badge row has no Scenes badge, as before; with "Also show on
 // the phone" (show_scenes_phone) it has one, and a tap opens the scenes page (filter room_scenes). A phone room page
 // never gets a Scenes badge. In the Studio the switch sits in the Scenes section (badge mode), flipping it is a
 // draft (dashboard not saved, the miniphone's Home model has the badge) and discarding takes it back.
 // Writes the desktop dashboard (test HA only) and restores it.
-import { open, usePage, casoraDashboard, dashboard, stable, check, need, finish, atFinish, studio, studioRetry } from './lib.mjs';
+import { open, usePage, hestaraDashboard, dashboard, stable, check, need, finish, atFinish, studio, studioRetry } from './lib.mjs';
 import { ws } from '../ws.mjs';
 
-const dash = await casoraDashboard();
-await need('Casora dashboard with a phone layout', dash && dash.phone);
+const dash = await hestaraDashboard();
+await need('Hestara dashboard with a phone layout', dash && dash.phone);
 const c0 = await ws();
-const scenes = (await c0.cmd({ type: 'get_states' })).filter((s) => s.entity_id.startsWith('scene.') && !s.entity_id.startsWith('scene.casora'));
+const scenes = (await c0.cmd({ type: 'get_states' })).filter((s) => s.entity_id.startsWith('scene.') && !s.entity_id.startsWith('scene.hestara'));
 c0.close();
 await need('at least one scene', scenes.length >= 1);
 
@@ -35,7 +35,7 @@ atFinish(async () => { if (!restored) { restored = true; await save(d0); } });
 // page is open). The badge row scrolls sideways, so a badge may sit right of the screen and still count.
 const sceneBadges = () => window.__pierce('button-card')
   .filter((x) => {
-    if (![].concat((x._config || {}).template || []).includes('casora_badge_scene_group')) return false;
+    if (![].concat((x._config || {}).template || []).includes('hestara_badge_scene_group')) return false;
     const r = x.getBoundingClientRect();
     if (!(r.width > 0)) return false;
     for (let n = x; n; n = n.parentNode || n.host) {
@@ -50,8 +50,8 @@ const phoneHome = async (want, label) => {
   const ph = await open({ width: 393, height: 852, mobile: true, dark: true });
   usePage(ph.page);
   await dashboard(ph.page, dash.phone.url + '/home', 3);
-  await ph.page.evaluate(() => window.casoraPhoneRoom && window.casoraPhoneRoom.refresh && window.casoraPhoneRoom.refresh());
-  await ph.page.evaluate(() => window._casoraFilter && window._casoraFilter.set('all'));
+  await ph.page.evaluate(() => window.hestaraPhoneRoom && window.hestaraPhoneRoom.refresh && window.hestaraPhoneRoom.refresh());
+  await ph.page.evaluate(() => window._hestaraFilter && window._hestaraFilter.set('all'));
   const n = await stable(ph.page, sceneBadges, null, { max: 12000, until: (v) => v === want });
   await check(label + ' (' + n + ')', n === want, n);
   return ph;
@@ -66,25 +66,25 @@ await off.browser.close();
 await save(withHome({ show_scenes: true, show_scenes_phone: true }));
 const on = await phoneHome(1, 'switch on: Scenes badge on the phone\'s Home');
 const tapped = await on.page.evaluate(async () => {
-  const b = window.__pierce('button-card').find((x) => [].concat((x._config || {}).template || []).includes('casora_badge_scene_group') && x.getBoundingClientRect().width > 0);
+  const b = window.__pierce('button-card').find((x) => [].concat((x._config || {}).template || []).includes('hestara_badge_scene_group') && x.getBoundingClientRect().width > 0);
   const card = b && b.shadowRoot && b.shadowRoot.querySelector('ha-card');
   if (!card) return null;
   card.click();
   for (let i = 0; i < 20; i++) {
     await new Promise((r) => setTimeout(r, 250));
-    const s = window._casoraFilter && window._casoraFilter.get();
+    const s = window._hestaraFilter && window._hestaraFilter.get();
     if (s === 'room_scenes') return s;
   }
-  return window._casoraFilter && window._casoraFilter.get();
+  return window._hestaraFilter && window._hestaraFilter.get();
 });
 await check('tap opens the scenes page (room_scenes)', tapped === 'room_scenes', tapped);
 const roomKey = await on.page.evaluate(() => {
   // Room key like the phone's filter (roomKeyOf): "room_" + name in lower case, only a-z0-9.
-  const r = (window.casoraPhoneRoom && window.casoraPhoneRoom.rooms && window.casoraPhoneRoom.rooms()) || [];
+  const r = (window.hestaraPhoneRoom && window.hestaraPhoneRoom.rooms && window.hestaraPhoneRoom.rooms()) || [];
   return r.length ? 'room_' + String(r[0].name || '').trim().toLowerCase().replace(/[^a-z0-9]+/g, '') : null;
 });
 if (roomKey) {
-  await on.page.evaluate((k) => window._casoraFilter.set(k), roomKey);
+  await on.page.evaluate((k) => window._hestaraFilter.set(k), roomKey);
   const inRoom = await stable(on.page, sceneBadges, null, { max: 6000 });
   await check('phone room page: no Scenes badge (' + inRoom + ')', inRoom === 0, { roomKey, inRoom });
 } else console.log('    no phone room known here – room check skipped');
@@ -98,7 +98,7 @@ await studio(sp.page, dash.url);
 const st = await studioRetry(sp.page, dash.url, () => sp.page.evaluate(() => {
   const P = window.__panel();
   const card = P._csDashCard ? P._csDashCard('Scenes') : null;
-  const row = card && card.querySelector('.casora-scenephone');
+  const row = card && card.querySelector('.hestara-scenephone');
   const sw = row && row.querySelector('.sw');
   if (!sw) return { err: 'no switch', mode: P._scenesMode() };
   const before = sw.getAttribute('aria-checked');

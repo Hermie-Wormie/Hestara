@@ -1,16 +1,16 @@
-// Klima sub-badges in the air quality tones (owner, 27.10.2026): window.casoraComfortLevel (01-basis.js) –
+// Klima sub-badges in the air quality tones (owner, 27.10.2026): window.hestaraComfortLevel (01-basis.js) –
 // temperature by unit (°F converted to °C), humidity by percent. 0 green, 1 orange, 2 red.
 //   node dev/unit/comfort_level.mjs
 import fs from 'node:fs';
 import assert from 'node:assert/strict';
 
-const src = fs.readFileSync(new URL('../../custom_components/casora/scripts/local/01-basis.js', import.meta.url), 'utf8');
-const a = src.indexOf('window.casoraComfortLevel = function'), b = src.indexOf('window.casoraComfortColor', a);
-const c = src.indexOf('window.casoraComfortWord = function'), e = src.indexOf('};', c) + 2;
-assert.ok(a > 0 && b > a, 'casoraComfortLevel missing');
+const src = fs.readFileSync(new URL('../../custom_components/hestara/scripts/local/01-basis.js', import.meta.url), 'utf8');
+const a = src.indexOf('window.hestaraComfortLevel = function'), b = src.indexOf('window.hestaraComfortColor', a);
+const c = src.indexOf('window.hestaraComfortWord = function'), e = src.indexOf('};', c) + 2;
+assert.ok(a > 0 && b > a, 'hestaraComfortLevel missing');
 const w = {};
 new Function('window', src.slice(a, b) + src.slice(c, e))(w);
-const L = w.casoraComfortLevel;
+const L = w.hestaraComfortLevel;
 assert.equal(L('temp', 21, '°C'), 0, '21 °C green');
 assert.equal(L('temp', 18, '°C'), 1, '18 °C orange');
 assert.equal(L('temp', 25, '°C'), 1, '25 °C orange');
@@ -26,7 +26,7 @@ assert.equal(L('humidity', 35), 1, '35 % orange');
 assert.equal(L('humidity', 65), 1, '65 % orange');
 assert.equal(L('humidity', 25), 2, '25 % red');
 assert.equal(L('humidity', 75), 2, '75 % red');
-const W = w.casoraComfortWord;
+const W = w.hestaraComfortWord;
 assert.deepEqual([18, 21, 25, 16, 27].map((t) => W('temp', t, '°C')), ['Kühl', 'Angenehm', 'Warm', 'Kalt', 'Heiß'], 'temperature words');
 assert.equal(W('temp', 72, '°F'), 'Angenehm', '72 °F');
 assert.equal(W('temp', 80, '°F'), 'Heiß', '80 °F');

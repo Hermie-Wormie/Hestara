@@ -116,7 +116,7 @@ check("home assistant setup: copied English sentence flagged",
       any(e.startswith("translations/nl.json") and "Enter the access key now" in e for e in hits), hits)
 check("home assistant setup: [%key:…%] reference not flagged", not any("[%key:" in e for e in hits), hits)
 # The real tables: no English or German sentence copied into a further language.
-i18ncheck.SRC = os.path.join(i18ncheck.ROOT, "custom_components/casora/translations/dashboard")
+i18ncheck.SRC = os.path.join(i18ncheck.ROOT, "custom_components/hestara/translations/dashboard")
 i18ncheck.TR = os.path.dirname(i18ncheck.SRC)
 real = []
 for lang in i18ncheck.languages():

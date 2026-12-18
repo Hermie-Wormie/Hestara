@@ -1,38 +1,38 @@
 // @zustand: arbeit
-// @deckt: custom_components/casora/scripts/casora-core.js
+// @deckt: custom_components/hestara/scripts/hestara-core.js
 // Owner (01.11.2026, desktop, security popup armed „Nacht“): the menu behind „Alle (5)“ listed every mode again,
 // the moons' ones included, and its last row was cut off at the bottom over the moon. Now the moon is „Mehr (n)“
 // and its menu lists only the modes that are not moons already (n = rows); the chosen one stays hinterlegt. The menu
 // lies fully inside the popup below its head, every row visible (or the pane scrolls inside itself).
-//   CASORA_QA_SHOTS=<dir>: pictures there as well.
+//   HESTARA_QA_SHOTS=<dir>: pictures there as well.
 import fs from 'node:fs';
 import path from 'node:path';
-import { open, usePage, casoraDashboard, dashboard, fakeStates, check, need, finish } from './lib.mjs';
+import { open, usePage, hestaraDashboard, dashboard, fakeStates, check, need, finish } from './lib.mjs';
 
-const d = await casoraDashboard();
-await need('a Casora dashboard', d);
-const OUT = process.env.CASORA_QA_SHOTS || null;
+const d = await hestaraDashboard();
+await need('a Hestara dashboard', d);
+const OUT = process.env.HESTARA_QA_SHOTS || null;
 if (OUT) fs.mkdirSync(OUT, { recursive: true });
 const keep = async (pg, name) => { if (OUT) await pg.screenshot({ path: path.join(OUT, name + '.png') }).catch(() => {}); };
 
 const moonState = (pg) => pg.evaluate(() => {
-  const p = window.casoraPopup && window.casoraPopup.element;
+  const p = window.hestaraPopup && window.hestaraPopup.element;
   const root = (p && p.shadowRoot) || document;
   const ms = window.__pierce('.hui-moon', root).filter((m) => m.getBoundingClientRect().width > 0);
-  const mm = ms.find((m) => m.hasAttribute('data-casora-moonmenu') && m.getAttribute('aria-label') !== 'Effekte');
+  const mm = ms.find((m) => m.hasAttribute('data-hestara-moonmenu') && m.getAttribute('aria-label') !== 'Effekte');
   const r = mm && mm.getBoundingClientRect();
   return { labels: ms.map((m) => m.getAttribute('aria-label')), menuMoon: mm ? mm.getAttribute('aria-label') : null,
     on: !!(mm && mm.classList.contains('on')), at: r ? { x: r.x + r.width / 2, y: r.y + r.height / 2 } : null };
 });
 const menuState = (pg) => pg.evaluate(() => {
-  const host = document.querySelector('[data-casora-moonmenu-pane]');
+  const host = document.querySelector('[data-hestara-moonmenu-pane]');
   if (!host) return null;
   const pane = host.shadowRoot.querySelector('.pane'), r = pane.getBoundingClientRect();
   const rows = [...host.shadowRoot.querySelectorAll('.row')].map((x) => {
     const b = x.getBoundingClientRect();
     return { t: x.textContent.trim(), on: x.classList.contains('on'), vis: b.top >= r.top - 1 && b.bottom <= r.bottom + 1 };
   });
-  const pop = window.__pierce('casora-popup', document)[0];
+  const pop = window.__pierce('hestara-popup', document)[0];
   const hd = pop && pop.shadowRoot.querySelector('.header'), sf = pop && pop.shadowRoot.querySelector('.surface');
   const h = hd && !hd.hidden ? hd.getBoundingClientRect() : null, s = sf ? sf.getBoundingClientRect() : null;
   return { rows, scrolls: pane.scrollHeight > pane.clientHeight + 1,
@@ -49,8 +49,8 @@ const run = async (label, o, tap) => {
   await need(label + ': an alarm panel in the test house', alarm, alarm);
   // Five modes (home, away, night, bypass, vacation), armed night.
   await fakeStates(page, { [alarm]: { state: 'armed_night', attributes: { code_format: null, code_arm_required: false, supported_features: 63 } } }, { sticky: true });
-  await page.evaluate((id) => new Promise((res) => { if (window.casoraPopup) window.casoraPopup.close();
-    setTimeout(() => window._casoraNotifyOpenViaCard(id, res, { type: 'custom:button-card', template: ['casora_alarm'], entity: id, variables: { alarm_entity: id } }), 400); }), alarm);
+  await page.evaluate((id) => new Promise((res) => { if (window.hestaraPopup) window.hestaraPopup.close();
+    setTimeout(() => window._hestaraNotifyOpenViaCard(id, res, { type: 'custom:button-card', template: ['hestara_alarm'], entity: id, variables: { alarm_entity: id } }), 400); }), alarm);
   await page.waitForTimeout(3000);
   const m = await moonState(page);
   await need(label + ': a moon with a menu', m && m.menuMoon, m);

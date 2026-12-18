@@ -1,5 +1,5 @@
 // A filtered event in the calendar state must not blank the Agenda tile; the cache's later event shows.
-// @deckt: custom_components/casora/scripts/local/06-kalender.js#K.next,K.tile,custom_components/casora/scripts/local/06a-kalender-filter.js#casoraCalendarNext,casoraCalendarAllows
+// @deckt: custom_components/hestara/scripts/local/06-kalender.js#K.next,K.tile,custom_components/hestara/scripts/local/06a-kalender-filter.js#hestaraCalendarNext,hestaraCalendarAllows
 import fs from 'node:fs';
 import vm from 'node:vm';
 import assert from 'node:assert/strict';
@@ -7,7 +7,7 @@ import { loadCalendars } from './lib/calendars_block.mjs';
 import { loadDayWordIn } from './lib/day_word.mjs';
 import { loadCalendarWindowIn } from './lib/calendar_window.mjs';
 
-const read = (p) => fs.readFileSync(new URL(`../../custom_components/casora/scripts/local/${p}`, import.meta.url), 'utf8');
+const read = (p) => fs.readFileSync(new URL(`../../custom_components/hestara/scripts/local/${p}`, import.meta.url), 'utf8');
 
 const now = new Date(2054, 10, 13, 10).getTime();
 class ClockDate extends Date {
@@ -32,14 +32,14 @@ function tileFor(filter) {
     return Promise.resolve(events[entity]);
   } };
   const ha = { hass, shadowRoot: { querySelectorAll: () => [] } };
-  const win = { casoraSettings: () => ({ calendar_filter: filter }), addEventListener() {} };
+  const win = { hestaraSettings: () => ({ calendar_filter: filter }), addEventListener() {} };
   loadCalendars(win);
   const ctx = vm.createContext({ window: win, document: { querySelector: () => ha }, Date: ClockDate, setTimeout: () => 0, console });
   loadDayWordIn(ctx);
   loadCalendarWindowIn(ctx);
   vm.runInContext(read('06a-kalender-filter.js'), ctx);
   vm.runInContext(read('06-kalender.js'), ctx);
-  return { calendar: win._casoraCalendar, variables };
+  return { calendar: win._hestaraCalendar, variables };
 }
 
 // The tile's first call starts the fetch (the states answer until then); the second reads the cache.

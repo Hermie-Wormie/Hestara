@@ -1,4 +1,4 @@
-// Settings in eight tiles (casora-panel-settings.js NEU, replaces the topics and subpages of 26.10., 03.11.2026)
+// Settings in eight tiles (hestara-panel-settings.js NEU, replaces the topics and subpages of 26.10., 03.11.2026)
 // without a browser.  node dev/unit/settings_map.mjs
 // Nothing lost: every page and personal section of the previous settings (frozen below, as in 26.11.9), every
 // dashboard section the topics linked and every field of those sections (by part and field) has a block in a tile;
@@ -9,13 +9,13 @@
 import fs from 'node:fs';
 import assert from 'node:assert/strict';
 
-const read = (p) => fs.readFileSync(new URL('../../custom_components/casora/' + p, import.meta.url), 'utf8');
+const read = (p) => fs.readFileSync(new URL('../../custom_components/hestara/' + p, import.meta.url), 'utf8');
 const de = JSON.parse(read('translations/panel/de.json')).exact;
-const src = read('panel/casora-panel-settings.js');
+const src = read('panel/hestara-panel-settings.js');
 const win = {};
 const doc = { createElement: () => ({ style: {}, classList: { add() {}, toggle() {}, contains() { return false; } }, setAttribute() {}, appendChild() {} }), getElementById: () => null };
 new Function('window', 'document', 'customElements', 'localStorage', src)(win, doc, { whenDefined: () => ({ then() {} }), get: () => null }, { getItem: () => null });
-const NEU = win.casoraSettingsMap && win.casoraSettingsMap.tiles;
+const NEU = win.hestaraSettingsMap && win.hestaraSettingsMap.tiles;
 assert.ok(Array.isArray(NEU) && NEU.length === 9, 'nine tiles');
 
 // The previous settings (26.11.9): pages, their personal sections, the dashboard sections the topics linked, the topic ids.
@@ -25,9 +25,9 @@ const secs = ['Time', 'Notifications', 'Scenes', 'General', 'Weather'];
 const topics = ['look', 'msg', 'house', 'wx', 'ctl', 'ext'];
 // The previous structure is gone: no topic table, no page table, no preview switch.
 assert.ok(!/const (HUB|HUB_FIND|PAGES) = \[/.test(src), 'previous tables removed');
-assert.ok(!/casora\.settings\.neu|neuOn|neuSet|Back to the previous settings|Try the new settings/.test(src), 'no preview switch');
+assert.ok(!/hestara\.settings\.neu|neuOn|neuSet|Back to the previous settings|Try the new settings/.test(src), 'no preview switch');
 // Every earlier page id, topic and focus leads to a tile (and the block that holds it).
-const route = win.casoraSettingsMap.route;
+const route = win.hestaraSettingsMap.route;
 const tileIds = NEU.map((tl) => 'n-' + tl.id);
 const blockOf = (id, nb) => { const tl = NEU.find((x) => 'n-' + x.id === id); return tl && tl.blocks.find((b) => 'nb-' + b.k === nb); };
 ['start', 'start-list', ...pageIds, ...topics.map((x) => 't-' + x)].forEach((id) => {
@@ -56,8 +56,8 @@ has((b) => b.hemma, 'remove Hemma');
 has((b) => b.updates, 'updates');
 secs.forEach((s) => has((b) => b.sec === s, 'dashboard section ' + s));
 // Every field of the dashboard sections is in a block: by section, part (sub) and, where a part is split, field.
-const panel = read('panel/casora-panel.js');
-assert.deepEqual(win.casoraSettingsMap.dashSections.slice().sort(), secs.slice().sort(), 'dashboard sections = the ones the topics linked');
+const panel = read('panel/hestara-panel.js');
+assert.deepEqual(win.hestaraSettingsMap.dashSections.slice().sort(), secs.slice().sort(), 'dashboard sections = the ones the topics linked');
 const secSrc = (label) => {
   const at = panel.indexOf('label: "' + label + '"', panel.indexOf('const SECTIONS'));
   assert.ok(at > 0, 'section ' + label);
@@ -113,8 +113,8 @@ assert.deepEqual(house.blocks.map((b) => b.k), ['security', 'contacts', 'battery
 assert.deepEqual(route('home', 'battery'), ['n-house', 'nb-battery'], 'batteries → Home & devices');
 assert.deepEqual(route('home', 'notify_exclude'), ['n-bell', 'nb-notify'], '"Do not notify" stays with the bell');
 // Side panel tabs: every kind with shared settings points at a block that exists; kinds without any have no entry.
-const shared = win.casoraSettingsMap.tileShared;
+const shared = win.hestaraSettingsMap.tileShared;
 Object.entries(shared).forEach(([kind, [tl, k]]) => assert.ok(NEU.find((x) => x.id === tl)?.blocks.some((b) => b.k === k), 'shared tab of ' + kind));
-['light', 'thermostat', 'casora_switch'].forEach((kind) => assert.ok(!shared[kind], kind + ' has no shared tab'));
+['light', 'thermostat', 'hestara_switch'].forEach((kind) => assert.ok(!shared[kind], kind + ' has no shared tab'));
 console.log('ok settings_map: ' + NEU.length + ' tiles, ' + blocks.length + ' blocks, ' + blocks.filter((b) => b.adv).length + ' advanced, '
   + fields + ' dashboard fields covered');

@@ -1,4 +1,4 @@
-// @deckt: custom_components/casora/scripts/local/46-screensaver.js#CSS
+// @deckt: custom_components/hestara/scripts/local/46-screensaver.js#CSS
 // A clamped screensaver headline shows exactly its lines. The box is N lines plus its bottom padding, so any
 // padding lets the top of line N+1 show in that strip. Descender room comes from the line height instead.
 //   node dev/unit/screensaver_headline_clamp.mjs
@@ -11,9 +11,9 @@ const win = { matchMedia: () => ({ matches: false }) };
 const box = { window: win, console, Intl, Date, Math, parseFloat, isFinite, isNaN, parseInt, String, Number, JSON, Object, Array, Promise,
   setInterval: () => 0, clearInterval() {}, location: { search: '', pathname: '/' } };
 vm.createContext(box);
-vm.runInContext(read('custom_components/casora/scripts/casora-core.js').match(/\(function \(\) \{\n  if \(window\.casoraRoomName\)[\s\S]*?\n\}\)\(\);/)[0], box);
-vm.runInContext(read('custom_components/casora/scripts/local/46-screensaver.js'), box);
-const CSS = win._casoraSaver.CSS;
+vm.runInContext(read('custom_components/hestara/scripts/hestara-core.js').match(/\(function \(\) \{\n  if \(window\.hestaraRoomName\)[\s\S]*?\n\}\)\(\);/)[0], box);
+vm.runInContext(read('custom_components/hestara/scripts/local/46-screensaver.js'), box);
+const CSS = win._hestaraSaver.CSS;
 
 // Every declaration block of the stylesheet, also those inside @container and @media, in source order.
 const blocks = [...CSS.matchAll(/([^{}]+)\{([^{}]*)\}/g)].map((m) => ({

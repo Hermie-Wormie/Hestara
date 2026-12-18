@@ -1,21 +1,21 @@
 // @zustand: demo
 // @parallel: ui
 // Vorschaumaß (07.10.2026): Die Studio-Vorschau zeigte das Dashboard nicht maßstabsgetreu – im Look
-// „Casora“ passten am Desktop knapp 6 statt 4–5 Kacheln in die Reihe, Kacheln waren zu klein, Badges
+// „Hestara“ passten am Desktop knapp 6 statt 4–5 Kacheln in die Reihe, Kacheln waren zu klein, Badges
 // zu hoch. Erwartet: Vorschau = echtes Dashboard, nur als Ganzes verkleinert. Verglichen wird je
 // Ansicht (Desktop 1440×900, Tablet 1024×711) das Verhältnis zur Bildschirm- bzw. Vorschaubreite:
 // Kachelbreite, Kachelhöhe, Titelschrift, Badge-Höhe und -Schrift (±5 %) und Kacheln je Reihe.
-import { open, studio, casoraDashboard, dashboard, check, need, finish } from './lib.mjs';
+import { open, studio, hestaraDashboard, dashboard, check, need, finish } from './lib.mjs';
 
-const dash = await casoraDashboard((d) => ((d.config || {}).views || []).length > 1);
-await need('Casora-Dashboard mit Räumen', dash);
+const dash = await hestaraDashboard((d) => ((d.config || {}).views || []).length > 1);
+await need('Hestara-Dashboard mit Räumen', dash);
 const view = dash.config.views[1].path || '1';
 
 // Kacheln je Reihe aus Rand, Breite und Abstand (unabhängig davon, wie viele Kacheln der Raum hat).
 const perRow = (w, pad, tw, gap) => Math.floor((w - pad + gap + 0.5) / (tw + gap));
 
 async function echt(width, height) {
-  const o = await open({ width, height, dark: false, theme: 'Casora', touch: width <= 1024 });
+  const o = await open({ width, height, dark: false, theme: 'Hestara', touch: width <= 1024 });
   await o.context.addInitScript(() => localStorage.setItem('dockedSidebar', '"always_hidden"'));
   await dashboard(o.page, dash.url + '/' + view, 3);
   const m = await o.page.evaluate(() => {
@@ -25,12 +25,12 @@ async function echt(width, height) {
     const leaves = (b) => { const out = []; const walk = (root) => root.querySelectorAll('*').forEach((e) => {
       if (e.shadowRoot) walk(e.shadowRoot);
       if (!e.children.length && e.textContent.trim() && e.getBoundingClientRect().width) out.push(e); }); if (b.shadowRoot) walk(b.shadowRoot); return out; };
-    const tiles = P.filter((b) => /casora_(cover|media|light|air_purifier|camera|thermostat|default|switch)$/.test(tpl(b)) && vis(b)
+    const tiles = P.filter((b) => /hestara_(cover|media|light|air_purifier|camera|thermostat|default|switch)$/.test(tpl(b)) && vis(b)
       && b.getBoundingClientRect().height > 100).map((b) => b.getBoundingClientRect()).sort((a, b) => a.x - b.x);
     const row = tiles.filter((t) => Math.abs(t.y - tiles[0].y) < 2);
-    const badge = P.find((b) => /^casora_badge_.*group$/.test(tpl(b)) && vis(b));
+    const badge = P.find((b) => /^hestara_badge_.*group$/.test(tpl(b)) && vis(b));
     const bl = badge && leaves(badge).find((e) => +getComputedStyle(e).fontWeight >= 600);
-    const room = P.find((b) => tpl(b) === 'casora_room');
+    const room = P.find((b) => tpl(b) === 'hestara_room');
     const title = room && leaves(room).map((e) => parseFloat(getComputedStyle(e).fontSize)).sort((a, b) => b - a)[0];
     return { W: innerWidth, tw: row[0] && row[0].width, th: row[0] && row[0].height, pad: row[0] && row[0].x,
       gap: row[1] ? row[1].x - row[0].x - row[0].width : 12, bh: badge && badge.getBoundingClientRect().height,
@@ -41,7 +41,7 @@ async function echt(width, height) {
 }
 
 async function vorschau(size) {
-  const o = await open({ width: 1440, height: 900, dark: false, theme: 'Casora', studio: 'b' });
+  const o = await open({ width: 1440, height: 900, dark: false, theme: 'Hestara', studio: 'b' });
   await o.context.addInitScript(() => localStorage.setItem('dockedSidebar', '"always_hidden"'));
   const { page } = o;
   await studio(page, dash.url);
@@ -69,7 +69,7 @@ const near = (a, b) => a > 0 && b > 0 && Math.abs(a / b - 1) <= 0.05;
 for (const [size, w, h] of [['desktop', 1440, 900], ['tablet', 1024, 711]]) {
   const e = await echt(w, h);
   const v = await vorschau(size);
-  await need(size + ': Vorschau im Casora-Look', v.soft, v);
+  await need(size + ': Vorschau im Hestara-Look', v.soft, v);
   const info = { echt: e, vorschau: v };
   await check(size + ': Kachelbreite im gleichen Verhältnis', near(v.tw / v.W, e.tw / e.W), info);
   await check(size + ': Kachelhöhe im gleichen Verhältnis', near(v.th / v.W, e.th / e.W), info);

@@ -1,23 +1,23 @@
-// Holt Anmelde-Tokens fürs Test-HA (casora-test) über den normalen Login-Ablauf.
-// Zugang aus der Umgebung (CASORA_USER/CASORA_PASS) oder aus ~/casora-haus/ZUGANG.txt –
-// nichts davon liegt im Repo. Ausgabe: JSON wie /auth/token (für CASORA_TOKENS).
+// Holt Anmelde-Tokens fürs Test-HA (hestara-test) über den normalen Login-Ablauf.
+// Zugang aus der Umgebung (HESTARA_USER/HESTARA_PASS) oder aus ~/hestara-haus/ZUGANG.txt –
+// nichts davon liegt im Repo. Ausgabe: JSON wie /auth/token (für HESTARA_TOKENS).
 //   node dev/qa/token.mjs > tok.json
 import fs from 'node:fs';
 import os from 'node:os';
 import path from 'node:path';
 import { fileURLToPath } from 'node:url';
 
-const BASE = process.env.CASORA_URL || 'http://localhost:8124';
+const BASE = process.env.HESTARA_URL || 'http://localhost:8124';
 
 function zugang() {
-  let user = process.env.CASORA_USER, pass = process.env.CASORA_PASS;
-  const f = path.join(os.homedir(), 'casora-haus', 'ZUGANG.txt');
+  let user = process.env.HESTARA_USER, pass = process.env.HESTARA_PASS;
+  const f = path.join(os.homedir(), 'hestara-haus', 'ZUGANG.txt');
   if ((!user || !pass) && fs.existsSync(f)) {
     const t = fs.readFileSync(f, 'utf8');
     user = user || (t.match(/^Benutzer:\s*(\S+)/m) || [])[1];
     pass = pass || (t.match(/^Passwort:\s*(\S+)/m) || [])[1];
   }
-  if (!user || !pass) throw new Error('kein Zugang: CASORA_USER/CASORA_PASS setzen oder ~/casora-haus/ZUGANG.txt anlegen');
+  if (!user || !pass) throw new Error('kein Zugang: HESTARA_USER/HESTARA_PASS setzen oder ~/hestara-haus/ZUGANG.txt anlegen');
   return { user, pass };
 }
 

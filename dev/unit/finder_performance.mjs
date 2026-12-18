@@ -1,6 +1,6 @@
 // The device finders and the Studio's new-tile search on a big house (synthetic: 3000 entities, 600 devices, door
 // contacts on devices named like fridges and freezers, no fridge integration, no lawn mower). Bug report 25.10.2026:
-// choosing the fridge tile froze the Studio – TILE_MAIN_FIND.casora_fridge ran casoraFridgeFind.all (every device,
+// choosing the fridge tile froze the Studio – TILE_MAIN_FIND.hestara_fridge ran hestaraFridgeFind.all (every device,
 // each scanning every entity) once per candidate entity, minutes on a house with a few hundred devices.
 // Bounds are generous (a slow CI machine passes, the old quadratic search does not).
 //   node dev/unit/finder_performance.mjs
@@ -8,7 +8,7 @@ import assert from 'node:assert/strict';
 import { loadPanel } from './lib/testhaus.mjs';
 
 const { P, I } = await loadPanel();
-window.casoraCommunityOn = new Set(I.TILE_TYPES.filter((t) => t.community).map((t) => t.id));
+window.hestaraCommunityOn = new Set(I.TILE_TYPES.filter((t) => t.community).map((t) => t.id));
 
 // ── Synthetic house ──────────────────────────────────────────────────────────────
 const AREAS = ['kitchen', 'living', 'bedroom', 'office', 'bath', 'hall', 'garden', 'cellar', 'garage', 'kids'];
@@ -58,15 +58,15 @@ const check = (label, fn) => {
 // ── 1) No fridge in the house: every finder returns cleanly, quickly ────────────
 const hass = bigHouse();
 assert.ok(Object.keys(hass.entities).length >= 3000 && Object.keys(hass.devices).length >= 600, 'big house');
-const fridges = check('casoraFridgeFind.all', () => window.casoraFridgeFind.all(hass));
+const fridges = check('hestaraFridgeFind.all', () => window.hestaraFridgeFind.all(hass));
 assert.deepEqual(fridges, [], 'door contacts named like a fridge are no fridge');
-check('casoraLaundryFind.all', () => window.casoraLaundryFind.all(hass));
-check('casoraLaundryFind.dishwashers', () => window.casoraLaundryFind.dishwashers(hass));
-check('casoraVelairFind.climates', () => window.casoraVelairFind.climates(hass));
-check('coffeeAnchors', () => window.__casoraCoffeeAnchors(hass));
-check('casoraDevice.entities (every device)', () => Object.keys(hass.devices).forEach((d) => {
-  const first = window.casoraDeviceEntities(hass.entities, d)[0];
-  if (first) window.casoraDevice.entities(hass, first);
+check('hestaraLaundryFind.all', () => window.hestaraLaundryFind.all(hass));
+check('hestaraLaundryFind.dishwashers', () => window.hestaraLaundryFind.dishwashers(hass));
+check('hestaraVelairFind.climates', () => window.hestaraVelairFind.climates(hass));
+check('coffeeAnchors', () => window.__hestaraCoffeeAnchors(hass));
+check('hestaraDevice.entities (every device)', () => Object.keys(hass.devices).forEach((d) => {
+  const first = window.hestaraDeviceEntities(hass.entities, d)[0];
+  if (first) window.hestaraDevice.entities(hass, first);
 }));
 
 const rooms = [{ path: 'home', name: 'Home', tiles: [], variables: {} }]
@@ -79,15 +79,15 @@ for (const t of types) {
     check(`_tileCandidates ${t.id} (${room.path})`, () => P._tileCandidates.call(p, t, room));
   }
 }
-const fridgeType = types.find((t) => t.id === 'casora_fridge');
-const mowerType = types.find((t) => t.id === 'casora_lawn_mower');
+const fridgeType = types.find((t) => t.id === 'hestara_fridge');
+const mowerType = types.find((t) => t.id === 'hestara_lawn_mower');
 assert.deepEqual(P._tileCandidates.call(p, fridgeType, rooms[0]), [], 'no fridge: nothing suggested');
 assert.deepEqual(P._tileCandidates.call(p, mowerType, rooms[0]), [], 'no mower: nothing suggested');
 // The "Add a tile" menu in a room with an area asks every type at once.
 const [, menuMs] = time(() => types.forEach((t) => P._tileCandidates.call(p, t, rooms[1])));
 if (menuMs > 3 * LIMIT) slow.push(`menu (all types): ${menuMs.toFixed(0)} ms`);
 check('_uxDevices', () => p._uxDevices());
-check('casoraAssist.suggest', () => window.casoraAssist.suggest(hass, rooms.map((r) => ({ name: r.name, tiles: [] })), types));
+check('hestaraAssist.suggest', () => window.hestaraAssist.suggest(hass, rooms.map((r) => ({ name: r.name, tiles: [] })), types));
 assert.deepEqual(slow, [], 'too slow on a big house:\n  ' + slow.join('\n  '));
 
 // ── 2) One fridge: found through the per-search anchor list, also after the registry changed ──

@@ -1,6 +1,6 @@
 // @zustand: arbeit
 // @parallel: ui
-// @deckt: custom_components/casora/scripts/local/12-tanken-zuhause.js#_casoraFuelPrices custom_components/casora/scripts/local/12-tanken.js#K.open,K.pick,picksHtml,K.price dashboards/casora/button_card_templates.json#casora_fuel_prices
+// @deckt: custom_components/hestara/scripts/local/12-tanken-zuhause.js#_hestaraFuelPrices custom_components/hestara/scripts/local/12-tanken.js#K.open,K.pick,picksHtml,K.price dashboards/hestara/button_card_templates.json#hestara_fuel_prices
 // Fuel prices tile (Home fuel types), end to end: the tile is placed on a copy of the check dashboard, its face is read,
 // a tap opens the popup with the Tanken view, and with two or three types the Schnellwahl above the view switches the
 // type at once. The test house has no Home fuel type sensors: they are faked in the browser only (invented stations,
@@ -11,18 +11,18 @@
 //   - tap: the popup shows the Tanken view (cheapest list, station list) and a Schnellwahl with E5 · E10 · Diesel in that
 //     order, E5 chosen, its price in the head; a tap on Diesel moves the choice and the head to the Diesel price
 //   - two types: the Schnellwahl has two tiles; one type: no Schnellwahl, the face is „1,742 € · E10“
-import { open, casoraDashboards, dashboard, check, need, finish, atFinish, stable, fakeStates } from './lib.mjs';
+import { open, hestaraDashboards, dashboard, check, need, finish, atFinish, stable, fakeStates } from './lib.mjs';
 import { ws } from '../ws.mjs';
 
-// ── Check dashboards: a copy with the Fuel prices tile right behind the first tile of a Casora dashboard ──
-// Any Casora tile will do as the anchor (not the room header, not a popup template): the gate's own qa-arbeit has other tiles than the saved one.
+// ── Check dashboards: a copy with the Fuel prices tile right behind the first tile of a Hestara dashboard ──
+// Any Hestara tile will do as the anchor (not the room header, not a popup template): the gate's own qa-arbeit has other tiles than the saved one.
 const tplOf = (x) => (x && typeof x === 'object' && !Array.isArray(x) ? [].concat(x.template || []) : []);
-const isTile = (x) => x && x.type === 'custom:button-card' && tplOf(x).some((t) => /^casora_/.test(t) && t !== 'casora_room' && !/^casora_popup/.test(t));
+const isTile = (x) => x && x.type === 'custom:button-card' && tplOf(x).some((t) => /^hestara_/.test(t) && t !== 'hestara_room' && !/^hestara_popup/.test(t));
 const has = (d) => (d.config.views || []).some((v) => { let found = false; (function walk(x) { if (found || !x || typeof x !== 'object') return; if (Array.isArray(x) ? x.some(isTile) : false) { found = true; return; } Object.values(x).forEach(walk); })(v); return found; });
-const all = await casoraDashboards();
+const all = await hestaraDashboards();
 const desk = all.find((d) => !d.mobile && has(d));
 const phone = all.find((d) => d.mobile && has(d));
-await need('dashboards with a Casora tile', desk && phone, all.map((d) => d.url));
+await need('dashboards with a Hestara tile', desk && phone, all.map((d) => d.url));
 const withTile = (cfg) => {
   const c = JSON.parse(JSON.stringify(cfg));
   let view = null;
@@ -31,7 +31,7 @@ const withTile = (cfg) => {
       if (view !== null || !x || typeof x !== 'object') return;
       if (Array.isArray(x)) {
         const i = x.findIndex(isTile);
-        if (i >= 0) { x.splice(i + 1, 0, { type: 'custom:button-card', template: 'casora_fuel_prices' }); view = v.path || vi; return; }
+        if (i >= 0) { x.splice(i + 1, 0, { type: 'custom:button-card', template: 'hestara_fuel_prices' }); view = v.path || vi; return; }
         x.forEach(walk);
         return;
       }
@@ -74,20 +74,20 @@ const FUELS = {
 const sensor = (fuel, extra) => ({ state: FUELS[fuel].price, attributes: { fuel, origin: 'home', source: 'fuel_prices', radius_km: 5, center: CENTER,
   updated: new Date().toISOString(), count: FUELS[fuel].stations.length, stations: FUELS[fuel].stations, error: null, typical: null, learn_days_left: 0,
   low: 1.5, high: 1.9, unit_of_measurement: '€/L', ...extra } });
-const ID = (f) => 'sensor.casora_tanken_zuhause_' + f;
+const ID = (f) => 'sensor.hestara_tanken_zuhause_' + f;
 const setTypes = (page, list, extra = {}) => fakeStates(page, Object.fromEntries(Object.keys(FUELS).map((f) => [ID(f), list.includes(f) ? sensor(f, extra[f]) : null])), { sticky: true });
 
 const TILE = () => {
-  const b = window.__pierce('button-card').find((x) => [].concat((x._config || {}).template || []).includes('casora_fuel_prices')
+  const b = window.__pierce('button-card').find((x) => [].concat((x._config || {}).template || []).includes('hestara_fuel_prices')
     && x.getBoundingClientRect().width > 20);
   if (!b) return null;
   b.scrollIntoView({ block: 'center' });
   const sr = b.shadowRoot, r = b.getBoundingClientRect();
   const st = sr.querySelector('#state');
-  // The visible form: casoraStateFit shows .sf-f (chips) or .sf-s (count); a plain text has neither.
+  // The visible form: hestaraStateFit shows .sf-f (chips) or .sf-s (count); a plain text has neither.
   const f = st && st.querySelector('.sf-f'), s = st && st.querySelector('.sf-s');
   const shown = f && getComputedStyle(f).display !== 'none' ? f : s && getComputedStyle(s).display !== 'none' ? s : st;
-  const fit = st ? st.querySelector('casora-statefit') : null;
+  const fit = st ? st.querySelector('hestara-statefit') : null;
   return { x: r.x + r.width / 2, y: r.y + r.height / 2, face: shown ? shown.textContent.replace(/\s+/g, ' ').replace(/ ?\+/, ' +').trim() : '',
     overflow: fit ? fit.scrollWidth > fit.clientWidth + 1 : false, inside: st ? st.getBoundingClientRect().right <= r.right + 1 : false };
 };
@@ -97,7 +97,7 @@ for (const [tag, o, url, view, mobile] of [
   ['Desktop', { width: 1440, height: 1000, scale: 1, dark: false }, 'qa-fuel', D.view, false],
   ['Phone', { width: 375, height: 812, mobile: true, safari: true, scale: 2, dark: false }, 'qa-fuel-mobile', M.view, true],
 ]) {
-  const { page } = await open({ ...o, theme: 'Casora' });
+  const { page } = await open({ ...o, theme: 'Hestara' });
   await dashboard(page, url + '/' + view, 3);
   await setTypes(page, ['e5', 'e10', 'diesel']);
 
@@ -116,7 +116,7 @@ for (const [tag, o, url, view, mobile] of [
   await fakeStates(page, { [ID('e10')]: sensor('e10') }, { sticky: true });
 
   // ── Tap: the popup with the Tanken view and the Schnellwahl ──
-  const offen = () => page.evaluate(() => !!(window.casoraPopup && window.casoraPopup.surface)).catch(() => false);
+  const offen = () => page.evaluate(() => !!(window.hestaraPopup && window.hestaraPopup.surface)).catch(() => false);
   const tap = async (at) => { if (mobile) await page.touchscreen.tap(at.x, at.y); else await page.mouse.click(at.x, at.y); };
   const openPopup = async () => {
     for (let t = 0; t < 4 && !(await offen()); t++) {
@@ -127,13 +127,13 @@ for (const [tag, o, url, view, mobile] of [
     return offen();
   };
   const POPUP = () => {
-    const quick = window.__pierce('[data-casora-quick]').filter((q) => q.getBoundingClientRect().height > 0)[0];
+    const quick = window.__pierce('[data-hestara-quick]').filter((q) => q.getBoundingClientRect().height > 0)[0];
     const tiles = quick ? [].map.call(quick.querySelectorAll('.hui-qk'), (t) => { const r = t.getBoundingClientRect();
       return { text: (t.querySelector('b') || {}).textContent, on: t.getAttribute('aria-pressed') === 'true', x: r.x + r.width / 2, y: r.y + r.height / 2 }; }) : [];
     const status = window.__pierce('.header-status').find((n) => !n.hidden && n.getBoundingClientRect().height > 0);
     const head = ((status || window.__pierce('.hui-line')[0] || {}).textContent || '').replace(/\s+/g, ' ').trim();
     const vis = (q) => window.__pierce(q).filter((n) => n.getBoundingClientRect().height > 0);
-    return { tiles, head, view: vis('.casora-tank-view').length, top: vis('.ct-top').length, list: vis('.ct-list').length,
+    return { tiles, head, view: vis('.hestara-tank-view').length, top: vis('.ct-top').length, list: vis('.ct-list').length,
       stations: vis('.ct-list .hui-srow').map((r) => r.textContent.replace(/\s+/g, ' ')).join(' | ') };
   };
   await need(tag + ': the tap opens the popup', await openPopup());
@@ -148,7 +148,7 @@ for (const [tag, o, url, view, mobile] of [
   p = await stable(page, POPUP, null, { until: (v) => v.tiles[2] && v.tiles[2].on, max: 8000 });
   await check(tag + ': a tap on Diesel switches the view at once (choice, head, stations)',
     p.tiles[2].on && !p.tiles[0].on && /1,642 €/.test(p.head) && /Station Ost Diesel/.test(p.stations) && !/Station Nord E5/.test(p.stations), p);
-  await page.evaluate(() => window.casoraPopup && window.casoraPopup.close && window.casoraPopup.close());
+  await page.evaluate(() => window.hestaraPopup && window.hestaraPopup.close && window.hestaraPopup.close());
   for (let w = 0; w < 20 && (await offen()); w++) await page.waitForTimeout(250);
 
   // ── Two types: a Schnellwahl with two tiles; one type: none, and the one-line face ──
@@ -158,7 +158,7 @@ for (const [tag, o, url, view, mobile] of [
   await need(tag + ': two types: the popup opens', await openPopup());
   p = await stable(page, POPUP, null, { until: (v) => v.view > 0 && v.tiles.length > 0 });
   await check(tag + ': two types: the Schnellwahl has two tiles, E5 and Diesel', p.tiles.map((t) => t.text).join('|') === 'E5|Diesel' && p.tiles[0].on, p.tiles);
-  await page.evaluate(() => window.casoraPopup && window.casoraPopup.close && window.casoraPopup.close());
+  await page.evaluate(() => window.hestaraPopup && window.hestaraPopup.close && window.hestaraPopup.close());
   for (let w = 0; w < 20 && (await offen()); w++) await page.waitForTimeout(250);
   await setTypes(page, ['e10']);
   m = await stable(page, TILE, null, { max: 20000, until: (t) => /E10/.test(t.face) });

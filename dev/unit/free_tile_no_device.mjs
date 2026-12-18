@@ -24,7 +24,7 @@ const VARIANTS = {
 const sec = (part, vars) => F.sec(part, F.plan(null, states, hass, vars), states, hass);
 
 // ── Live dashboard ──
-delete window.casoraInStudio;
+delete window.hestaraInStudio;
 for (const [k, vars] of Object.entries(VARIANTS)) {
   for (const part of ['stage', 'line', 'hero']) {
     assert.doesNotMatch(sec(part, vars), HINT, 'live ' + part + ' (' + k + '): no setup hint');
@@ -44,7 +44,7 @@ for (const [k, vars] of Object.entries(VARIANTS)) {
 }
 
 // ── Studio preview: the admin still sees where to choose a device ──
-window.casoraInStudio = () => true;
+window.hestaraInStudio = () => true;
 for (const [k, vars] of Object.entries(VARIANTS)) {
   assert.ok(F.popup(null, states, hass, vars).fields.stage, 'Studio (' + k + '): stage with the hint');
   stages.length = 0;
@@ -52,5 +52,5 @@ for (const [k, vars] of Object.entries(VARIANTS)) {
   assert.ok(stages[0][1].empty && stages[0][1].empty.studio, 'Studio (' + k + '): hint plate to the Studio');
   assert.match(sec('hero', vars), /Wähle im Studio ein Gerät/, 'Studio hero (' + k + '): hint');
 }
-delete window.casoraInStudio;
+delete window.hestaraInStudio;
 console.log('free_tile_no_device: ok');

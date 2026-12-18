@@ -1,10 +1,10 @@
-// The Studio preview clock is the dashboard's clock code, not a copy (one Display zone source, casora-time.js):
-//  - the preview draws time and date through window.casoraClockText / casoraClockDate (a stub shows it);
-//  - it reads exactly like the casora-clock element of the dashboard, browser zone New York, Home Assistant zone
+// The Studio preview clock is the dashboard's clock code, not a copy (one Display zone source, hestara-time.js):
+//  - the preview draws time and date through window.hestaraClockText / hestaraClockDate (a stub shows it);
+//  - it reads exactly like the hestara-clock element of the dashboard, browser zone New York, Home Assistant zone
 //    Amsterdam, profile server and local, 12h and 24h, with and without suffix and time sensor;
-//  - the Studio waits for casora-time.js before its first draw, like the icon table; a failed load is tried again.
+//  - the Studio waits for hestara-time.js before its first draw, like the icon table; a failed load is tried again.
 //   node dev/unit/studio_clock_shared.mjs
-// @deckt: custom_components/casora/panel/casora-panel.js#_roomMap,_load,casoraTimeReady,studioClockLine,studioTimeText custom_components/casora/scripts/casora-time.js#casoraClockText,casoraClockDate
+// @deckt: custom_components/hestara/panel/hestara-panel.js#_roomMap,_load,hestaraTimeReady,studioClockLine,studioTimeText custom_components/hestara/scripts/hestara-time.js#hestaraClockText,hestaraClockDate
 import assert from 'node:assert/strict';
 import fs from 'node:fs';
 import { loadPanel } from './lib/testhaus.mjs';
@@ -21,13 +21,13 @@ assert.equal(new Date().getTimezoneOffset(), 300, 'the browser stands in New Yor
 
 const { P, I } = await loadPanel();
 
-// The dashboard side: core's casora-clock element on its own window, over the same casora-time.js.
-const dashWin = { casoraLocale: () => 'nl' };
+// The dashboard side: core's hestara-clock element on its own window, over the same hestara-time.js.
+const dashWin = { hestaraLocale: () => 'nl' };
 const root = { hass: null };
 let ClockElement = null;
 class FakeElement { constructor() { this.dataset = {}; this.textContent = ''; this.innerHTML = ''; } }
 loadCoreClock(dashWin, { querySelector: () => root }, { withElement: true, env: {
-  customElements: { get: () => null, define: (n, d) => { if (n === 'casora-clock') ClockElement = d; } }, HTMLElement: FakeElement, setTimeout: () => 0, clearTimeout: () => {} } });
+  customElements: { get: () => null, define: (n, d) => { if (n === 'hestara-clock') ClockElement = d; } }, HTMLElement: FakeElement, setTimeout: () => 0, clearTimeout: () => {} } });
 const dashLine = (hass, use12, suffix) => {
   root.hass = hass;
   const el = new ClockElement();
@@ -67,18 +67,18 @@ const draw = () => panel._roomMap().children[0].children[0].querySelector('.mini
 
 // Load the shared helper the way the Studio does before its first draw (see the load tests below).
 loadSaverClock(globalThis);
-assert.equal(typeof window.casoraClockText, 'function', 'casora-time.js defines the clock text');
-window.casoraLocale = () => 'nl';
+assert.equal(typeof window.hestaraClockText, 'function', 'hestara-time.js defines the clock text');
+window.hestaraLocale = () => 'nl';
 
 // 1. Behaviour: the preview formats through the shared helper, not a rule of its own.
-const realText = window.casoraClockText, realDate = window.casoraClockDate;
-window.casoraClockText = (h, use12) => 'STUB-' + (use12 ? '12' : '24');
-window.casoraClockDate = () => 'STUB-DATE';
+const realText = window.hestaraClockText, realDate = window.hestaraClockDate;
+window.hestaraClockText = (h, use12) => 'STUB-' + (use12 ? '12' : '24');
+window.hestaraClockDate = () => 'STUB-DATE';
 room.variables.time_suffix = 'x'; room.variables.use_12h = true;
 let t = draw();
 assert.equal(t.textContent, 'STUB-12 X', 'time: the shared text, then the suffix, uppercased');
 assert.equal(t.children[0].textContent, 'STUB-DATE', 'date: the shared date');
-window.casoraClockText = realText; window.casoraClockDate = realDate;
+window.hestaraClockText = realText; window.hestaraClockDate = realDate;
 delete room.variables.time_suffix;
 
 // 2. The preview reads exactly like the dashboard element, in every zone / format / suffix combination.
@@ -94,7 +94,7 @@ for (const at of instants) {
         const got = draw();
         const hass = panel._hass;
         assert.equal(got.textContent, dashLine(hass, use12, suffix), `time ${at} ${zone} 12h=${use12} suffix="${suffix}"`);
-        assert.equal(got.children[0].textContent, dashWin.casoraClockDate(hass, new Date()), `date ${at} ${zone}`);
+        assert.equal(got.children[0].textContent, dashWin.hestaraClockDate(hass, new Date()), `date ${at} ${zone}`);
         n++;
       }
     }
@@ -112,29 +112,29 @@ assert.equal(draw().textContent, '17:42', 'time sensor: its own time');
 panel._hass = hassFor('server', { 'sensor.time': { state: 'unavailable' } });
 assert.equal(draw().textContent, dashLine(panel._hass, false, ''), 'unusable sensor.time: the dashboard clock');
 
-// 3. Studio waits for casora-time.js before the first draw; the load is shared and a failure is retried.
-const savedClock = [window.casoraClockText, window.casoraClockDate, window.casoraTimeZone];
-const clearTime = () => { delete window.casoraClockText; delete window.casoraClockDate; };
+// 3. Studio waits for hestara-time.js before the first draw; the load is shared and a failure is retried.
+const savedClock = [window.hestaraClockText, window.hestaraClockDate, window.hestaraTimeZone];
+const clearTime = () => { delete window.hestaraClockText; delete window.hestaraClockDate; };
 clearTime();
 const asked = [];
 let mode = 'hang', release = null;
-window.casoraImportScript = (path) => {
-  if (path !== 'casora-time.js') return Promise.resolve();   // the icon table
+window.hestaraImportScript = (path) => {
+  if (path !== 'hestara-time.js') return Promise.resolve();   // the icon table
   asked.push(path);
   if (mode === 'fail') return Promise.reject(new Error('offline'));
-  return new Promise((resolve) => { release = () => { window.casoraClockText = savedClock[0]; window.casoraClockDate = savedClock[1]; resolve(); }; });
+  return new Promise((resolve) => { release = () => { window.hestaraClockText = savedClock[0]; window.hestaraClockDate = savedClock[1]; resolve(); }; });
 };
-const ready = I.casoraTimeReady;
-assert.equal(typeof ready, 'function', 'casoraTimeReady is exported');
+const ready = I.hestaraTimeReady;
+assert.equal(typeof ready, 'function', 'hestaraTimeReady is exported');
 const seen = [];
 const loader = Object.assign(Object.create(P), {
-  _dashUrl: 'casora', _loadSeq: 0, _state: null, _wireLeaveGuard() {},
-  async _gateOnReqs() { seen.push(typeof window.casoraClockText); return true; },
+  _dashUrl: 'hestara', _loadSeq: 0, _state: null, _wireLeaveGuard() {},
+  async _gateOnReqs() { seen.push(typeof window.hestaraClockText); return true; },
 });
 // Failed load: not fatal, the Studio goes on with an empty clock.
 mode = 'fail';
 await loader._load();
-assert.deepEqual(asked, ['casora-time.js'], 'the load was tried');
+assert.deepEqual(asked, ['hestara-time.js'], 'the load was tried');
 assert.equal(seen.at(-1), 'undefined', 'a failed load does not stop the Studio; the clock stays empty');
 Object.assign(room.variables, { use_12h: false, time_suffix: 'home' });
 panel._hass = hassFor('server', {});
@@ -145,7 +145,7 @@ seen.length = 0;
 const done = loader._load();
 await new Promise((r) => setImmediate(r));
 assert.equal(asked.length, 2, 'the next load tries again');
-assert.deepEqual(seen, [], '_load has not gone on while casora-time.js is on its way');
+assert.deepEqual(seen, [], '_load has not gone on while hestara-time.js is on its way');
 const other = ready();   // a second caller (the screensaver preview) shares that load
 assert.equal(asked.length, 2, 'one import for both callers');
 release();

@@ -11,13 +11,13 @@ globalThis.window = globalThis;
 let HASS = null;
 globalThis.document = { querySelector: (q) => (q === 'home-assistant' && HASS ? { hass: HASS, dispatchEvent() {} } : null) };
 globalThis.localStorage = (() => { const m = {}; return { getItem: (k) => (k in m ? m[k] : null), setItem: (k, v) => { m[k] = String(v); } }; })();
-const src = (p) => fs.readFileSync(new URL('../../custom_components/casora/scripts/local/' + p, import.meta.url), 'utf8');
+const src = (p) => fs.readFileSync(new URL('../../custom_components/hestara/scripts/local/' + p, import.meta.url), 'utf8');
 new Function(src('25-coffee.js'))();
-const K = window._casoraCoffee;
+const K = window._hestaraCoffee;
 assert.ok(K && K.roles && K.status && K.tileText && K.popup && K.hold, 'Modul geladen');
 
 const entities = {}, states = {};
-const add = (id, state, { key = null, platform = 'casora_mock', dev = 'd', attrs = {}, cat = null } = {}) => {
+const add = (id, state, { key = null, platform = 'hestara_mock', dev = 'd', attrs = {}, cat = null } = {}) => {
   entities[id] = { entity_id: id, platform, device_id: dev, translation_key: key, entity_category: cat };
   states[id] = { entity_id: id, state: String(state), attributes: attrs, last_changed: new Date().toISOString() };
 };
@@ -202,7 +202,7 @@ add('sensor.wm_operation_state', 'ready', { platform: 'home_connect', dev: 'wm',
 add('select.wm_selected_program', 'laundry_care_washer_program_cotton', { platform: 'home_connect', dev: 'wm', key: 'selected_program', attrs: { options: ['laundry_care_washer_program_cotton'] } });
 assert.equal(K.is(hass(), 'sensor.wm_operation_state'), false, 'Waschmaschine nicht');
 
-// Popup-Bereiche (ohne _casoraUI kein Inhalt, kein Fehler)
+// Popup-Bereiche (ohne _hestaraUI kein Inhalt, kein Fehler)
 assert.deepEqual(K.popup({ entity_id: 'switch.bar_power' }, states, hass()), { type: 'vertical-stack', cards: [] });
 assert.equal(K.sec('hero', c, states, hass()), '');
 
@@ -316,7 +316,7 @@ assert.equal(K.drink('check_appliance'), null); assert.equal(K.drink('barista_as
 assert.equal(K.drink('milk_pipework_rinse').care, true); assert.equal(K.drink('intermediate_rinsing').care, true);
 
 // ── 5. De'Longhi BT (delonghi_primadonna): device_status, make_beverage (startet sofort, bleibt „none“) ──
-for (const plat of ['delonghi_primadonna', 'casora_mock']) {
+for (const plat of ['delonghi_primadonna', 'hestara_mock']) {
   const dl = { platform: plat, dev: 'dl' + plat };
   const p = 'dl' + plat.length;
   add(`sensor.${p}_device_status`, 'empty_water_tank', { ...dl, key: 'device_status', cat: 'diagnostic' });
@@ -359,7 +359,7 @@ for (const plat of ['delonghi_primadonna', 'casora_mock']) {
 HASS = recorder([]);
 c = K.find(hass(), 'switch.dl19_power');
 set('sensor.dl19_device_status', 'ready');
-window._casoraMiHooks.forEach((f) => f('coffee-start:' + c.anchor + '|Cappuccino'));
+window._hestaraMiHooks.forEach((f) => f('coffee-start:' + c.anchor + '|Cappuccino'));
 await new Promise((r) => setTimeout(r, 20));
 set('sensor.dl19_device_status', 'brewing'); set('binary_sensor.dl19_dispensing', 'on', { percentage: 20 });
 assert.equal(K.tileText(K.of({ entity_id: 'switch.dl19_power' }, hass())), 'Cappuccino · 20 %', 'gestartetes Getränk statt „Läuft“');
@@ -424,7 +424,7 @@ set('binary_sensor.dk_waste_container_full', 'off');
 assert.equal(K.tileText(st('sensor.dk_machine_status')), 'Heizt auf');
 
 // ── 8. Jura (ohne translation_key, entity_id <mac>_<attr>) ─────────────────
-for (const plat of ['jura', 'casora_mock']) {
+for (const plat of ['jura', 'hestara_mock']) {
   const ju = { platform: plat, dev: 'ju' + plat };
   const m = plat === 'jura' ? 'aabbccddeeff' : 'aabbccddee00';
   add(`select.${m}_product`, 'Espresso', { ...ju, attrs: { options: ['Espresso', 'Coffee', 'Cappuccino', 'Flat White'] } });
@@ -497,7 +497,7 @@ assert.equal(K.tileText(st('sensor.barista_state')), 'Nicht verbunden');
 set('sensor.barista_connection', 'Connected');
 
 // ── 10. La Marzocco ──────────────────────────────────────────────────────
-for (const plat of ['lamarzocco', 'casora_mock']) {
+for (const plat of ['lamarzocco', 'hestara_mock']) {
   const lm = { platform: plat, dev: 'lm' + plat };
   const p = 'lm' + plat.length;
   add(`switch.${p}`, 'on', { ...lm, key: 'main' });
@@ -542,9 +542,9 @@ add('select.pipe_product', 'A|B', { platform: 'jura', dev: 'pipe', attrs: { opti
 add('button.pipe_make', 'unknown', { platform: 'jura', dev: 'pipe' });
 HASS = hass();
 c = K.find(HASS, 'select.pipe_product');
-window._casoraMiHooks.forEach((f) => f('coffee-pick:select.pipe_product|A|B'));
+window._hestaraMiHooks.forEach((f) => f('coffee-pick:select.pipe_product|A|B'));
 assert.equal(K.picked(c, states), 'A|B', 'nur am ersten „|“ getrennt');
-window._casoraMiHooks.forEach((f) => f('coffee-pick:select.pipe_product|A|B'));
+window._hestaraMiHooks.forEach((f) => f('coffee-pick:select.pipe_product|A|B'));
 HASS = null;
 
 // ── 14. Halten-Menü ──────────────────────────────────────────────────────
@@ -572,7 +572,7 @@ HASS = null;
 
 // ── 15. Popup-Kopf und Hinweise (mit Stub-Bausteinen) ──────────────────────
 const UIlog = [];
-window._casoraUI = {
+window._hestaraUI = {
   line: (main, rest) => JSON.stringify({ main, rest: (rest || []).map((r) => (typeof r === 'object' ? r.text : r)) }),
   group: (rows, label) => { UIlog.push({ label, rows }); return '<g>' + label + ':' + rows.map((r) => r.label).join('|') + '</g>'; },
   label: (t) => '<l>' + t + '</l>', note: (t) => '<n>' + t + '</n>', segments: (items, label) => '<s>' + label + '</s>',
@@ -603,7 +603,7 @@ set('sensor.bar_operation_state', 'ready'); set('select.bar_active_program', 'un
 const grid = K.sec('drinks', c, states, hass());
 assert.match(grid, /grid-auto-rows:1fr/);
 assert.ok(grid.indexOf('Cappuccino starten') < grid.indexOf('<s>Stärke'), 'Start direkt unter dem Raster, Optionen darunter');
-delete window._casoraUI;
+delete window._hestaraUI;
 
 // ── Fix-Runde 3 (16.10.) ─────────────────────────────────────────────────
 {
@@ -630,7 +630,7 @@ delete window._casoraUI;
   assert.equal(await w2, 'off', 'Strom wieder aus: Warten endet');
   set('switch.bar_power', 'on'); set('sensor.bar_operation_state', 'ready');
   // Hauptschalter im Kopf bleibt Gerätefarbe, auch bei Warnung.
-  const hs = window._casoraHeadSwitchHooks.map((f) => f({ _config: { template: ['casora_coffee'] }, _stateObj: { entity_id: 'sensor.bar_operation_state' } }, H0)).find(Boolean);
+  const hs = window._hestaraHeadSwitchHooks.map((f) => f({ _config: { template: ['hestara_coffee'] }, _stateObj: { entity_id: 'sensor.bar_operation_state' } }, H0)).find(Boolean);
   assert.deepEqual(hs, { entities: ['switch.bar_power'], color: K.COLOR.on });
   // Mengen: eingestellte Menge außerhalb der Stufen bleibt in der Liste, auch nach Wahl einer Stufe (Chips springen nicht).
   set('number.bar_fill_quantity', '120');
@@ -665,7 +665,7 @@ delete window._casoraUI;
 // ── 16. Strom-Erkennung (delonghi, krups): Getränke am Stromverlauf, Wartung mit Attribut „due“ ──
 {
   // Zahlen und Datum deutsch, egal welches Gebietsschema der Rechner hat (GitHub-Runner: en-US → „12.3“).
-  window.casoraLocale = () => 'de-DE';
+  window.hestaraLocale = () => 'de-DE';
   const sd = { platform: 'delonghi', dev: 'sd' };
   const nm = (n) => ({ friendly_name: 'Bohnenwerk ' + n });
   add('sensor.bohnenwerk_status', 'ready', { ...sd, key: 'status', attrs: { ...nm('Betriebszustand'), device_class: 'enum', options: ['off', 'ready', 'running'], power_w: 2.1 } });
@@ -736,7 +736,7 @@ delete window._casoraUI;
   set('binary_sensor.bohnenwerk_milchsystem_reinigen', 'on');
   assert.ok(st(A).warns.some((w) => w.label === 'Milchsystem reinigen'));
   // Popup mit Stub-Bausteinen: Zuletzt + Hinweis statt Raster, Pflege mit Brühgruppe, Statistik mit „Heute 3“.
-  window._casoraUI = {
+  window._hestaraUI = {
     line: (main, rest) => JSON.stringify({ main, rest: (rest || []).map((r) => (typeof r === 'object' ? r.text : r)) }),
     group: (rows, label) => { UIlog.push({ label, rows }); return '<g>' + label + ':' + rows.map((r) => r.label).join('|') + '</g>'; },
     label: (t) => '<l>' + t + '</l>', note: (t) => '<n>' + t + '</n>', segments: (items, label) => '<s>' + label + '</s>',
@@ -765,7 +765,7 @@ delete window._casoraUI;
   set(A, 'ready', { power_w: 2 });
   // Halten-Menü: nur An/Aus (Getränke startet die Maschine).
   assert.deepEqual(K.hold(hass(), A).map((x) => x.t), ['Ausschalten']);
-  delete window._casoraUI;
+  delete window._hestaraUI;
   // Krups-Fassung: ohne Einschalter und Tassenzähler, Trester unter „grounds“.
   const kr = { platform: 'krups', dev: 'kr' };
   add('sensor.kruglein_status', 'off', { ...kr, key: 'status', attrs: { friendly_name: 'Krüglein Status', options: ['off', 'ready', 'running'] } });
@@ -778,7 +778,7 @@ delete window._casoraUI;
   assert.deepEqual(ck.warns.map((w) => w.art), ['satz']);
   const sk = st('sensor.kruglein_status');
   assert.equal(K.tileText(sk), 'Aus'); assert.equal(K.iconService(ck, sk), null);
-  delete window.casoraLocale;
+  delete window.hestaraLocale;
 }
 // Programm-Namen
 assert.equal(K.drink('consumer_products_coffee_maker_program_coffee_world_americano').label, 'Americano');

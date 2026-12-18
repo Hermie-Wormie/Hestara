@@ -1,6 +1,6 @@
 // @zustand: arbeit
 // @parallel: ui
-// @deckt: custom_components/casora/panel/casora-panel-popups.js#_popupCardsRows,putExtraNames custom_components/casora/scripts/casora-core.js#casoraPopupExtras,_buildExtra custom_components/casora/scripts/local/18-ziele.js#openMeasure,casoraRoute
+// @deckt: custom_components/hestara/panel/hestara-panel-popups.js#_popupCardsRows,putExtraNames custom_components/hestara/scripts/hestara-core.js#hestaraPopupExtras,_buildExtra custom_components/hestara/scripts/local/18-ziele.js#openMeasure,hestaraRoute
 // Issue #402: entities added to a tile's popup in the Studio (Tile › Popup › „Entities in popup“) always showed their
 // Home Assistant name. Now each gets an optional name of its own (Tile › Popup › „Name“ under the entities, empty =
 // HA's name), stored with the tile as variables.popup_extra_names beside the id list.
@@ -8,18 +8,18 @@
 // popup_extra_names { <sensor>: <name> } and the id list unchanged. On the dashboard (desktop, then phone dark with the
 // names set in the tile's config) the popup row of the named sensor shows the own name, the unnamed row HA's name;
 // tapping the named row opens the sensor's page titled with the own name, also after switching the period.
-// Writes the dashboard (test HA only) and restores it. Pictures: CASORA_R402_BILDER=<folder>.
+// Writes the dashboard (test HA only) and restores it. Pictures: HESTARA_R402_BILDER=<folder>.
 import fs from 'node:fs';
 import path from 'node:path';
-import { open, usePage, studio, studioRetry, casoraDashboard, casoraDashboards, dashboard, check, need, finish, atFinish } from './lib.mjs';
+import { open, usePage, studio, studioRetry, hestaraDashboard, hestaraDashboards, dashboard, check, need, finish, atFinish } from './lib.mjs';
 import { ws } from '../ws.mjs';
 
-const BILDER = process.env.CASORA_R402_BILDER || '';
+const BILDER = process.env.HESTARA_R402_BILDER || '';
 if (BILDER) fs.mkdirSync(BILDER, { recursive: true });
 const NAME = 'Wohlfühlwert';
 
-const dash = await casoraDashboard((d) => (d.config.views || []).length > 1);
-await need('Casora dashboard with a room', dash);
+const dash = await hestaraDashboard((d) => (d.config.views || []).length > 1);
+await need('Hestara dashboard with a room', dash);
 const conf = async () => { const c = await ws(); const r = await c.cmd({ type: 'lovelace/config', url_path: dash.url }); c.close(); return r; };
 const d0 = await conf();
 let restored = false;
@@ -101,7 +101,7 @@ await check('saved tile: names map beside the unchanged id list', sv && JSON.str
 // ── Dashboard: the popup rows and the page of the named row ─────────────────────
 // Visible row names in the open popup's own cards, by entity.
 const rowNames = (pg) => pg.evaluate(() => {
-  const p = window.__pierce('casora-popup').find((x) => x.hasAttribute('open'));
+  const p = window.__pierce('hestara-popup').find((x) => x.hasAttribute('open'));
   const ex = p && p.shadowRoot.querySelector('.extra');
   if (!ex) return null;
   const out = {};
@@ -128,7 +128,7 @@ const openTile = async (pg, entity, phone) => {
   return true;
 };
 const named = (pg, id) => pg.evaluate((eid) => {
-  const p = window.__pierce('casora-popup').find((x) => x.hasAttribute('open'));
+  const p = window.__pierce('hestara-popup').find((x) => x.hasAttribute('open'));
   const ex = p.shadowRoot.querySelector('.extra');
   const e = window.__pierce('*', ex).find((x) => /-entity-row$/.test(x.localName) && x.localName !== 'hui-generic-entity-row' && (x.config || x._config || {}).entity === eid);
   const g = e && window.__pierce('hui-generic-entity-row', e.shadowRoot || e)[0];
@@ -138,7 +138,7 @@ const named = (pg, id) => pg.evaluate((eid) => {
   const r = info.getBoundingClientRect();
   return { x: r.x + Math.min(30, r.width / 2), y: r.y + r.height / 2 };
 }, id);
-const title = (pg) => pg.evaluate(() => { const e = window.casoraPopup && window.casoraPopup.element; return e && e.hasAttribute('open') && e._headerTitle ? e._headerTitle.textContent.replace(/​/g, '').trim() : null; });
+const title = (pg) => pg.evaluate(() => { const e = window.hestaraPopup && window.hestaraPopup.element; return e && e.hasAttribute('open') && e._headerTitle ? e._headerTitle.textContent.replace(/​/g, '').trim() : null; });
 
 const dp = await open({ dark: true, width: 1440, height: 1000 });
 usePage(dp.page);
@@ -157,8 +157,8 @@ await check('desktop: the sensor page carries the own name', (await title(dp.pag
 if (BILDER) await dp.page.screenshot({ path: path.join(BILDER, 'page-desktop.png') });
 // The period switch reopens the page: the name stays.
 const pill = await dp.page.evaluate(() => {
-  const p = window.casoraPopup.element;
-  const el = window.__pierce('[data-casora-zspan]', p.shadowRoot || p).find((x) => /\|7d$/.test(x.getAttribute('data-casora-zspan')) && x.getClientRects().length);
+  const p = window.hestaraPopup.element;
+  const el = window.__pierce('[data-hestara-zspan]', p.shadowRoot || p).find((x) => /\|7d$/.test(x.getAttribute('data-hestara-zspan')) && x.getClientRects().length);
   if (!el) return null;
   const r = el.getBoundingClientRect();
   return { x: r.x + r.width / 2, y: r.y + r.height / 2 };
@@ -170,17 +170,17 @@ if (pill) {
 }
 
 // Phone, dark: names from the tile's config (as the Studio stores them) on the phone dashboard.
-const all = await casoraDashboards();
+const all = await hestaraDashboards();
 const mob = all.find((x) => x.mobile && (x.config.views || []).length);
 if (mob) {
-  const ph = await open({ width: 393, height: 852, mobile: true, dark: true, theme: 'Casora' });
+  const ph = await open({ width: 393, height: 852, mobile: true, dark: true, theme: 'Hestara' });
   usePage(ph.page);
   await dashboard(ph.page, mob.url + '/' + (mob.config.views[0].path || '0'), 3);
   const tile = await ph.page.evaluate(([sensor, other, name]) => {
     const h = document.querySelector('home-assistant').hass;
     const b = window.__pierce('button-card').find((x) => {
       const c = x._config || {}, r = x.getBoundingClientRect();
-      return /^(light|switch)\./.test(c.entity || '') && c.entity !== other && h.states[c.entity] && r.width > 60 && /casora/.test(JSON.stringify(c.template || ''));
+      return /^(light|switch)\./.test(c.entity || '') && c.entity !== other && h.states[c.entity] && r.width > 60 && /hestara/.test(JSON.stringify(c.template || ''));
     });
     if (!b) return null;
     b._config.variables = Object.assign({}, b._config.variables, { popup_extra_entities: [sensor, other], popup_extra_names: { [sensor]: name } });
@@ -188,7 +188,7 @@ if (mob) {
   }, [s.sensor, s.other, NAME]);
   await need('phone: a light or switch tile', tile, tile);
   await need('phone: the tile opens its popup', await openTile(ph.page, tile, true));
-  await ph.page.evaluate(() => { const p = window.__pierce('casora-popup').find((x) => x.hasAttribute('open')); const ex = p && p.shadowRoot.querySelector('.extra'); if (ex) ex.scrollIntoView({ block: 'start' }); });
+  await ph.page.evaluate(() => { const p = window.__pierce('hestara-popup').find((x) => x.hasAttribute('open')); const ex = p && p.shadowRoot.querySelector('.extra'); if (ex) ex.scrollIntoView({ block: 'start' }); });
   await ph.page.waitForTimeout(600);
   const pn = await rowNames(ph.page);
   await check('phone: the named row shows the own name', pn && pn[s.sensor] && pn[s.sensor].startsWith(NAME), pn);

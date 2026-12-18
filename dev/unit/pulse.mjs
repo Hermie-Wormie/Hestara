@@ -1,4 +1,4 @@
-// Pulse-Kachel und -Popup (Casora 1.2.x): Auswertung der Pulse-Entitäten ohne HA – Erkennung über
+// Pulse-Kachel und -Popup (Hestara 1.2.x): Auswertung der Pulse-Entitäten ohne HA – Erkennung über
 // Integration + translation_key (nicht die Entity-ID), Zählen, Sortieren, Gründe, Kachel-Text,
 // Unterzeile/Leiste, „Gewechselt“-Knopf, Studio-Angebot nur mit Pulse, Vorschlag im Geräte-Assistenten.
 // Alle Geräte und Namen erfunden.
@@ -12,9 +12,9 @@ globalThis.document = { querySelector: () => null };
 globalThis.addEventListener = () => {};
 globalThis.customElements = { whenDefined: () => new Promise(() => {}), get: () => null };
 const src = (p) => fs.readFileSync(new URL('../../' + p, import.meta.url), 'utf8');
-new Function(fs.readFileSync(new URL('../../custom_components/casora/scripts/local/00-finder.js', import.meta.url), 'utf8'))();
-new Function(src('custom_components/casora/scripts/local/14-pulse.js'))();
-const P = window._casoraPulse;
+new Function(fs.readFileSync(new URL('../../custom_components/hestara/scripts/local/00-finder.js', import.meta.url), 'utf8'))();
+new Function(src('custom_components/hestara/scripts/local/14-pulse.js'))();
+const P = window._hestaraPulse;
 
 const NOW = Date.parse('2026-10-09T12:00:00Z');
 const ago = (h) => new Date(NOW - h * 3600000).toISOString();
@@ -150,13 +150,13 @@ assert.equal(P.wide(hass, { ...states,
   'sensor.x4_status': { ...states['sensor.x4_status'], state: 'ok' },
   'sensor.x5_status': { ...states['sensor.x5_status'], state: 'ok' } }), false, 'one entry per section → narrow');
 
-// Popup sections: rows through a stub of window._casoraUI (row markup like the core: icon after .hui-inner).
+// Popup sections: rows through a stub of window._hestaraUI (row markup like the core: icon after .hui-inner).
 const groups = [];
-window._casoraUI = {
+window._hestaraUI = {
   line: (m, r) => '<line>' + m + '|' + r.join('|') + '</line>',
   icon: (n, t) => '<i data-ic="' + n + '|' + t + '"></i>',
-  // Like the core: the shown name also goes into data-casora-rn (r487) – markers must not end up there (issue 133).
-  group: (rows, label) => { groups.push({ rows, label }); return rows.map((r) => '<div class="hui-row"' + (r.entity ? ' data-casora-rn="' + r.label + '"' : '') + ' style="cursor:pointer;"><div class="hui-inner">' + window._casoraUI.icon(r.icon, r.iconTone)
+  // Like the core: the shown name also goes into data-hestara-rn (r487) – markers must not end up there (issue 133).
+  group: (rows, label) => { groups.push({ rows, label }); return rows.map((r) => '<div class="hui-row"' + (r.entity ? ' data-hestara-rn="' + r.label + '"' : '') + ' style="cursor:pointer;"><div class="hui-inner">' + window._hestaraUI.icon(r.icon, r.iconTone)
     + r.label + ' ' + (r.sub || '') + (r.action ? '<div class="hui-actx" aria-label="' + r.action + '"></div>' : '') + '</div></div>').join(''); },
   more: (id, html, o) => '<more ' + o.label + ' ' + o.count + '><span class="hui-mlb"></span>' + html + '</more>',
 };
@@ -195,7 +195,7 @@ assert.ok(/^Antwortet seit \d+ Tagen nicht · sonst alle 4 Std\. · Speicher$/.t
 assert.ok(secs.failed.includes('<span class="pls-nm">Rauchmelder Speicher</span><span class="pls-tag">Wichtig</span>'), '„Wichtig“ beside the name');
 assert.ok(!/[\u2062\u2063]/.test(secs.failed), 'no markers left');
 // Issue 133: the tag must not land inside an attribute (it broke the row: „Name WICHTIG" style=…“ shown as text).
-assert.ok(secs.failed.includes(' data-casora-rn="Rauchmelder Speicher" style='), 'plain name in data-casora-rn');
+assert.ok(secs.failed.includes(' data-hestara-rn="Rauchmelder Speicher" style='), 'plain name in data-hestara-rn');
 assert.ok(!/="[^"]*</.test(secs.failed), 'no markup inside an attribute value');
 const more = P.sec('more', null, states, hass);
 assert.ok(/<more Alles ok 2>/.test(more), '„Alles ok“ eingeklappt mit Anzahl');
@@ -203,7 +203,7 @@ assert.ok(more.includes('class="pls-okic"'), 'green check in front of „Alles o
 const footRow = groups.slice().reverse().find((g) => g.rows.some((r) => r.label === 'In Pulse öffnen'));
 assert.ok(footRow, 'Fuß: Zeile „In Pulse öffnen“ (blueprint v2: ↗ statt Textlink)');
 const footR = footRow.rows.find((r) => r.label === 'In Pulse öffnen');
-assert.equal(footR.out, true, 'leaves Casora: ↗');
+assert.equal(footR.out, true, 'leaves Hestara: ↗');
 assert.equal(footR.url, '/pulse', 'into the Pulse panel');
 assert.ok(!more.includes('class="pls-link"'), 'no text link any more');
 assert.ok(more.includes('<span class="pls-pct">64 %</span>'), 'battery badge in „Alles ok“ too');
@@ -212,19 +212,19 @@ assert.ok(P.sec('hero', null, states, hass).includes('3 Probleme'));
 // Studio: Kacheltyp nur mit Pulse; Finder-Schlüssel; Assistent schlägt eine Kachel für die Startseite vor.
 // The Studio script loaded whole (dev/unit/lib/panel_env.mjs), not sliced from its source text.
 const TYPES = loadTypes();
-const type = (TYPES || []).find((t) => t.id === 'casora_pulse');
-assert.ok(type, 'Kacheltyp casora_pulse');
-assert.equal(type.template, 'casora_pulse');
+const type = (TYPES || []).find((t) => t.id === 'hestara_pulse');
+assert.ok(type, 'Kacheltyp hestara_pulse');
+assert.equal(type.template, 'hestara_pulse');
 assert.equal(type.onlyIf(hass), true);
 assert.equal(type.onlyIf({ entities: { 'sensor.a': { platform: 'zha' } } }), false, 'ohne Pulse nicht angeboten');
-new Function(src('custom_components/casora/panel/casora-panel-assist.js'))();
-const A = window.casoraAssist;
+new Function(src('custom_components/hestara/panel/hestara-panel-assist.js'))();
+const A = window.hestaraAssist;
 const sug = A.suggest(hass, [{ name: 'Zuhause', path: 'home', tiles: [] }], [type]);
-const ps = sug.filter((x) => x.type === 'casora_pulse');
+const ps = sug.filter((x) => x.type === 'hestara_pulse');
 assert.equal(ps.length, 1);
 assert.equal(ps[0].entity, 'sensor.pulse_x_problems');
 assert.equal(ps[0].room, 'Zuhause');
-assert.equal(A.suggest(hass, [{ name: 'Zuhause', path: 'home', tiles: [{ template: 'casora_pulse' }] }], [type])
-  .filter((x) => x.type === 'casora_pulse').length, 0, 'schon eine Pulse-Kachel → kein Vorschlag');
+assert.equal(A.suggest(hass, [{ name: 'Zuhause', path: 'home', tiles: [{ template: 'hestara_pulse' }] }], [type])
+  .filter((x) => x.type === 'hestara_pulse').length, 0, 'schon eine Pulse-Kachel → kein Vorschlag');
 
 console.log('pulse: ok');

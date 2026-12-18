@@ -1,4 +1,4 @@
-// @deckt: custom_components/casora/scripts/local/46-screensaver.js, custom_components/casora/scripts/local/47-media-extra.js
+// @deckt: custom_components/hestara/scripts/local/46-screensaver.js, custom_components/hestara/scripts/local/47-media-extra.js
 // A timer that rebuilds Intl objects on every tick holds native ICU memory that V8 frees late (the screensaver redraw:
 // a browser renderer peaked at 1.2 GB over 50000 ticks, 0.2 GB with one format per language and options).
 // All scripts/local/*.js load into one sandbox window with a fake clock. Every timer they start while loading (and
@@ -13,7 +13,7 @@ import fs from 'node:fs';
 import vm from 'node:vm';
 import { timeSource } from './lib/core_clock.mjs';
 
-const DIR = new URL('../../custom_components/casora/scripts/local/', import.meta.url);
+const DIR = new URL('../../custom_components/hestara/scripts/local/', import.meta.url);
 const files = fs.readdirSync(DIR).filter((f) => f.endsWith('.js')).sort();
 
 // Timers the sandbox does not start, per script: one reason each (no line numbers: they move with every edit). A script
@@ -93,14 +93,14 @@ const win = {
   HTMLElement: class {}, Element: class {}, Node: class {}, Event: class {}, CustomEvent: class {}, Image: class {}, Audio: class {}, Blob: class {}, WebSocket: class {},
   MutationObserver: class { observe() {} disconnect() {} }, ResizeObserver: class { observe() {} disconnect() {} }, IntersectionObserver: class { observe() {} disconnect() {} },
   performance: { now: () => clock },
-  casoraLocale: () => locale,
+  hestaraLocale: () => locale,
   setInterval: (f) => (timers.push({ f, every: true, file: cur, site: site() }), timers.length), setTimeout: (f) => (timers.push({ f, every: false, file: cur, site: site() }), timers.length),
   clearInterval() {}, clearTimeout() {},
 };
 win.window = win.globalThis = win.self = win.top = win.parent = win;
 vm.createContext(win);
 // The Display zone helpers come first, as core loads them before any local module.
-cur = 'casora-time.js';
+cur = 'hestara-time.js';
 vm.runInContext(timeSource, win, { filename: cur, timeout: 5000 });
 for (const f of files) {
   cur = f;
@@ -109,11 +109,11 @@ for (const f of files) {
 
 // ── Driver: the screensaver's redraw timers (calendar, sky, calendar over two weeks) ──────────────────────────
 cur = '46-screensaver.js';
-const S = win._casoraSaver;
+const S = win._hestaraSaver;
 const sun = { rise: +new Date(2026, 10, 26, 6, 44), set: +new Date(2026, 10, 26, 18, 50) };
 const events = [{ cal: 'a', title: 'x', start: +new Date(2026, 10, 26, 15, 0), end: +new Date(2026, 10, 26, 16, 0) }];
 const saverHass = { states: {}, locale: { language: 'de' }, language: 'de' };
-const hosts = [['himmel', {}], ['kalender', {}], ['kalender', { casora_screensaver_calendar_range: '2w' }]].map(([kind, vars]) => {
+const hosts = [['himmel', {}], ['kalender', {}], ['kalender', { hestara_screensaver_calendar_range: '2w' }]].map(([kind, vars]) => {
   const host = { isConnected: true, innerHTML: '', firstElementChild: null, getRootNode: () => ({}) };
   S.mount(host, kind, { every: 5000, context: () => ({ hass: saverHass, now: new FakeDate(), vars, sun, rooms: [], cals: ['a'], events, bins: [], daily: [], hourly: [], media: null, energy: null, bell: [], people: [], cams: [], wx: null }) });
   return host;
@@ -132,7 +132,7 @@ hass = {
   callWS: async () => ({ 'binary_sensor.qa_door_motion': [{ s: 'off', lc: day / 1000 }, { s: 'on', lc: (day + 8 * 3600000) / 1000 }, { s: 'off', lc: (day + 8.1 * 3600000) / 1000 }, { s: 'on', lc: (day + 11 * 3600000) / 1000 }] }),
 };
 const camBox = { getAttribute: () => 'camera.qa_door', innerHTML: '', isConnected: true };
-win._casoraCamTimeline.mount({ previousElementSibling: camBox });
+win._hestaraCamTimeline.mount({ previousElementSibling: camBox });
 const flush = () => new Promise((r) => setImmediate(r));
 await flush();
 

@@ -5,8 +5,8 @@
 import fs from 'node:fs';
 import assert from 'node:assert/strict';
 
-const src = fs.readFileSync(new URL('../../custom_components/casora/scripts/local/02-devices.js', import.meta.url), 'utf8');
-const finder = fs.readFileSync(new URL('../../custom_components/casora/scripts/local/00-finder.js', import.meta.url), 'utf8');
+const src = fs.readFileSync(new URL('../../custom_components/hestara/scripts/local/02-devices.js', import.meta.url), 'utf8');
+const finder = fs.readFileSync(new URL('../../custom_components/hestara/scripts/local/00-finder.js', import.meta.url), 'utf8');
 globalThis.window = globalThis;
 globalThis.document = { querySelector: () => null, addEventListener() {}, head: { appendChild() {} }, createElement: () => ({ style: {} }) };
 globalThis.addEventListener = () => {};
@@ -17,14 +17,14 @@ const block = (start, from = src) => {
   assert.ok(a > 0 && b > a, 'block found: ' + start);
   new Function(from.slice(a, b + 6))();
 };
-// The dishwasher takes its fields from the shared source table (casoraLaundryFind.dish).
-block('(function () {\n  if (window.casoraLaundryFind) return;', finder);
-block('(function () {\n  if (window._casoraLaundry) return;');
-block('(function () {\n  if (window._casoraDish || !window._casoraLaundry) return;');
-const D = globalThis._casoraDish;
+// The dishwasher takes its fields from the shared source table (hestaraLaundryFind.dish).
+block('(function () {\n  if (window.hestaraLaundryFind) return;', finder);
+block('(function () {\n  if (window._hestaraLaundry) return;');
+block('(function () {\n  if (window._hestaraDish || !window._hestaraLaundry) return;');
+const D = globalThis._hestaraDish;
 
 let hero = null, rows = null;
-globalThis._casoraUI = { hero: (h) => { hero = h; return 'x'; }, group: (r) => { rows = r; return 'x'; } };
+globalThis._hestaraUI = { hero: (h) => { hero = h; return 'x'; }, group: (r) => { rows = r; return 'x'; } };
 
 const P = 'dishcare_dishwasher_program_';
 const ids = {

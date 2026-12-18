@@ -1,31 +1,31 @@
 // #175 (English dashboard): two texts put together from a name stayed German.
 //   1. The waste tile „Heute Papier 240 l“: the patterns knew bin names with a capital and no digit only. The tile
 //      tries the whole sentence first (known names are translated too), else a stand-in name, then the bin's own.
-//   2. The notification centre „Verisure Alarm aus“ (name + the state word of casoraSecurityWord): no pattern.
+//   2. The notification centre „Verisure Alarm aus“ (name + the state word of hestaraSecurityWord): no pattern.
 // Through the real runtime translator (as trash_heute_morgen_i18n.mjs).   LC_ALL=en_US.UTF-8 node dev/unit/i18n_name_sentences.mjs
-// @deckt: dashboards/casora/button_card_templates.json#casora_trash, custom_components/casora/translations/dashboard/phrases/en.json
+// @deckt: dashboards/hestara/button_card_templates.json#hestara_trash, custom_components/hestara/translations/dashboard/phrases/en.json
 import fs from 'node:fs';
 import assert from 'node:assert/strict';
 import { phrases } from './lib/i18n_phrases.mjs';
 import { loadDayWord } from './lib/day_word.mjs';
 
 const read = (f) => fs.readFileSync(new URL('../../' + f, import.meta.url), 'utf8');
-const i18n = read('custom_components/casora/scripts/casora-i18n.js');
+const i18n = read('custom_components/hestara/scripts/hestara-i18n.js');
 function translator(lang) {
-  const win = { __casoraI18nPhrases: phrases() };
+  const win = { __hestaraI18nPhrases: phrases() };
   const doc = { querySelector: (q) => (q === 'home-assistant' ? { hass: { locale: { language: lang } } } : null), addEventListener() {} };
   try { new Function('window', 'document', 'customElements', 'MutationObserver', i18n)(win, doc, { whenDefined: () => new Promise(() => {}), get: () => null }, class { observe() {} }); } catch (e) { /* DOM watcher without a browser */ }
-  return win.casoraTr;
+  return win.hestaraTr;
 }
 const tr = translator('en');
-const ph = { exact: JSON.parse(read('custom_components/casora/translations/dashboard/phrases/en.json')).exact };
+const ph = { exact: JSON.parse(read('custom_components/hestara/translations/dashboard/phrases/en.json')).exact };
 
 // 1. The waste tile.
-const tpl = JSON.parse(read('dashboards/casora/button_card_templates.json')).casora_trash;
+const tpl = JSON.parse(read('dashboards/hestara/button_card_templates.json')).hestara_trash;
 const js = (s) => s.trim().replace(/^\[\[\[/, '').replace(/\]\]\]$/, '');
 const tile = (label, days, lang) => {
-  const window = { casoraTr: lang === 'en' ? tr : null, casoraEsc: (x) => String(x), casoraStateFit: (t) => t,
-    casoraDevice: { waste: () => ({ next: { label }, days, bins: [{}], calendar: null }) }, _casoraTrashFetch: () => {} };
+  const window = { hestaraTr: lang === 'en' ? tr : null, hestaraEsc: (x) => String(x), hestaraStateFit: (t) => t,
+    hestaraDevice: { waste: () => ({ next: { label }, days, bins: [{}], calendar: null }) }, _hestaraTrashFetch: () => {} };
   loadDayWord(window);
   return new Function('window', 'states', 'hass', 'variables', 'entity', js(tpl.state_display))(window, {}, {}, {}, {});
 };

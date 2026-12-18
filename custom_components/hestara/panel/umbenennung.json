@@ -1,0 +1,35 @@
+{
+ "eigene": [
+  "hestara_actions_active_entity",
+  "hestara_actions_overlay",
+  "hestara_dashboard_redirect",
+  "hestara_expanded_row",
+  "hestara_lock_overlay",
+  "hestara_mobile_filter",
+  "hestara_mobile_navigation",
+  "hestara_motion_badges",
+  "hestara_notifications_read",
+  "hestara_now_playing_minimized",
+  "hestara_now_playing_pinned",
+  "hestara_restart_confirm_1",
+  "hestara_restart_confirm_2",
+  "hestara_restart_done_1",
+  "hestara_restart_done_2",
+  "hestara_thermostat_active_entity",
+  "hestara_thermostat_mode",
+  "hestara_thermostat_overlay",
+  "hestara_thermostat_target_temperature",
+  "hestara_aquarium_ki",
+  "hestara_ebike_ki",
+  "hestara_energie_coach",
+  "hestara_heizungs_coach",
+  "hestara_kamera_ki",
+  "hestara_lueftungs_coach",
+  "hestara_pflanzen_ki",
+  "hestara_rezept_der_woche",
+  "hestara_update_ki_analyse"
+ ],
+ "praefixe": [
+  "hestara_motion_"
+ ]
+}

@@ -2,11 +2,11 @@
 // onto a second line and the head grew. Expected: one line in every popup; what does not fit goes from the end, each
 // extra whole with its dot (never in the middle of a word), the state always stays and ends in „…“ only alone.
 //   node dev/unit/kopf_eine_zeile.mjs
-// @deckt: casora-core.js#headFit,headUnits,CasoraPopup,_mirrorHead
+// @deckt: hestara-core.js#headFit,headUnits,HestaraPopup,_mirrorHead
 import fs from 'node:fs';
 import assert from 'node:assert/strict';
 
-const core = fs.readFileSync(new URL('../../custom_components/casora/scripts/casora-core.js', import.meta.url), 'utf8');
+const core = fs.readFileSync(new URL('../../custom_components/hestara/scripts/hestara-core.js', import.meta.url), 'utf8');
 
 // CSS of the head's line: no wrapping, overflow ends in „…“, dropped parts are gone.
 const c0 = core.indexOf('    :host([soft]) .header-status {');
@@ -21,7 +21,7 @@ assert.match(css, /\.header-status \.hui-drop \{ display: none !important; \}/, 
 
 // headFit, run on a stand-in line: every element has a width, the line's box is narrower.
 const f0 = core.indexOf('  function headUnits(el) {');
-const f1 = core.indexOf('  window._casoraHeadFit = headFit;', f0);
+const f1 = core.indexOf('  window._hestaraHeadFit = headFit;', f0);
 assert.ok(f0 > 0 && f1 > f0, 'headFit found');
 const headFit = new Function(core.slice(f0, f1) + '\nreturn headFit;')();
 

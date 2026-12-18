@@ -2,21 +2,21 @@
 // the hint under its only switch ("Swipe between rooms").  node dev/unit/settings_block_line_not_hint.mjs
 // No block's plain line may equal a field hint of the Studio, in the source or in any translation; the search
 // still finds the swipe block by its everyday words.
-// @deckt: casora-panel-settings.js#NEU, casora-panel.js#SECTIONS
+// @deckt: hestara-panel-settings.js#NEU, hestara-panel.js#SECTIONS
 import fs from 'node:fs';
 import assert from 'node:assert/strict';
 
-const dir = new URL('../../custom_components/casora/', import.meta.url);
+const dir = new URL('../../custom_components/hestara/', import.meta.url);
 const read = (p) => fs.readFileSync(new URL(p, dir), 'utf8');
-const src = read('panel/casora-panel-settings.js');
+const src = read('panel/hestara-panel-settings.js');
 const win = {};
 const doc = { createElement: () => ({ style: {}, classList: { add() {}, toggle() {}, contains() { return false; } }, setAttribute() {}, appendChild() {} }), getElementById: () => null };
 new Function('window', 'document', 'customElements', 'localStorage', src)(win, doc, { whenDefined: () => ({ then() {} }), get: () => null }, { getItem: () => null });
-const blocks = win.casoraSettingsMap.tiles.flatMap((tl) => tl.blocks);
+const blocks = win.hestaraSettingsMap.tiles.flatMap((tl) => tl.blocks);
 assert.ok(blocks.length > 20, 'blocks found: ' + blocks.length);
 
 // Every hint of a field in the Studio (string literal after "hint:").
-const panel = read('panel/casora-panel.js');
+const panel = read('panel/hestara-panel.js');
 const hints = new Set();
 for (const m of panel.matchAll(/\bhint:\s*"((?:[^"\\]|\\.)*)"/g)) hints.add(JSON.parse('"' + m[1] + '"'));
 assert.ok(hints.size > 50, 'hints found: ' + hints.size);

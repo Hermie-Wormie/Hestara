@@ -1,9 +1,9 @@
-// u05-09 follow-up (review 26.11.2026): the open badge row is per device (casora-core _casoraRow), so a fresh browser
-// shows 'none' for a value a person left on input_select.casora_expanded_row. The QA tools that open a row skipped
+// u05-09 follow-up (review 26.11.2026): the open badge row is per device (hestara-core _hestaraRow), so a fresh browser
+// shows 'none' for a value a person left on input_select.hestara_expanded_row. The QA tools that open a row skipped
 // their select_option when HA's raw state already held the wanted value (popup-galerie setRow, inpage uiSet), and
 // bildvergleich's fakeExpanded kept the old context (with user_id) and last_changed, so the row stayed closed: missing
 // sub-badges in the gallery, false diffs in the 'aufgeklappt_*' comparison images. Checked here against the real
-// _casoraRow module with invented ids.
+// _hestaraRow module with invented ids.
 //   node dev/unit/qa_expanded_row_tools.mjs
 // @deckt: dev/qa/inpage.js#uiSet
 // @deckt: dev/qa/popup-galerie.mjs#setRow
@@ -12,12 +12,12 @@ import fs from 'node:fs';
 import assert from 'node:assert/strict';
 
 const read = (p) => fs.readFileSync(new URL('../../' + p, import.meta.url), 'utf8');
-const core = read('custom_components/casora/scripts/casora-core.js');
-const a = core.indexOf('(function () {\n  if (window._casoraRow) return;');
-assert.ok(a > -1, '_casoraRow module');
+const core = read('custom_components/hestara/scripts/hestara-core.js');
+const a = core.indexOf('(function () {\n  if (window._hestaraRow) return;');
+assert.ok(a > -1, '_hestaraRow module');
 const rowMod = core.slice(a, core.indexOf('\n})();\n', a) + 6);
 
-const E = 'input_select.casora_expanded_row';
+const E = 'input_select.hestara_expanded_row';
 const T0 = Date.now() - 60000;
 // A browser: fresh localStorage, HA's raw helper left on `state` by another person.
 const browser = (state) => {
@@ -35,7 +35,7 @@ const browser = (state) => {
     _updateHass(p) { this.hass = Object.assign({}, this.hass, p); },
   };
   const document = { querySelector: (s) => (s === 'home-assistant' ? ha : null) };
-  const shown = () => win._casoraRow.apply(ha.hass, null).states[E].state;
+  const shown = () => win._hestaraRow.apply(ha.hass, null).states[E].state;
   assert.equal(shown(), 'none', 'precondition: a fresh browser shows another person\'s row closed');
   return { win, ha, document, shown };
 };

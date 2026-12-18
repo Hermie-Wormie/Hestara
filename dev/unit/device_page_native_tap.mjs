@@ -5,7 +5,7 @@
 import fs from 'node:fs';
 import assert from 'node:assert/strict';
 
-const src = fs.readFileSync(new URL('../../custom_components/casora/scripts/local/18-ziele.js', import.meta.url), 'utf8');
+const src = fs.readFileSync(new URL('../../custom_components/hestara/scripts/local/18-ziele.js', import.meta.url), 'utf8');
 const a = src.indexOf('  var tp = null, tapAt = 0;');
 const b = src.indexOf("document.addEventListener('touchend'", a);
 assert.ok(a > 0 && b > a, 'tap handler found');
@@ -14,9 +14,9 @@ const block = src.slice(a, src.indexOf('\n', b) + 1);
 const L = {};
 const document = { addEventListener: (t, fn) => { L[t] = fn; } };
 const opened = [];
-const window = { casoraPopup: { close() {}, nativeMoreInfo: (id) => opened.push(id) }, casoraHaptic() {} };
+const window = { hestaraPopup: { close() {}, nativeMoreInfo: (id) => opened.push(id) }, hestaraHaptic() {} };
 new Function('document', 'window', 'Z', block)(document, window, {});
-const row = { getAttribute: (k) => (k === 'data-casora-native' ? 'light.example' : null), hasAttribute: (k) => k === 'data-casora-native' };
+const row = { getAttribute: (k) => (k === 'data-hestara-native' ? 'light.example' : null), hasAttribute: (k) => k === 'data-hestara-native' };
 const ev = (type) => ({ type, composedPath: () => [row], preventDefault() {}, stopPropagation() {} });
 
 L.touchstart({ touches: [{ clientX: 10, clientY: 10 }] });

@@ -1,20 +1,20 @@
 // @zustand: arbeit
 // @parallel: allein   (sets a player state via REST in the test HA - other tests would see it)
 // Reported (25.10.2026, HomePod): tapping ⏮ restarts the same song, but the progress bar keeps the old
-// position. Cause: the _casoraNP memo (casora-core.js) signed a player by title/artist/timestamp only -
+// position. Cause: the _hestaraNP memo (hestara-core.js) signed a player by title/artist/timestamp only -
 // a new media_position without a new media_position_updated_at kept the old list, so the soft list
 // and the wave stage went on from the old position. Also: the ⏮/⏭ glyph sat ~0.8 units off the centre
 // of its round button (path box centred, not the drawn shape).
-// Expected (Casora look, desktop light + phone dark): (1) playing at 60 % → bar ~60 %. (2) Same title,
+// Expected (Hestara look, desktop light + phone dark): (1) playing at 60 % → bar ~60 %. (2) Same title,
 // position 0 with a new timestamp → bar ~0 within 1 s. (3) Same title, position 0 with the SAME
 // timestamp → bar ~0 within 1 s. (4) ⏮ with a silent player: bar restarts from 0 at once, back to HA's
 // value after ~5 s. Each in the list/stage and in the media popup. (5) ⏮/⏭: centre of the drawn glyph =
 // centre of the round button (≤ 0.5 px, both axes).
-import { open, casoraDashboard, dashboard, check, need, finish, atFinish, usePage, BASE } from './lib.mjs';
+import { open, hestaraDashboard, dashboard, check, need, finish, atFinish, usePage, BASE } from './lib.mjs';
 import { tokens } from '../ws.mjs';
 
-const dash = await casoraDashboard((d) => /"casora_room"/.test(JSON.stringify(d.config)));
-await need('Casora dashboard with room card and phone counterpart', dash && dash.phone);
+const dash = await hestaraDashboard((d) => /"hestara_room"/.test(JSON.stringify(d.config)));
+await need('Hestara dashboard with room card and phone counterpart', dash && dash.phone);
 
 const ID = 'media_player.qa_np_restart';
 const { access_token: TK } = await tokens();
@@ -31,7 +31,7 @@ const inject = (ids) => {
     if (!o || typeof o !== 'object') return;
     if (Array.isArray(o)) { o.forEach(fix); return; }
     const t = [].concat(o.template || []);
-    if (o.variables && (t.includes('casora_room') || t.includes('casora_mobile_now_playing'))) {
+    if (o.variables && (t.includes('hestara_room') || t.includes('hestara_mobile_now_playing'))) {
       o.variables.show_now_playing = true;
       for (let i = 1; i <= 10; i++) o.variables['media_player_' + i] = ids[i - 1] || null;
     }
@@ -42,13 +42,13 @@ const inject = (ids) => {
     if (t !== 'message') return add.call(this, t, fn, opt);
     return add.call(this, t, function (ev) {
       if (typeof ev.data === 'string' && ev.data.includes('"views"')
-        && (ev.data.includes('"casora_room"') || ev.data.includes('casora_mobile_now_playing'))) {
+        && (ev.data.includes('"hestara_room"') || ev.data.includes('hestara_mobile_now_playing'))) {
         try { const d = JSON.parse(ev.data); fix(d); ev = new MessageEvent('message', { data: JSON.stringify(d) }); } catch (e) { /* unchanged */ }
       }
       return fn.call(this, ev);
     }, opt);
   };
-  try { localStorage.removeItem('casora.np.hidden'); } catch (e) { /* ignore */ }
+  try { localStorage.removeItem('hestara.np.hidden'); } catch (e) { /* ignore */ }
 };
 
 // Visible progress bars as fraction of their track: soft list/stage (.b i) and media popup (.hm-fill).
@@ -119,7 +119,7 @@ const glyphs = (pg, sel) => pg.evaluate(async (sel) => {
     if (x1 < 0) continue;
     const ir = icon.getBoundingClientRect();
     const gx = ir.left + ((x0 + x1 + 1) / 2 / N) * ir.width, gy = ir.top + ((y0 + y1 + 1) / 2 / N) * ir.height;
-    out.push({ a: btn.dataset.a || (btn.dataset.casoraSvc || '').match(/media_\w+_track/)?.[0] || '?',
+    out.push({ a: btn.dataset.a || (btn.dataset.hestaraSvc || '').match(/media_\w+_track/)?.[0] || '?',
       dx: +(gx - (br.left + br.width / 2)).toFixed(2), dy: +(gy - (br.top + br.height / 2)).toFixed(2) });
   }
   return out;
@@ -161,7 +161,7 @@ async function skipTest(pg, kind, sel, label) {
 
 // ── Desktop (light): wave stage, then media popup ──
 await play(180);
-const desk = await open({ width: 1440, height: 900, dark: false, theme: 'Casora', scale: 1 });
+const desk = await open({ width: 1440, height: 900, dark: false, theme: 'Hestara', scale: 1 });
 await desk.context.addInitScript(inject, [ID]);
 await dashboard(desk.page, dash.url);
 let pg = desk.page;
@@ -195,10 +195,10 @@ await pg.waitForTimeout(1500);
 await scenarios(pg, 'popup', 'Desktop popup');
 g = await glyphs(pg, '.hm-ctl .hm-b.sm');
 await check('Desktop popup: ⏮/⏭ glyph centred in its circle (≤ 0.5 px)', centred(g), g);
-await skipTest(pg, 'popup', '.hm-ctl .hm-b.sm[data-casora-svc*="media_previous_track"]', 'Desktop popup');
+await skipTest(pg, 'popup', '.hm-ctl .hm-b.sm[data-hestara-svc*="media_previous_track"]', 'Desktop popup');
 
 // ── Phone (dark): list, then media popup ──
-const ph = await open({ width: 390, height: 844, mobile: true, dark: true, theme: 'Casora', scale: 1 });
+const ph = await open({ width: 390, height: 844, mobile: true, dark: true, theme: 'Hestara', scale: 1 });
 usePage(ph.page);
 await ph.context.addInitScript(inject, [ID]);
 await play(180);
@@ -218,5 +218,5 @@ await pg.waitForTimeout(1500);
 await scenarios(pg, 'popup', 'Phone popup');
 g = await glyphs(pg, '.hm-ctl .hm-b.sm');
 await check('Phone popup: ⏮/⏭ glyph centred in its circle (≤ 0.5 px)', centred(g), g);
-await skipTest(pg, 'popup', '.hm-ctl .hm-b.sm[data-casora-svc*="media_previous_track"]', 'Phone popup');
+await skipTest(pg, 'popup', '.hm-ctl .hm-b.sm[data-hestara-svc*="media_previous_track"]', 'Phone popup');
 await finish();

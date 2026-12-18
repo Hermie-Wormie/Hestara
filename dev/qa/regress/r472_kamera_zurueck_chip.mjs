@@ -1,34 +1,34 @@
 // @zustand: arbeit
 // @parallel: allein
-// @deckt: custom_components/casora/scripts/local/07-weich-spezial.js
+// @deckt: custom_components/hestara/scripts/local/07-weich-spezial.js
 // Reported 02.11.2026 (26.11.5, iPhone, issue #112): cameras popup (Sicherheit → Kameras), single camera view: the
 // back chip „‹ Alle Kameras“ at the top is clipped, the pill is not fully visible.
-// Expected (phone Chromium + WebKit, desktop; Theme Casora): in the single camera view the chip's bounding box lies
+// Expected (phone Chromium + WebKit, desktop; Theme Hestara): in the single camera view the chip's bounding box lies
 // fully inside every ancestor that clips (overflow other than visible, across shadow roots) and inside the viewport.
-// CASORA_SHOTS=<dir>: also writes one picture of the single camera view per run.
+// HESTARA_SHOTS=<dir>: also writes one picture of the single camera view per run.
 // Builds the dashboard qa-kamera-zurueck with a cameras tile (two test cameras) and removes it again.
-import { open, usePage, casoraDashboard, dashboard, cards, check, need, finish, atFinish } from './lib.mjs';
+import { open, usePage, hestaraDashboard, dashboard, cards, check, need, finish, atFinish } from './lib.mjs';
 import fs from 'node:fs';
 import { ws } from '../ws.mjs';
 
 const URL_PATH = 'qa-kamera-zurueck';
-const SHOTS = process.env.CASORA_SHOTS || '';
+const SHOTS = process.env.HESTARA_SHOTS || '';
 const c0 = await ws();
 const st = await c0.cmd({ type: 'get_states' });
 const CAMS = st.map((s) => s.entity_id).filter((id) => /^camera\./.test(id) && !/karte|map/.test(id)).sort().slice(0, 2);
 await need('zwei Testkameras', CAMS.length === 2, CAMS);
-const src = await casoraDashboard();
-await need('Casora-Dashboard als Vorlage', src);
-const roomView = src.config.views.find((v, i) => i > 0 && ((v.cards || [])[0] || {}).template === 'casora_room');
+const src = await hestaraDashboard();
+await need('Hestara-Dashboard als Vorlage', src);
+const roomView = src.config.views.find((v, i) => i > 0 && ((v.cards || [])[0] || {}).template === 'hestara_room');
 await need('Raumansicht', roomView);
 const cfg = JSON.parse(JSON.stringify(src.config));
 const view = JSON.parse(JSON.stringify(roomView));
-view.cards[2].cards = [{ type: 'custom:button-card', template: 'casora_cameras', entity: CAMS[0], name: 'QA Kameras', variables: { cameras: CAMS } }];
+view.cards[2].cards = [{ type: 'custom:button-card', template: 'hestara_cameras', entity: CAMS[0], name: 'QA Kameras', variables: { cameras: CAMS } }];
 view.path = 'raum';
 cfg.views = [view];
 // The templates of this checkout (the stored dashboard may still carry older ones).
 Object.assign(cfg.button_card_templates || (cfg.button_card_templates = {}),
-  JSON.parse(fs.readFileSync(new URL('../../../custom_components/casora/panel/casora-templates.json', import.meta.url), 'utf8')).templates);
+  JSON.parse(fs.readFileSync(new URL('../../../custom_components/hestara/panel/hestara-templates.json', import.meta.url), 'utf8')).templates);
 const dl = await c0.cmd({ type: 'lovelace/dashboards/list' });
 for (const d of dl) if (d.url_path === URL_PATH) await c0.cmd({ type: 'lovelace/dashboards/delete', dashboard_id: d.id });
 await c0.cmd({ type: 'lovelace/dashboards/create', url_path: URL_PATH, title: 'QA Kamera zurück', mode: 'storage', require_admin: false, show_in_sidebar: false });
@@ -68,12 +68,12 @@ for (const [vn, o] of [['desktop', { dark: false }], ['handy', { dark: false, mo
   usePage(page);
   const tap = async (x, y) => { if (o.mobile) await page.touchscreen.tap(x, y); else await page.mouse.click(x, y); };
   await dashboard(page, URL_PATH + '/raum', 1);
-  const tile = (await cards(page, 'casora_cameras'))[0];
+  const tile = (await cards(page, 'hestara_cameras'))[0];
   await need(vn + ': Kameras-Kachel', tile);
   await tap(tile.x + tile.w / 2, tile.y + tile.h / 2);
-  await page.waitForFunction(() => (window.__pierce('.casora-cam-tile') || []).some((e) => e.getBoundingClientRect().width > 0), null, { timeout: 15000 }).catch(() => {});
+  await page.waitForFunction(() => (window.__pierce('.hestara-cam-tile') || []).some((e) => e.getBoundingClientRect().width > 0), null, { timeout: 15000 }).catch(() => {});
   await page.waitForTimeout(1500);
-  const t = await page.evaluate(() => { const e = (window.__pierce('.casora-cam-tile') || []).find((x) => x.getBoundingClientRect().width > 0);
+  const t = await page.evaluate(() => { const e = (window.__pierce('.hestara-cam-tile') || []).find((x) => x.getBoundingClientRect().width > 0);
     if (!e) return null; const r = e.getBoundingClientRect(); return { x: r.x + r.width / 2, y: r.y + r.height / 2 }; });
   await need(vn + ': Kamera in der Übersicht', t);
   await tap(t.x, t.y);

@@ -1,10 +1,10 @@
 // Owner (27.10.2026): the solar popup read „heute 0 kWh“ and „Solaranteil 0 %“ with 0,02 kWh of solar in the morning
-// (sensor.…_heute 0.02 kWh). Under 1 kWh Casora now writes Wh; a share above 0 that rounds to 0 is „< 1 %“.
+// (sensor.…_heute 0.02 kWh). Under 1 kWh Hestara now writes Wh; a share above 0 that rounds to 0 is „< 1 %“.
 //   node dev/unit/energy_today_format.mjs
 import fs from 'node:fs';
 import assert from 'node:assert/strict';
 
-const src = fs.readFileSync(new URL('../../custom_components/casora/scripts/local/20-energie-fokus.js', import.meta.url), 'utf8');
+const src = fs.readFileSync(new URL('../../custom_components/hestara/scripts/local/20-energie-fokus.js', import.meta.url), 'utf8');
 const a = src.indexOf('  var LANG = function'), b = src.indexOf('  var money = function', a);
 assert.ok(a > 0 && b > a, 'formatters missing');
 const num = (S, id) => { const v = parseFloat((S[id] || {}).state); return isFinite(v) ? v : null; };

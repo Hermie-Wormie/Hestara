@@ -1,6 +1,6 @@
 // @zustand: arbeit
 // @parallel: ui
-// @deckt: custom_components/casora/scripts/local/01-basis.js#slotLog,slotFamily,describe,prepare custom_components/casora/scripts/casora-core.js#collect,stackUp,popupNames
+// @deckt: custom_components/hestara/scripts/local/01-basis.js#slotLog,slotFamily,describe,prepare custom_components/hestara/scripts/hestara-core.js#collect,stackUp,popupNames
 // Beta 26.11.28b4 (owner, phone): weather warning tile on Home and in the room „Terrasse“, both on „Warnung 1“ of
 // „Wetter & Warnungen“. After Frost and Nebel had ended the bell listed „Terrasse Entwarnung · Wetterwarnung
 // aufgehoben“ (2) and „Entwarnung · Wetterwarnung aufgehoben“ (2): one logbook stack per slot (the integration moves
@@ -8,7 +8,7 @@
 // front (#116). Expected (desktop and phone 393): one „Entwarnung“ row, plain name. The five slots, their room and
 // their logbook are made up and live only in the browser (registry platform wetter, translation_key warning; logbook
 // answered for these ids only); the tiles sit in copies of the test dashboards, removed at the end.
-import { open, usePage, casoraDashboards, dashboard, check, need, finish, atFinish, stable } from './lib.mjs';
+import { open, usePage, hestaraDashboards, dashboard, check, need, finish, atFinish, stable } from './lib.mjs';
 import { ws } from '../ws.mjs';
 
 const ID = (n) => 'binary_sensor.qa_wetter_warnung_' + n;
@@ -22,8 +22,8 @@ const withTiles = (cfg) => {
     if (done || !x || typeof x !== 'object') return;
     if (Array.isArray(x)) {
       for (let i = 0; i < x.length && !done; i++) {
-        if (x[i] && x[i].type === 'custom:button-card' && tplOf(x[i]).some((t) => /^casora_(light|switch|thermostat|cover|media|recipe|battery)/.test(t))) {
-          x.splice(i, 0, ...[0, 1].map(() => ({ type: 'custom:button-card', template: 'casora_weather_warning', entity: ID(1), variables: { sensors: [] } })));
+        if (x[i] && x[i].type === 'custom:button-card' && tplOf(x[i]).some((t) => /^hestara_(light|switch|thermostat|cover|media|recipe|battery)/.test(t))) {
+          x.splice(i, 0, ...[0, 1].map(() => ({ type: 'custom:button-card', template: 'hestara_weather_warning', entity: ID(1), variables: { sensors: [] } })));
           done = true;
           return;
         }
@@ -35,7 +35,7 @@ const withTiles = (cfg) => {
   })(c.views[0]);
   return { config: c, view: c.views[0].path || 0, done };
 };
-const all = await casoraDashboards();
+const all = await hestaraDashboards();
 const desk = all.find((d) => !d.mobile && withTiles(d.config).done);
 const phone = all.find((d) => d.mobile && withTiles(d.config).done);
 await need('Dashboards mit Platz für die Warn-Kacheln', desk && phone, all.map((d) => d.url));
@@ -109,10 +109,10 @@ const inject = (pg) => pg.evaluate((sc) => {
   orig.call(ha, merge({ entities: h.entities, devices: h.devices, areas: h.areas, states: h.states }));
 }, scenario());
 
-const refresh = (pg) => pg.evaluate(() => window._casoraNotify && window._casoraNotify.refresh());
-const BELL = () => { const r = window.__pierce('.casora-bell').map((e) => e.getBoundingClientRect()).find((r) => r.width > 0 && r.top >= 0 && r.bottom <= innerHeight);
+const refresh = (pg) => pg.evaluate(() => window._hestaraNotify && window._hestaraNotify.refresh());
+const BELL = () => { const r = window.__pierce('.hestara-bell').map((e) => e.getBoundingClientRect()).find((r) => r.width > 0 && r.top >= 0 && r.bottom <= innerHeight);
   return r && { x: r.x + r.width / 2, y: r.y + r.height / 2 }; };
-const MENU = () => window.__pierce('.casora-notify-menu .hui-srow').filter((r) => r.getBoundingClientRect().height > 0)
+const MENU = () => window.__pierce('.hestara-notify-menu .hui-srow').filter((r) => r.getBoundingClientRect().height > 0)
   .map((r) => r.textContent.replace(/\s+/g, ' ').trim());
 const tap = (pg, mobile, at) => (mobile ? pg.touchscreen.tap(at.x, at.y) : pg.mouse.click(at.x, at.y));
 
@@ -121,7 +121,7 @@ const VIEWS = [
   ['Handy', { width: 393, height: 852, mobile: true, safari: true, scale: 2, dark: false }, 'qa-warn-once-mobile', M.view, true],
 ];
 for (const [tag, o, url, view, mobile] of VIEWS) {
-  const { page } = await open({ ...o, theme: 'Casora' });
+  const { page } = await open({ ...o, theme: 'Hestara' });
   usePage(page);
   await dashboard(page, url + '/' + view, 3);
   await inject(page);
@@ -135,17 +135,17 @@ for (const [tag, o, url, view, mobile] of VIEWS) {
   await check(tag + ': ohne Raum davor („QA Terrasse Entwarnung“)', !clear.some((t) => /QA Terrasse/.test(t)), clear);
   // Owner, 15.11.2026: the all-clear is green (security ok colour), not the red of the warning icon.
   const tone = await page.evaluate(() => {
-    const row = window.__pierce('.casora-notify-menu .hui-srow').find((r) => r.getBoundingClientRect().height > 0 && /Entwarnung/.test(r.textContent));
+    const row = window.__pierce('.hestara-notify-menu .hui-srow').find((r) => r.getBoundingClientRect().height > 0 && /Entwarnung/.test(r.textContent));
     if (!row) return null;
     const probe = document.createElement('i');
-    probe.style.color = 'var(--casora-security-ok-color, var(--casora-color-green))';
+    probe.style.color = 'var(--hestara-security-ok-color, var(--hestara-color-green))';
     row.appendChild(probe);
     const green = getComputedStyle(probe).color;
     probe.remove();
     const bgs = [row, ...row.querySelectorAll('*')].map((n) => getComputedStyle(n).backgroundColor).filter((c) => c && c !== 'rgba(0, 0, 0, 0)');
     return { green, bgs };
   });
-  // The bell shades its tones (_casoraNotifyTone), so the circle is a darker green: green leads, no red.
+  // The bell shades its tones (_hestaraNotifyTone), so the circle is a darker green: green leads, no red.
   const greenish = (c) => { const m = String(c).match(/\d+(\.\d+)?/g) || []; const [r, g, b] = m.map(Number); return g > r + 30 && g > b + 20; };
   await check(tag + ': „Entwarnung“ in Grün', tone && tone.bgs.some(greenish), tone);
   await page.context().browser().close().catch(() => {});

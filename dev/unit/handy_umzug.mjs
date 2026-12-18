@@ -8,7 +8,7 @@
 import fs from 'node:fs';
 import assert from 'node:assert/strict';
 
-const src = fs.readFileSync(new URL('../../custom_components/casora/panel/casora-panel.js', import.meta.url), 'utf8');
+const src = fs.readFileSync(new URL('../../custom_components/hestara/panel/hestara-panel.js', import.meta.url), 'utf8');
 function grab(re) {
   const m = re.exec(src);
   assert.ok(m, 'nicht gefunden: ' + re);
@@ -41,23 +41,23 @@ const code = [
 ].join('\n');
 const { extractMobileConfig, expandMobileConfig } = new Function(code)();
 
-const header = (name) => ({ type: 'custom:button-card', template: 'casora_mobile_header', name });
-const row = (cards) => ({ type: 'custom:casora-smart-row', cards });
+const header = (name) => ({ type: 'custom:button-card', template: 'hestara_mobile_header', name });
+const row = (cards) => ({ type: 'custom:hestara-smart-row', cards });
 const tile = (t) => ({ type: 'custom:button-card', template: t });
 const lovelace = { views: [{ type: 'custom:grid-layout', path: 'home', layout: {}, cards: [
-  tile('casora_mobile_bg'),
+  tile('hestara_mobile_bg'),
   row([
-    tile('casora_mobile_filter_badges'),
-    { type: 'custom:casora-filter-overlay', room: 'Küche', filter_category: 'room_kueche' },
-    { type: 'custom:casora-filter-overlay', room: 'Waschküche', filter_category: 'room_hauswirtschaftsraum' },
-    { type: 'custom:casora-filter-overlay', room: 'Flur' },
-    header('Szenen'), tile('casora_scene_row'),
-    header('Favoriten'), row([tile('casora_light'), tile('casora_lock')]),
-    header('Küche'), row([tile('casora_light')]),
-    header('Waschküche'), row([tile('casora_light')]),
-    header('Flur'), row([tile('casora_light')]),
+    tile('hestara_mobile_filter_badges'),
+    { type: 'custom:hestara-filter-overlay', room: 'Küche', filter_category: 'room_kueche' },
+    { type: 'custom:hestara-filter-overlay', room: 'Waschküche', filter_category: 'room_hauswirtschaftsraum' },
+    { type: 'custom:hestara-filter-overlay', room: 'Flur' },
+    header('Szenen'), tile('hestara_scene_row'),
+    header('Favoriten'), row([tile('hestara_light'), tile('hestara_lock')]),
+    header('Küche'), row([tile('hestara_light')]),
+    header('Waschküche'), row([tile('hestara_light')]),
+    header('Flur'), row([tile('hestara_light')]),
   ]),
-  { type: 'custom:casora-mobile-nav', rooms: [] },
+  { type: 'custom:hestara-mobile-nav', rooms: [] },
 ] }] };
 
 const m = extractMobileConfig(lovelace);
@@ -65,12 +65,12 @@ const names = m.compact.rooms.map((r) => r.name);
 assert.deepEqual(names, ['Favorites', 'Küche', 'Waschküche', 'Flur'], 'Favoriten intern als „Favorites“');
 
 const out = expandMobileConfig(m.compact, m.scaffold, m.extras, m.templates, m.chrome);
-const nav = out.views[0].cards.find((c) => c.type === 'custom:casora-mobile-nav');
+const nav = out.views[0].cards.find((c) => c.type === 'custom:hestara-mobile-nav');
 assert.deepEqual(nav.rooms.map((r) => r.name), ['Küche', 'Waschküche', 'Flur'], 'Favoriten nicht als Raum im Menü');
 assert.deepEqual(nav.rooms.map((r) => r.key), ['room_kueche', 'room_hauswirtschaftsraum', 'room_flur'],
   'Menü-Schlüssel wie das Overlay des Raums');
 // Der Kopf bleibt beim Aufbauen „Favorites“ (Anzeige übersetzt ihn) – nicht doppelt, nicht verloren.
-const heads = out.views[0].cards[1].cards.filter((c) => c.template === 'casora_mobile_header').map((c) => c.name);
+const heads = out.views[0].cards[1].cards.filter((c) => c.template === 'hestara_mobile_header').map((c) => c.name);
 assert.deepEqual(heads, ['Szenen', 'Favorites', 'Küche', 'Waschküche', 'Flur']);
 // Favoriten umbenannt (Studio „Name am Handy“, Hemma 2.2.0): das Merkmal variables.favorites hält
 // den Abschnitt als Favoriten – eigener Name bleibt, kein Raum im Menü, Rundlauf unverändert.
@@ -81,7 +81,7 @@ favHead.variables = { favorites: true, hide_caret: true };
 const m2 = extractMobileConfig(ren);
 assert.deepEqual(m2.compact.rooms.map((r) => r.name), ['Lieblingsgeräte', 'Küche', 'Waschküche', 'Flur'], 'eigener Name bleibt');
 const out2 = expandMobileConfig(m2.compact, m2.scaffold, m2.extras, m2.templates, m2.chrome);
-const nav2 = out2.views[0].cards.find((c) => c.type === 'custom:casora-mobile-nav');
+const nav2 = out2.views[0].cards.find((c) => c.type === 'custom:hestara-mobile-nav');
 assert.deepEqual(nav2.rooms.map((r) => r.name), ['Küche', 'Waschküche', 'Flur'], 'umbenannte Favoriten nicht als Raum im Menü');
 assert.deepEqual(JSON.stringify(out2.views[0].cards[1]), JSON.stringify(ren.views[0].cards[1]), 'Rundlauf unverändert');
 // Hemma 2.1.2 mit einem Raum „Favoriten“: der erste Abschnitt ist der Favoriten-Bereich, der
@@ -89,13 +89,13 @@ assert.deepEqual(JSON.stringify(out2.views[0].cards[1]), JSON.stringify(ren.view
 const dup = JSON.parse(JSON.stringify(lovelace));
 const kidsD = dup.views[0].cards[1].cards;
 const at = kidsD.findIndex((c) => c.name === 'Küche');
-kidsD.splice(at, 0, header('Favoriten'), row([tile('casora_light')]));
-dup.views[0].cards[1].cards.splice(1, 0, { type: 'custom:casora-filter-overlay', room: 'Favoriten' });
+kidsD.splice(at, 0, header('Favoriten'), row([tile('hestara_light')]));
+dup.views[0].cards[1].cards.splice(1, 0, { type: 'custom:hestara-filter-overlay', room: 'Favoriten' });
 const m3 = extractMobileConfig(dup);
 assert.deepEqual(m3.compact.rooms.map((r) => r.name), ['Favorites', 'Favoriten', 'Küche', 'Waschküche', 'Flur'], 'Raum „Favoriten“ bleibt Raum');
 assert.equal(m3.compact.rooms[1].variables.favorites, false, 'Merkmal: kein Favoriten-Abschnitt');
 const out3 = expandMobileConfig(m3.compact, m3.scaffold, m3.extras, m3.templates, m3.chrome);
-const nav3 = out3.views[0].cards.find((c) => c.type === 'custom:casora-mobile-nav');
+const nav3 = out3.views[0].cards.find((c) => c.type === 'custom:hestara-mobile-nav');
 assert.deepEqual(nav3.rooms.map((r) => r.name), ['Favoriten', 'Küche', 'Waschküche', 'Flur'], 'Raum „Favoriten“ im Menü');
 const m4 = extractMobileConfig(out3);
 assert.deepEqual(m4.compact.rooms.map((r) => [r.name, (r.variables || {}).favorites]), m3.compact.rooms.map((r) => [r.name, (r.variables || {}).favorites]), 'Rundlauf stabil');
@@ -103,8 +103,8 @@ assert.deepEqual(m4.compact.rooms.map((r) => [r.name, (r.variables || {}).favori
 assert.match(src, /isRoom\(n, i\) && isFavoritesName\(n\)\) r\.variables = \{ \.\.\.\(r\.variables \|\| \{\}\), favorites: false \}/, 'blankMobileState markiert Raum „Favoriten“');
 // Am Handy: Kopf eines Raums „Favoriten“ (favorites: false) mit Pfeil und antippbar; der echte
 // Favoriten-Abschnitt weiter ohne.
-const T = JSON.parse(fs.readFileSync(new URL('../../custom_components/casora/panel/casora-templates.json', import.meta.url), 'utf8'));
-const hdr = (T.templates || T).casora_mobile_header;
+const T = JSON.parse(fs.readFileSync(new URL('../../custom_components/hestara/panel/hestara-templates.json', import.meta.url), 'utf8'));
+const hdr = (T.templates || T).hestara_mobile_header;
 const js = (x) => String(x).trim().replace(/^\[\[\[/, '').replace(/\]\]\]$/, '');
 const arrow = new Function('variables', js(hdr.styles.custom_fields.arrow.find((o) => o.display).display));
 const tap = js(hdr.tap_action.action);

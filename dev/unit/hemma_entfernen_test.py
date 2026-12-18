@@ -10,7 +10,7 @@ gelöscht, wenn nichts mehr darauf zeigt), YAML-Modus gemeldet, Kopieren ohne
 Überschreiben mit Hash-Abgleich, Verweise umschreiben, und _sync_script_resources
 lässt /hemma_scripts/ stehen, solange Hemma installiert ist. Dazu Hemmas Helfer-Paket
 (nur Hemmas Teil raus, Eigenes bleibt, Registry-Einträge weg), Theme und das Kopieren
-nach www/casora vor dem Löschen, wenn nie umgezogen wurde.
+nach www/hestara vor dem Löschen, wenn nie umgezogen wurde.
 """
 
 from __future__ import annotations
@@ -26,15 +26,15 @@ from types import SimpleNamespace
 ROOT = os.path.dirname(os.path.dirname(os.path.dirname(os.path.abspath(__file__))))
 sys.path.insert(0, ROOT)
 
-import custom_components.casora as casora_init  # noqa: E402
-from custom_components.casora import hemma_cleanup as hc  # noqa: E402
-from custom_components.casora import update as casora_update  # noqa: E402
+import custom_components.hestara as hestara_init  # noqa: E402
+from custom_components.hestara import hemma_cleanup as hc  # noqa: E402
+from custom_components.hestara import update as hestara_update  # noqa: E402
 
 HACS_DEVICES: set = set()
 # HACS keys a repository's device by its GitHub id (update.hacs_knows reads the registries).
-casora_update.dr = SimpleNamespace(async_get=lambda h: SimpleNamespace(
+hestara_update.dr = SimpleNamespace(async_get=lambda h: SimpleNamespace(
     devices=[SimpleNamespace(identifiers={i}) for i in HACS_DEVICES]))
-casora_update.er = SimpleNamespace(async_get=lambda h: SimpleNamespace(async_get_entity_id=lambda *a: None))
+hestara_update.er = SimpleNamespace(async_get=lambda h: SimpleNamespace(async_get_entity_id=lambda *a: None))
 
 fails = []
 
@@ -210,7 +210,7 @@ def make_hass(tmp, resources, dashboards, entries, hacs_installed=False, store="
     return hass, calls
 
 
-SETTINGS = {"umzug": {"done": [{"src": "hemma-home", "target": "casora-home"}]}}
+SETTINGS = {"umzug": {"done": [{"src": "hemma-home", "target": "hestara-home"}]}}
 
 
 async def fake_settings(hass):
@@ -239,7 +239,7 @@ hc.er = SimpleNamespace(async_get=lambda hass: REG)
 hc._collection = lambda hass, dom: None
 
 
-class _Store:  # Merker für casora/hemma/verify (eigener Test: hemma_verify_test.py)
+class _Store:  # Merker für hestara/hemma/verify (eigener Test: hemma_verify_test.py)
     async def async_save(self, data):
         pass
 
@@ -275,7 +275,7 @@ rest_command:
 """
 
 HEMMA_CFG = {"views": [{"cards": [{"template": "hemma_room", "variables": {"image": "/local/hemma/rooms/kueche.jpg?v=2"}}]}]}
-SHIPPED_ICON = b"<svg>casora</svg>"
+SHIPPED_ICON = b"<svg>hestara</svg>"
 
 
 def setup_tmp(tmp):
@@ -286,8 +286,8 @@ def setup_tmp(tmp):
     write(os.path.join(tmp, "www/hemma/rooms/bad.jpg"), b"bad-hemma")
     write(os.path.join(tmp, "www/hemma/icons/home.svg"), SHIPPED_ICON)
     write(os.path.join(tmp, "www/hemma/scripts/hemma-notify-local.js"), "js")
-    write(os.path.join(tmp, "casora_photos/bad.jpg"), b"bad-hemma")  # schon da, gleich
-    write(os.path.join(tmp, "custom_components/casora/assets/icons/home.svg"), SHIPPED_ICON)
+    write(os.path.join(tmp, "hestara_photos/bad.jpg"), b"bad-hemma")  # schon da, gleich
+    write(os.path.join(tmp, "custom_components/hestara/assets/icons/home.svg"), SHIPPED_ICON)
 
 
 def entry(eid, domain="hemma"):
@@ -299,32 +299,32 @@ async def main():
     with tempfile.TemporaryDirectory() as tmp:
         setup_tmp(tmp)
         write(os.path.join(tmp, "www/hemma/rooms/flur.jpg"), b"flur-hemma")
-        write(os.path.join(tmp, "casora_photos/flur.jpg"), b"flur-casora")  # anders: Konflikt
-        shipped = os.path.join(tmp, "custom_components/casora/assets")
+        write(os.path.join(tmp, "hestara_photos/flur.jpg"), b"flur-hestara")  # anders: Konflikt
+        shipped = os.path.join(tmp, "custom_components/hestara/assets")
         check("noch nicht vollständig", not hc.files_complete(tmp, shipped))
         r = hc.copy_files(tmp, shipped)
         check("kopiert: Küche + Nachtbild", sorted(r["copied"]) == ["rooms/kueche-night.jpg", "rooms/kueche.jpg"])
         check("gleiche Datei nicht kopiert", r["existing"] == ["rooms/bad.jpg"])
         check("mitgelieferte Datei übersprungen", r["shipped"] == ["icons/home.svg"]
-              and not os.path.exists(os.path.join(tmp, "www/casora/icons/home.svg")))
+              and not os.path.exists(os.path.join(tmp, "www/hestara/icons/home.svg")))
         check("Konflikt nicht überschrieben", r["conflicts"] == ["rooms/flur.jpg"]
-              and open(os.path.join(tmp, "casora_photos/flur.jpg"), "rb").read() == b"flur-casora")
-        check("scripts/ nicht übernommen", not os.path.exists(os.path.join(tmp, "www/casora/scripts")))
+              and open(os.path.join(tmp, "hestara_photos/flur.jpg"), "rb").read() == b"flur-hestara")
+        check("scripts/ nicht übernommen", not os.path.exists(os.path.join(tmp, "www/hestara/scripts")))
         check("Raumfotos gezählt (ohne Nacht, mit vorhandenem)", r["rooms"] == 2)
         m = r["mapping"]
-        check("Zuordnung", m.get("/local/hemma/rooms/kueche.jpg") == "/local/casora/rooms/kueche.jpg"
-              and m.get("/local/hemma/icons/home.svg") == "/casora_assets/icons/home.svg"
+        check("Zuordnung", m.get("/local/hemma/rooms/kueche.jpg") == "/local/hestara/rooms/kueche.jpg"
+              and m.get("/local/hemma/icons/home.svg") == "/hestara_assets/icons/home.svg"
               and "/local/hemma/rooms/flur.jpg" not in m and "/local/hemma/rooms/" not in m
-              and m.get("/local/hemma/icons/") == "/casora_assets/icons/")
+              and m.get("/local/hemma/icons/") == "/hestara_assets/icons/")
         cfg = {"views": [{"cards": [{"variables": {"image": "/local/hemma/rooms/kueche.jpg?v=3",
                                                     "image_night": "/local/hemma/rooms/kueche-night.jpg",
                                                     "other": "/local/hemma/rooms/flur.jpg",
                                                     "icon": "url('/local/hemma/icons/home.svg')"}}]}]}
         new, n = hc.rewrite_refs(cfg, m)
         v = new["views"][0]["cards"][0]["variables"]
-        check("Verweise umgeschrieben (?v bleibt)", n == 3 and v["image"] == "/local/casora/rooms/kueche.jpg?v=3"
-              and v["image_night"] == "/local/casora/rooms/kueche-night.jpg"
-              and v["icon"] == "url('/casora_assets/icons/home.svg')")
+        check("Verweise umgeschrieben (?v bleibt)", n == 3 and v["image"] == "/local/hestara/rooms/kueche.jpg?v=3"
+              and v["image_night"] == "/local/hestara/rooms/kueche-night.jpg"
+              and v["icon"] == "url('/hestara_assets/icons/home.svg')")
         check("Konflikt-Verweis bleibt", v["other"] == "/local/hemma/rooms/flur.jpg")
         check("Original unverändert", cfg["views"][0]["cards"][0]["variables"]["image"].startswith("/local/hemma/"))
         r2 = hc.copy_files(tmp, shipped)
@@ -334,17 +334,17 @@ async def main():
     with tempfile.TemporaryDirectory() as tmp:
         setup_tmp(tmp)
         res = Resources(["/hemma_scripts/hemma-notify-local.js?v=1", "/local/hemma/scripts/smart-row.js",
-                         "/casora_scripts/casora-local.js?v=1", "/hacsfiles/button-card/button-card.js",
+                         "/hestara_scripts/hestara-local.js?v=1", "/hacsfiles/button-card/button-card.js",
                          "/local/hemma-local/beispiel.js?v=2"])
-        casora_cfg = {"views": [{"cards": [{"template": "casora_room",
+        hestara_cfg = {"views": [{"cards": [{"template": "hestara_room",
                                              "variables": {"image": "/local/hemma/rooms/kueche.jpg"}}]}]}
         dashes = {
             "hemma-home": Dash("hemma-home", HEMMA_CFG),
             "hemma-home-mobile": Dash("hemma-home-mobile", HEMMA_CFG),
             "hemma-alt": Dash("hemma-alt", HEMMA_CFG),
-            "casora-home": Dash("casora-home", casora_cfg),
+            "hestara-home": Dash("hestara-home", hestara_cfg),
         }
-        hass, calls = make_hass(tmp, res, dashes, [entry("e1"), entry("c1", "casora")])
+        hass, calls = make_hass(tmp, res, dashes, [entry("e1"), entry("c1", "hestara")])
         check("Hemma vorhanden", await hc.async_hemma_present(hass))
         st = await hc.async_status(hass)
         check("Status: installiert, kein HACS", st["installed"] and st["folder"] and not st["hacs"])
@@ -354,17 +354,17 @@ async def main():
         byu = {d["url_path"]: d for d in st["dashboards"]}
         check("Status: Dashboards (Handy gehört dazu)", sorted(byu) == ["hemma-alt", "hemma-home"]
               and byu["hemma-home"]["mobile"] == "hemma-home-mobile")
-        check("Status: umgezogen", byu["hemma-home"]["moved_to"] == "casora-home" and not byu["hemma-alt"]["moved_to"])
+        check("Status: umgezogen", byu["hemma-home"]["moved_to"] == "hestara-home" and not byu["hemma-alt"]["moved_to"])
         check("Status: Dateien noch nicht vollständig", st["files"]["www_hemma"] and not st["files"]["complete"]
-              and st["files"]["refs"].get("casora-home") == 1)
+              and st["files"]["refs"].get("hestara-home") == 1)
 
-        # Dateien übernehmen und das Casora-Dashboard umschreiben (Original bleibt).
-        mv = await hc.async_move_files(hass, ["casora-home", "hemma-home"])
-        check("move_files: Casora-Dashboard umgeschrieben", mv["rewritten"] == {"casora-home": 1}
-              and dashes["casora-home"].cfg["views"][0]["cards"][0]["variables"]["image"] == "/local/casora/rooms/kueche.jpg")
+        # Dateien übernehmen und das Hestara-Dashboard umschreiben (Original bleibt).
+        mv = await hc.async_move_files(hass, ["hestara-home", "hemma-home"])
+        check("move_files: Hestara-Dashboard umgeschrieben", mv["rewritten"] == {"hestara-home": 1}
+              and dashes["hestara-home"].cfg["views"][0]["cards"][0]["variables"]["image"] == "/local/hestara/rooms/kueche.jpg")
         check("move_files: Hemma-Dashboard unberührt", dashes["hemma-home"].saved is None)
         st = await hc.async_status(hass)
-        check("Status: danach vollständig", st["files"]["complete"] and "casora-home" not in st["files"]["refs"])
+        check("Status: danach vollständig", st["files"]["complete"] and "hestara-home" not in st["files"]["refs"])
         check("Löschen blockiert, solange hemma-alt bleibt",
               not hc.www_deletable(True, st["files"]["refs"], {"hemma-home", "hemma-home-mobile"}, []))
 
@@ -377,16 +377,16 @@ async def main():
         check("Sicherung: Integration + Dashboards", "custom_components/hemma/__init__.py" in names
               and "dashboards/hemma-home.json" in names and "dashboards/hemma-home-mobile.json" in names
               and "resources.json" in names and not any(n.startswith("www/") for n in names))
-        check("Sicherung in casora_sicherungen", os.path.dirname(out["backup"]) == os.path.join(tmp, "casora_sicherungen"))
+        check("Sicherung in hestara_sicherungen", os.path.dirname(out["backup"]) == os.path.join(tmp, "hestara_sicherungen"))
         check("Ressourcen entfernt, andere (auch eigenes Modul) bleiben", [i["url"] for i in res.items] == [
-            "/casora_scripts/casora-local.js?v=1", "/hacsfiles/button-card/button-card.js", "/local/hemma-local/beispiel.js?v=2"])
+            "/hestara_scripts/hestara-local.js?v=1", "/hacsfiles/button-card/button-card.js", "/local/hemma-local/beispiel.js?v=2"])
         check("Schritt „Bleibt“ nennt das eigene Modul",
               steps["own"]["resources"] == ["/local/hemma-local/beispiel.js?v=2"])
         check("Config-Eintrag entfernt (nur hemma)", hass.config_entries.removed == ["e1"])
         check("Ordner gelöscht (ohne HACS)", steps["integration"]["via"] == "folder"
               and not os.path.exists(os.path.join(tmp, "custom_components/hemma"))
-              and os.path.isdir(os.path.join(tmp, "custom_components/casora")))
-        check("nur umgezogenes Dashboard (+Handy) gelöscht", sorted(dashes) == ["casora-home", "hemma-alt"]
+              and os.path.isdir(os.path.join(tmp, "custom_components/hestara")))
+        check("nur umgezogenes Dashboard (+Handy) gelöscht", sorted(dashes) == ["hemma-alt", "hestara-home"]
               and ("dash_delete", "hemma-home-mobile") in calls)
         check("www/hemma bleibt", os.path.isdir(os.path.join(tmp, "www/hemma/rooms")) and steps["files"]["kept"])
         check("Hemma danach nicht mehr vorhanden", not await hc.async_hemma_present(hass))
@@ -401,7 +401,7 @@ async def main():
         names = zipfile.ZipFile(out["backup"]).namelist()
         check("www/hemma gelöscht, in Sicherung", f["ok"] and not f["kept"] and not os.path.exists(os.path.join(tmp, "www/hemma"))
               and "www/hemma/rooms/kueche.jpg" in names)
-        check("www/casora unberührt", os.path.isfile(os.path.join(tmp, "casora_photos/kueche.jpg")))
+        check("www/hestara unberührt", os.path.isfile(os.path.join(tmp, "hestara_photos/kueche.jpg")))
 
     # ── Hemmas Paket, Theme, www/hemma ohne Umzug ────────────────────────────
     with tempfile.TemporaryDirectory() as tmp:
@@ -409,7 +409,7 @@ async def main():
         write(os.path.join(tmp, "packages/hemma_helpers.yaml"), PKG)
         write(os.path.join(tmp, "packages/hemma_energie.yaml"), "input_boolean:\n  hemma_eigen:\n    name: x\n")
         write(os.path.join(tmp, "themes/hemma/hemma.yaml"), "Hemma:\n  primary-color: red\n")
-        res = Resources(["/local/hemma/fonts/hanken-grotesk.css", "/casora_scripts/casora-local.js?v=1"])
+        res = Resources(["/local/hemma/fonts/hanken-grotesk.css", "/hestara_scripts/hestara-local.js?v=1"])
         REG.add("input_boolean.hemma_motion_badges", "input_boolean", "hemma_motion_badges")
         REG.add("input_boolean.meine_lampe_hemma", "input_boolean", "meine_lampe_hemma")
         REG.add("sensor.plex", "template", "plex_recently_added_count")
@@ -439,9 +439,9 @@ async def main():
         check("Theme entfernt", steps["theme"]["ok"] and not os.path.exists(os.path.join(tmp, "themes/hemma")))
         names = zipfile.ZipFile(out["backup"]).namelist()
         check("Sicherung: Paket-Original + Theme", "packages/hemma_helpers.yaml" in names and "themes/hemma/hemma.yaml" in names)
-        check("ohne Umzug: erst nach www/casora kopiert, dann www/hemma gelöscht", steps["files"]["ok"]
+        check("ohne Umzug: erst nach www/hestara kopiert, dann www/hemma gelöscht", steps["files"]["ok"]
               and not os.path.exists(os.path.join(tmp, "www/hemma"))
-              and open(os.path.join(tmp, "casora_photos/kueche.jpg"), "rb").read() == b"kueche")
+              and open(os.path.join(tmp, "hestara_photos/kueche.jpg"), "rb").read() == b"kueche")
         # Nur-Hemma-Paket: Datei verschwindet ganz.
         write(os.path.join(tmp, "packages/hemma_helpers.yaml"), "input_boolean:\n  hemma_motion_badges:\n    name: x\n")
         hass, calls = make_hass(tmp, Resources([]), {}, [])
@@ -537,7 +537,7 @@ async def main():
     # Sicherung scheitert → nichts weiter.
     with tempfile.TemporaryDirectory() as tmp:
         setup_tmp(tmp)
-        write(os.path.join(tmp, "casora_sicherungen"), "Datei statt Ordner")
+        write(os.path.join(tmp, "hestara_sicherungen"), "Datei statt Ordner")
         res = Resources(["/hemma_scripts/hemma-core.js"])
         hass, calls = make_hass(tmp, res, {}, [entry("e1")])
         out = await hc.async_remove(hass, [], keep_files=True)
@@ -585,10 +585,10 @@ async def main():
         write(os.path.join(tmp, "packages/plan.yaml"), "shell_command:\n  plan: cp /tmp/p.png /config/www/hemma/eigen/plan.png\n")
         t = hc.write_targets(tmp)
         check("Schreibziele: Ordner aus Vorlage, Datei aus Paket", t == {"snapshots/": ["automations.yaml"], "eigen/plan.png": ["packages/plan.yaml"]})
-        shipped = os.path.join(tmp, "custom_components/casora/assets")
+        shipped = os.path.join(tmp, "custom_components/hestara/assets")
         r = hc.copy_files(tmp, shipped)
-        check("Schreibziele nicht kopiert", not os.path.exists(os.path.join(tmp, "www/casora/snapshots"))
-              and not os.path.exists(os.path.join(tmp, "www/casora/eigen/plan.png"))
+        check("Schreibziele nicht kopiert", not os.path.exists(os.path.join(tmp, "www/hestara/snapshots"))
+              and not os.path.exists(os.path.join(tmp, "www/hestara/eigen/plan.png"))
               and "rooms/kueche.jpg" in r["copied"])
         check("Schreibziele gemeldet", [x["path"] for x in r["write_kept"]] == ["www/hemma/eigen/plan.png", "www/hemma/snapshots/"]
               and r["write_kept"][1]["sources"] == ["automations.yaml"])
@@ -597,7 +597,7 @@ async def main():
         new, n = hc.rewrite_refs(cfg, r["mapping"])
         v = new["views"][0]["cards"][0]["variables"]
         check("Pfad mit Schreib-Automation bleibt, Foto umgeschrieben", n == 1
-              and v["snapshot_path"] == "/local/hemma/snapshots/kamera_beispiel.jpg" and v["image"] == "/local/casora/rooms/kueche.jpg")
+              and v["snapshot_path"] == "/local/hemma/snapshots/kamera_beispiel.jpg" and v["image"] == "/local/hestara/rooms/kueche.jpg")
         check("www/hemma gilt nicht als vollständig (bleibt)", not hc.files_complete(tmp, shipped))
         hass, _ = make_hass(tmp, Resources([]), {}, [])
         st = await hc.async_status(hass)
@@ -611,12 +611,12 @@ async def main():
     # ── __init__: /hemma_scripts/ bleiben, solange Hemma installiert ist ────
     with tempfile.TemporaryDirectory() as tmp:
         scripts = os.path.join(tmp, "scripts")
-        write(os.path.join(scripts, "casora-local.js"), "js")
+        write(os.path.join(scripts, "hestara-local.js"), "js")
         for keep in (True, False):
             res = Resources(["/hemma_scripts/hemma-notify-local.js?v=1", "/local/hemma/scripts/hemma-notify-local.js",
                              "/local/hemma-local/beispiel.js"])
             hass, _ = make_hass(tmp, res, {}, [])
-            await casora_init._sync_script_resources(hass, scripts, keep_hemma=keep)
+            await hestara_init._sync_script_resources(hass, scripts, keep_hemma=keep)
             urls = [i["url"] for i in res.items]
             hemma_left = [u for u in urls if "hemma" in u and "hemma-local" not in u]
             if keep:
@@ -624,23 +624,23 @@ async def main():
             else:
                 check("ohne Hemma: Ressourcen entfernt", hemma_left == [])
             check("eigenes Modul bleibt (keep=%s)" % keep, "/local/hemma-local/beispiel.js" in urls)
-            check("Casora-Ressource eingetragen (keep=%s)" % keep, any(u.startswith("/casora_scripts/casora-local.js?v=") for u in urls))
+            check("Hestara-Ressource eingetragen (keep=%s)" % keep, any(u.startswith("/hestara_scripts/hestara-local.js?v=") for u in urls))
 
-    # casora-core.js imports casora-time.js: a newer casora-time.js must change core's ?v= (and the loader's).
+    # hestara-core.js imports hestara-time.js: a newer hestara-time.js must change core's ?v= (and the loader's).
     with tempfile.TemporaryDirectory() as tmp:
         scripts = os.path.join(tmp, "scripts")
-        for n in ("casora-core.js", "casora-time.js", "casora-local.js"):
+        for n in ("hestara-core.js", "hestara-time.js", "hestara-local.js"):
             write(os.path.join(scripts, n), "js")
-        os.utime(os.path.join(scripts, "casora-core.js"), (1000, 1000))
-        os.utime(os.path.join(scripts, "casora-local.js"), (1000, 1000))
-        os.utime(os.path.join(scripts, "casora-time.js"), (5000, 5000))
+        os.utime(os.path.join(scripts, "hestara-core.js"), (1000, 1000))
+        os.utime(os.path.join(scripts, "hestara-local.js"), (1000, 1000))
+        os.utime(os.path.join(scripts, "hestara-time.js"), (5000, 5000))
         res = Resources([])
         hass, _ = make_hass(tmp, res, {}, [])
-        await casora_init._sync_script_resources(hass, scripts)
+        await hestara_init._sync_script_resources(hass, scripts)
         urls = [i["url"] for i in res.items]
-        check("casora-core.js: ?v= folgt casora-time.js", "/casora_scripts/casora-core.js?v=5000" in urls)
-        check("casora-time.js ist keine eigene Ressource", not any("casora-time.js" in u for u in urls))
-        check("Lader-?v= zählt casora-time.js", "/casora_scripts/casora-local.js?v=5000" in urls)
+        check("hestara-core.js: ?v= folgt hestara-time.js", "/hestara_scripts/hestara-core.js?v=5000" in urls)
+        check("hestara-time.js ist keine eigene Ressource", not any("hestara-time.js" in u for u in urls))
+        check("Lader-?v= zählt hestara-time.js", "/hestara_scripts/hestara-local.js?v=5000" in urls)
 
 
 asyncio.run(main())

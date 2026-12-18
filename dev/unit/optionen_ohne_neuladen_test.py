@@ -1,4 +1,4 @@
-"""Studio → Einstellungen → Lüften: Speichern lädt Casora nicht neu und wirft nicht aus dem Studio.
+"""Studio → Einstellungen → Lüften: Speichern lädt Hestara nicht neu und wirft nicht aus dem Studio.
 
   python3 dev/unit/optionen_ohne_neuladen_test.py
 
@@ -15,7 +15,7 @@ import os
 import sys
 
 ROOT = os.path.dirname(os.path.dirname(os.path.dirname(os.path.abspath(__file__))))
-SRC = open(os.path.join(ROOT, "custom_components/casora/__init__.py"), encoding="utf-8").read()
+SRC = open(os.path.join(ROOT, "custom_components/hestara/__init__.py"), encoding="utf-8").read()
 tree = ast.parse(SRC)
 ns: dict = {}
 for node in tree.body:
@@ -43,8 +43,8 @@ check("Entladen beim Neuladen behält die Studio-Seite",
       'remove_panel=not hass.data.get(DOMAIN, {}).get("reloading")' in SRC
       and 'if remove_panel:\n        async_remove_panel(hass, PANEL_URL' in SRC)
 check("lueften_push liest Optionen zur Laufzeit",
-      "self.entry.options.get(OPT_VENT_NOTIFY)" in open(os.path.join(ROOT, "custom_components/casora/lueften_push.py"), encoding="utf-8").read())
+      "self.entry.options.get(OPT_VENT_NOTIFY)" in open(os.path.join(ROOT, "custom_components/hestara/lueften_push.py"), encoding="utf-8").read())
 check("gefahr_push (hazard_push.py) applies without a reload", live_only({}, {"gefahr_push": ["notify.a"]})
-      and "self.entry.options.get(OPT_HAZARD_PUSH)" in open(os.path.join(ROOT, "custom_components/casora/hazard_push.py"), encoding="utf-8").read())
+      and "self.entry.options.get(OPT_HAZARD_PUSH)" in open(os.path.join(ROOT, "custom_components/hestara/hazard_push.py"), encoding="utf-8").read())
 
 sys.exit(1 if fails else 0)

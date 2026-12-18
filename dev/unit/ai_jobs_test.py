@@ -3,8 +3,8 @@
   uv run --python 3.14 --with homeassistant python dev/unit/ai_jobs_test.py
 
 With the AI option "mcp" ki.generate() queues a job instead of calling ai_task.generate_data, fires
-casora_ai_job and waits; casora.ai_jobs lists it readably, casora.ai_answer checks and resolves it,
-casora.ai_cancel drops it. Duplicates share a job, the queue is capped, no answer ends in a clear error.
+hestara_ai_job and waits; hestara.ai_jobs lists it readably, hestara.ai_answer checks and resolves it,
+hestara.ai_cancel drops it. Duplicates share a job, the queue is capped, no answer ends in a clear error.
 """
 
 from __future__ import annotations
@@ -34,11 +34,11 @@ from homeassistant.helpers import config_validation as cv
 
 ROOT = os.path.dirname(os.path.dirname(os.path.dirname(os.path.abspath(__file__))))
 sys.path.insert(0, ROOT)
-from custom_components.casora import ai_jobs, ki, options, sensor  # noqa: E402
+from custom_components.hestara import ai_jobs, ki, options, sensor  # noqa: E402
 
 logging.basicConfig(level=logging.CRITICAL)
 
-PLANT = ("Casora Pflanzen-Doktor Ficus", "Prüfe die Pflanze.", {
+PLANT = ("Hestara Pflanzen-Doktor Ficus", "Prüfe die Pflanze.", {
     "zustand": {"required": True, "selector": {"select": {"options": ["gut", "beobachten", "handeln"]}}},
     "fazit": {"required": True, "selector": {"text": {}}},
     "tipps": {"selector": {"text": {"multiple": True}}},
@@ -106,8 +106,8 @@ class Real(unittest.IsolatedAsyncioTestCase):
         loader.async_setup(self.hass)
         self.hass.config_entries = config_entries.ConfigEntries(self.hass, {})
         await bootstrap.async_load_base_functionality(self.hass)
-        self.casora = _entry("casora", {"ai_task_entity": ai_jobs.AI_MCP})
-        self.hass.config_entries._entries[self.casora.entry_id] = self.casora
+        self.hestara = _entry("hestara", {"ai_task_entity": ai_jobs.AI_MCP})
+        self.hass.config_entries._entries[self.hestara.entry_id] = self.hestara
         self.ai_calls: list = []
 
         async def generate(call):  # an ai_task that must not be asked in MCP mode
@@ -130,7 +130,7 @@ class Real(unittest.IsolatedAsyncioTestCase):
         self._dir.cleanup()
 
     async def svc(self, name: str, data: dict | None = None) -> dict:
-        return await self.hass.services.async_call("casora", name, data or {}, blocking=True, return_response=True)
+        return await self.hass.services.async_call("hestara", name, data or {}, blocking=True, return_response=True)
 
     async def wait_jobs(self, n: int = 1) -> list:
         for _ in range(50):
@@ -142,11 +142,11 @@ class Real(unittest.IsolatedAsyncioTestCase):
 
     async def test_available_without_ai_task(self):
         self.hass.states.async_remove("ai_task.claude")
-        self.assertTrue(ki.ai_available(self.hass, self.casora))
-        self.assertEqual(ki.ai_entity(self.hass, self.casora, web=True), ai_jobs.AI_MCP, "web features too")
+        self.assertTrue(ki.ai_available(self.hass, self.hestara))
+        self.assertEqual(ki.ai_entity(self.hass, self.hestara, web=True), ai_jobs.AI_MCP, "web features too")
 
     async def test_ask_waits_for_answer(self):
-        task = asyncio.ensure_future(ki.ask_ai(self.hass, self.casora, *PLANT))
+        task = asyncio.ensure_future(ki.ask_ai(self.hass, self.hestara, *PLANT))
         jobs = await self.wait_jobs()
         self.assertEqual((jobs[0]["task_name"], jobs[0]["instructions"]), PLANT[:2])
         self.assertEqual(jobs[0]["fields"]["zustand"]["options"], ["gut", "beobachten", "handeln"])
@@ -164,14 +164,14 @@ class Real(unittest.IsolatedAsyncioTestCase):
 
     async def test_explicit_ai_task_still_used(self):
         """The Studio's own AI steps pass the strongest ai_task explicitly: no job, the AI task answers."""
-        await ki.ask_ai(self.hass, self.casora, "T", "I", {}, entity="ai_task.claude")
+        await ki.ask_ai(self.hass, self.hestara, "T", "I", {}, entity="ai_task.claude")
         self.assertEqual(len(self.ai_calls), 1)
         self.assertEqual(ai_jobs.jobs_for(self.hass).jobs, {})
 
     async def test_duplicate_shares_job(self):
-        a = asyncio.ensure_future(ki.ask_ai(self.hass, self.casora, *PLANT))
+        a = asyncio.ensure_future(ki.ask_ai(self.hass, self.hestara, *PLANT))
         await self.wait_jobs()
-        b = asyncio.ensure_future(ki.ask_ai(self.hass, self.casora, *PLANT))
+        b = asyncio.ensure_future(ki.ask_ai(self.hass, self.hestara, *PLANT))
         await asyncio.sleep(0.01)
         jobs = (await self.svc("ai_jobs"))["jobs"]
         self.assertEqual(len(jobs), 1)
@@ -182,10 +182,10 @@ class Real(unittest.IsolatedAsyncioTestCase):
 
     async def test_queue_cap(self):
         ai_jobs.jobs_for(self.hass).limit = 2
-        tasks = [asyncio.ensure_future(ki.ask_ai(self.hass, self.casora, "T", f"I{i}", PLANT[2])) for i in range(2)]
+        tasks = [asyncio.ensure_future(ki.ask_ai(self.hass, self.hestara, "T", f"I{i}", PLANT[2])) for i in range(2)]
         await self.wait_jobs(2)
         with self.assertRaises(HomeAssistantError) as ctx:
-            await ki.ask_ai(self.hass, self.casora, "T", "I9", PLANT[2])
+            await ki.ask_ai(self.hass, self.hestara, "T", "I9", PLANT[2])
         self.assertEqual(str(ctx.exception), ai_jobs.FULL)
         for t in tasks:
             t.cancel()
@@ -193,7 +193,7 @@ class Real(unittest.IsolatedAsyncioTestCase):
     async def test_timeout(self):
         ai_jobs.jobs_for(self.hass).timeout = timedelta(seconds=0.05)
         with self.assertRaises(HomeAssistantError) as ctx:
-            await ki.ask_ai(self.hass, self.casora, *PLANT)
+            await ki.ask_ai(self.hass, self.hestara, *PLANT)
         self.assertEqual(str(ctx.exception), ai_jobs.TIMEOUT)
         self.assertEqual(ai_jobs.jobs_for(self.hass).jobs, {})
         for _ in range(3):
@@ -201,7 +201,7 @@ class Real(unittest.IsolatedAsyncioTestCase):
         self.assertEqual(self.loop_errors, [], "a timeout is expected, no loop error")
 
     async def test_cancelled_caller_logs_no_loop_error(self):
-        task = asyncio.ensure_future(ki.ask_ai(self.hass, self.casora, *PLANT))
+        task = asyncio.ensure_future(ki.ask_ai(self.hass, self.hestara, *PLANT))
         await self.wait_jobs()
         task.cancel()
         with self.assertRaises(asyncio.CancelledError):
@@ -213,9 +213,9 @@ class Real(unittest.IsolatedAsyncioTestCase):
 
     async def test_duplicate_survives_first_cancel(self):
         """The second caller of a shared job keeps waiting when the first one is stopped."""
-        a = asyncio.ensure_future(ki.ask_ai(self.hass, self.casora, *PLANT))
+        a = asyncio.ensure_future(ki.ask_ai(self.hass, self.hestara, *PLANT))
         await self.wait_jobs()
-        b = asyncio.ensure_future(ki.ask_ai(self.hass, self.casora, *PLANT))
+        b = asyncio.ensure_future(ki.ask_ai(self.hass, self.hestara, *PLANT))
         await asyncio.sleep(0.01)
         a.cancel()
         with self.assertRaises(asyncio.CancelledError):
@@ -226,7 +226,7 @@ class Real(unittest.IsolatedAsyncioTestCase):
         self.assertEqual((await b)["zustand"], "gut")
 
     async def test_cancel(self):
-        task = asyncio.ensure_future(ki.ask_ai(self.hass, self.casora, *PLANT))
+        task = asyncio.ensure_future(ki.ask_ai(self.hass, self.hestara, *PLANT))
         jobs = await self.wait_jobs()
         self.assertTrue((await self.svc("ai_cancel", {"job_id": jobs[0]["job_id"]}))["ok"])
         with self.assertRaises(HomeAssistantError):
@@ -238,7 +238,7 @@ class Real(unittest.IsolatedAsyncioTestCase):
         ai_jobs.jobs_for(self.hass).timeout = timedelta(seconds=0.05)
         self.hass.states.async_set("sensor.tank", "25.1", {"unit_of_measurement": "°C"})
         fired = []
-        self.hass.bus.async_listen("casora_aquarium_ai_result", callback(lambda ev: fired.append(dict(ev.data))))
+        self.hass.bus.async_listen("hestara_aquarium_ai_result", callback(lambda ev: fired.append(dict(ev.data))))
 
         async def ctx(hass, data):
             return "Becken: Test"
@@ -246,7 +246,7 @@ class Real(unittest.IsolatedAsyncioTestCase):
         orig = ki.aquarium_context
         ki.aquarium_context = ctx
         try:
-            await ki.run_aquarium(self.hass, self.casora, {"temp": "sensor.tank"})
+            await ki.run_aquarium(self.hass, self.hestara, {"temp": "sensor.tank"})
         finally:
             ki.aquarium_context = orig
         await self.hass.async_block_till_done()
@@ -258,14 +258,14 @@ class Real(unittest.IsolatedAsyncioTestCase):
         from homeassistant.helpers.script import Script
 
         fired = []
-        self.hass.bus.async_listen("casora_recipe_result", callback(lambda ev: fired.append(dict(ev.data))))
+        self.hass.bus.async_listen("hestara_recipe_result", callback(lambda ev: fired.append(dict(ev.data))))
         seqs = await ki._load_sequences(self.hass)
-        script = Script(self.hass, seqs["rezept"], "test", "casora", script_mode="parallel")
+        script = Script(self.hass, seqs["rezept"], "test", "hestara", script_mode="parallel")
         run = asyncio.ensure_future(script.async_run(run_variables={
             "weather_entity": "", "idea_sensor": "", "cookidoo": False, "hinweise": "", "sprache": "Deutsch",
-            "ai_web_entity": ki.ai_entity(self.hass, self.casora, web=True)}, context=None))
+            "ai_web_entity": ki.ai_entity(self.hass, self.hestara, web=True)}, context=None))
         jobs = await self.wait_jobs()
-        self.assertEqual(jobs[0]["task_name"], "Casora Rezept der Woche")
+        self.assertEqual(jobs[0]["task_name"], "Hestara Rezept der Woche")
         self.assertEqual(jobs[0]["fields"]["minutes"]["type"], "number")
         res = await self.svc("ai_answer", {"job_id": jobs[0]["job_id"],
                                            "data": {"name": "Kürbissuppe", "minutes": 40, "reason": "Herbst"}})
@@ -277,14 +277,14 @@ class Real(unittest.IsolatedAsyncioTestCase):
         self.assertEqual(self.ai_calls, [])
 
     async def test_yaml_flow_timeout(self):
-        """No answer: casora.ai_generate raises a HomeAssistantError, continue_on_error lets the flow report error."""
+        """No answer: hestara.ai_generate raises a HomeAssistantError, continue_on_error lets the flow report error."""
         from homeassistant.helpers.script import Script
 
         ai_jobs.jobs_for(self.hass).timeout = timedelta(seconds=0.05)
         fired = []
-        self.hass.bus.async_listen("casora_recipe_result", callback(lambda ev: fired.append(dict(ev.data))))
+        self.hass.bus.async_listen("hestara_recipe_result", callback(lambda ev: fired.append(dict(ev.data))))
         seqs = await ki._load_sequences(self.hass)
-        script = Script(self.hass, seqs["rezept"], "test", "casora", script_mode="parallel")
+        script = Script(self.hass, seqs["rezept"], "test", "hestara", script_mode="parallel")
         await script.async_run(run_variables={"weather_entity": "", "idea_sensor": "", "cookidoo": False,
                                               "hinweise": "", "sprache": "Deutsch", "ai_web_entity": "mcp"},
                                context=None)
@@ -293,14 +293,14 @@ class Real(unittest.IsolatedAsyncioTestCase):
 
     async def test_services_admin_response_only(self):
         for name in ai_jobs.SERVICES:
-            self.assertEqual(self.hass.services.supports_response("casora", name), SupportsResponse.ONLY, name)
+            self.assertEqual(self.hass.services.supports_response("hestara", name), SupportsResponse.ONLY, name)
         src = inspect.getsource(ai_jobs.async_setup_ai_jobs)
         self.assertEqual(src.count("async_register_admin_service("), 3)
 
     async def test_unload_keeps_jobs_remove_fails_them(self):
         """Any unload may be a reload (also the integrations page's Reload): the jobs stay.
-        Only removing Casora (async_remove_entry) fails them."""
-        task = asyncio.ensure_future(ki.ask_ai(self.hass, self.casora, *PLANT))
+        Only removing Hestara (async_remove_entry) fails them."""
+        task = asyncio.ensure_future(ki.ask_ai(self.hass, self.hestara, *PLANT))
         await self.wait_jobs()
         ai_jobs.async_unload_ai_jobs(self.hass)
         await asyncio.sleep(0.01)

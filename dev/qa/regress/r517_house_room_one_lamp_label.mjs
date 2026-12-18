@@ -1,19 +1,19 @@
 // @zustand: arbeit
 // @parallel: ui
-// @deckt: custom_components/casora/scripts/local/03-popups.js#S.headOf,roomV3,_casoraBackNext,_casoraSuppressDismiss,_casoraLF custom_components/casora/scripts/casora-core.js
+// @deckt: custom_components/hestara/scripts/local/03-popups.js#S.headOf,roomV3,_hestaraBackNext,_hestaraSuppressDismiss,_hestaraLF custom_components/hestara/scripts/hestara-core.js
 // Review (03.11.2026) of the uniform light heads (r516): a house popup whose rooms come from an HA light group (its
 // rooms are the group's room groups, not the dashboard's light badges) → a room of one lamp (#118) opened the lamp's
 // page labelled „ZUHAUSE“ when the lamp sat in no room badge of the dashboard and in no area: the tapped room was
 // dropped. Expected: label = the tapped room, title = the lamp without it. Desktop 1440 and phone 393; the room's group
 // gets one made-up lamp in the browser, nothing is saved.
-import { open, casoraDashboard, dashboard, fakeStates, check, need, finish, usePage } from './lib.mjs';
+import { open, hestaraDashboard, dashboard, fakeStates, check, need, finish, usePage } from './lib.mjs';
 
-const dash = await casoraDashboard((d) => (d.config.views || []).length > 1);
-await need('Casora dashboard with rooms', dash);
+const dash = await hestaraDashboard((d) => (d.config.views || []).length > 1);
+await need('Hestara dashboard with rooms', dash);
 const LAMP = 'light.qa_r517_lamp';
 
 for (const [label, size] of [['desktop', { width: 1440, height: 900 }], ['phone', { width: 393, height: 852, mobile: true }]]) {
-  const { page: pg } = await open({ ...size, dark: false, theme: 'Casora' });
+  const { page: pg } = await open({ ...size, dark: false, theme: 'Hestara' });
   usePage(pg);
   await dashboard(pg, size.mobile ? dash.phone.url + '/' + (dash.phone.config.views[0].path || '0') : dash.url, 2);
   const tapAt = async (p, hold) => {
@@ -23,7 +23,7 @@ for (const [label, size] of [['desktop', { width: 1440, height: 900 }], ['phone'
   };
   // The house popups of the page: a light tile or badge whose popup lists rooms from an HA group (cfg.rooms with rid).
   const cands = await pg.evaluate(() => window.__pierce('button-card').map((b, i) => [b, i])
-    .filter(([b]) => /casora_(light|badge_light_group)\b/.test([].concat((b._config || {}).template || []).join(' ')) && b.getBoundingClientRect().width > 20)
+    .filter(([b]) => /hestara_(light|badge_light_group)\b/.test([].concat((b._config || {}).template || []).join(' ')) && b.getBoundingClientRect().width > 20)
     .map(([b, i]) => [i, /badge_light_group/.test(JSON.stringify(b._config.template))]));
   let pick = null, src = null;
   for (const [i, badge] of cands) {
@@ -34,13 +34,13 @@ for (const [label, size] of [['desktop', { width: 1440, height: 900 }], ['phone'
     await pg.waitForTimeout(2500);
     // A room of this house whose group is in no light badge of the dashboard (so the dashboard knows no room for it).
     pick = await pg.evaluate(() => {
-      const LS = window._casoraLightSoft, h = document.querySelector('home-assistant').hass;
+      const LS = window._hestaraLightSoft, h = document.querySelector('home-assistant').hass;
       const cfg = LS && LS.cur; if (!cfg || !cfg.rooms) return null;
-      const known = [].concat(...(window._casoraHouseLights(h).rooms || []).map((r) => [r.rid].concat(r.lights || []))).filter(Boolean);
+      const known = [].concat(...(window._hestaraHouseLights(h).rooms || []).map((r) => [r.rid].concat(r.lights || []))).filter(Boolean);
       const idx = cfg.rooms.findIndex((r) => r.rid && h.states[r.rid] && known.indexOf(r.rid) < 0);
       return idx < 0 ? null : { idx, name: cfg.rooms[idx].name, rid: cfg.rooms[idx].rid };
     });
-    await pg.evaluate(() => window.casoraPopup && window.casoraPopup.close()); await pg.waitForTimeout(900);
+    await pg.evaluate(() => window.hestaraPopup && window.hestaraPopup.close()); await pg.waitForTimeout(900);
     if (pick) { src = { at, badge }; break; }
   }
   await need(label + ': a house popup with a room the dashboard has no light badge for', pick);
@@ -52,7 +52,7 @@ for (const [label, size] of [['desktop', { width: 1440, height: 900 }], ['phone'
   await tapAt(src.at, src.badge && !size.mobile);
   await pg.waitForTimeout(2500);
   const row = await pg.evaluate((name) => {
-    const r = window.__pierce('.lps-row', window.casoraPopup.surface).find((x) => { try { const d = JSON.parse(x.getAttribute('data-lps-tap') || 'null'); return d && d.a === 'room' && d.name === name; } catch (e) { return false; } });
+    const r = window.__pierce('.lps-row', window.hestaraPopup.surface).find((x) => { try { const d = JSON.parse(x.getAttribute('data-lps-tap') || 'null'); return d && d.a === 'room' && d.name === name; } catch (e) { return false; } });
     if (!r) return null; r.scrollIntoView({ block: 'center' }); const b = r.getBoundingClientRect(); return { x: b.x + b.width / 2, y: b.y + b.height / 2 };
   }, pick.name);
   await need(label + ': the room row', row);
@@ -60,7 +60,7 @@ for (const [label, size] of [['desktop', { width: 1440, height: 900 }], ['phone'
   let head = null;
   for (let k = 0; k < 24; k++) {
     await pg.waitForTimeout(250);
-    head = await pg.evaluate(() => { const e = window.casoraPopup.element; return { eyebrow: (e._headerEyebrow.textContent || '').trim(), title: (e._headerTitle.textContent || '').replace(/​/g, '').trim(), back: !e._headerBack.hidden }; });
+    head = await pg.evaluate(() => { const e = window.hestaraPopup.element; return { eyebrow: (e._headerEyebrow.textContent || '').trim(), title: (e._headerTitle.textContent || '').replace(/​/g, '').trim(), back: !e._headerBack.hidden }; });
     if (head.back && /Lichtleiste/.test(head.title)) break;
   }
   await check(`${label}: the lamp's page names the tapped room „${pick.name} / Lichtleiste“`,

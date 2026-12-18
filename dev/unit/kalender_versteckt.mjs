@@ -16,10 +16,10 @@ globalThis.document = { querySelector: (q) => (q === 'home-assistant' ? { hass }
 globalThis.addEventListener = () => {};
 globalThis.setTimeout = () => 0;
 loadCalendars(globalThis);
-new Function(fs.readFileSync(new URL('../../custom_components/casora/scripts/local/06-kalender.js', import.meta.url), 'utf8'))();
-const ids = (v) => window._casoraCalendar.cals(v).map((c) => c.entity);
+new Function(fs.readFileSync(new URL('../../custom_components/hestara/scripts/local/06-kalender.js', import.meta.url), 'utf8'))();
+const ids = (v) => window._hestaraCalendar.cals(v).map((c) => c.entity);
 
 assert.deepEqual(ids({}), ['calendar.family'], 'hidden calendars stay out of the automatic list');
-window.casoraSettings = () => ({ calendars: [{ entity: 'calendar.workday', name: 'Workday' }] });
+window.hestaraSettings = () => ({ calendars: [{ entity: 'calendar.workday', name: 'Workday' }] });
 assert.deepEqual(ids({}), ['calendar.workday'], 'a calendar of one’s own still shows, even if hidden');
 console.log('ok kalender_versteckt');

@@ -1,4 +1,4 @@
-// @deckt: custom_components/casora/scripts/local/46-screensaver.js#dayLine,plates,html,CSS
+// @deckt: custom_components/hestara/scripts/local/46-screensaver.js#dayLine,plates,html,CSS
 // Day line screensaver (#233, 46-screensaver.js). Before: the headline only ever named an appointment that starts
 // later (a running one never led), close appointments shrank to a bare dot without a title, the accent filled the
 // part of the day that was over, the light plates had no edge, and the finished day kept its room until midnight.
@@ -15,8 +15,8 @@ loadSaverClock(win);
 loadDayWord(win);
 const box = { window: win, console, Intl, Date, Math, parseFloat, isFinite, isNaN, parseInt, String, Number, JSON, Object, Array, setInterval: () => 0, clearInterval() {}, location: { search: '', pathname: '/' } };
 vm.createContext(box);
-vm.runInContext(read('custom_components/casora/scripts/local/46-screensaver.js'), box);
-const S = win._casoraSaver;
+vm.runInContext(read('custom_components/hestara/scripts/local/46-screensaver.js'), box);
+const S = win._hestaraSaver;
 
 const hass = { locale: { time_format: '24' }, themes: { darkMode: false }, states: {} };
 const at = (d, h, m) => +new Date(2026, 10, d, h, m || 0);
@@ -150,17 +150,17 @@ assert.equal(draw(day, at(20, 19, 12) + 5000), draw(day, at(20, 19, 12) + 55000)
 // 7. The headline in another language: its pieces go through the dashboard's translation (the real runtime, English).
 {
   const { phrases } = await import('./lib/i18n_phrases.mjs');
-  const w2 = { __casoraI18nPhrases: phrases() };
+  const w2 = { __hestaraI18nPhrases: phrases() };
   const doc = { querySelector: (q) => (q === 'home-assistant' ? { hass: { locale: { language: 'en' } } } : null), addEventListener() {} };
-  try { new Function('window', 'document', 'customElements', 'MutationObserver', read('custom_components/casora/scripts/casora-i18n.js'))(w2, doc, { whenDefined: () => new Promise(() => {}), get: () => null }, class { observe() {} }); } catch (e) { /* no DOM */ }
-  assert.equal(typeof w2.casoraTr, 'function');
-  win.casoraTr = w2.casoraTr;
-  win.casoraLocale = () => 'en-GB';
+  try { new Function('window', 'document', 'customElements', 'MutationObserver', read('custom_components/hestara/scripts/hestara-i18n.js'))(w2, doc, { whenDefined: () => new Promise(() => {}), get: () => null }, class { observe() {} }); } catch (e) { /* no DOM */ }
+  assert.equal(typeof w2.hestaraTr, 'function');
+  win.hestaraTr = w2.hestaraTr;
+  win.hestaraLocale = () => 'en-GB';
   try {
     assert.deepEqual(headOf(draw(day, at(20, 19, 12))), ['Schwimmkurs', '18\u00a0min left']);
     assert.deepEqual(headOf(draw(day, at(20, 21, 30))), ['Zahnarzt', 'Tomorrow at 09:00']);
     assert.deepEqual(headOf(draw(day, at(20, 18, 20))), ['Schwimmkurs', 'in 25 min']);
     assert.deepEqual(headOf(draw(day, at(23, 12, 0)))[0], 'Nothing more today');
-  } finally { delete win.casoraTr; delete win.casoraLocale; }
+  } finally { delete win.hestaraTr; delete win.hestaraLocale; }
 }
 console.log('ok screensaver_dayline');

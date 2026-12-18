@@ -1,6 +1,6 @@
 #!/usr/bin/env python3
 """Englisches Demo-Haus für Screenshots: übersetzt Raum-, Geräte- und Entitätsnamen
-der Mock-Fixture (dev/casora_mock/fixture.json, nicht im Repo) per Wörterbuch.
+der Mock-Fixture (dev/hestara_mock/fixture.json, nicht im Repo) per Wörterbuch.
 
     python3 dev/demo/demo_fixture.py <ziel/fixture.json>
     python3 dev/demo/demo_fixture.py --dashboards <config>   Solar-Variablen der Energie-Kachel
@@ -15,7 +15,7 @@ import re
 import sys
 
 HERE = os.path.dirname(os.path.abspath(__file__))
-SRC = os.environ.get("CASORA_MOCK_FIXTURE") or os.path.join(HERE, "..", "casora_mock", "fixture.json")
+SRC = os.environ.get("HESTARA_MOCK_FIXTURE") or os.path.join(HERE, "..", "hestara_mock", "fixture.json")
 
 AREAS = {
     "Badezimmer": "Bathroom", "Briefkasten": "Mailbox", "Büro": "Office", "Flur": "Hallway",
@@ -95,7 +95,7 @@ _RE = re.compile(r"(?<![\wÄÖÜäöüß])(" + "|".join(re.escape(k) for k in _K
 
 # Nichts Persönliches auf Screenshots: Ort, Namen, WLAN, Seriennummern. Die Liste liegt in
 # dev/demo/privat.json (nicht im Repo) – sie enthält ja genau das, was verschwinden soll.
-PRIVAT = os.environ.get("CASORA_DEMO_PRIVAT") or os.path.join(HERE, "privat.json")
+PRIVAT = os.environ.get("HESTARA_DEMO_PRIVAT") or os.path.join(HERE, "privat.json")
 PAIRS = json.load(open(PRIVAT, encoding="utf-8"))["ersetzen"] if os.path.exists(PRIVAT) else []
 NEUTRAL = [(re.compile(r"Springfield( - Springfield)+"), "Springfield")]
 
@@ -148,7 +148,7 @@ CLIMATE = {
 }
 
 
-# Energie-Popup: seit 1.2 sucht Casora ohne zugeordnete Verbraucher die fünf größten selbst.
+# Energie-Popup: seit 1.2 sucht Hestara ohne zugeordnete Verbraucher die fünf größten selbst.
 # Im Demo-Haus sollen das Alltagsgeräte sein (TV, Kühlschrank, Saugroboter …), nicht die
 # Aquarien des Testhauses. Gefunden wird über den übersetzten Namen, nicht über IDs.
 # (Muster im Namen, neuer Name oder None, Watt)
@@ -296,7 +296,7 @@ ENERGY_TILE = {
 
 # Household devices for "consumption per device" (energy popup): an id pattern of the device's energy meter, the name in
 # HA's energy settings and its hourly use (base kWh per hour, blocks [from hour, to hour, kWh per hour, weekdays
-# Mon = 0 or None]). The mock writes 30 days of statistics in this shape (casora_mock _import_statistics), the demo's
+# Mon = 0 or None]). The mock writes 30 days of statistics in this shape (hestara_mock _import_statistics), the demo's
 # energy settings list them as individual devices (demo_energy).
 DEVICE_PROFILES = [
     (r"^sensor\.waschmaschine_energie(_\d+)?$", "Washer", {"base": 0.002, "blocks": [[10, 12, 0.55, [0, 2, 5]]]}),
@@ -355,7 +355,7 @@ def demo_energy(cfg, fx):
 
 def demo_dashboards(cfg):
     """Trägt die Solar-Variablen in die Energie-Kacheln der Demo-Dashboards ein (.storage)."""
-    fx = json.load(open(os.path.join(cfg, "custom_components", "casora_mock", "fixture.json"), encoding="utf-8"))
+    fx = json.load(open(os.path.join(cfg, "custom_components", "hestara_mock", "fixture.json"), encoding="utf-8"))
     demo_energy(cfg, fx)
     devs = {x["key"]: x.get("name") for x in fx["devices"]}
     var = {}
@@ -380,7 +380,7 @@ def demo_dashboards(cfg):
         def walk(o):
             nonlocal n
             if isinstance(o, dict):
-                if o.get("template") == "casora_energy" and o.get("entity") == var["entity_power"]:
+                if o.get("template") == "hestara_energy" and o.get("entity") == var["entity_power"]:
                     o.setdefault("variables", {}).update(var)
                     n += 1
                 for v in o.values():

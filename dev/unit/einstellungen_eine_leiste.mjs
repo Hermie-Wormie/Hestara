@@ -2,11 +2,11 @@
 // Switching „Datum anzeigen“ under Settings › Appearance showed the settings bar „Ungespeicherte Änderungen –
 // Einstellungen speichern“ and, on top, the Studio hint „Übernommen – Noch nicht gespeichert“ with „Jetzt speichern“.
 // On a settings page the change belongs to the settings bar only.
-// @deckt: casora-panel-b-plus.js#_bChanged
+// @deckt: hestara-panel-b-plus.js#_bChanged
 import fs from 'node:fs';
 import assert from 'node:assert/strict';
 
-const src = fs.readFileSync(new URL('../../custom_components/casora/panel/casora-panel-b-plus.js', import.meta.url), 'utf8');
+const src = fs.readFileSync(new URL('../../custom_components/hestara/panel/hestara-panel-b-plus.js', import.meta.url), 'utf8');
 const a = src.indexOf('    P._bChanged = function (snap) {');
 assert.ok(a > 0);
 const body = src.slice(a, src.indexOf('\n    };\n', a) + 7);

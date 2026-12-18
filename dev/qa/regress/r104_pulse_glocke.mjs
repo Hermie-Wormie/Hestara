@@ -1,9 +1,9 @@
 // @zustand: arbeit
 // @parallel: ui
-// @deckt: custom_components/casora/scripts/local/14-pulse.js#BELL_OPENS,P.bellPhrase,P.bell,shown,tone,rank
-// Neu (09.10.2026, Casora 1.2.x): Pulse in der Glocke. Das Testhaus hat kein Pulse – Pulse-Entitäten werden
+// @deckt: custom_components/hestara/scripts/local/14-pulse.js#BELL_OPENS,P.bellPhrase,P.bell,shown,tone,rank
+// Neu (09.10.2026, Hestara 1.2.x): Pulse in der Glocke. Das Testhaus hat kein Pulse – Pulse-Entitäten werden
 // im Browser künstlich eingespielt (wie r101; Registry mit platform 'pulse' + translation_key, alles erfunden).
-// Erwartet am Desktop und Handy (hell + dunkel, Theme Casora):
+// Erwartet am Desktop und Handy (hell + dunkel, Theme Hestara):
 //   - Probleme (prüfen/ausgefallen) stehen in der Glocke: „Rauchmelder Dachboden antwortet nicht“,
 //     „Fenster Atelier braucht eine neue Batterie“; „bald fällig“ nicht
 //   - keine Doppelmeldung: die Akku-Zeile lässt das von Pulse gemeldete Gerät aus, nennt aber den
@@ -11,19 +11,19 @@
 //   - Tipp auf einen Pulse-Eintrag öffnet das Pulse-Popup
 //   - Schalter aus (notify_pulse): keine Pulse-Einträge, die Akku-Zeile nennt das Gerät wieder
 //   - Studio › Dashboard › Benachrichtigungen: Schalter „Pulse“ (an) nur mit Pulse
-// Bilder fürs Ergebnis: CASORA_PULSE_BILDER=<ordner>.
+// Bilder fürs Ergebnis: HESTARA_PULSE_BILDER=<ordner>.
 import fs from 'node:fs';
-import { open, usePage, studio, casoraDashboards, dashboard, check, need, finish, atFinish, stable } from './lib.mjs';
+import { open, usePage, studio, hestaraDashboards, dashboard, check, need, finish, atFinish, stable } from './lib.mjs';
 import { ws } from '../ws.mjs';
 
-const BILDER = process.env.CASORA_PULSE_BILDER || '';
+const BILDER = process.env.HESTARA_PULSE_BILDER || '';
 if (BILDER) fs.mkdirSync(BILDER, { recursive: true });
 
 // ── Prüf-Dashboards: Kopie mit Pulse-Kachel (wie r101) ──
-const ANCHOR = ['casora_recipe', 'casora_battery'];
+const ANCHOR = ['hestara_recipe', 'hestara_battery'];
 const tplOf = (x) => (x && typeof x === 'object' && !Array.isArray(x) ? [].concat(x.template || []) : []);
 const has = (d) => (d.config.views || []).some((v) => ANCHOR.some((a) => JSON.stringify(v).includes('"' + a + '"')));
-const all = await casoraDashboards();
+const all = await hestaraDashboards();
 const desk = all.find((d) => !d.mobile && has(d));
 const phone = all.find((d) => d.mobile && has(d));
 await need('Dashboards mit Rezept- oder Batterien-Kachel', desk && phone, all.map((d) => d.url));
@@ -38,7 +38,7 @@ const withPulse = (cfg) => {
       for (let i = 0; i < x.length && !done; i++) {
         if (tplOf(x[i]).some((t) => ANCHOR.includes(t))) {
           const card = JSON.parse(JSON.stringify(x[i]));
-          card.template = 'casora_pulse'; card.entity = PROBLEMS; card.name = 'Pulse';
+          card.template = 'hestara_pulse'; card.entity = PROBLEMS; card.name = 'Pulse';
           card.variables = { icon: 'pulse' };
           x.splice(i + 1, 0, card);
           done = true;
@@ -122,13 +122,13 @@ const inject = (pg) => pg.evaluate((sc) => {
   orig.call(ha, merge({ entities: h.entities, devices: h.devices, states: h.states }));
 }, scenario());
 
-const ROWS = () => (window._casoraNotify ? window._casoraNotify.rows : []).map((r) => ({ id: r.id, label: r.label,
+const ROWS = () => (window._hestaraNotify ? window._hestaraNotify.rows : []).map((r) => ({ id: r.id, label: r.label,
   keys: (r.seen || []).map((x) => (x && typeof x === 'object' ? x.k : x)) }));
-const refresh = (pg) => pg.evaluate(() => window._casoraNotify && window._casoraNotify.refresh());
+const refresh = (pg) => pg.evaluate(() => window._hestaraNotify && window._hestaraNotify.refresh());
 // Seit Handy-Leiste B (1.3) sitzt die Glocke am Handy unten in der Leiste – die sichtbare im Bild nehmen, nicht „oben“.
-const BELL = () => { const r = window.__pierce('.casora-bell').map((e) => e.getBoundingClientRect()).find((r) => r.width > 0 && r.top >= 0 && r.bottom <= innerHeight);
+const BELL = () => { const r = window.__pierce('.hestara-bell').map((e) => e.getBoundingClientRect()).find((r) => r.width > 0 && r.top >= 0 && r.bottom <= innerHeight);
   return r && { x: r.x + r.width / 2, y: r.y + r.height / 2 }; };
-const MENU = () => window.__pierce('.casora-notify-menu .hui-srow').filter((r) => r.getBoundingClientRect().height > 0)
+const MENU = () => window.__pierce('.hestara-notify-menu .hui-srow').filter((r) => r.getBoundingClientRect().height > 0)
   .map((r) => r.textContent.replace(/\s+/g, ' ').trim());
 
 const VIEWS = [
@@ -138,16 +138,16 @@ const VIEWS = [
   ['Handy dunkel', { width: 393, height: 852, mobile: true, safari: true, scale: 2, dark: true }, 'qa-pglocke-mobile', M.view, true],
 ];
 for (const [tag, o, url, view, mobile] of VIEWS) {
-  const { page } = await open({ ...o, theme: 'Casora' });
+  const { page } = await open({ ...o, theme: 'Hestara' });
   usePage(page);
   await dashboard(page, url + '/' + view, 3);
   const file = (n) => BILDER + '/glocke-' + tag.toLowerCase().replace(/\s+/g, '-') + '-' + n + '.png';
   await inject(page);
   await refresh(page);
   const rows = await stable(page, ROWS);
-  const pulse = rows.filter((r) => /^casora:pulse/.test(r.id)).map((r) => r.label).sort();
+  const pulse = rows.filter((r) => /^hestara:pulse/.test(r.id)).map((r) => r.label).sort();
   await check(tag + ': Pulse-Probleme in der Glocke', JSON.stringify(pulse) === JSON.stringify(['Fenster Atelier braucht eine neue Batterie', 'Rauchmelder Dachboden antwortet nicht']), pulse);
-  const bat = rows.find((r) => r.id === 'casora:battery');
+  const bat = rows.find((r) => r.id === 'hestara:battery');
   await check(tag + ': Akku-Zeile ohne das von Pulse gemeldete Gerät', bat && !bat.keys.includes('sensor.qa_g2_batterie') && bat.keys.includes('sensor.qa_g3_batterie'), bat);
 
   // Glocke öffnen.
@@ -163,7 +163,7 @@ for (const [tag, o, url, view, mobile] of VIEWS) {
   // Tipp auf einen Pulse-Eintrag → Pulse-Popup.
   if (/hell/.test(tag)) {
     const row = await page.evaluate(() => {
-      const r = window.__pierce('.casora-notify-menu .hui-srow').find((x) => /Rauchmelder Dachboden/.test(x.textContent) && x.getBoundingClientRect().height > 0);
+      const r = window.__pierce('.hestara-notify-menu .hui-srow').find((x) => /Rauchmelder Dachboden/.test(x.textContent) && x.getBoundingClientRect().height > 0);
       if (!r) return null;
       const q = r.getBoundingClientRect();
       return { x: q.x + q.width / 2, y: q.y + q.height / 2 };
@@ -173,7 +173,7 @@ for (const [tag, o, url, view, mobile] of VIEWS) {
     let pop = null;
     for (let w = 0; w < 30 && !(pop && pop.open && pop.prob); w++) {
       await page.waitForTimeout(250);
-      pop = await page.evaluate(() => ({ open: !!(window.casoraPopup && window.casoraPopup.surface),
+      pop = await page.evaluate(() => ({ open: !!(window.hestaraPopup && window.hestaraPopup.surface),
         prob: window.__pierce('.hui-slbl').some((n) => /^(Ausgefallen|Prüfen)$/.test((n.firstElementChild || n).textContent.trim())) }));
     }
     await check(tag + ': Tipp öffnet das Pulse-Popup', pop && pop.open && pop.prob, pop);
@@ -184,11 +184,11 @@ for (const [tag, o, url, view, mobile] of VIEWS) {
 
   // Schalter aus (wie notify_pulse: false im Dashboard).
   if (tag === 'Desktop hell') {
-    await page.evaluate(() => window._casoraNotify.configure({ types: Object.assign({}, window.CASORA_NOTIFY_TYPES || {}, { pulse: false }) }));
+    await page.evaluate(() => window._hestaraNotify.configure({ types: Object.assign({}, window.HESTARA_NOTIFY_TYPES || {}, { pulse: false }) }));
     await refresh(page);
     const off = await stable(page, ROWS);
-    const b2 = off.find((r) => r.id === 'casora:battery');
-    await check('Pulse aus: keine Pulse-Einträge', !off.some((r) => /^casora:pulse/.test(r.id)), off.map((r) => r.label));
+    const b2 = off.find((r) => r.id === 'hestara:battery');
+    await check('Pulse aus: keine Pulse-Einträge', !off.some((r) => /^hestara:pulse/.test(r.id)), off.map((r) => r.label));
     await check('Pulse aus: Akku-Zeile nennt das Gerät wieder', b2 && b2.keys.includes('sensor.qa_g2_batterie'), b2);
   }
   await page.context().browser().close().catch(() => {});
@@ -229,7 +229,7 @@ const openNotify = async (page, mobile) => {
 };
 for (const [tag, o] of STUDIO) {
   const mobile = !!o.mobile;
-  const { page } = await open({ ...o, theme: 'Casora' });
+  const { page } = await open({ ...o, theme: 'Hestara' });
   usePage(page);
   await studio(page, desk.url);
   if (tag === 'Studio Desktop hell') {

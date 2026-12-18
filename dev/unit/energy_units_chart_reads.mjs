@@ -4,30 +4,30 @@
 // number listened to the first source's sensor alone. The pages' chart config now names that number (read_as), as
 // the chart tile's popup does (#178), so the picked source reads along. One source: unchanged. All IDs made up.
 //   node dev/unit/energy_units_chart_reads.mjs
-// @deckt: custom_components/casora/scripts/local/20-energie-fokus.js#chartCfg,build
+// @deckt: custom_components/hestara/scripts/local/20-energie-fokus.js#chartCfg,build
 import fs from 'node:fs';
 import assert from 'node:assert/strict';
 
 globalThis.window = globalThis;
 globalThis.document = { querySelector: () => null };
 globalThis.customElements = { whenDefined: () => new Promise(() => {}), get: () => null };
-const rd = (p) => fs.readFileSync(new URL('../../custom_components/casora/' + p, import.meta.url), 'utf8');
+const rd = (p) => fs.readFileSync(new URL('../../custom_components/hestara/' + p, import.meta.url), 'utf8');
 new Function(rd('scripts/local/00-finder.js'))();
 new Function(rd('scripts/local/05-weich-mehr.js'))();
 new Function(rd('scripts/local/20-energie-fokus.js'))();
-const FO = window._casoraEnergyFocus;
+const FO = window._hestaraEnergyFocus;
 
 // The chart config helpers as in 01-basis.js.
 window._hpPlantCfg = {}; window._hpPlantMeta = {};
 window._hpChartCfg = (eid, label, span, color, height) => {
   window._hpPlantMeta[eid] = [label, span, color];
-  return (window._hpPlantCfg[eid] = { type: 'custom:casora-chart', kind: 'line', span, height, series: [{ entity: eid, name: label, color }] });
+  return (window._hpPlantCfg[eid] = { type: 'custom:hestara-chart', kind: 'line', span, height, series: [{ entity: eid, name: label, color }] });
 };
 window._hpSmooth = () => {};
-window._casoraUI = { v3: () => true, esc: (s) => String(s), stage: (t, o) => o, hero: (o) => o, group: () => 'G', line: (m) => m,
+window._hestaraUI = { v3: () => true, esc: (s) => String(s), stage: (t, o) => o, hero: (o) => o, group: () => 'G', line: (m) => m,
   segments: () => '<div class="hui-seg"></div>' };
 // The page's cards as plain objects (their code holds the model C).
-window._casoraSoftEnergy.kit = { secCard: (watch, code) => ({ code }), layout: (o) => o, chartCard: (mc, extra) => ({ mc, extra }), call: () => '' };
+window._hestaraSoftEnergy.kit = { secCard: (watch, code) => ({ code }), layout: (o) => o, chartCard: (mc, extra) => ({ mc, extra }), call: () => '' };
 
 const st = (v, unit, dc, name) => ({ state: String(v), attributes: { unit_of_measurement: unit, device_class: dc, friendly_name: name } });
 const states = {
@@ -45,25 +45,25 @@ const solar = (k) => ({ type: 'solar', stat_rate: 'sensor.storage_' + k + '_inpu
 const battery = (k) => ({ type: 'battery', stat_rate: 'sensor.storage_' + k + '_output_power', stat_soc: 'sensor.storage_' + k + '_level' });
 let prefs;
 const hass = { states, entities, devices, callWS: () => Promise.resolve(prefs) };
-const useP = async (p) => { prefs = p; await window.casoraEnergyPrefs.load(hass, true); };
+const useP = async (p) => { prefs = p; await window.hestaraEnergyPrefs.load(hass, true); };
 
-// casora-chart's _hero, as the chart calls it while scrubbing (readout 'hero').
+// hestara-chart's _hero, as the chart calls it while scrubbing (readout 'hero').
 let Chart = null;
-new Function('window', 'customElements', 'HTMLElement', 'document', rd('scripts/casora-chart.js'))(
-  { casoraLocale: () => 'de', casoraTr: (s) => s, casoraEsc: (s) => String(s) }, { get: () => null, define: (n, c) => { Chart = c; } }, class {}, {});
+new Function('window', 'customElements', 'HTMLElement', 'document', rd('scripts/hestara-chart.js'))(
+  { hestaraLocale: () => 'de', hestaraTr: (s) => s, hestaraEsc: (s) => String(s) }, { get: () => null, define: (n, c) => { Chart = c; } }, class {}, {});
 const node = (attrs) => ({
   isConnected: true, textContent: 'orig', innerHTML: 'orig', _a: Object.assign({}, attrs), nextElementSibling: null,
   getAttribute(k) { return k in this._a ? this._a[k] : null; }, hasAttribute(k) { return k in this._a; },
   setAttribute(k, v) { this._a[k] = v; }, removeAttribute(k) { delete this._a[k]; },
 });
-// The page as built: its stage's number (data-casora-read = C.read) and the chart config it registered (C.chart).
+// The page as built: its stage's number (data-hestara-read = C.read) and the chart config it registered (C.chart).
 const page = (focus) => {
   const out = FO.build({ hass, states, variables: { energy_focus: focus } });
   const C = JSON.parse(out.fields.stage.card.code.match(/"stage3", (\{.*\}), states, hass\)/)[1]);
   return { C, cfg: window._hpPlantCfg[C.chart] };
 };
 const scrub = (pg, vals) => {
-  const num = node({ 'data-casora-read': pg.C.read, 'data-casora-read-bare': '' }), when = node({ 'data-casora-read-when': '' });
+  const num = node({ 'data-hestara-read': pg.C.read, 'data-hestara-read-bare': '' }), when = node({ 'data-hestara-read-when': '' });
   Chart.prototype._hero.call({ _c: pg.cfg, _tg: [num, when], _touched: [] }, vals, 'Heute, 13:04 Uhr');
   return { num: num.textContent, when: when.textContent };
 };

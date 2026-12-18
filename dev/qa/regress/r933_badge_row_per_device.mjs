@@ -1,18 +1,18 @@
 // @zustand: arbeit
 // @parallel: ui
-// @deckt: custom_components/casora/scripts/casora-core.js#_casoraRow
+// @deckt: custom_components/hestara/scripts/hestara-core.js#_hestaraRow
 // u05-09 (review 26.11.2026, owner: remember the open badge row per device): the badges' sub-rows hung on the helper
-// input_select.casora_expanded_row, one value for the house – a tap on one device opened the row on every screen, and
+// input_select.hestara_expanded_row, one value for the house – a tap on one device opened the row on every screen, and
 // a fresh page showed what someone else had left open. Two browsers (two devices) on Home: a tap on „Sicherheit“ in
 // the first opens its row there only; the second, also after a reload, stays closed. The helper is still written.
-import { open, dashboard, casoraDashboards, check, need, finish, usePage } from './lib.mjs';
+import { open, dashboard, hestaraDashboards, check, need, finish, usePage } from './lib.mjs';
 
-const all = await casoraDashboards();
+const all = await hestaraDashboards();
 const desk = all.find((d) => !d.mobile && d.url === 'qa-arbeit') || all.find((d) => !d.mobile);
-await need('ein Casora-Dashboard', desk, all.map((d) => d.url));
+await need('ein Hestara-Dashboard', desk, all.map((d) => d.url));
 
-const E = 'input_select.casora_expanded_row';
-const size = { width: 1440, height: 900, dark: false, theme: 'Casora' };
+const E = 'input_select.hestara_expanded_row';
+const size = { width: 1440, height: 900, dark: false, theme: 'Hestara' };
 const A = (await open(size)).page;
 const B = (await open(size)).page;
 usePage(A);
@@ -23,9 +23,9 @@ for (const p of [A, B]) {
 }
 await A.waitForTimeout(1500);
 
-// What a device shows: the state its Home header (casora_room) reads, and whether the security sub-row is open.
+// What a device shows: the state its Home header (hestara_room) reads, and whether the security sub-row is open.
 const seen = (p) => p.evaluate((e) => {
-  const room = window.__pierce('button-card').find((b) => b._config && [].concat(b._config.template || []).includes('casora_room')
+  const room = window.__pierce('button-card').find((b) => b._config && [].concat(b._config.template || []).includes('hestara_room')
     && b.getBoundingClientRect().width > 0);
   const st = room && room._hass && room._hass.states[e] ? room._hass.states[e].state : null;
   const row = room && room.shadowRoot && room.shadowRoot.querySelector('#badges_security');
@@ -35,7 +35,7 @@ const seen = (p) => p.evaluate((e) => {
 }, E);
 
 const at = await A.evaluate(() => {
-  const b = window.__pierce('button-card').find((x) => x._config && [].concat(x._config.template || []).includes('casora_badge_security_group')
+  const b = window.__pierce('button-card').find((x) => x._config && [].concat(x._config.template || []).includes('hestara_badge_security_group')
     && x.getBoundingClientRect().width > 0);
   if (!b) return null;
   const r = b.getBoundingClientRect();

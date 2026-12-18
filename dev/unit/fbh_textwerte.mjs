@@ -3,18 +3,18 @@
 //   node dev/unit/fbh_textwerte.mjs
 import fs from 'node:fs';
 import assert from 'node:assert/strict';
-const src = fs.readFileSync(new URL('../../custom_components/casora/scripts/local/03-popups.js', import.meta.url), 'utf8');
-const a = src.indexOf('(function () {\n  if (window._casoraFbh) return;');
+const src = fs.readFileSync(new URL('../../custom_components/hestara/scripts/local/03-popups.js', import.meta.url), 'utf8');
+const a = src.indexOf('(function () {\n  if (window._hestaraFbh) return;');
 const b = src.indexOf('\n})();', a);
 const groups = [];
 const w = {
   addEventListener() {},
   // Switch rows (UI.row.toggle, issue 105): the stub shows the switch's state as „An“/„Aus“; markup in popup_switch_rows.mjs.
-  _casoraUI: { row: { toggle: (o) => Object.assign({}, o, { value: o.disabled ? undefined : o.on ? 'An' : 'Aus', sub: o.disabled && o.reason ? o.reason : o.sub }) }, tokens: { font: 'x', ink: '#000', ink2: '#111', ink3: '#222' }, group: (rows, title) => { groups.push({ rows, title }); return 'G'; } },
+  _hestaraUI: { row: { toggle: (o) => Object.assign({}, o, { value: o.disabled ? undefined : o.on ? 'An' : 'Aus', sub: o.disabled && o.reason ? o.reason : o.sub }) }, tokens: { font: 'x', ink: '#000', ink2: '#111', ink3: '#222' }, group: (rows, title) => { groups.push({ rows, title }); return 'G'; } },
 };
 const doc = { querySelector: () => ({ hass: { config: { unit_system: { temperature: '°C' } } } }) };
 new Function('window', 'document', src.slice(a, b + 6))(w, doc);
-const F = w._casoraFbh;
+const F = w._hestaraFbh;
 const states = {
   'climate.bad': { state: 'heat', attributes: { temperature: 21 } },
   'sensor.next': { state: 'none', attributes: {} },

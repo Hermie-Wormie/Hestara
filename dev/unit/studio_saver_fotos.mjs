@@ -1,4 +1,4 @@
-// @deckt: custom_components/casora/panel/casora-panel-settings.js#_csSaverPreview,_csSave,_csDiscardAll
+// @deckt: custom_components/hestara/panel/hestara-panel-settings.js#_csSaverPreview,_csSave,_csDiscardAll
 // Studio photo choices in rotation, through the rendered controls and settings save/discard boundary.
 //   node dev/unit/studio_saver_fotos.mjs
 import assert from 'node:assert/strict';
@@ -45,7 +45,7 @@ class Panel {
   _markDirty() {}
   _fieldFor(key) { return RealPanel.prototype._fieldFor.call(this, key); }
 }
-const win = { matchMedia: () => ({ matches: false }), document, __casoraPanelInternals: { casoraTimeReady: () => Promise.resolve() } };   // the preview waits for the shared clock helper
+const win = { matchMedia: () => ({ matches: false }), document, __hestaraPanelInternals: { hestaraTimeReady: () => Promise.resolve() } };   // the preview waits for the shared clock helper
 const context = vm.createContext({
   window: win, console, Intl, Date, Math, JSON,
   document,
@@ -54,13 +54,13 @@ const context = vm.createContext({
   clearInterval: (id) => timers.delete(id),
   location: { search: '', pathname: '/' },
 });
-vm.runInContext(read('custom_components/casora/scripts/local/46-screensaver.js'), context);
+vm.runInContext(read('custom_components/hestara/scripts/local/46-screensaver.js'), context);
 // Rendering the animated preview is a separate seam; keep the real selection/vars APIs.
-const saverModule = win._casoraSaver;
+const saverModule = win._hestaraSaver;
 saverModule.mount = () => ({ update() {}, destroy() {} });
-vm.runInContext(read('custom_components/casora/panel/casora-panel-settings.js'), context);
+vm.runInContext(read('custom_components/hestara/panel/hestara-panel-settings.js'), context);
 // The shared expander row (.adv > .advsum) comes from the Studio's fold code.
-vm.runInContext(read('custom_components/casora/panel/casora-panel-b-ux.js'), context);
+vm.runInContext(read('custom_components/hestara/panel/hestara-panel-b-ux.js'), context);
 await new Promise((resolve) => setImmediate(resolve));
 
 function studio(variables = {}, images = ['room-a', 'room-b'], withModule = true) {
@@ -86,8 +86,8 @@ function studio(variables = {}, images = ['room-a', 'room-b'], withModule = true
   const render = () => {
     timers.clear();
     // The dashboard module may fail to load: the chips must work without it.
-    if (withModule) win._casoraSaver = saverModule; else delete win._casoraSaver;
-    win.casoraImportScript = () => Promise.reject(new Error('offline'));
+    if (withModule) win._hestaraSaver = saverModule; else delete win._hestaraSaver;
+    win.hestaraImportScript = () => Promise.reject(new Error('offline'));
     root = new Element('section');
     root.rootNode = { activeElement: null };
     const card = new Element('article'); root.appendChild(card);
@@ -116,45 +116,45 @@ const photoGrey = (root) => byClass(photoFold(root), 'uxsum')[0].textContent;
 assert.ok(byClass(photoFold(s.root()), 'cs-saver-grid').length === 1, 'the grid is inside the row');
 assert.equal(photoFold(s.root()).classList.contains('open'), false, 'the row starts closed');
 assert.equal(photoGrey(s.root()), 'All photos', 'nothing picked means All photos');
-assert.equal(photoGrey(studio({ casora_screensaver_photos: ['room-b'] }).root()), '1 photo');
-assert.equal(photoGrey(studio({ casora_screensaver_photos: ['room-a', 'room-b'] }).root()), '2 photos');
+assert.equal(photoGrey(studio({ hestara_screensaver_photos: ['room-b'] }).root()), '1 photo');
+assert.equal(photoGrey(studio({ hestara_screensaver_photos: ['room-a', 'room-b'] }).root()), '2 photos');
 // A stored photo that no longer exists is not counted and does not hide the others.
-assert.equal(photoGrey(studio({ casora_screensaver_photos: ['room-b', 'room-gone'] }).root()), '1 photo');
-const stale = studio({ casora_screensaver_photos: ['room-gone'] });
+assert.equal(photoGrey(studio({ hestara_screensaver_photos: ['room-b', 'room-gone'] }).root()), '1 photo');
+const stale = studio({ hestara_screensaver_photos: ['room-gone'] });
 assert.equal(photoGrey(stale.root()), 'All photos', 'only a missing photo stored means all');
 assert.deepEqual(stale.photos().map((e) => e.getAttribute('aria-pressed')), ['true', 'true']);
 assert.equal(photoGrey(studio({}, []).root()), 'Nothing to choose', 'nothing available says so, no count of 0');
-assert.equal(photoFold(studio({ casora_screensaver_kind: 'fotos' }).root()).parentNode.className.includes('cs-saver'), true, 'picked alone: the row stays in the picker');
+assert.equal(photoFold(studio({ hestara_screensaver_kind: 'fotos' }).root()).parentNode.className.includes('cs-saver'), true, 'picked alone: the row stays in the picker');
 assert.ok(s.photos().every((e) => e.tagName === 'BUTTON' && e.type === 'button'), 'native keyboard controls');
 assert.deepEqual(s.photos().map((e) => e.getAttribute('aria-pressed')), ['true', 'true'], 'all photos initially selected');
 s.photos()[0].focus();
 s.photos()[0].onclick();
 assert.ok(s.root().rootNode.activeElement === s.photos()[0], 'photo activation retains shadow-root keyboard focus on the redrawn choice');
-assert.deepEqual(copy(s.p._state.compact.rooms[0].variables.casora_screensaver_photos), ['room-a'], 'first tap selects one');
-assert.deepEqual(s.mirrors.at(-1), ['casora_screensaver_photos', ['room-a']], 'photo selection delegates paired-dashboard mirroring');
+assert.deepEqual(copy(s.p._state.compact.rooms[0].variables.hestara_screensaver_photos), ['room-a'], 'first tap selects one');
+assert.deepEqual(s.mirrors.at(-1), ['hestara_screensaver_photos', ['room-a']], 'photo selection delegates paired-dashboard mirroring');
 assert.deepEqual(s.photos().map((e) => e.getAttribute('aria-pressed')), ['true', 'false']);
 assert.equal(s.writes(), 0, 'editing photo choices does not save');
-assert.equal(s.saved().compact.rooms[0].variables.casora_screensaver_photos, undefined, 'saved Dashboard stays unchanged');
+assert.equal(s.saved().compact.rooms[0].variables.hestara_screensaver_photos, undefined, 'saved Dashboard stays unchanged');
 s.participation('fotos');
 assert.equal(s.photos().length, 0, 'excluded Photos hides the grid');
-assert.equal(s.mirrors.at(-1)[0], 'casora_screensaver_mix', 'participation delegates paired-dashboard mirroring');
-assert.deepEqual(copy(s.p._state.compact.rooms[0].variables.casora_screensaver_photos), ['room-a'], 'exclusion retains selection');
+assert.equal(s.mirrors.at(-1)[0], 'hestara_screensaver_mix', 'participation delegates paired-dashboard mirroring');
+assert.deepEqual(copy(s.p._state.compact.rooms[0].variables.hestara_screensaver_photos), ['room-a'], 'exclusion retains selection');
 s.participation('fotos');
 assert.deepEqual(s.photos().map((e) => e.getAttribute('aria-pressed')), ['true', 'false'], 're-inclusion restores selection');
 for (const kind of ['fotos', 'wort', 'mix', 'fotos', 'mix']) {
   s.chip(kind);
-  assert.equal(s.p._state.compact.rooms[0].variables.casora_screensaver_kind, kind === 'mix' ? undefined : kind, 'the chip writes the kind to the draft: ' + kind);
+  assert.equal(s.p._state.compact.rooms[0].variables.hestara_screensaver_kind, kind === 'mix' ? undefined : kind, 'the chip writes the kind to the draft: ' + kind);
   assert.equal(s.photos().length, kind === 'wort' ? 0 : 2, 'visibility for ' + kind);
-  assert.deepEqual(copy(s.p._state.compact.rooms[0].variables.casora_screensaver_photos), ['room-a'], 'switching retains selection');
+  assert.deepEqual(copy(s.p._state.compact.rooms[0].variables.hestara_screensaver_photos), ['room-a'], 'switching retains selection');
 }
 s.photos()[1].onclick();
-assert.deepEqual(copy(s.p._state.compact.rooms[0].variables.casora_screensaver_photos), ['room-a', 'room-b'], 'multiple photos can be picked');
+assert.deepEqual(copy(s.p._state.compact.rooms[0].variables.hestara_screensaver_photos), ['room-a', 'room-b'], 'multiple photos can be picked');
 s.photos()[0].onclick();
-assert.deepEqual(copy(s.p._state.compact.rooms[0].variables.casora_screensaver_photos), ['room-b']);
+assert.deepEqual(copy(s.p._state.compact.rooms[0].variables.hestara_screensaver_photos), ['room-b']);
 s.photos()[1].onclick();
-assert.equal(s.p._state.compact.rooms[0].variables.casora_screensaver_photos, undefined, 'last deselection restores all');
+assert.equal(s.p._state.compact.rooms[0].variables.hestara_screensaver_photos, undefined, 'last deselection restores all');
 assert.deepEqual(s.photos().map((e) => e.getAttribute('aria-pressed')), ['true', 'true']);
-assert.ok(s.p._state.compact.rooms.every((r) => !r.variables.casora_screensaver_photos), 'all room settings agree');
+assert.ok(s.p._state.compact.rooms.every((r) => !r.variables.hestara_screensaver_photos), 'all room settings agree');
 
 // The actual settings bar delegates save/load to the dashboard persistence boundary.
 s.photos()[1].onclick();
@@ -167,7 +167,7 @@ s.photos()[1].onclick();
 s.participation('fotos');
 assert.equal(await s.p._csSave(), true, 'settings bar saves dashboard draft');
 assert.equal(s.writes(), 1);
-assert.deepEqual(s.saved().compact.rooms[0].variables.casora_screensaver_photos, ['room-b']);
+assert.deepEqual(s.saved().compact.rooms[0].variables.hestara_screensaver_photos, ['room-b']);
 await s.p._load();
 s.render();
 assert.equal(s.photos().length, 0, 'saved exclusion survives reopening');
@@ -181,12 +181,12 @@ const chipIds = () => byClass(bare.root(), 'cs-saver-chip').map((e) => e.dataset
 assert.deepEqual(chipIds(), KIND_IDS, 'all chips exist without the module, in order');
 assert.equal(byClass(bare.root(), 'cs-saver-chip')[0].textContent, 'One after the other');
 bare.chip('uhr');
-assert.ok(bare.p._state.compact.rooms.every((r) => r.variables.casora_screensaver_kind === 'uhr'), 'a tap writes the kind to the draft without the module');
-assert.deepEqual(bare.mirrors.at(-1), ['casora_screensaver_kind', 'uhr']);
+assert.ok(bare.p._state.compact.rooms.every((r) => r.variables.hestara_screensaver_kind === 'uhr'), 'a tap writes the kind to the draft without the module');
+assert.deepEqual(bare.mirrors.at(-1), ['hestara_screensaver_kind', 'uhr']);
 assert.deepEqual(chipIds(), KIND_IDS, 'chips survive the redraw');
 assert.equal(byClass(bare.root(), 'cs-saver-chip').find((e) => e.dataset.kind === 'uhr').getAttribute('aria-pressed'), 'true');
 bare.chip('mix');
-assert.ok(bare.p._state.compact.rooms.every((r) => r.variables.casora_screensaver_kind === undefined), 'One after the other deletes the variable');
+assert.ok(bare.p._state.compact.rooms.every((r) => r.variables.hestara_screensaver_kind === undefined), 'One after the other deletes the variable');
 assert.equal(bare.root().textContent.includes("The preview appears once"), true, 'the note stays where the picture would be');
 
 // The chips are the only control for the kind: a named group of native buttons, and the keyboard stays on the
@@ -209,15 +209,15 @@ assert.equal(keys.root().rootNode.activeElement, null, 'a mouse tap does not pul
 await keys.p._csDiscardAll();
 keys.render();
 assert.equal(keys.writes(), 0, 'discard never saves');
-assert.ok(keys.p._state.compact.rooms.every((r) => r.variables.casora_screensaver_kind === undefined), 'discard drops the picked kind');
+assert.ok(keys.p._state.compact.rooms.every((r) => r.variables.hestara_screensaver_kind === undefined), 'discard drops the picked kind');
 assert.equal(chipsOf(keys.root()).find((e) => e.getAttribute('aria-pressed') === 'true').dataset.kind, 'mix');
 keys.chip('woche');
 assert.equal(await keys.p._csSave(), true);
-assert.ok(keys.saved().compact.rooms.every((r) => r.variables.casora_screensaver_kind === 'woche'), 'save keeps the picked kind');
+assert.ok(keys.saved().compact.rooms.every((r) => r.variables.hestara_screensaver_kind === 'woche'), 'save keeps the picked kind');
 
 const emptyText = 'No room photos available. Add a photo to a room.';
 for (const kind of ['mix', 'fotos', 'wort']) {
-  const empty = studio(kind === 'mix' ? {} : { casora_screensaver_kind: kind }, []);
+  const empty = studio(kind === 'mix' ? {} : { hestara_screensaver_kind: kind }, []);
   assert.equal(empty.photos().length, 0, 'no photos for an empty dashboard');
   assert.equal(empty.root().textContent.includes(emptyText), kind !== 'wort', 'empty-state visibility for ' + kind);
   if (kind === 'mix') {
@@ -227,7 +227,7 @@ for (const kind of ['mix', 'fotos', 'wort']) {
     assert.equal(empty.root().textContent.includes(emptyText), true, 'empty explanation returns on re-inclusion');
   }
 }
-const excluded = studio({ casora_screensaver_mix: ['wort'], casora_screensaver_photos: ['room-b'] });
+const excluded = studio({ hestara_screensaver_mix: ['wort'], hestara_screensaver_photos: ['room-b'] });
 assert.equal(excluded.photos().length, 0, 'explicit rotation without Photos has no grid');
 excluded.chip('fotos');
 assert.deepEqual(excluded.photos().map((e) => e.getAttribute('aria-pressed')), ['false', 'true'], 'single Photos ignores rotation exclusions');
@@ -243,14 +243,14 @@ const approved = {
   nl: 'Geen kamerfoto’s beschikbaar. Voeg een foto toe aan een kamer.',
 };
 for (const lang of ['de', 'en', 'es', 'fr', 'it', 'nl', 'pl', 'pt', 'nb']) {
-  const source = JSON.parse(read('custom_components/casora/translations/panel/' + lang + '.json')).exact;
+  const source = JSON.parse(read('custom_components/hestara/translations/panel/' + lang + '.json')).exact;
   const text = source[emptyText] || (lang === 'en' ? emptyText : '');
   assert.ok(text, lang + ' empty-state translation exists');
   if (approved[lang]) assert.equal(text, approved[lang], lang + ' wording matches the agreement');
   if (lang !== 'en') assert.notEqual(text, emptyText, lang + ' does not copy English');
   // English is the source-text fallback, not a separate lazy-loaded dictionary.
   if (lang !== 'en') {
-    const built = JSON.parse(read('custom_components/casora/panel/i18n/' + lang + '.json')).exact;
+    const built = JSON.parse(read('custom_components/hestara/panel/i18n/' + lang + '.json')).exact;
     assert.equal(built[emptyText], text, lang + ' built translation matches source');
   }
 }

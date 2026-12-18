@@ -1,6 +1,6 @@
 // @zustand: arbeit
 // @parallel: ui
-// @deckt: custom_components/casora/scripts/casora-core.js
+// @deckt: custom_components/hestara/scripts/hestara-core.js
 // Raumleiste A „Feinschliff“ (1.3, navbar nav-01/nav-04): beim Antippen eines Raums rückte die ganze
 // Leiste 100–160 px, weil der neue Raum in die Mitte gescrollt wurde. Danach (bis 30b08914) blätterte sie
 // seitenweise mit nur ganzen Namen – Nutzerwunsch (11.10.2026): „ich will nicht das die leiste springt oder so
@@ -14,13 +14,13 @@
 // Raumwechsel von woanders auf einen nicht sichtbaren Raum holt ihn ganz ins Bild. Am Ende schließt der
 // letzte Raum bündig rechts ab. Zuhause und Leistenbreite bleiben dabei fest. Mit wenigen Räumen
 // (ausreichend Platz): kein Scrollen, kein Pfeil.
-process.env.CASORA_THEME = process.env.CASORA_THEME || 'Casora';
-import { open, usePage, ready, casoraDashboards, check, need, finish } from './lib.mjs';
+process.env.HESTARA_THEME = process.env.HESTARA_THEME || 'Hestara';
+import { open, usePage, ready, hestaraDashboards, check, need, finish } from './lib.mjs';
 
-const all = await casoraDashboards();
+const all = await hestaraDashboards();
 const desks = all.filter((d) => !d.mobile).sort((a, b) => (b.config.views || []).length - (a.config.views || []).length);
 const dash = desks[0];
-await need('Casora-Dashboard mit vielen Räumen', dash && (dash.config.views || []).length >= 8, all.map((d) => d.url));
+await need('Hestara-Dashboard mit vielen Räumen', dash && (dash.config.views || []).length >= 8, all.map((d) => d.url));
 const views = dash.config.views.map((v) => v.path).filter(Boolean);
 const url = '/' + dash.url + '/' + (views[Math.min(6, views.length - 1)] || '');
 
@@ -31,7 +31,7 @@ const GERAETE = [
   ['Tablet 768', { width: 768, height: 1024, mobile: true, touch: true, userAgent: IPAD_UA }],
 ];
 
-const NAV = `window.__pierce('casora-nav-bar').filter((e) => e.getClientRects().length)[0]`;
+const NAV = `window.__pierce('hestara-nav-bar').filter((e) => e.getClientRects().length)[0]`;
 const state = (page) => page.evaluate((NAV) => {
   const nav = eval(NAV);
   if (!nav) return null;
@@ -66,7 +66,7 @@ const part = (s, v) => !fully(s, v) && v.r > s.rooms.l + 1 && v.l < s.rooms.r - 
 for (const [name, dev] of GERAETE) {
   const { page } = await open(dev);
   usePage(page);
-  await ready(page, url, () => window.__pierce('casora-nav-bar').some((e) => e.getClientRects().length), 90000);
+  await ready(page, url, () => window.__pierce('hestara-nav-bar').some((e) => e.getClientRects().length), 90000);
   await page.waitForTimeout(3000);
   const s0 = await state(page);
   await need(name + ': Raumleiste da und läuft über', s0 && s0.paged && s0.max > 30, s0);
@@ -139,7 +139,7 @@ const few = desks.filter((d) => (d.config.views || []).length >= 3).slice(-1)[0]
 if (few && few !== dash) {
   const { page } = await open({ width: 1440, height: 900 });
   usePage(page);
-  await ready(page, '/' + few.url, () => window.__pierce('casora-nav-bar').some((e) => e.getClientRects().length), 90000);
+  await ready(page, '/' + few.url, () => window.__pierce('hestara-nav-bar').some((e) => e.getClientRects().length), 90000);
   await page.waitForTimeout(2500);
   const f = await state(page);
   await need('Wenige Räume: Raumleiste da', f && f.list.length >= 1, f);

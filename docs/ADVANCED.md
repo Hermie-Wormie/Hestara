@@ -1,22 +1,22 @@
-# Advanced: tuning Casora by hand
+# Advanced: tuning Hestara by hand
 
-Casora writes your dashboard for you, and most people never need this
+Hestara writes your dashboard for you, and most people never need this
 page. It is here for what the Studio does not cover: hand-written views, your
 own button-card templates, or tuning a card's variables directly.
 
-**Casora needs its integration.** It installs and updates its button-card
-templates itself: they live in each Casora dashboard (`button_card_templates`)
-and are refreshed after every update. Installing Casora by hand, by copying
+**Hestara needs its integration.** It installs and updates its button-card
+templates itself: they live in each Hestara dashboard (`button_card_templates`)
+and are refreshed after every update. Installing Hestara by hand, by copying
 YAML templates into `/config` without the integration, is no longer supported,
 and the repo no longer carries YAML copies of the templates.
 
-Hand edits still work. A Casora dashboard is ordinary Lovelace storage: open it,
+Hand edits still work. A Hestara dashboard is ordinary Lovelace storage: open it,
 ⋮ → **Edit dashboard** → ⋮ → **Raw configuration editor**. Put your changes on
 the cards (their `variables:`) or into templates with your own names; leave
-Casora's `casora_*` templates as they are. The automatic refresh after an update
-skips Casora templates you edited, so they no longer get fixes, and saving in
-the Studio brings Casora's templates up to date and can overwrite edits to them.
-Casora can also import an existing dashboard, and the Studio can export one.
+Hestara's `hestara_*` templates as they are. The automatic refresh after an update
+skips Hestara templates you edited, so they no longer get fixes, and saving in
+the Studio brings Hestara's templates up to date and can overwrite edits to them.
+Hestara can also import an existing dashboard, and the Studio can export one.
 
 If you only want the dashboard, start at the [README](../README.md) instead.
 
@@ -26,23 +26,23 @@ If you only want the dashboard, start at the [README](../README.md) instead.
 
 ```text
 /config
-├── casora_photos/                      # Your own room photos (private, uploaded in the Studio)
+├── hestara_photos/                      # Your own room photos (private, uploaded in the Studio)
 ├── custom_components/
-│   └── casora/                         # The Casora integration (from the Marketplace)
+│   └── hestara/                         # The Hestara integration (from the Marketplace)
 └── www/
-    └── casora/                         # Optional: your own files (Casora's ship with the integration)
+    └── hestara/                         # Optional: your own files (Hestara's ship with the integration)
         ├── fonts/                      # Fonts you upload in the Studio
         └── icons/                      # Your own icons
 ```
 
 The designs, helpers and actions the cards use come with the integration
-(`custom_components/casora/theme*.yaml`, `custom_components/casora/helfer.yaml`, the `casora.*`
+(`custom_components/hestara/theme*.yaml`, `custom_components/hestara/helfer.yaml`, the `hestara.*`
 actions) and are set up automatically when it loads. Its scripts are registered as dashboard
-resources from `/casora_scripts/`; don't add them a second time from `/local/`, or every script
+resources from `/hestara_scripts/`; don't add them a second time from `/local/`, or every script
 loads twice. button-card comes from the Marketplace as usual.
 
 The mobile dashboard is hidden from the sidebar on purpose. With the redirect on (the default,
-`input_boolean.casora_dashboard_redirect`), phones are sent to it automatically and everything else
+`input_boolean.hestara_dashboard_redirect`), phones are sent to it automatically and everything else
 goes back to the desktop dashboard. Left off, a phone opening the *desktop* dashboard gets desktop
 content rendered with the mobile CSS, which looks like a broken mobile dashboard rather than a
 desktop one.
@@ -50,21 +50,21 @@ desktop one.
 #### Your own wallpaper
 
 The easiest way is the Studio: upload a photo for the overview and pick it. Uploaded photos are
-private (stored in `/config/casora_photos`, served only to logged-in users through signed URLs).
+private (stored in `/config/hestara_photos`, served only to logged-in users through signed URLs).
 
 You can also point the theme at your own pair of photos and everything below them follows automatically:
 
 ```yaml
-  casora-mobile-hero-img-day: url("/api/casora/photo/my-home.jpg")
-  casora-mobile-hero-img-night: url("/api/casora/photo/my-home-night.jpg")
+  hestara-mobile-hero-img-day: url("/api/hestara/photo/my-home.jpg")
+  hestara-mobile-hero-img-night: url("/api/hestara/photo/my-home-night.jpg")
 ```
 
-`/api/casora/photo/<file>` is an uploaded photo (in `/config/casora_photos`); `casora-core.js` swaps
+`/api/hestara/photo/<file>` is an uploaded photo (in `/config/hestara_photos`); `hestara-core.js` swaps
 it for a signed URL, because a CSS background cannot log in. The old address
-`/local/casora/rooms/<file>` is read the same way, so older themes keep working after the photos
+`/local/hestara/rooms/<file>` is read the same way, so older themes keep working after the photos
 moved. Any other `/local/…` file is used as it is (and is public, like everything in `www`).
 
-`casora-core.js` reads both images and derives the gradient and mesh colors the
+`hestara-core.js` reads both images and derives the gradient and mesh colors the
 photo dissolves into, per mode, so the bottom of the screen blends with whatever
 house is at the top. The hex values in the theme are only fallbacks for the demo
 photos, and if that script is missing they paint instead, silently, and your
@@ -73,17 +73,17 @@ wallpaper ends up carrying the demo house's colors. Serve the photos from
 
 #### Design
 
-- In Casora Studio pick the design under **Settings › Look & feel › Design**: **Casora** (the default), **Casora Nebel** (the same design in cool gray with a teal accent), **Casora Glas** (frosted glass over the room photos), **Casora Salbei** (sage green), **Casora Marine** (sand and navy blue), **Casora Dämmerung** (gray lilac with a coral accent) or **Casora Farbe** (tiles that are on in the color of their device). It applies to all dashboards; the setup assistant asks for it at the start.
-- Home Assistant's theme picker in your profile lists the Casora designs too. A theme picked there wins in that browser.
-- The legacy looks **Hemma 2** and **Hemma 1** (earlier *Casora Standard* and *Casora Glass*) were removed in 26.10.31: a saved choice moves to **Casora Glas** by itself. The old name *Casora Weich* moves to **Casora**.
+- In Hestara Studio pick the design under **Settings › Look & feel › Design**: **Hestara** (the default), **Hestara Nebel** (the same design in cool gray with a teal accent), **Hestara Glas** (frosted glass over the room photos), **Hestara Salbei** (sage green), **Hestara Marine** (sand and navy blue), **Hestara Dämmerung** (gray lilac with a coral accent) or **Hestara Farbe** (tiles that are on in the color of their device). It applies to all dashboards; the setup assistant asks for it at the start.
+- Home Assistant's theme picker in your profile lists the Hestara designs too. A theme picked there wins in that browser.
+- The legacy looks **Hemma 2** and **Hemma 1** (earlier *Hestara Standard* and *Hestara Glass*) were removed in 26.10.31: a saved choice moves to **Hestara Glas** by itself. The old name *Hestara Weich* moves to **Hestara**.
 
 #### Room images + icons
 
-- Room images live in: `/config/casora_photos/` (private, outside `www`; upload them in the Studio)
+- Room images live in: `/config/hestara_photos/` (private, outside `www`; upload them in the Studio)
   - Example: `home.jpg` (light) and `home-night.jpg` (dark)
-  - Casora ships a **day and a night photo for 31 room types** (`<room>-demo.jpg` / `<room>-demo-night.jpg`: living room, kitchen, bedroom, kids' room, bathroom, office, hallway, laundry, garage, garden, terrace, pool and more). New rooms get the matching one automatically from their name, in German or English: *Küche* gets the kitchen, *Waschküche* the laundry room, *Gäste-WC* the guest toilet.
-  - Your own photo always wins: name it after the room (`kueche.jpg` or `kuche.jpg`, `buero.jpg`, `wohnzimmer.jpg` …) and Casora picks it instead. Rooms with no match get the house.
-- Your own icons go into `/config/www/casora/icons/` (Casora's own ship with the integration)
+  - Hestara ships a **day and a night photo for 31 room types** (`<room>-demo.jpg` / `<room>-demo-night.jpg`: living room, kitchen, bedroom, kids' room, bathroom, office, hallway, laundry, garage, garden, terrace, pool and more). New rooms get the matching one automatically from their name, in German or English: *Küche* gets the kitchen, *Waschküche* the laundry room, *Gäste-WC* the guest toilet.
+  - Your own photo always wins: name it after the room (`kueche.jpg` or `kuche.jpg`, `buero.jpg`, `wohnzimmer.jpg` …) and Hestara picks it instead. Rooms with no match get the house.
+- Your own icons go into `/config/www/hestara/icons/` (Hestara's own ship with the integration)
 
 ---
 
@@ -95,7 +95,7 @@ The variables below go on the cards in the dashboard's raw configuration (see ab
 
 Each view typically contains:
 
-- `casora_room` (this is the main hero card)
+- `hestara_room` (this is the main hero card)
 - The navigation card (desktop/tablet navigation menu)
 - The entity grid with the room's cards
 
@@ -105,7 +105,7 @@ Each view typically contains:
 
 The climate group badge aggregates temperature, HVAC activity, humidity, and air quality into a single tappable badge on the hero card. Tap to expand sub-badges for temperature range, humidity, and air quality.
 
-> **Dependency:** The expand/collapse behavior for all badge groups (climate, lights, presence, media, energy, security) is driven by `input_select.casora_expanded_row`. The Casora integration creates this helper automatically (run the `casora.einrichten` action if it is ever missing). Without it, tapping a badge group will throw a service-call error and the sub-badge row will not expand.
+> **Dependency:** The expand/collapse behavior for all badge groups (climate, lights, presence, media, energy, security) is driven by `input_select.hestara_expanded_row`. The Hestara integration creates this helper automatically (run the `hestara.einrichten` action if it is ever missing). Without it, tapping a badge group will throw a service-call error and the sub-badge row will not expand.
 
 > **Badges are enabled by their entities.** A badge appears as soon as you give it something to show and stays hidden otherwise. `show_climate: false` (likewise `show_lights`, `show_people`, `show_media`, `show_energy`, `show_security`) hides a badge that has entities; that is what the Studio's switch writes. The climate badge appears when **any** of `climate_entity_1`, `temp_sensor_1`, `humidity_sensor`, or `quality_sensor` is set.
 
@@ -129,7 +129,7 @@ The light group badge shows the combined state of your room lights and lets you 
 | `light_group_entity` | A light group covering the whole room/home |
 | `light_entity_1` to `light_entity_10` | Light group or individual light entities |
 
-If the group you point at sits inside a larger one, the popup opens on that larger group with a pill per room and this room selected. `light_group_entity` picks what the badge shows; `popup_group` on a `casora_light` card overrides what its popup opens, and `popup_group: none` keeps the popup to that card's own lights.
+If the group you point at sits inside a larger one, the popup opens on that larger group with a pill per room and this room selected. `light_group_entity` picks what the badge shows; `popup_group` on a `hestara_light` card overrides what its popup opens, and `popup_group: none` keeps the popup to that card's own lights.
 
 ---
 
@@ -147,7 +147,7 @@ Set one `presence_entity_1` for a single person badge; set two or more and you g
 
 ### :cloud: Weather widget
 
-Casora includes a compact weather widget for both desktop and mobile/tablet views.
+Hestara includes a compact weather widget for both desktop and mobile/tablet views.
 
 The widget appears when `weather_entity` is set.
 
@@ -157,7 +157,7 @@ The widget appears when `weather_entity` is set.
 | `weather_temp_sensor` | *(optional)* A separate sensor for outdoor temperature |
 | `temp_unit` | `'F'` or `'C'`, controls comfort thresholds and labels |
 
-Template: `casora_weather` (its full code is in the dashboard's `button_card_templates`).
+Template: `hestara_weather` (its full code is in the dashboard's `button_card_templates`).
 
 ---
 
@@ -176,7 +176,7 @@ Example home view with all badge types enabled:
 
 ```yaml
 - type: custom:button-card
-  template: casora_room
+  template: hestara_room
   name: Home
   variables:
     image: home
@@ -227,7 +227,7 @@ Notes: badge rows are enabled by their entities. A badge with no entities stays 
 
 The Now Playing panel is an alternative to the media badge row. Where the badges surface one player at a time, the panel shows **every** active source at once: a primary tile with artwork, title, subtitle, progress bar, and transport controls, plus a rail of compact chips for everything else.
 
-Set `show_now_playing: true` on a room card. `casora_room` suppresses the media badge row automatically when the panel is on, so the same session never appears twice. There's nothing to switch off. The panel reuses the `media_player_N` entities you've already configured.
+Set `show_now_playing: true` on a room card. `hestara_room` suppresses the media badge row automatically when the panel is on, so the same session never appears twice. There's nothing to switch off. The panel reuses the `media_player_N` entities you've already configured.
 
 | Variable | Default | Description |
 |---|---|---|
@@ -237,9 +237,9 @@ Set `show_now_playing: true` on a room card. `casora_room` suppresses the media 
 | `discord_user`, `steam_account` | - | Discord or Steam account sensors, shown as game activity |
 | `pause_timeout_minutes` | `10` | Minutes before a paused source drops out of the panel |
 
-**Interaction:** tap a rail chip to promote it to the primary slot; hold to pin it there (stored in `input_text.casora_now_playing_pinned`). The "Now Playing" header collapses the panel, tracked by `input_boolean.casora_now_playing_minimized`.
+**Interaction:** tap a rail chip to promote it to the primary slot; hold to pin it there (stored in `input_text.hestara_now_playing_pinned`). The "Now Playing" header collapses the panel, tracked by `input_boolean.hestara_now_playing_minimized`.
 
-**Requires:** `casora-core.js` (registered by the integration), which holds the source collector both dashboards read. The mobile dashboard's Now Playing row uses the same collector and the same tile templates.
+**Requires:** `hestara-core.js` (registered by the integration), which holds the source collector both dashboards read. The mobile dashboard's Now Playing row uses the same collector and the same tile templates.
 
 ---
 
@@ -370,7 +370,7 @@ takes over instead, which fills the screen and follows the device as you turn it
 and the feed is capped at 52vh so the whole detail view stays on screen on a shorter laptop.
 
 Cameras are read from the registry when `cameras` is empty, so most setups need nothing beyond the list
-above. Using `casora_popup_camera` directly gives you the rest:
+above. Using `hestara_popup_camera` directly gives you the rest:
 
 | Variable | Description |
 |---|---|
@@ -387,17 +387,17 @@ above. Using `casora_popup_camera` directly gives you the rest:
 
 | Template | Use |
 |---|---|
-| `casora_camera` | One camera as an entity tile. Opens straight onto its live view, since there is no grid to pick from. Hold for more-info |
-| `casora_cameras` | A list of cameras as one tile. Opens the grid. This is what mobile uses, having no security sub-row |
+| `hestara_camera` | One camera as an entity tile. Opens straight onto its live view, since there is no grid to pick from. Hold for more-info |
+| `hestara_cameras` | A list of cameras as one tile. Opens the grid. This is what mobile uses, having no security sub-row |
 
 ```yaml
           - type: custom:button-card
-            template: casora_camera
+            template: hestara_camera
             entity: camera.front_door
             name: Front Door
 ```
 
-`casora_camera` was previously called `casora_doorbell`. That name still works as an alias, so existing
+`hestara_camera` was previously called `hestara_doorbell`. That name still works as an alias, so existing
 dashboards need no change, but it will be removed in a future version. The tile was never
 doorbell-specific, and it now opens the camera popup rather than a bare more-info dialog.
 
@@ -405,8 +405,8 @@ doorbell-specific, and it now opens the camera popup rather than a bare more-inf
 
 ### :bell: Bell
 
-The bell reads its settings from the `casora_room` cards. The Studio writes them to every room of the
-dashboard (**Settings › Bell & messages › Bell on this dashboard**); by hand, set them on each `casora_room` the
+The bell reads its settings from the `hestara_room` cards. The Studio writes them to every room of the
+dashboard (**Settings › Bell & messages › Bell on this dashboard**); by hand, set them on each `hestara_room` the
 same way. Every kind of message is on until you switch it off, and the limits are optional.
 
 | Variable | Default | Description |
@@ -427,13 +427,13 @@ Wording, mailbox and exceptions apply to all dashboards and are set in the Studi
 
 The bell only shows a detector while it is on. For a push on the phone, pick the phones in the Studio under
 **Settings › Bell & messages › Alarm on the phone** (option `gefahr_push`, also under Settings → Devices & services →
-Casora → **Configure**). Nothing selected means no push.
+Hestara → **Configure**). Nothing selected means no push.
 
 - **Which detectors:** every `binary_sensor` with device class `smoke`, `gas`, `carbon_monoxide` or `moisture`, and
   every `alarm_control_panel` that goes to `triggered`.
 - **Alarm:** right away as a critical alert, titled with the area of the detector (or its device name) and the
   detector name as text, e.g. "Smoke detected: Kitchen". On iPhone it sounds even in Do Not Disturb (allow critical
-  alerts for the Home Assistant app once), on Android it uses the alarm channel. Tapping it opens the Casora phone
+  alerts for the Home Assistant app once), on Android it uses the alarm channel. Tapping it opens the Hestara phone
   dashboard. One alarm per detector until it is back to normal, no repeats.
 - **All-clear:** once the detector has been back to normal for one minute, a normal push such as "Smoke cleared:
   Kitchen" with the time span replaces the alarm on the lock screen. A detector that goes off again within that minute
@@ -444,29 +444,29 @@ Casora → **Configure**). Nothing selected means no push.
 
 ---
 
-### :twisted_rightwards_arrows: Smart Row (`casora-smart-row`)
+### :twisted_rightwards_arrows: Smart Row (`hestara-smart-row`)
 
-`casora-smart-row` is a custom Lovelace card that replaces a static list of entity cards with a self-sorting row. On desktop, any card that becomes active automatically slides to the front of the row using a FLIP animation. On mobile portrait and landscape the cards render in a fixed grid without reordering.
+`hestara-smart-row` is a custom Lovelace card that replaces a static list of entity cards with a self-sorting row. On desktop, any card that becomes active automatically slides to the front of the row using a FLIP animation. On mobile portrait and landscape the cards render in a fixed grid without reordering.
 
 **Requires:** `smart-row.js` (registered by the integration).
 
 #### Usage
 
-Replace a plain list of `button-card` entries with a single `casora-smart-row` card and nest your cards inside:
+Replace a plain list of `button-card` entries with a single `hestara-smart-row` card and nest your cards inside:
 
 ```yaml
-- type: custom:casora-smart-row
+- type: custom:hestara-smart-row
   cards:
     - type: custom:button-card
-      template: casora_light
+      template: hestara_light
       entity: light.living_room
       name: Living Room
     - type: custom:button-card
-      template: casora_thermostat
+      template: hestara_thermostat
       entity: climate.living_room
       name: Thermostat
     - type: custom:button-card
-      template: casora_media
+      template: hestara_media
       entity: media_player.apple_tv
       name: Apple TV
 ```
@@ -480,22 +480,22 @@ Replace a plain list of `button-card` entries with a single `casora-smart-row` c
 
 #### How sorting works
 
-- Active state is detected via `--casora-active-overlay-opacity: 1` on each card's shadow DOM (works with all Casora templates including plant thresholds and numeric conditions).
-- When a card becomes active it moves to the front of the row after a short 2.5 s delay - long enough to avoid flickering on transient states. The row also waits until nothing on the page has been touched for 2 s and no Casora popup is open, so it never reorders under your finger.
+- Active state is detected via `--hestara-active-overlay-opacity: 1` on each card's shadow DOM (works with all Hestara templates including plant thresholds and numeric conditions).
+- When a card becomes active it moves to the front of the row after a short 2.5 s delay - long enough to avoid flickering on transient states. The row also waits until nothing on the page has been touched for 2 s and no Hestara popup is open, so it never reorders under your finger.
 - On page load, active cards are pre-sorted before the entry animation plays so the sweep order always matches the sorted order.
 - Respects `prefers-reduced-motion` - reorders instantly without animation when enabled.
 
 ---
 
-### :zap: Entity Actions card (`casora_entity_actions`)
+### :zap: Entity Actions card (`hestara_entity_actions`)
 
-`casora_entity_actions` extends `casora_entity` with up to two actions. A ⋯ button in the corner of the tile shows them as labelled pills at the bottom of the tile. A pill lights up when its entity is on, dims when the entity is unavailable, and is left out when disabled or without an entity. Turn both off and the ⋯ button disappears.
+`hestara_entity_actions` extends `hestara_entity` with up to two actions. A ⋯ button in the corner of the tile shows them as labelled pills at the bottom of the tile. A pill lights up when its entity is on, dims when the entity is unavailable, and is left out when disabled or without an entity. Turn both off and the ⋯ button disappears.
 
 Originally contributed by [@hostand](https://github.com/hostand).
 
 ```yaml
 - type: custom:button-card
-  template: casora_entity_actions
+  template: hestara_entity_actions
   entity: sensor.fridge_status
   name: Fridge
   variables:
@@ -518,13 +518,13 @@ Replace `N` with `1` or `2`.
 |---|---|---|
 | `action_N_entity` | - | Entity the button acts on and reads state from. Required: no entity, no button |
 | `action_N_enabled` | `true` | Set to `false` to hide this button |
-| `action_N_icon` | entity's own icon, then `mdi:bookmark` | `mdi:*`, a bare Casora SVG name, or a full `/local/…`, `http(s)://…`, or `.svg`/`.png`/`.webp` path |
+| `action_N_icon` | entity's own icon, then `mdi:bookmark` | `mdi:*`, a bare Hestara SVG name, or a full `/local/…`, `http(s)://…`, or `.svg`/`.png`/`.webp` path |
 | `action_N_label` | entity's name | Text on the pill. Without it, the entity's name, with the tile's name left out in front |
 | `action_N_action` | `more-info` | `more-info` · `toggle` · `navigate` · `call-service` |
 | `action_N_navigation_path` | - | Path for the `navigate` action |
 | `action_N_service` | - | `domain.service` for the `call-service` action |
 | `action_N_service_data` | `{}` | Service data map. `entity_id` defaults to `action_N_entity` |
-| `svg_path` | `/casora_assets/icons` | Base path used to resolve bare SVG icon names |
+| `svg_path` | `/hestara_assets/icons` | Base path used to resolve bare SVG icon names |
 
 #### Driving the tile's active state from the buttons
 
@@ -552,24 +552,24 @@ Top-to-bottom structure:
 |---|---|
 | `BACKGROUND` | Nothing, the time-of-day wallpaper is automatic |
 | `HEADER` | Weather entity + outdoor temp sensor |
-| `BADGE ROW` | The entities behind each filter pill (pills with no entities hide), template `casora_mobile_filter_badges` |
+| `BADGE ROW` | The entities behind each filter pill (pills with no entities hide), template `hestara_mobile_filter_badges` |
 | `FILTERS` | Nothing, category popups auto-collect matching cards from your rooms |
 | `ROOM POPUPS` | One entry per room; `room:` must match the section header name |
-| `SUB BADGE ROW` | Home climate chips + per-room chips (`room_chips:`), template `casora_mobile_sensor_chips` |
-| `NOW PLAYING` | Media players and activity sensors for the media tile row, template `casora_mobile_now_playing` |
+| `SUB BADGE ROW` | Home climate chips + per-room chips (`room_chips:`), template `hestara_mobile_sensor_chips` |
+| `NOW PLAYING` | Media players and activity sensors for the media tile row, template `hestara_mobile_now_playing` |
 | `FAVORITES` / rooms | Your cards, same button-card templates as the desktop dashboard |
 
-Section headers use the `casora_mobile_header` template, and the large dashboard title + weather widget at the top uses `casora_mobile_weather`.
+Section headers use the `hestara_mobile_header` template, and the large dashboard title + weather widget at the top uses `hestara_mobile_weather`.
 
 **Adding a room:** everything keys off the section header's `name:`, so there's only one identifier to get right:
 
 1. Copy a section header + smart-row pair and give the header a unique `name:` (e.g. `Guest Room`).
-2. Add a matching `casora-filter-overlay` with `room:` set to that exact name, nothing else:
+2. Add a matching `hestara-filter-overlay` with `room:` set to that exact name, nothing else:
    ```yaml
-   - type: custom:casora-filter-overlay
+   - type: custom:hestara-filter-overlay
      room: Guest Room
    ```
-3. Make sure the room's **slug** is an option on `input_select.casora_mobile_filter` (Casora Studio adds it for you when it saves; for a hand-edited configuration edit the helper's options under Settings → Helpers). The slug is the name lowercased with all non-alphanumerics stripped, `room_` prefixed: `Guest Room` → `room_guestroom`, `Kid's Room` → `room_kidsroom`.
+3. Make sure the room's **slug** is an option on `input_select.hestara_mobile_filter` (Hestara Studio adds it for you when it saves; for a hand-edited configuration edit the helper's options under Settings → Helpers). The slug is the name lowercased with all non-alphanumerics stripped, `room_` prefixed: `Guest Room` → `room_guestroom`, `Kid's Room` → `room_kidsroom`.
 
    Without its slug in the list the section header still renders, but tapping it won't open anything.
 
@@ -579,32 +579,32 @@ Optionally add a `room_chips:` entry for its sensor chips, and set `mobile_filte
 
 `room_key:` on the header remains available as an override for the rare case where a display name shouldn't drive the key: two rooms whose names slug identically, or a name containing an emoji. Setting it also overrides the overlay if you pass `filter_category:` explicitly there.
 
-**Wallpaper:** nothing to configure here. The mobile background reuses the same room photo the desktop dashboard loads from `/config/casora_photos/`, with the gradient beneath it colored by sampling that photo. There is no separate set of mobile wallpapers. To point it at your own pair of images, see [Your own wallpaper](#your-own-wallpaper) above.
+**Wallpaper:** nothing to configure here. The mobile background reuses the same room photo the desktop dashboard loads from `/config/hestara_photos/`, with the gradient beneath it colored by sampling that photo. There is no separate set of mobile wallpapers. To point it at your own pair of images, see [Your own wallpaper](#your-own-wallpaper) above.
 
 ---
 
 ### Cards of your own
 
-You can build your own tiles on Casora's base and keep them through updates.
+You can build your own tiles on Hestara's base and keep them through updates.
 
-1. In the Studio open a room and choose **Custom card**, then paste a `button_card_templates` entry. Casora stores it on the dashboard and offers it in the tile picker for every room.
-2. Give it a name that does **not** start with `casora_`, and inherit Casora's base tile:
+1. In the Studio open a room and choose **Custom card**, then paste a `button_card_templates` entry. Hestara stores it on the dashboard and offers it in the tile picker for every room.
+2. Give it a name that does **not** start with `hestara_`, and inherit Hestara's base tile:
 
 ```yaml
 my_tank_level:
-  template: casora_entity
+  template: hestara_entity
   variables:
     icon: water
 ```
 
-**What an update leaves alone:** templates with your own name, and the tiles that use them. Both survive the automatic refresh after an update and every save in the Studio. Casora's own templates next to them still get updated.
+**What an update leaves alone:** templates with your own name, and the tiles that use them. Both survive the automatic refresh after an update and every save in the Studio. Hestara's own templates next to them still get updated.
 
 **What an update does not keep:**
 
-- Files inside `custom_components/casora/`. That folder belongs to Casora and is replaced by an update. Put your own scripts in `/config/www/` and add them as a dashboard resource.
-- Edits to `casora_*` templates. They stop receiving fixes, and saving in the Studio can overwrite them. Inherit from them instead of changing them.
+- Files inside `custom_components/hestara/`. That folder belongs to Hestara and is replaced by an update. Put your own scripts in `/config/www/` and add them as a dashboard resource.
+- Edits to `hestara_*` templates. They stop receiving fixes, and saving in the Studio can overwrite them. Inherit from them instead of changing them.
 
-Your template follows `casora_entity`, so it picks up changes to that base. The `window.casora*` helpers are Casora's internals, not a stable interface, so check your cards after an update if you use them.
+Your template follows `hestara_entity`, so it picks up changes to that base. The `window.hestara*` helpers are Hestara's internals, not a stable interface, so check your cards after an update if you use them.
 
 Built something others could use? Show it in an [issue](https://github.com/Hermie-Wormie/Hestara/issues).
 
@@ -612,29 +612,29 @@ Built something others could use? Show it in an [issue](https://github.com/Hermi
 
 A few more places to tune:
 
-- Swap out room/background images in the Studio (stored in `/config/casora_photos/`).
-- Tweak theme colors, shadows, and typography: copy `custom_components/casora/theme_weich.yaml` (the Casora look; it builds on the base values in `theme.yaml`) to `/config/themes/`, rename the theme inside it (updates overwrite the integration's copy) and pick your version in the profile.
+- Swap out room/background images in the Studio (stored in `/config/hestara_photos/`).
+- Tweak theme colors, shadows, and typography: copy `custom_components/hestara/theme_weich.yaml` (the Hestara look; it builds on the base values in `theme.yaml`) to `/config/themes/`, rename the theme inside it (updates overwrite the integration's copy) and pick your version in the profile.
 - Adjust a view's `layout` to match your devices and preferences.
 
 ### HA Companion App iOS Settings
 
-Casora is designed for edge-to-edge screens. If you are using the HA iOS Companion app, please ensure to enable **Edge to edge display** found in Settings → Companion app → General → Edge to edge display
+Hestara is designed for edge-to-edge screens. If you are using the HA iOS Companion app, please ensure to enable **Edge to edge display** found in Settings → Companion app → General → Edge to edge display
 
 ### Button Card Icons
 
-To add additional button card icons, you can download them from the links below and place the icons in the `/config/www/casora/icons/` folder:
+To add additional button card icons, you can download them from the links below and place the icons in the `/config/www/hestara/icons/` folder:
 
 [Google Material Icons](https://fonts.google.com/icons?icon.query=light): weight 300 recommended, file type: svg
 
-Casora also keeps an inline copy of every icon inside `casora-icons.js` (`window.CASORA_ICONS`) so icons paint in the same frame as the card rather than arriving over the network a beat later. A new SVG dropped into `www/casora/icons/` still works without any further steps. It just falls back to loading from that path. To give it the same instant paint as the built-in icons, regenerate the map with the snippet in the comment above `window.CASORA_ICONS` and paste the result back in.
+Hestara also keeps an inline copy of every icon inside `hestara-icons.js` (`window.HESTARA_ICONS`) so icons paint in the same frame as the card rather than arriving over the network a beat later. A new SVG dropped into `www/hestara/icons/` still works without any further steps. It just falls back to loading from that path. To give it the same instant paint as the built-in icons, regenerate the map with the snippet in the comment above `window.HESTARA_ICONS` and paste the result back in.
 
 ### Time
 
-You can switch from 12hr to 24hr time with the variables of the card that uses the `casora_time` template, example below:
+You can switch from 12hr to 24hr time with the variables of the card that uses the `hestara_time` template, example below:
 
 ```yaml
 type: custom:button-card
-template: casora_time
+template: hestara_time
 variables:
   time_entity: sensor.time
 

@@ -1,4 +1,4 @@
-// Casora-QA: Helfer im Browser (per addInitScript in jede Seite geladen, vor HA).
+// Hestara-QA: Helfer im Browser (per addInitScript in jede Seite geladen, vor HA).
 // window.__qa: Shadow-DOM-Suche, Vorher/Nachher-Vergleich („tut der Tipp etwas?“),
 // Prüfungen (abgeschnitten, Texte, doppelte Knöpfe, Seite scrollt quer) und die
 // Schreibsperre: schreibende WebSocket-/REST-Aufrufe landen in einer Liste statt in HA.
@@ -11,7 +11,7 @@
   // ── Schreibsperre ─────────────────────────────────────────────────────
   // Nur UI-Helfer (aufgeklappte Reihe, Handy-Filter, Popup-Zustand) dürfen durch –
   // die ändern nichts am Haus, ohne sie klappt aber keine Badge auf.
-  const UI_ENTITY = /^(input_select\.casora_(expanded_row|mobile_filter)|input_text\.casora_(thermostat_active_entity|actions_active_entity|now_playing_pinned)|input_boolean\.casora_(thermostat_overlay|actions_overlay|now_playing_minimized)|input_datetime\.casora_notifications_read)$/;
+  const UI_ENTITY = /^(input_select\.hestara_(expanded_row|mobile_filter)|input_text\.hestara_(thermostat_active_entity|actions_active_entity|now_playing_pinned)|input_boolean\.hestara_(thermostat_overlay|actions_overlay|now_playing_minimized)|input_datetime\.hestara_notifications_read)$/;
   const UI_SERVICE = /^(input_select\.select_option|input_select\.select_next|input_select\.select_previous|input_text\.set_value|input_boolean\.(turn_on|turn_off|toggle)|input_datetime\.set_datetime)$/;
   // Schreibend ist, was im letzten Pfadteil schreibt („…/save“, „…/delete“, „execute_script“ …);
   // Lesen („get_states“, „…/list“, „subscribe_…“) bleibt frei.
@@ -199,7 +199,7 @@
     };
   }
   function dialogs() {
-    const out = pierce('casora-popup').filter((e) => e.hasAttribute('open'));
+    const out = pierce('hestara-popup').filter((e) => e.hasAttribute('open'));
     pierce('ha-more-info-dialog, dialog-edit-sidebar, ha-dialog-date-picker').forEach((e) => {
       const i = e.shadowRoot && e.shadowRoot.querySelector('ha-dialog, ha-adaptive-dialog, ha-md-dialog, ha-wa-dialog');
       if (i && (i.open || i.hasAttribute('open'))) out.push(e);
@@ -394,7 +394,7 @@
           if (ENTITY_RE.test(s)) add(new RegExp('^' + ENTITY_RE.source + '$').test(s) ? 'info' : 'warn', 'text-entity-id', s);
           // Ein ganzer Text, der nur ein roher englischer HA-Zustand ist („Unavailable“,
           // „Jammed“ …), ist ein sichtbarer Übersetzungsfehler → error; sonst Verdacht → warn.
-          // Englische Oberfläche (Demo-Haus, CASORA_LOCALE=en-US): Englisch ist dort richtig.
+          // Englische Oberfläche (Demo-Haus, HESTARA_LOCALE=en-US): Englisch ist dort richtig.
           if (uiEn()) { /* keine Englisch-Prüfung */ }
           else if (RAW_STATE.test(s)) add('error', 'text-englisch', s + '  [roher Zustand]');
           else { const m = s.match(EN_RE); if (m) add('warn', 'text-englisch', s + '  [' + m[1] + ']'); }
@@ -428,9 +428,9 @@
     if (!h || !UI_ENTITY.test(entity)) return false;
     const [d] = entity.split('.');
     const st = h.states[entity];
-    // The expanded badge row is per device (u05-09, casora-core _casoraRow): HA's state may already be value while
+    // The expanded badge row is per device (u05-09, hestara-core _hestaraRow): HA's state may already be value while
     // this browser shows another, so its select_option is always sent.
-    if (!st || (st.state === value && entity !== 'input_select.casora_expanded_row')) return !!st;
+    if (!st || (st.state === value && entity !== 'input_select.hestara_expanded_row')) return !!st;
     if (d === 'input_select') await h.callService('input_select', 'select_option', { entity_id: entity, option: value });
     else if (d === 'input_boolean') await h.callService('input_boolean', value === 'on' ? 'turn_on' : 'turn_off', { entity_id: entity });
     else if (d === 'input_text') await h.callService('input_text', 'set_value', { entity_id: entity, value });

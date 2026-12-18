@@ -1,12 +1,12 @@
 // @zustand: arbeit
 // @parallel: ui
-// @deckt: dev/casora_mock/dishwasher.py
+// @deckt: dev/hestara_mock/dishwasher.py
 // Issue #77: a dishwasher from Home Connect in HA core with German ids (sensor.…_betriebszustand,
 // number.…_start_in_relativ, switch.…_hygiene, switch.…_intensivzone) showed only the program list and „Jetzt
 // starten“ without a start time; Hygiene+ and Intensivzone were missing, the program list was long, „Jetzt starten“
 // did not line up with the program, and the device data (manufacturer, model, integration) was only reachable by
 // holding the tile.
-// Expected with the test dishwasher „Testspüler“ (dev/casora_mock/dishwasher.py; service calls are caught in the
+// Expected with the test dishwasher „Testspüler“ (dev/hestara_mock/dishwasher.py; service calls are caught in the
 // browser, the answers pushed with fakeStates – nothing goes to HA), desktop 1440 dark and phone 393 light:
 //   1. Program as one row that opens the list (8 programs); choosing one calls select_option and closes the list.
 //   2. Popup v3 (§4 S4, §4.8): the start is the dial's main moon „Start“ (above the program); the stage says the
@@ -18,16 +18,16 @@
 //   5. v3 §8: no „Weitere Einstellungen“ / „Mehr“ any more (the device page was reached through it; that went with it).
 //   6. Remote start off on the appliance: no start moon, the stage says „Fernstart am Gerät nicht erlaubt“.
 // DW77_BILDER=<folder>: pictures of tile and popup (desktop dark, phone light).
-import { open, casoraDashboards, dashboard, check, need, finish, usePage, fakeStates } from './lib.mjs';
+import { open, hestaraDashboards, dashboard, check, need, finish, usePage, fakeStates } from './lib.mjs';
 
 const OUT = process.env.DW77_BILDER;
 const ST = 'sensor.testspuler_betriebszustand';
 const SEL = 'select.testspuler_ausgewahltes_programm';
 const NUM = 'number.testspuler_start_in_relativ';
 const REMOTE = 'binary_sensor.testspuler_fernstart';
-const all = await casoraDashboards();
+const all = await hestaraDashboards();
 const desk = all.find((d) => !d.mobile && d.url === 'qa-arbeit') || all.find((d) => !d.mobile);
-await need('ein Casora-Dashboard', desk, all.map((d) => d.url));
+await need('ein Hestara-Dashboard', desk, all.map((d) => d.url));
 const phone = all.find((d) => d.url === desk.url + '-mobile');
 
 const pic = async (page, name, clip) => { if (OUT) await page.screenshot({ path: `${OUT}/${name}.png`, ...(clip ? { clip } : {}) }); };
@@ -45,13 +45,13 @@ const catchCalls = (page) => page.evaluate(() => {
 });
 const calls = (page) => page.evaluate(() => window.__dw77.slice());
 
-// Mounts a casora_geschirrspueler tile on the test dishwasher above the first visible tile.
+// Mounts a hestara_geschirrspueler tile on the test dishwasher above the first visible tile.
 const mount = (page) => page.evaluate(async (st) => {
   const ha = document.querySelector('home-assistant');
   const old = window.__pierce('button-card').find((b) => { const x = b.getBoundingClientRect(); return x.width > 100 && x.height > 50 && x.top > 40; });
   if (!old) return { missing: 'a tile to mount next to' };
   const el = document.createElement('button-card');
-  el.setConfig({ type: 'custom:button-card', template: 'casora_geschirrspueler', entity: st, name: 'Geschirrspüler', variables: {} });
+  el.setConfig({ type: 'custom:button-card', template: 'hestara_geschirrspueler', entity: st, name: 'Geschirrspüler', variables: {} });
   el.hass = ha.hass;
   el.style.cssText = 'display:block;width:' + Math.round(old.getBoundingClientRect().width) + 'px';
   old.parentNode.insertBefore(el, old);
@@ -66,9 +66,9 @@ const mount = (page) => page.evaluate(async (st) => {
 const openPopup = (page) => page.evaluate(async () => {
   const el = window.__dw77el;
   el.addEventListener('hass-action', (ev) => { const act = ev.detail && ev.detail.config && ev.detail.config.tap_action;
-    if (act && act.casora_popup && window.casoraPopup) { ev.stopPropagation(); window.casoraPopup.open(Object.assign({}, act.casora_popup, { src: el })); } }, { capture: true, once: true });
+    if (act && act.hestara_popup && window.hestaraPopup) { ev.stopPropagation(); window.hestaraPopup.open(Object.assign({}, act.hestara_popup, { src: el })); } }, { capture: true, once: true });
   el._handleAction({ detail: { action: 'tap' } }, { isIcon: false });
-  const S = () => window.casoraPopup && window.casoraPopup.surface;
+  const S = () => window.hestaraPopup && window.hestaraPopup.surface;
   for (let i = 0; i < 40 && !(S() && window.__pierce('.hui-row', S()).length > 3); i++) await new Promise((res) => setTimeout(res, 200));
   await new Promise((res) => setTimeout(res, 1200));
   return !!S();
@@ -76,7 +76,7 @@ const openPopup = (page) => page.evaluate(async () => {
 
 // What the popup shows: rows (text, box), headings, the program choice, the time input.
 const look = (page) => page.evaluate(() => {
-  const s = window.casoraPopup && window.casoraPopup.surface;
+  const s = window.hestaraPopup && window.hestaraPopup.surface;
   if (!s) return null;
   const txt = (e) => (e ? e.textContent.replace(/\s+/g, ' ').trim() : '');
   const box = (e) => { const r = e.getBoundingClientRect(); return { x: Math.round(r.x), y: Math.round(r.y), w: Math.round(r.width), h: Math.round(r.height) }; };
@@ -100,13 +100,13 @@ const look = (page) => page.evaluate(() => {
 // Taps the first visible element matching sel whose text matches re (scrolled into view first).
 const tap = async (page, mobile, sel, re) => {
   const b = await page.evaluate(async ([sel, src]) => {
-    const s = window.casoraPopup && window.casoraPopup.surface;
+    const s = window.hestaraPopup && window.hestaraPopup.surface;
     const re = new RegExp(src);
     const pick = () => window.__pierce(sel, s).find((e) => { const r = e.getBoundingClientRect(); return r.width > 0 && r.height > 0 && re.test(e.textContent.replace(/\s+/g, ' ').trim()); });
     const el = pick();
     if (!el) return null;
     el.scrollIntoView({ block: 'center', behavior: 'instant' });
-    // casora-core ignores taps within 400 ms of a scroll.
+    // hestara-core ignores taps within 400 ms of a scroll.
     await new Promise((res) => setTimeout(res, 650));
     // The stage may have drawn anew meanwhile (a state pushed just before): the old element is then out of the tree,
     // its box 0/0, and the tap went to the scrim and closed the popup (r352 wobbled). Measure the element now there.
@@ -121,7 +121,7 @@ const tap = async (page, mobile, sel, re) => {
   return true;
 };
 
-// Seconds from now until the next hh:mm, on the number's 60 s step (like _casoraDish.delayFor).
+// Seconds from now until the next hh:mm, on the number's 60 s step (like _hestaraDish.delayFor).
 const expectSecs = (page, hm) => page.evaluate((hm) => {
   const [h, m] = hm.split(':').map(Number), now = Date.now(), d = new Date(now);
   d.setHours(h, m, 0, 0);
@@ -140,9 +140,9 @@ for (const [tag, opts, url, name] of VIEWS) {
   const { page } = await open(opts);
   usePage(page);
   const errs = [];
-  // Only Casora's own errors count (the test HA also runs other plugins: kiosk-mode throws on a node without
-  // aria-label, which made the console check red on casora-test).
-  page.on('pageerror', (e) => { const t = String(e && e.stack || e); if (/casora|button-card/i.test(t)) errs.push('pageerror: ' + t.slice(0, 300)); });
+  // Only Hestara's own errors count (the test HA also runs other plugins: kiosk-mode throws on a node without
+  // aria-label, which made the console check red on hestara-test).
+  page.on('pageerror', (e) => { const t = String(e && e.stack || e); if (/hestara|button-card/i.test(t)) errs.push('pageerror: ' + t.slice(0, 300)); });
   await dashboard(page, url, 3);
   const have = await page.evaluate((ids) => ids.map((id) => !!document.querySelector('home-assistant').hass.states[id]), [ST, SEL, NUM]);
   await need(tag + ': Testspüler im Testhaus', have.every(Boolean), have);
@@ -199,7 +199,7 @@ for (const [tag, opts, url, name] of VIEWS) {
 
   // 4. Start time as a clock time.
   await page.evaluate(() => {
-    const s = window.casoraPopup.surface, inp = window.__pierce('input.dw-time-in', s)[0];
+    const s = window.hestaraPopup.surface, inp = window.__pierce('input.dw-time-in', s)[0];
     if (!inp) return;
     inp.scrollIntoView({ block: 'center', behavior: 'instant' });
     inp.value = '22:30';
@@ -221,7 +221,7 @@ for (const [tag, opts, url, name] of VIEWS) {
   // Confirm the start (the pill asks „Starten?“): the action with the delay counted from now.
   await tap(page, mobile, '.hui-stage .hui-moon.go', /^Start$/);
   await wait(page, 600);
-  await page.evaluate(() => { const a = document.querySelector('.casora-askfirst'); const y = a && a.shadowRoot && a.shadowRoot.querySelector('.yes'); if (y) y.click(); });
+  await page.evaluate(() => { const a = document.querySelector('.hestara-askfirst'); const y = a && a.shadowRoot && a.shadowRoot.querySelector('.yes'); if (y) y.click(); });
   await wait(page, 800);
   C = await calls(page);
   const go = C.find((c) => c.domain === 'home_connect' && c.service === 'start_selected_program');
@@ -242,6 +242,6 @@ for (const [tag, opts, url, name] of VIEWS) {
   await check(tag + ': kein „Weitere Einstellungen“ / „Mehr“ (v3 §8)', !L.rows.some((r) => /^(Weitere Einstellungen|Mehr)\b/.test(r.t)), L.rows.map((r) => r.t));
 
   await check(tag + ': keine Fehler in der Konsole', errs.length === 0, errs);
-  await page.evaluate(() => { if (window.casoraPopup) window.casoraPopup.close(); if (window.__dw77el) window.__dw77el.remove(); });
+  await page.evaluate(() => { if (window.hestaraPopup) window.hestaraPopup.close(); if (window.__dw77el) window.__dw77el.remove(); });
 }
 await finish();

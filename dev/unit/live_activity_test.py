@@ -23,8 +23,8 @@ sys.path.insert(0, ROOT)
 
 from homeassistant.util import dt as dt_util  # noqa: E402
 
-from custom_components.casora import live_activity as la  # noqa: E402
-from custom_components.casora.live_finder import Found  # noqa: E402
+from custom_components.hestara import live_activity as la  # noqa: E402
+from custom_components.hestara.live_finder import Found  # noqa: E402
 
 fails: list[str] = []
 
@@ -79,12 +79,12 @@ check("Wäsche: läuft seit aus verstrichener Zeit", s.start_ts == int(NOW.times
 s_en = la.snapshot(washer(), S.get, NOW, 1)
 check("Englisch: Rinsing, 58% ohne Leerzeichen", s_en.message == "Baumwolle 40 · Rinsing · 58%", s_en.message)
 
-p = la.build_payload(s, "washer", "Waschmaschine Test", "casora-live-washer-d", "/handy/", silent=False)
+p = la.build_payload(s, "washer", "Waschmaschine Test", "hestara-live-washer-d", "/handy/", silent=False)
 d = p["data"]
-check("Payload: live_update, tag, url", d["live_update"] is True and d["tag"] == "casora-live-washer-d" and d["url"] == "/handy/", d)
+check("Payload: live_update, tag, url", d["live_update"] is True and d["tag"] == "hestara-live-washer-d" and d["url"] == "/handy/", d)
 check("Payload: Fortschritt 58/100", d["progress"] == 58 and d["progress_max"] == 100, d)
 check("Payload: chronometer bis Ende", d["chronometer"] is True and d["when"] == s.end_ts, d)
-check("Payload: Casora-Blau, laut, relevance 0.5", d["notification_icon_color"] == la.COLOR["washer"] and d["silent"] is False
+check("Payload: Hestara-Blau, laut, relevance 0.5", d["notification_icon_color"] == la.COLOR["washer"] and d["silent"] is False
       and d["relevance_score"] == 0.5, d)
 check("Payload: Symbol Waschmaschine, critical_text", d["notification_icon"] == "mdi:washing-machine" and d["critical_text"] == "Spülen", d)
 
@@ -334,7 +334,7 @@ for code in ("fr", "it", "nl", "pl", "pt", "nb", "sk"):
     left = sorted(f"{n}.{k}={v[i]!r}" for n, t in tables.items() for k, v in t.items()
                   if (v[i] == v[0] or v[i] == v[1]) and v[i] not in SAME_OK)
     check(f"{code}: Tabellen übersetzt", not left, left)
-    # Integration values (plain German program, room) are no Casora texts: use keys / leave them out.
+    # Integration values (plain German program, room) are no Hestara texts: use keys / leave them out.
     st("sensor.w_prog", "laundry_care_washer_program_cotton"); st("sensor.v_room", "unknown")
     texts = [m for m in collect(i) if m]
     texts += [la.snapshot(washer(), S.get, NOW, i).message]
@@ -399,10 +399,10 @@ class Services:
     def async_services_for_domain(self, domain):
         return {"mobile_app_handy": None, "mobile_app_tablet": None, "send_message": None}
 
-    mock = False  # test-house service casora_mock.live_lauf present?
+    mock = False  # test-house service hestara_mock.live_lauf present?
 
     def has_service(self, domain, service):
-        return self.mock and (domain, service) == ("casora_mock", "live_lauf")
+        return self.mock and (domain, service) == ("hestara_mock", "live_lauf")
 
 
 def make(found, seed=None):
@@ -466,7 +466,7 @@ async def flow():
     L.active["d-washer"]["done_at"] -= 31 * 60
     await L._evaluate("d-washer", "tick")
     check("nach Fertig-Dauer: clear_notification mit Tag", len(svc.calls) == 2 and svc.calls[0][1]["message"] == "clear_notification"
-          and svc.calls[0][1]["data"]["tag"] == "casora-live-washer-d-washer", svc.calls)
+          and svc.calls[0][1]["data"]["tag"] == "hestara-live-washer-d-washer", svc.calls)
     check("nicht mehr aktiv", "d-washer" not in L.active)
     svc.calls.clear()
     await L._evaluate("d-washer", "state")
@@ -488,7 +488,7 @@ async def flow():
     # Test-run button: only with the test-house service and a known state entity
     check("ohne Testhaus: test_runs leer", L.payload()["test_runs"] == {})
     svc.mock = True
-    L.hass.data["casora_mock_live"] = {"sensor.w_state": "waschmaschine_a", "sensor.fremd": "trockner"}
+    L.hass.data["hestara_mock_live"] = {"sensor.w_state": "waschmaschine_a", "sensor.fremd": "trockner"}
     check("Testhaus: test_runs device_id → Gerät", L.payload()["test_runs"] == {"d-washer": "waschmaschine_a"}, L.payload()["test_runs"])
     svc.mock = False
 
@@ -504,7 +504,7 @@ async def flow():
     svc.calls.clear()
     await L.async_set({"targets": ["notify.mobile_app_handy"]})
     check("Empfänger abgewählt: clear nur an das Tablet", [c for c in svc.calls if c[1].get("message") == "clear_notification"] == [
-        ("mobile_app_tablet", la.clear_payload("casora-live-washer-d-washer"))], svc.calls)
+        ("mobile_app_tablet", la.clear_payload("hestara-live-washer-d-washer"))], svc.calls)
     svc.calls.clear()
     await L.async_set({"targets": []})
     check("alle Empfänger weg = aus: clear, nichts aktiv", svc.calls and svc.calls[0][1]["message"] == "clear_notification" and not L.active)
@@ -527,8 +527,8 @@ async def flow():
 
     # Restart: silently resume running ones, clear orphaned ones
     seed = {"targets": ["notify.mobile_app_handy"], "devices": {},
-            "active": {"d-washer": {"tag": "casora-live-washer-d-washer", "kind": "washer", "phase": "run", "sent_at": 0},
-                       "d-weg": {"tag": "casora-live-dryer-d-weg", "kind": "dryer", "phase": "run", "sent_at": 0}}}
+            "active": {"d-washer": {"tag": "hestara-live-washer-d-washer", "kind": "washer", "phase": "run", "sent_at": 0},
+                       "d-weg": {"tag": "hestara-live-dryer-d-weg", "kind": "dryer", "phase": "run", "sent_at": 0}}}
     L2, svc2 = make([washer()], seed)
     await L2.async_start()
 
@@ -538,8 +538,8 @@ async def flow():
     L2.rescan = _rescan
     await L2._resume()
     kinds = [(c[1].get("message") == "clear_notification", c[1]["data"]["tag"], c[1]["data"].get("silent")) for c in svc2.calls]
-    check("Neustart: verwaistes Gerät abgeräumt", (True, "casora-live-dryer-d-weg", None) in kinds, kinds)
-    check("Neustart: laufende Waschmaschine leise neu gesendet", (False, "casora-live-washer-d-washer", True) in kinds, kinds)
+    check("Neustart: verwaistes Gerät abgeräumt", (True, "hestara-live-dryer-d-weg", None) in kinds, kinds)
+    check("Neustart: laufende Waschmaschine leise neu gesendet", (False, "hestara-live-washer-d-washer", True) in kinds, kinds)
     check("Neustart: Verwaistes vergessen, Laufendes aktiv", list(L2.active) == ["d-washer"], L2.active)
     # Restart, device off in the meantime → clear
     st("sensor.w_state", "off")
@@ -679,7 +679,7 @@ async def flow():
     # ── Finding 5: restart, vacuum docked in the meantime → clear, never "done" ──
     st("vacuum.v", "docked"); st("sensor.v_status", "charging")
     seedv = {"targets": ["notify.mobile_app_handy"], "devices": {},
-             "active": {"d-vac": {"tag": "casora-live-vacuum-d-vac", "kind": "vacuum", "phase": "run", "sent_at": 0,
+             "active": {"d-vac": {"tag": "hestara-live-vacuum-d-vac", "kind": "vacuum", "phase": "run", "sent_at": 0,
                                   "since": NOW.isoformat()}}}
     L11, svc11 = make([vac()], seedv)
     await L11.async_start()
@@ -754,7 +754,7 @@ async def flow():
     # ── Restart: program was running, now done → loud ──
     st("sensor.w_state", "finished")
     seedw = {"targets": ["notify.mobile_app_handy"], "devices": {},
-             "active": {"d-washer": {"tag": "casora-live-washer-d-washer", "kind": "washer", "phase": "run", "sent_at": 0,
+             "active": {"d-washer": {"tag": "hestara-live-washer-d-washer", "kind": "washer", "phase": "run", "sent_at": 0,
                                      "since": NOW.isoformat()}}}
     L17, svc17 = make([washer()], seedw)
     await L17.async_start()
@@ -862,7 +862,7 @@ async def flow():
     # ── Vacuum: restart while "done" is shown, then station work → done stays, nothing loud ──
     st("vacuum.v", "docked"); st("sensor.v_status", "charging")
     seedd = {"targets": ["notify.mobile_app_handy"], "devices": {},
-             "active": {"d-vac": {"tag": "casora-live-vacuum-d-vac", "kind": "vacuum", "phase": "done", "sent_at": 0,
+             "active": {"d-vac": {"tag": "hestara-live-vacuum-d-vac", "kind": "vacuum", "phase": "done", "sent_at": 0,
                                   "done_at": dt_util.utcnow().timestamp(), "since": NOW.isoformat()}}}
     L19, svc19 = make([vac()], seedd)
     await L19.async_start()
@@ -963,7 +963,7 @@ for bad in ("#ff0000", "pink", 3, True):
 S.clear(); S.update(_vorher)
 
 # Title: a product name (maker/model) becomes the translated kind; a name the user gave stays.
-from custom_components.casora.live_finder import is_product_name  # noqa: E402
+from custom_components.hestara.live_finder import is_product_name  # noqa: E402
 check("Titel: Herstellername = Produkt", is_product_name("Roborock Qrevo Edge Series", "Roborock", "roborock.vacuum.a144", None))
 check("Titel: Modell im Namen = Produkt", is_product_name("WAV28M40 Serie 8", "BSH", "WAV28M40", None))
 check("Titel: leer = Produkt", is_product_name("", "Miele", "WWG660", None))

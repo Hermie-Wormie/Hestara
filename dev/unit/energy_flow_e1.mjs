@@ -7,10 +7,10 @@
 import fs from 'node:fs';
 import assert from 'node:assert/strict';
 
-const src = fs.readFileSync(new URL('../../custom_components/casora/scripts/local/05-weich-mehr.js', import.meta.url), 'utf8');
+const src = fs.readFileSync(new URL('../../custom_components/hestara/scripts/local/05-weich-mehr.js', import.meta.url), 'utf8');
 globalThis.window = globalThis;
 new Function(src)();
-const E = window._casoraSoftEnergy;
+const E = window._hestaraSoftEnergy;
 const M = E.flowE1Model;
 for (const f of ['flowE1Model', 'flowSources', 'flowValues', 'flowDur', 'flowE1Geo', 'flowE1Dots', 'consSplit']) assert.equal(typeof E[f], 'function', f + ' missing');
 
@@ -107,8 +107,8 @@ const states = {
   'sensor.ha_bat': st(-804), 'sensor.ha_soc': st(64, '%'), 'sensor.co2_fossil': st(24, '%'),
 };
 const hass = { states, entities: { 'sensor.co2_fossil': { entity_id: 'sensor.co2_fossil', platform: 'co2signal' } } };
-window.casoraEnergyPowers = () => ({ grid: ['sensor.ha_grid'], solar: ['sensor.ha_solar'], battery: ['sensor.ha_bat'] });
-window.casoraEnergyBatterySoc = () => 'sensor.ha_soc';
+window.hestaraEnergyPowers = () => ({ grid: ['sensor.ha_grid'], solar: ['sensor.ha_solar'], battery: ['sensor.ha_bat'] });
+window.hestaraEnergyBatterySoc = () => 'sensor.ha_soc';
 // Tile (Studio): battery power positive while charging, separate feed-in sensor.
 let F = E.flowSources({ home: 'sensor.home', solar: 'sensor.solar', battery: 'sensor.bat', soc: 'sensor.soc', grid: 'sensor.netz', export: 'sensor.einsp' }, hass, states, true);
 assert.deepEqual(F.has, { solar: true, battery: true, grid: true, co2: true });
@@ -126,10 +126,10 @@ F = E.flowSources({ home: 'sensor.home', charge: 'sensor.anker_chg', discharge: 
 assert.deepEqual([F.batHa, F.chg, F.dis], [['sensor.ha_bat'], undefined, undefined], 'HA battery before Anker');
 v = E.flowValues(F, states);
 assert.deepEqual([v.chg, v.dis], [804, 0], 'values from HA, not 999 W from Anker');
-window.casoraEnergyPowers = () => ({ grid: ['sensor.ha_grid'], solar: ['sensor.ha_solar'], battery: [] });
+window.hestaraEnergyPowers = () => ({ grid: ['sensor.ha_grid'], solar: ['sensor.ha_solar'], battery: [] });
 F = E.flowSources({ home: 'sensor.home', charge: 'sensor.anker_chg', discharge: 'sensor.anker_dis' }, hass, states, true);
 assert.deepEqual([F.batHa, F.chg], [undefined, 'sensor.anker_chg'], 'no battery in the settings: Anker as fallback');
-window.casoraEnergyPowers = () => ({ grid: ['sensor.ha_grid'], solar: ['sensor.ha_solar'], battery: ['sensor.ha_bat'] });
+window.hestaraEnergyPowers = () => ({ grid: ['sensor.ha_grid'], solar: ['sensor.ha_solar'], battery: ['sensor.ha_bat'] });
 // A battery field of the tile (Studio) stays first.
 F = E.flowSources({ home: 'sensor.home', battery: 'sensor.bat', charge: 'sensor.anker_chg' }, hass, states, true);
 assert.deepEqual([F.batHa, F.chg], [undefined, 'sensor.anker_chg'], 'Studio battery field: settings do not replace it');
@@ -142,7 +142,7 @@ delete hass.entities['sensor.bat']; delete hass.entities['sensor.anker_chg'];
 // A room (not the house): nothing from the settings, so no flow without the tile's fields.
 assert.equal(E.flowSources({ home: 'sensor.home' }, hass, states, false), null);
 // Grid alone draws no flow (it would only repeat the house's power).
-window.casoraEnergyPowers = () => ({ grid: ['sensor.ha_grid'], solar: [], battery: [] });
+window.hestaraEnergyPowers = () => ({ grid: ['sensor.ha_grid'], solar: [], battery: [] });
 assert.equal(E.flowSources({ home: 'sensor.home' }, hass, states, true), null);
 // The tile's grid sensor alone: negative = feed-in.
 F = E.flowSources({ home: 'sensor.home', solar: 'sensor.solar', grid: 'sensor.ha_grid' }, hass, states, false);
@@ -157,14 +157,14 @@ const s23 = E.consSplit(rows(23));
 assert.deepEqual([s23.top.length, s23.rest.length, s23.top[4].label, s23.rest[0].label], [5, 18, 'R4', 'R5']);
 // The popup's list: "Alle 23 anzeigen" with the rest inside, nothing extra for five.
 const more = [];
-window._casoraUI = { label: (t) => '[' + t + ']', group: (r) => 'G' + r.length, more: (id, html, o) => { more.push([id, html, o.label, o.less]); return 'M'; } };
+window._hestaraUI = { label: (t) => '[' + t + ']', group: (r) => 'G' + r.length, more: (id, html, o) => { more.push([id, html, o.label, o.less]); return 'M'; } };
 const L = rows(23).map((r, i) => ({ id: 'sensor.e' + i, name: 'Gerät ' + i, power: 'sensor.p' + i, w: 100 - i }));
-window.casoraEnergyConsumers = () => L;
-window.casoraVisibleIdsNow = (ids) => ids;
+window.hestaraEnergyConsumers = () => L;
+window.hestaraVisibleIdsNow = (ids) => ids;
 const html = E.sec('auto', { auto: { ha: true }, home: 'sensor.home' }, states, hass);
 assert.match(html, /^\[Verbraucher\]G5/);
 assert.deepEqual(more, [['energy-cons', 'G18', 'Alle 23 anzeigen', 'Weniger anzeigen']]);
-window.casoraEnergyConsumers = () => L.slice(0, 5);
+window.hestaraEnergyConsumers = () => L.slice(0, 5);
 more.length = 0;
 assert.equal(E.sec('auto', { auto: { ha: true }, home: 'sensor.home' }, states, hass), '[Verbraucher]G5');
 assert.equal(more.length, 0);

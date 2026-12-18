@@ -1,4 +1,4 @@
-// Ratchet: Casora adds no new browser-zone times (the Display zone, see GLOSSARY).
+// Ratchet: Hestara adds no new browser-zone times (the Display zone, see GLOSSARY).
 //   node tools/display-zone-check.mjs
 // Scans the dashboard scripts, the Studio panel and every [[[ … ]]] expression of the card-template source for date
 // and clock code that ignores the Display zone (METHOD below; also new Date(y, m, d, ...) from parts and new Date(string with a time
@@ -11,20 +11,20 @@ import { fileURLToPath } from 'node:url';
 
 const ROOT = fileURLToPath(new URL('../', import.meta.url));
 export const ALLOW_FILE = path.join(ROOT, 'tools/display-zone-allow.txt');
-export const SCRIPT_DIRS = ['custom_components/casora/scripts', 'custom_components/casora/scripts/local', 'custom_components/casora/panel'];
-export const TEMPLATES = 'dashboards/casora/button_card_templates.json';
+export const SCRIPT_DIRS = ['custom_components/hestara/scripts', 'custom_components/hestara/scripts/local', 'custom_components/hestara/panel'];
+export const TEMPLATES = 'dashboards/hestara/button_card_templates.json';
 // Built files: nothing to edit by hand there.
-const BUILT = new Set(['custom_components/casora/scripts/casora-i18n.js']);
-// The 12/24 language probe lives in casoraUse12 (casora-time.js) only; the Studio panel is a separate module and keeps its own.
+const BUILT = new Set(['custom_components/hestara/scripts/hestara-i18n.js']);
+// The 12/24 language probe lives in hestaraUse12 (hestara-time.js) only; the Studio panel is a separate module and keeps its own.
 const PROBE = /resolvedOptions\(\)\s*\.\s*hour12/;
-const PROBE_FILES = new Set(['custom_components/casora/scripts/casora-time.js', 'custom_components/casora/panel/casora-panel.js']);
+const PROBE_FILES = new Set(['custom_components/hestara/scripts/hestara-time.js', 'custom_components/hestara/panel/hestara-panel.js']);
 export const KINDS = ['duration', 'device', 'fallback'];
 
-export const RULES = `Display zone ratchet: Casora shows times in the Display zone (casora-time.js: casoraWall, casoraDayStart, casoraDayKey,
-casoraTimeZone), never in the browser's. Date and clock code that ignores it is listed in tools/display-zone-allow.txt,
+export const RULES = `Display zone ratchet: Hestara shows times in the Display zone (hestara-time.js: hestaraWall, hestaraDayStart, hestaraDayKey,
+hestaraTimeZone), never in the browser's. Date and clock code that ignores it is listed in tools/display-zone-allow.txt,
 one line "file | trimmed line text" per place. The list can only get shorter:
   - a new place (also next to a fixed one) fails: use the Display zone helpers;
-  - the 12/24-hour language probe (resolvedOptions().hour12) is casoraUse12's alone, in casora-time.js; it is a place anywhere
+  - the 12/24-hour language probe (resolvedOptions().hour12) is hestaraUse12's alone, in hestara-time.js; it is a place anywhere
     else, a marker does not hide it; the Studio panel keeps its own by name;
   - a listed place that is gone fails: delete its line from the allow file (a fix removes its entry);
   - moving code keeps it green; the same text twice is two entries;

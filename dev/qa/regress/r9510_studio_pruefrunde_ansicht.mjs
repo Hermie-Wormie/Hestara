@@ -1,6 +1,6 @@
 // @zustand: arbeit
 // @parallel: ui
-// @deckt: custom_components/casora/panel/casora-panel-community.js#_comCatalog,studioArea, custom_components/casora/panel/casora-panel-b-mehr.js#_mPaintRedo, custom_components/casora/panel/casora-panel.js#_popRow,_focusPreview
+// @deckt: custom_components/hestara/panel/hestara-panel-community.js#_comCatalog,studioArea, custom_components/hestara/panel/hestara-panel-b-mehr.js#_mPaintRedo, custom_components/hestara/panel/hestara-panel.js#_popRow,_focusPreview
 // Studio, Prüfrunde 26.11.2026 – what only a browser shows (nothing is saved):
 //   u02-02  1440 px with HA's sidebar: the Community window starts right of the sidebar, inside the Studio.
 //   u02-04  1440 px: redo sits next to undo before and after an undo – undo does not move.

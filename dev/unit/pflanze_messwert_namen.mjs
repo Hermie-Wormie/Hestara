@@ -6,8 +6,8 @@
 import fs from 'node:fs';
 import assert from 'node:assert/strict';
 
-const tpl = JSON.parse(fs.readFileSync(new URL('../../dashboards/casora/button_card_templates.json', import.meta.url), 'utf8'));
-const src = tpl.casora_popup_plant.tap_action.casora_popup.content;
+const tpl = JSON.parse(fs.readFileSync(new URL('../../dashboards/hestara/button_card_templates.json', import.meta.url), 'utf8'));
+const src = tpl.hestara_popup_plant.tap_action.hestara_popup.content;
 const a = src.indexOf('  const cleanName = (eid) => {');
 assert.ok(a > 0, 'cleanName gefunden');
 const b = src.indexOf('\n  };\n', a);

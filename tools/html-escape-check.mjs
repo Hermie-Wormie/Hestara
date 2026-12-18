@@ -8,7 +8,7 @@
 //   - markup built in place (the operand itself contains an HTML string, its own parts are checked there),
 //   - a value whose name says it is markup (…Html, …Svg, …Markup) or a call of a markup builder (UI.*, see BUILDERS),
 //   - listed in tools/html-escape-allow/*.txt: "file | expression | reason" per line; the expression is the exact
-//     text (whitespace collapsed) or "re:<regex>"; the file may end in "*" (prefix); "…templates.json#casora_x"
+//     text (whitespace collapsed) or "re:<regex>"; the file may end in "*" (prefix); "…templates.json#hestara_x"
 //     covers only that template; an optional last field "| N" is the number of places it covers.
 // button-card renders name/label/state_display/custom_fields results as HTML, so those fields' plain
 // `return <value>` statements count as sinks too.
@@ -23,16 +23,16 @@ const ROOT = fileURLToPath(new URL('../', import.meta.url));
 
 // Local escaper names; every definition of one must be a full escaper (checkEscapers).
 export const ESC_LOCAL = /^(?:esc\d?|_esc|escAttr|escA|escHtml|escapeHtml|escJs|safeUrl|attrUrl)$/;
-export const ESCAPERS = /^(?:[\w$]+\.)*(?:esc\d?|_esc|escAttr|escA|escHtml|escapeHtml|escJs|safeUrl|attrUrl|casoraEsc|casoraEscJs|casoraSafeUrl)$/;
+export const ESCAPERS = /^(?:[\w$]+\.)*(?:esc\d?|_esc|escAttr|escA|escHtml|escapeHtml|escJs|safeUrl|attrUrl|hestaraEsc|hestaraEscJs|hestaraSafeUrl)$/;
 // Functions that return markup built from escaped parts (checked where they are defined).
-export const BUILDERS = /^(?:(?:window\.)?(?:_casoraUI|UI|H|L)\.[\w.]+|(?:window\.)?casoraStateFit|(?:window\.)?casoraIconMask|(?:window\.)?_casora\w*(?:Html|Svg|Markup|Icon|Ring|Badge|Mask))$/;
+export const BUILDERS = /^(?:(?:window\.)?(?:_hestaraUI|UI|H|L)\.[\w.]+|(?:window\.)?hestaraStateFit|(?:window\.)?hestaraIconMask|(?:window\.)?_hestara\w*(?:Html|Svg|Markup|Icon|Ring|Badge|Mask))$/;
 const MARKUP_NAME = /(?:html|Html|HTML|svg|Svg|SVG|markup|Markup)\d*$/;
 // ALL_CAPS names (two characters or more) are constants of the code (CSS snippets, colour tables); so are the plain
 // members of those and of the design-token objects (T.ink, T2.font, K.ink3). A single capital (C.home) is often data.
 const CONST_NAME = /^[A-Z][A-Z0-9_]+$/;
 const TOKEN_NS = /^(?:T|T2|TK|K|S|[A-Z][A-Z0-9_]+)$/;
 // Translation of a fixed text of the code: _t('Kamera nicht erreichbar').
-const TR_CALL = /^(?:_t|t|tr|_tr|casoraTr|window\.casoraTr|T|TR)$/;
+const TR_CALL = /^(?:_t|t|tr|_tr|hestaraTr|window\.hestaraTr|T|TR)$/;
 const NUM_CALL = /^(?:Math\.\w+|Number|parseInt|parseFloat|isFinite|isNaN|Date\.now|String\(\s*Number)$/;
 const NUM_METHOD = /^(?:toFixed|toPrecision|length|indexOf|lastIndexOf|findIndex|getTime|valueOf|size|getHours|getMinutes|getDate|getMonth|getFullYear|getUTCHours|getUTCMinutes|getUTCDate|getUTCMonth|getUTCFullYear|charCodeAt)$/;
 
@@ -219,10 +219,10 @@ export function safeOperand(toks) {
   // Parenthesised.
   const m = matchIndex(toks);
   if (toks[0].t === 'p' && toks[0].v === '(' && m[0] === toks.length - 1) return safeOperand(toks.slice(1, -1));
-  // (window.casoraEsc || String)(x): the escaper with a fallback for tests without window.
+  // (window.hestaraEsc || String)(x): the escaper with a fallback for tests without window.
   if (toks[0].t === 'p' && toks[0].v === '(' && m[0] > 0 && toks[m[0] + 1] && toks[m[0] + 1].v === '(' && m[m[0] + 1] === toks.length - 1) {
     const callee = toks.slice(1, m[0]).map((t) => t.v).join('');
-    if (/^(?:window\.)?casoraEsc\|\|String$/.test(callee)) return true;
+    if (/^(?:window\.)?hestaraEsc\|\|String$/.test(callee)) return true;
   }
   // Assignment used as a value (this._lbl = esc(x)): the assigned value counts.
   if (toks.length > 2 && toks[1].t === 'p' && toks[1].v === '=' || (toks.length > 4 && toks[0].v === 'this' && toks[3] && toks[3].v === '=')) {
@@ -242,7 +242,7 @@ export function safeOperand(toks) {
   if (i < toks.length && toks[i].t === 'p' && toks[i].v === '(' && m[i] === toks.length - 1) {
     const args = toks.slice(i + 1, -1);
     if (TR_CALL.test(name) && args.length && args.every((a) => a.t === 'str' || (a.t === 'p' && a.v === ','))) return true;
-    if (/(?:^|\.)casoraIconUrl$/.test(name) && args.length === 1 && args[0].t === 'str') return true;
+    if (/(?:^|\.)hestaraIconUrl$/.test(name) && args.length === 1 && args[0].t === 'str') return true;
     if (ESCAPERS.test(name) || BUILDERS.test(name) || NUM_CALL.test(name)) return true;
     const last = name.split('.').pop();
     if (NUM_METHOD.test(last) || MARKUP_NAME.test(last)) return true;
@@ -435,8 +435,8 @@ function scan(src, toks, report, onNested = null) {
 }
 
 // ── Sources ───────────────────────────────────────────────────────────────────────────────────────────────────────
-export const SCRIPT_GLOBS = ['custom_components/casora/scripts', 'custom_components/casora/scripts/local', 'custom_components/casora/panel'];
-export const TEMPLATES = 'dashboards/casora/button_card_templates.json';
+export const SCRIPT_GLOBS = ['custom_components/hestara/scripts', 'custom_components/hestara/scripts/local', 'custom_components/hestara/panel'];
+export const TEMPLATES = 'dashboards/hestara/button_card_templates.json';
 // Fields whose plain string result button-card renders as HTML.
 const HTML_FIELDS = /(?:^|\.)(?:name|label|state_display|custom_fields\.[\w-]+|state\[\d+\]\.(?:name|label|state_display))$/;
 
@@ -458,7 +458,7 @@ export function loadAllow(dir = ALLOW_DIR) {
   });
 }
 
-// where: for card templates the field path; an entry "file#casora_x" only covers template casora_x.
+// where: for card templates the field path; an entry "file#hestara_x" only covers template hestara_x.
 export function allowed(allow, file, text, where = '') {
   const tpl = where ? file + '#' + where.split(/[.[]/)[0] : null;
   for (const a of allow) {
@@ -499,11 +499,11 @@ export function checkEscapers(file, src, allow, out, where = '') {
   let toks;
   try { toks = lex(src).toks; } catch (e) { return; }
   const m = matchIndex(toks);
-  const fakeWin = { casoraEsc: CANON, _casoraUI: { esc: CANON } };
-  fakeWin.casoraEscJs = (v) => CANON(String(v));
-  fakeWin.casoraSafeUrl = CANON;
+  const fakeWin = { hestaraEsc: CANON, _hestaraUI: { esc: CANON } };
+  fakeWin.hestaraEscJs = (v) => CANON(String(v));
+  fakeWin.hestaraSafeUrl = CANON;
   // The canonical block itself is checked by dev/unit/html_escape.mjs.
-  const b0 = src.indexOf('// casora-esc:begin'), b1 = src.indexOf('// casora-esc:end');
+  const b0 = src.indexOf('// hestara-esc:begin'), b1 = src.indexOf('// hestara-esc:end');
   for (let i = 0; i < toks.length; i++) {
     const t = toks[i];
     if (b0 >= 0 && t.s > b0 && t.s < b1) continue;

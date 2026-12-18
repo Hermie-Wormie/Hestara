@@ -1,8 +1,8 @@
 {
-  "_comment": "Italian (it) strings for the shared code files that language agents must not edit themselves. Each field mirrors the es entry of the file named in its key; merge by hand into settings.py, update_push.py, lueften_push.py, live_activity.py, panel/casora-panel-welcome.js, tools/i18ncheck.py and scripts/casora-i18n.js (via translations/dashboard/it.json + tools/build-i18n.py).",
+  "_comment": "Italian (it) strings for the shared code files that language agents must not edit themselves. Each field mirrors the es entry of the file named in its key; merge by hand into settings.py, update_push.py, lueften_push.py, live_activity.py, panel/hestara-panel-welcome.js, tools/i18ncheck.py and scripts/hestara-i18n.js (via translations/dashboard/it.json + tools/build-i18n.py).",
   "language_name": "Italienisch (italiano)",
   "settings_lost_head": "Non più incluso",
-  "update_push": ["Casora {v} è arrivato", "Nuova versione disponibile"],
+  "update_push": ["Hestara {v} è arrivato", "Nuova versione disponibile"],
   "lueften_push": {
     "TEXT": {
       "jetzt": ["Arieggiare: {n}", "{grund} – apri la finestra per qualche minuto."],
@@ -12,14 +12,14 @@
     "GRUND": [["Feuchte", "Umidità"], ["Fenster seit", "Finestra aperta da"], [" offen", ""], ["Std.", "h"], ["Min.", "min"]]
   },
   "welcome_text": {
-    "welcomeTitle": "Ti diamo il benvenuto in Casora",
-    "whatsNewTitle": "Novità di Casora {version}",
+    "welcomeTitle": "Ti diamo il benvenuto in Hestara",
+    "whatsNewTitle": "Novità di Hestara {version}",
     "continue": "Continua",
     "all": "Tutte le modifiche",
     "w1t": "Stanza per stanza",
     "w1": "Progetta la tua dashboard con i dispositivi che hai già in Home Assistant.",
     "w2t": "Assistente dispositivi",
-    "w2": "Casora propone le schede adatte per ogni stanza e le aggiunge per te.",
+    "w2": "Hestara propone le schede adatte per ogni stanza e le aggiunge per te.",
     "w3t": "Desktop, tablet e telefono",
     "w3": "Una dashboard che si adatta a ogni schermo, con un layout dedicato per il telefono.",
     "n0t": "Scheda grafico",
@@ -29,7 +29,7 @@
     "n2t": "Badge personali",
     "n2": "Tutti i badge che vuoi da dispositivi o modelli e, se lo desideri, i badge vanno a capo invece di scorrere.",
     "n3t": "Visibile nella finestra",
-    "n3": "Le righe che Casora raccoglie da sola si possono nascondere nello Studio. Le luci di Casa ora contano tutte le luci, anche senza gruppo."
+    "n3": "Le righe che Hestara raccoglie da sola si possono nascondere nello Studio. Le luci di Casa ora contano tutte le luci, anche senza gruppo."
   },
   "whats_new": {
     "n0t": "Scheda grafico",
@@ -39,13 +39,13 @@
     "n2t": "Badge personali",
     "n2": "Tutti i badge che vuoi da dispositivi o modelli e, se lo desideri, i badge vanno a capo invece di scorrere.",
     "n3t": "Visibile nella finestra",
-    "n3": "Le righe che Casora raccoglie da sola si possono nascondere nello Studio. Le luci di Casa ora contano tutte le luci, anche senza gruppo."
+    "n3": "Le righe che Hestara raccoglie da sola si possono nascondere nello Studio. Le luci di Casa ora contano tutte le luci, anche senza gruppo."
   },
-  "i18ncheck_allow": ["Auto", "Dashboard", "Design", "Download", "Upload", "Speedtest", "Foto", "Layout", "Router", "Studio", "live", "offline", "doppio", "intelligente", "normale", "number", "Radar", "Hotel", "Taxi", "Bar", "Hemma", "Casora", "Pulse"],
+  "i18ncheck_allow": ["Auto", "Dashboard", "Design", "Download", "Upload", "Speedtest", "Foto", "Layout", "Router", "Studio", "live", "offline", "doppio", "intelligente", "normale", "number", "Radar", "Hotel", "Taxi", "Bar", "Hemma", "Hestara", "Pulse"],
   "i18ncheck_allow_note": "SHARED['it'] for tools/i18ncheck.py: without it the current it.json files produce exactly 31 'German leftover' reports, all of them these cognates/loanwords; with the set the check is clean (0 problems for it).",
   "formal_regex": "\\b(Lei|Suo|Sua|Suoi|Sue)\\b",
   "formal_regex_note": "Capitalised Lei/Suo mid-sentence is the formal address; UI texts never start a sentence with 'Lei' (she), so the capital letter alone is a safe signal.",
-  "casora_i18n_js": {
+  "hestara_i18n_js": {
     "filter.all": "Casa",
     "filter.climate": "Clima",
     "filter.energy": "Energia",
@@ -91,7 +91,7 @@
       "flaeche_dauer": "{a} m² in {m} min",
       "flaeche": "{a} m²",
       "probe": "Prova",
-      "probe_text": "Esempio di Casora – scompare tra 2 minuti"
+      "probe_text": "Esempio di Hestara – scompare tra 2 minuti"
     },
     "PHASE": {
       "pre-wash": "Prelavaggio",

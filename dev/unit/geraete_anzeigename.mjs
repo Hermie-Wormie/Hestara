@@ -5,8 +5,8 @@
 import fs from 'node:fs';
 import assert from 'node:assert/strict';
 
-const read = (p) => fs.readFileSync(new URL('../../custom_components/casora/panel/' + p, import.meta.url), 'utf8');
-const ux = read('casora-panel-b-ux.js');
+const read = (p) => fs.readFileSync(new URL('../../custom_components/hestara/panel/' + p, import.meta.url), 'utf8');
+const ux = read('hestara-panel-b-ux.js');
 // Geräteliste des „+“-Blatts: Name = Registry-Name, sonst Vorschlag, sonst friendly_name; beide suchbar.
 const push = ux.slice(ux.indexOf('const push = (id, name, suggested, first) => {'), ux.indexOf('sugg.forEach((x) => push('));
 assert.ok(/const own = e && typeof e\.name === "string" && e\.name\.trim\(\);/.test(push) && push.includes('name: (first && name) || own || name ||'), 'Registry-Name zuerst (außer bei first: Smart-Heating-Raum, u08-01)');
@@ -25,7 +25,7 @@ assert.ok(out[0].loose && out[0].fresh && out[0].roomIndex === 0, 'new in Schlaf
 assert.ok(/lightstrip/i.test(out[0].words));
 assert.equal(out[1].loose, false, 'with a device: through the suggestions as before');
 // Weitere Stellen
-assert.ok(read('casora-panel-types.js').includes('return (r && r.name) || (s && s.attributes && s.attributes.friendly_name) || id;'), 'Kachelarten');
-assert.ok(read('casora-panel-b-plus.js').includes('b.textContent = (reg && reg.name) ||'), 'Szenen-Dialog');
-assert.ok(read('casora-panel-b-mehr.js').includes('const alias = [(reg && reg.name) || ""'), '⌘K-Suche');
+assert.ok(read('hestara-panel-types.js').includes('return (r && r.name) || (s && s.attributes && s.attributes.friendly_name) || id;'), 'Kachelarten');
+assert.ok(read('hestara-panel-b-plus.js').includes('b.textContent = (reg && reg.name) ||'), 'Szenen-Dialog');
+assert.ok(read('hestara-panel-b-mehr.js').includes('const alias = [(reg && reg.name) || ""'), '⌘K-Suche');
 console.log('geraete_anzeigename: ok');

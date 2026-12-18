@@ -3,13 +3,13 @@
 // 7 letters + „…“ if that is long too) at the normal 11 px; the full name stays tooltip and aria-label. Only moons that ask
 // for it (it.fit: the aquarium light's effects and profiles), curated words („Beschatten“) keep the size rule.
 //   node dev/unit/moon_fit_word.mjs
-// @deckt: custom_components/casora/scripts/casora-core.js#moonFitWord,moonHtml, custom_components/casora/scripts/local/02-devices.js#_casoraAqMoons
+// @deckt: custom_components/hestara/scripts/hestara-core.js#moonFitWord,moonHtml, custom_components/hestara/scripts/local/02-devices.js#_hestaraAqMoons
 import fs from 'node:fs';
 import assert from 'node:assert/strict';
 
 const read = (p) => fs.readFileSync(new URL('../../' + p, import.meta.url), 'utf8');
-const core = read('custom_components/casora/scripts/casora-core.js');
-const dev = read('custom_components/casora/scripts/local/02-devices.js');
+const core = read('custom_components/hestara/scripts/hestara-core.js');
+const dev = read('custom_components/hestara/scripts/local/02-devices.js');
 const dRound = (x) => Math.round(x * 10) / 10;
 const fn = (name) => { const m = core.match(new RegExp('function ' + name + '\\((text|it, deg, cls)\\) \\{[\\s\\S]*?\\n  \\}')); assert.ok(m, name + ' found'); return m[0]; };
 const moonFitWord = new Function(fn('moonFitWord') + '\nreturn moonFitWord;')();
@@ -36,6 +36,6 @@ assert.ok(/it\.fit \? moonFitWord\(base\)/.test(html), 'moonHtml: it.fit → sho
 assert.ok(/short \? ' title="' \+ esc\(it\.text\)/.test(html), 'moonHtml: full name as tooltip when shortened');
 assert.ok(/aria-label="' \+ esc\(it\.text/.test(html), 'moonHtml: full name for screen readers');
 // The aquarium light's effect and profile moons ask for it.
-const aq = dev.slice(dev.indexOf('window._casoraAqMoons = function'), dev.indexOf('window._casoraAqCtl = function'));
+const aq = dev.slice(dev.indexOf('window._hestaraAqMoons = function'), dev.indexOf('window._hestaraAqCtl = function'));
 assert.equal((aq.match(/fit: true/g) || []).length, 2, 'aquarium moons: effects and profiles carry fit');
 console.log('moon_fit_word: ok');

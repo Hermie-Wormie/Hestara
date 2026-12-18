@@ -1,4 +1,4 @@
-// @deckt: custom_components/casora/panel/casora-panel-settings.js#_csFillTanken
+// @deckt: custom_components/hestara/panel/hestara-panel-settings.js#_csFillTanken
 // Studio, Tanken page: the credit line "Data: Tankerkönig, CC BY 4.0" belongs to the Tankerkönig sources
 // (integration, key) only; with the Fuel Prices source it must not show. The key form stays under Fuel Prices.
 //   node dev/unit/tanken_settings_credit.mjs
@@ -7,9 +7,9 @@ import assert from 'node:assert/strict';
 import { loadPanel } from './lib/testhaus.mjs';
 
 const ROOT = new URL('../../', import.meta.url).pathname;
-const src = fs.readFileSync(ROOT + 'custom_components/casora/panel/casora-panel-settings.js', 'utf8');
+const src = fs.readFileSync(ROOT + 'custom_components/hestara/panel/hestara-panel-settings.js', 'utf8');
 const { P } = await loadPanel();
-const fix = (s) => s.replace(/import\.meta\.url/g, '"http://x/casora-panel.js?v=0"').replace(/\bimport\((["'])/g, 'Promise.reject($1');
+const fix = (s) => s.replace(/import\.meta\.url/g, '"http://x/hestara-panel.js?v=0"').replace(/\bimport\((["'])/g, 'Promise.reject($1');
 new Function(fix(src))();
 await new Promise((r) => setImmediate(r));
 assert.equal(typeof P._csFillTanken, 'function', 'settings module loaded');

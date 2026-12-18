@@ -5,8 +5,8 @@
 import fs from 'node:fs';
 import assert from 'node:assert/strict';
 
-const tpl = JSON.parse(fs.readFileSync(new URL('../../dashboards/casora/button_card_templates.json', import.meta.url), 'utf8'));
-const L = tpl.casora_lock;
+const tpl = JSON.parse(fs.readFileSync(new URL('../../dashboards/hestara/button_card_templates.json', import.meta.url), 'utf8'));
+const L = tpl.hestara_lock;
 const body = (t) => t.trim().replace(/^\[\[\[/, '').replace(/\]\]\]$/, '');
 const run = (t, ctx) => new Function('states', 'entity', 'variables', 'hass', 'window', body(t))(ctx.states, ctx.entity, ctx.variables, {}, {});
 
@@ -48,20 +48,20 @@ const data = (c) => run(L.icon_tap_action.service_data, c);
   assert.equal(c.variables.lock_state, 'jammed');
   assert.equal(svc(c), 'lock.lock');
   assert.deepEqual(data(c), { entity_id: ['lock.b', 'lock.c'] });
-  const fit = { casoraStateFit: (t) => t };
+  const fit = { hestaraStateFit: (t) => t };
   const shown = new Function('states', 'entity', 'variables', 'hass', 'window', body(L.state_display))(c.states, c.entity, c.variables, {}, fit);
   assert.equal(shown, 'Klemmt', 'jammed outranks "1 entriegelt"');
 }
-// The switch itself is a nested card with its own tap_action (casora_entity): it must run the same action.
+// The switch itself is a nested card with its own tap_action (hestara_entity): it must run the same action.
 const ta = L.custom_fields.toggle.card.tap_action;
 assert.equal(ta.service, L.icon_tap_action.service, 'switch card: same service as the icon');
 assert.equal(ta.service_data, L.icon_tap_action.service_data, 'switch card: same targets');
 // The switch drawing follows the group state, not the first lock.
-const sw = tpl.casora_entity.custom_fields.toggle.card.custom_fields.svg;
+const sw = tpl.hestara_entity.custom_fields.toggle.card.custom_fields.svg;
 assert.ok(sw.includes('(!variables.toggle_entity && (variables.lock_state || variables.toggle_state)) || states[toggleTarget]?.state'), 'switch follows lock_state');
 
-// casora-core: hass-action for lock.unlock asks without "Ask before switching"; lock.lock does not.
-const core = fs.readFileSync(new URL('../../custom_components/casora/scripts/casora-core.js', import.meta.url), 'utf8');
+// hestara-core: hass-action for lock.unlock asks without "Ask before switching"; lock.lock does not.
+const core = fs.readFileSync(new URL('../../custom_components/hestara/scripts/hestara-core.js', import.meta.url), 'utf8');
 const block = (start, end) => { const i = core.indexOf(start); assert.ok(i >= 0, start); return core.slice(i, core.indexOf(end, i) + end.length); };
 const shown = [];
 let host = null, listener = null;
@@ -78,10 +78,10 @@ const doc = {
       parts };
   },
 };
-const w = { addEventListener: (t, f) => { if (t === 'hass-action') listener = f; }, casoraHaptic() {} };
+const w = { addEventListener: (t, f) => { if (t === 'hass-action') listener = f; }, hestaraHaptic() {} };
 class CE { constructor(t, o) { this.type = t; this.detail = o.detail; } }
 new Function('window', 'document', 'WeakSet', 'CustomEvent', 'setTimeout',
-  block('(function () {\n  if (window.__casoraAskFirst)', '})();\n'))(w, doc, WeakSet, CE, () => {});
+  block('(function () {\n  if (window.__hestaraAskFirst)', '})();\n'))(w, doc, WeakSet, CE, () => {});
 assert.ok(listener, 'hass-action listener');
 const fire = (act, name) => {
   shown.length = 0; host = null;

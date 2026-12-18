@@ -1,6 +1,6 @@
 // @zustand: arbeit
 // @parallel: ui
-// @deckt: custom_components/casora/scripts/local/01-basis.js#casoraWarnings,isWarnSource dashboards/casora/button_card_templates.json#casora_weather_warning,casora_popup_weather_warning
+// @deckt: custom_components/hestara/scripts/local/01-basis.js#hestaraWarnings,isWarnSource dashboards/hestara/button_card_templates.json#hestara_weather_warning,hestara_popup_weather_warning
 // NINA since HA 2026.11: the warning slot (binary_sensor, translation_key warning) carries only `id`; headline,
 // severity, sender and area sit in diagnostic sensors of the region's device. The weather warning tile and the bell
 // read the slot's attributes only and showed a generic „Wetterwarnung“ at the lowest level. A tile on slot 1, slot 1
@@ -9,7 +9,7 @@
 // The entities are made up and live only in the browser; the tile sits in copies of the test dashboards, removed at
 // the end. Pictures: NINA_BILDER=<folder>.
 import fs from 'node:fs';
-import { open, usePage, casoraDashboards, dashboard, check, need, finish, atFinish, stable } from './lib.mjs';
+import { open, usePage, hestaraDashboards, dashboard, check, need, finish, atFinish, stable } from './lib.mjs';
 import { ws } from '../ws.mjs';
 
 const BILDER = process.env.NINA_BILDER || '';
@@ -24,8 +24,8 @@ const withTile = (cfg) => {
     if (done || !x || typeof x !== 'object') return;
     if (Array.isArray(x)) {
       for (let i = 0; i < x.length && !done; i++) {
-        if (x[i] && x[i].type === 'custom:button-card' && tplOf(x[i]).some((t) => /^casora_(light|switch|thermostat|cover|media|recipe|battery)/.test(t))) {
-          x.splice(i, 0, { type: 'custom:button-card', template: 'casora_weather_warning', entity: ID(1), variables: { sensors: [] } });
+        if (x[i] && x[i].type === 'custom:button-card' && tplOf(x[i]).some((t) => /^hestara_(light|switch|thermostat|cover|media|recipe|battery)/.test(t))) {
+          x.splice(i, 0, { type: 'custom:button-card', template: 'hestara_weather_warning', entity: ID(1), variables: { sensors: [] } });
           done = true;
           return;
         }
@@ -37,7 +37,7 @@ const withTile = (cfg) => {
   })(c.views[0]);
   return { config: c, view: c.views[0].path || 0, done };
 };
-const all = await casoraDashboards();
+const all = await hestaraDashboards();
 const desk = all.find((d) => !d.mobile && withTile(d.config).done);
 const phone = all.find((d) => d.mobile && withTile(d.config).done);
 await need('Dashboards mit Platz für die Warn-Kachel', desk && phone, all.map((d) => d.url));
@@ -103,13 +103,13 @@ const inject = (pg) => pg.evaluate((sc) => {
   orig.call(ha, merge({ entities: h.entities, devices: h.devices, states: h.states }));
 }, scenario());
 
-const refresh = (pg) => pg.evaluate(() => window._casoraNotify && window._casoraNotify.refresh());
-const BELL = () => { const r = window.__pierce('.casora-bell').map((e) => e.getBoundingClientRect()).find((r) => r.width > 0 && r.top >= 0 && r.bottom <= innerHeight);
+const refresh = (pg) => pg.evaluate(() => window._hestaraNotify && window._hestaraNotify.refresh());
+const BELL = () => { const r = window.__pierce('.hestara-bell').map((e) => e.getBoundingClientRect()).find((r) => r.width > 0 && r.top >= 0 && r.bottom <= innerHeight);
   return r && { x: r.x + r.width / 2, y: r.y + r.height / 2 }; };
-const MENU = () => window.__pierce('.casora-notify-menu .hui-srow').filter((r) => r.getBoundingClientRect().height > 0)
+const MENU = () => window.__pierce('.hestara-notify-menu .hui-srow').filter((r) => r.getBoundingClientRect().height > 0)
   .map((r) => r.textContent.replace(/\s+/g, ' ').trim());
 const POPUP = () => {
-  const p = window.__pierce('casora-popup').find((x) => x.hasAttribute('open'));
+  const p = window.__pierce('hestara-popup').find((x) => x.hasAttribute('open'));
   if (!p) return null;
   const parts = [];
   const walk = (n) => n.childNodes.forEach((c) => {
@@ -122,13 +122,13 @@ const POPUP = () => {
   return parts.join(' ').replace(/\s+/g, ' ').slice(0, 4000);
 };
 const closePopup = async (pg) => {
-  await pg.evaluate(() => window.__pierce('casora-popup').forEach((p) => p.hasAttribute('open') && p.close()));
+  await pg.evaluate(() => window.__pierce('hestara-popup').forEach((p) => p.hasAttribute('open') && p.close()));
   await pg.waitForTimeout(700);
 };
 const settle = (pg) => (BILDER ? pg.waitForTimeout(1600) : null);
 const tap = (pg, mobile, at) => (mobile ? pg.touchscreen.tap(at.x, at.y) : pg.mouse.click(at.x, at.y));
 const TILE = () => {
-  const b = window.__pierce('button-card').find((x) => [].concat((x._config || {}).template || []).includes('casora_weather_warning') && x.getClientRects().length);
+  const b = window.__pierce('button-card').find((x) => [].concat((x._config || {}).template || []).includes('hestara_weather_warning') && x.getClientRects().length);
   if (!b) return null;
   b.scrollIntoView({ block: 'center' });
   const r = b.getBoundingClientRect();
@@ -148,7 +148,7 @@ const VIEWS = [
   ['Handy', { width: 393, height: 852, mobile: true, safari: true, scale: 2, dark: false }, 'qa-nina2611-mobile', M.view, true],
 ];
 for (const [tag, o, url, view, mobile] of VIEWS) {
-  const { page } = await open({ ...o, theme: 'Casora' });
+  const { page } = await open({ ...o, theme: 'Hestara' });
   usePage(page);
   await dashboard(page, url + '/' + view, 3);
   const file = (n) => BILDER + '/nina-' + tag.toLowerCase() + '-' + n + '.png';

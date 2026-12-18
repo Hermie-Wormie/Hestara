@@ -1,4 +1,4 @@
-// @deckt: custom_components/casora/scripts/local/46-screensaver.js#DRAW.linie,CSS,S.clearBands,LINE
+// @deckt: custom_components/hestara/scripts/local/46-screensaver.js#DRAW.linie,CSS,S.clearBands,LINE
 // Day line with Bands in Chromium: nothing is drawn over a Band. Before, a two-line heading's sub line ran into the
 // first Band row (the Bands started at the body's top, 250 units down, and the sub line ends at 285), and a full Plate
 // reached up into the Bands. Renders the shipped markup and CSS in boxes of three shapes and measures.
@@ -37,7 +37,7 @@ const BANDS = [allday('Verjaardag Anna', 20, 20), allday('Schoolvakantie', 20, 2
 const BARS = [ev('Een erg lange afspraaktitel die over twee regels van de kop loopt', 20, 19, 20, 40), ev('Zwemles', 20, 19, 30, 45), ev('Avondeten', 20, 19, 45, 60),
   ev('Tandarts Jansen', 20, 20, 0, 30), ev('Ouderavond', 20, 20, 10, 60), ev('Voetbal', 20, 20, 15, 60), ev('Boodschappen', 20, 20, 20, 20), ev('Bibliotheek', 20, 20, 30, 30), ev('Bellen', 20, 21, 0, 15)];
 
-const exe = process.env.CASORA_CHROMIUM;
+const exe = process.env.HESTARA_CHROMIUM;
 const br = await chromium.launch(exe ? { executablePath: exe } : {});
 const pg = await br.newPage();
 const fails = [];

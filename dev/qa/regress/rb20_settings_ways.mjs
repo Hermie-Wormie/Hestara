@@ -1,6 +1,6 @@
 // @zustand: arbeit
 // @parallel: ui
-// @deckt: custom_components/casora/panel/casora-panel-settings.js custom_components/casora/panel/casora-panel-b.js
+// @deckt: custom_components/hestara/panel/hestara-panel-settings.js custom_components/hestara/panel/hestara-panel-b.js
 // Settings in eight tiles (03.11.2026, replaces the topics of variant B 26.10.62b5): the ways in and back.
 //   1. "Einstellungen" stays marked in the toolbar on a tile page; a tile page has "‹ Einstellungen" back to the start.
 //   2. This dashboard's sections are drawn in their tile (bell: "Nur dieses Dashboard"), no jump to the inspector.

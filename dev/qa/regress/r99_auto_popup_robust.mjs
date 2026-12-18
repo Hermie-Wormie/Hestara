@@ -1,17 +1,17 @@
 // @zustand: arbeit
 // @parallel: ui
-// @deckt: custom_components/casora/scripts/local/03-popups.js#ROLES,C.read,C.popup,FALLBACK,warned custom_components/casora/scripts/local/12-tanken.js
+// @deckt: custom_components/hestara/scripts/local/03-popups.js#ROLES,C.read,C.popup,FALLBACK,warned custom_components/hestara/scripts/local/12-tanken.js
 // Gemeldet (1.2.2): Bei einem Nutzer öffnete sich das Auto-Popup nicht (bei uns schon). Andere Integrationen
 // benennen ihre Entitäten anders, E-Autos haben keinen Tank, manche Autos nur einen device_tracker, Werte sind
 // „unavailable“/„unknown“, Einheiten Meilen. Erwartet: Für jede Variante öffnet ein Tipp auf die Auto-Kachel
 // das Popup (Titel, kein Fehler-Kärtchen), es bleibt sinnvoll leer statt abzustürzen, und die Konsole
-// meldet keinen Fehler. Kachel zeigt einen Zustandstext. Je Theme Casora und Standard, deutsch und englisch.
+// meldet keinen Fehler. Kachel zeigt einen Zustandstext. Je Theme Hestara und Standard, deutsch und englisch.
 // Die Autos sind erfunden und stehen nur im Browser (hass.entities/hass.states), nichts wird in HA gespeichert.
-import { open, casoraDashboards, dashboard, check, need, finish, fakeStates, usePage } from './lib.mjs';
+import { open, hestaraDashboards, dashboard, check, need, finish, fakeStates, usePage } from './lib.mjs';
 
-const all = await casoraDashboards();
+const all = await hestaraDashboards();
 const desk = all.find((d) => !d.mobile && d.url === 'qa-arbeit') || all.find((d) => !d.mobile);
-await need('ein Casora-Dashboard', desk, all.map((d) => d.url));
+await need('ein Hestara-Dashboard', desk, all.map((d) => d.url));
 
 // Registereinträge (hass.entities) und Zustände je erfundenem Auto.
 const reg = {}, st = {};
@@ -75,7 +75,7 @@ const mount = (pg, cfg) => pg.evaluate(async (cfg) => {
   if (window.__qaTile) window.__qaTile.remove();
   const old = window.__pierce('button-card').find((b) => { const r = b.getBoundingClientRect(); return r.width > 120 && r.width < 420 && r.height > 60 && r.top > 100; });
   const el = document.createElement('button-card');
-  el.setConfig(Object.assign({ type: 'custom:button-card', template: 'casora_car', name: 'Auto' }, cfg));
+  el.setConfig(Object.assign({ type: 'custom:button-card', template: 'hestara_car', name: 'Auto' }, cfg));
   el.hass = ha.hass;
   if (old) old.parentNode.insertBefore(el, old); else document.body.appendChild(el);
   window.__qaTile = el;
@@ -84,9 +84,9 @@ const mount = (pg, cfg) => pg.evaluate(async (cfg) => {
   return { state: s && s.querySelector('#state') ? s.querySelector('#state').textContent.trim() : null };
 }, cfg);
 
-// Tipp wie im Dashboard (button-card → hass-action → fire-dom-event → casoraPopup), danach Popup messen.
+// Tipp wie im Dashboard (button-card → hass-action → fire-dom-event → hestaraPopup), danach Popup messen.
 const tapAndRead = async (pg) => {
-  await pg.evaluate(() => { if (window.casoraPopup) window.casoraPopup.close(); });
+  await pg.evaluate(() => { if (window.hestaraPopup) window.hestaraPopup.close(); });
   await pg.waitForTimeout(500);
   // Echter Klick auf die Kachelmitte (Zeiger-Ereignisse wie am Gerät); Fehler aus den Vorlagen landen in der Konsole.
   await pg.evaluate(() => {
@@ -103,7 +103,7 @@ const tapAndRead = async (pg) => {
   let res = null;
   for (let i = 0; i < 20; i++) {
     res = await pg.evaluate(() => {
-      const P = window.casoraPopup, s = P && P.surface;
+      const P = window.hestaraPopup, s = P && P.surface;
       if (!s) return null;
       const sr = P.element.shadowRoot;
       return { title: sr.querySelector('.header-title').textContent.trim(),
@@ -118,8 +118,8 @@ const tapAndRead = async (pg) => {
   return { thrown, res };
 };
 
-const RUNS = [{ theme: 'Casora', lang: null }, { theme: 'default', lang: null }, { theme: 'Casora', lang: 'en' },
-  { theme: 'Casora', lang: null, mobile: true }];
+const RUNS = [{ theme: 'Hestara', lang: null }, { theme: 'default', lang: null }, { theme: 'Hestara', lang: 'en' },
+  { theme: 'Hestara', lang: null, mobile: true }];
 for (const run of RUNS) {
   const tag = run.theme + (run.lang ? ' ' + run.lang : '') + (run.mobile ? ' Handy' : '');
   const { page } = await open(run.mobile ? { width: 393, height: 852, mobile: true, theme: run.theme }
@@ -127,7 +127,7 @@ for (const run of RUNS) {
   usePage(page);
   const errs = [];
   page.on('pageerror', (e) => errs.push('pageerror: ' + String(e && e.message || e)));
-  page.on('console', (m) => { if (m.type() === 'error' && /casora|button-card|ButtonCard|_casoraCar|_casoraTank|TypeError/i.test(m.text())) errs.push(m.text()); });
+  page.on('console', (m) => { if (m.type() === 'error' && /hestara|button-card|ButtonCard|_hestaraCar|_hestaraTank|TypeError/i.test(m.text())) errs.push(m.text()); });
   await dashboard(page, run.mobile ? (all.find((d) => d.mobile && d.url === desk.url + '-mobile') || desk).url : desk.url);
   await page.evaluate((reg) => {
     const ha = document.querySelector('home-assistant');
@@ -138,7 +138,7 @@ for (const run of RUNS) {
     errs.length = 0;
     const m = await mount(page, cfg);
     const { thrown, res } = await tapAndRead(page);
-    if (process.env.R99_BILD) await page.screenshot({ path: process.env.CASORA_OUT + '/' + ('r99_' + tag + '_' + name).replace(/[^\w.-]+/g, '_') + '.png' });
+    if (process.env.R99_BILD) await page.screenshot({ path: process.env.HESTARA_OUT + '/' + ('r99_' + tag + '_' + name).replace(/[^\w.-]+/g, '_') + '.png' });
     await check(tag + ' · ' + name + ': Kachel zeigt einen Zustand', m && m.state != null && m.state !== '', m);
     await check(tag + ' · ' + name + ': Popup öffnet mit Titel', !thrown && res && res.title.length > 0, { thrown, res });
     await check(tag + ' · ' + name + ': kein Fehler-Kärtchen im Popup', res && res.errors === 0, res);
@@ -176,7 +176,7 @@ for (const run of RUNS) {
   await check(tag + ' · kein Auto im Haus: Kachel zeigt einen Zustand', m0 && m0.state, m0);
   await check(tag + ' · kein Auto im Haus: Popup öffnet mit Titel', !r0.thrown && r0.res && r0.res.title.length > 0, r0);
   await check(tag + ' · kein Auto im Haus: keine Fehler in der Konsole', errs.length === 0, errs.slice(0, 3));
-  await page.evaluate(() => { if (window.casoraPopup) window.casoraPopup.close(); if (window.__qaTile) window.__qaTile.remove(); });
+  await page.evaluate(() => { if (window.hestaraPopup) window.hestaraPopup.close(); if (window.__qaTile) window.__qaTile.remove(); });
 }
 
 await finish();

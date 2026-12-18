@@ -1,8 +1,8 @@
-// Studio side of casora.setup_plan (issue #131, step 2): a pending plan becomes rows of the device assistant
-// (window.casoraAssist.planItems) and is added through its "Add" like by hand, but never saved on its own.
+// Studio side of hestara.setup_plan (issue #131, step 2): a pending plan becomes rows of the device assistant
+// (window.hestaraAssist.planItems) and is added through its "Add" like by hand, but never saved on its own.
 // Made-up devices only.
 //   node dev/unit/setup_plan_apply.mjs
-// @deckt: custom_components/casora/panel/casora-panel-assist.js#planItems,casoraSetupPlan,_casoraAssist
+// @deckt: custom_components/hestara/panel/hestara-panel-assist.js#planItems,hestaraSetupPlan,_hestaraAssist
 import fs from 'node:fs';
 import assert from 'node:assert/strict';
 
@@ -10,25 +10,25 @@ globalThis.window = globalThis;
 globalThis.document = { querySelector: () => null, addEventListener() {}, head: { appendChild() {} }, createElement: () => ({ style: {} }) };
 globalThis.addEventListener = () => {};
 globalThis.customElements = { whenDefined: () => new Promise(() => {}), get: () => null, define() {} };
-const src = (p) => fs.readFileSync(new URL('../../custom_components/casora/' + p, import.meta.url), 'utf8');
-const code = src('panel/casora-panel-assist.js');
+const src = (p) => fs.readFileSync(new URL('../../custom_components/hestara/' + p, import.meta.url), 'utf8');
+const code = src('panel/hestara-panel-assist.js');
 new Function(code)();
-const A = window.casoraAssist;
-const SP = window.casoraSetupPlan;
+const A = window.hestaraAssist;
+const SP = window.hestaraSetupPlan;
 assert.ok(A.planItems && SP && SP.title && SP.clear, 'exports');
 
 const hass = { areas: { kueche: { area_id: 'kueche', name: 'Küche' }, bad: { area_id: 'bad', name: 'Bad' }, flur: { area_id: 'flur', name: 'Flur' } } };
 const rooms = [{ name: 'Home', path: 'home' }, { name: 'Kueche' }, { name: 'Bad' }];
-const types = [{ id: 'light' }, { id: 'thermostat' }, { id: 'casora_switch' }];
+const types = [{ id: 'light' }, { id: 'thermostat' }, { id: 'hestara_switch' }];
 // What the device assistant suggests on its own: the lamp (as a light) and the thermostat.
 const all = [
   { id: 'lamp', device: 'lamp', name: 'Deckenlampe', room: 'Kueche', area: 'Küche', type: 'light', entity: 'light.qa_decke' },
   { id: 'hk', device: 'hk', name: 'Heizkörper', room: null, area: null, type: 'thermostat', entity: 'climate.qa_hk' },
 ];
-const plan = { plan_id: 'p1', dashboard: 'casora-home', rooms: [
+const plan = { plan_id: 'p1', dashboard: 'hestara-home', rooms: [
   { area_id: 'bad', area: 'Bad', tiles: [
     { device_id: 'hk', device: 'Heizkörper', main_entity: 'climate.qa_hk', tile: 'thermostat', name: 'Heizung Bad' },
-    { device_id: 'plug', device: 'Steckdose', main_entity: 'switch.qa_plug', tile: 'casora_switch', name: 'Steckdose' },
+    { device_id: 'plug', device: 'Steckdose', main_entity: 'switch.qa_plug', tile: 'hestara_switch', name: 'Steckdose' },
   ] },
   { area_id: 'kueche', area: 'Küche', tiles: [
     { device_id: 'lamp', device: 'Deckenlampe', main_entity: 'light.qa_decke', tile: 'light', name: 'Licht' },
@@ -47,7 +47,7 @@ assert.deepEqual(r.extra.map((x) => x.id), ['plan:plug:switch.qa_plug', 'plan:sp
 const plug = r.extra[0];
 assert.equal(plug.device, 'plug');
 assert.equal(plug.entity, 'switch.qa_plug');
-assert.equal(plug.type, 'casora_switch');
+assert.equal(plug.type, 'hestara_switch');
 assert.equal(plug.room, 'Bad');
 assert.equal(r.set.get('plan:spot:light.qa_spot').room, null, 'no room for the area: nothing to tick');
 assert.equal(r.set.get('plan:x:fan.qa_x').type, 'fan', 'unknown type stays as the row has it (the Add skips it)');
@@ -81,7 +81,7 @@ let removed = 0;
 const panel = { shadowRoot: { querySelector: (q) => (q === '.cp-plan' ? { remove: () => { removed++; } } : null) },
   _hass: { callWS: async (m) => { calls.push(m); return {}; } } };
 await SP.clear(panel, 'p1');
-assert.deepEqual(calls, [{ type: 'casora/setup_plan/clear', plan_id: 'p1' }]);
+assert.deepEqual(calls, [{ type: 'hestara/setup_plan/clear', plan_id: 'p1' }]);
 assert.equal(removed, 1);
 // Not an admin: no request at all.
 const asked = [];
@@ -100,8 +100,8 @@ assert.ok(run.includes('const planFocus = plan ? plan.focus : null;'), 'plan foc
 assert.ok(!/focus = null/.test(run), 'no reset to all devices in run()');
 assert.ok(run.includes('m.ids.filter((id) => plan.focus.includes(id))'), 'matches limited to the plan');
 // Python and the Studio use the same websocket commands.
-const py = fs.readFileSync(new URL('../../custom_components/casora/setup_plan.py', import.meta.url), 'utf8');
-for (const t of ['casora/setup_plan/get', 'casora/setup_plan/clear']) {
+const py = fs.readFileSync(new URL('../../custom_components/hestara/setup_plan.py', import.meta.url), 'utf8');
+for (const t of ['hestara/setup_plan/get', 'hestara/setup_plan/clear']) {
   assert.ok(py.includes(`"${t}"`) && code.includes(`"${t}"`), t);
 }
 console.log('setup_plan_apply: ok');

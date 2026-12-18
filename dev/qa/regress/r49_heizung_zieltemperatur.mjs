@@ -2,13 +2,13 @@
 // @parallel: ui
 // Heizungs-Popup (Nutzertest 06.10.2026): Plus/Minus und Balken der Zieltemperatur reagierten nicht
 // (Tablet und Handy, Touch und Maus). Ursache: Die Zieltemperatur steht in einer eigenen Karte ohne
-// Casora-Baustein; button-card setzt dort ha-card.disabled (pointer-events:none). Außerdem fehlte die
+// Hestara-Baustein; button-card setzt dort ha-card.disabled (pointer-events:none). Außerdem fehlte die
 // Zieltemperatur ganz, wenn die Heizung aus war. Prüft: im Modus „Aus“ ist die Zieltemperatur da,
 // Antippen von Plus stellt sie ein und schaltet auf Heizen.
-import { open, casoraDashboard, dashboard, cards, check, need, finish, atFinish, stable } from './lib.mjs';
+import { open, hestaraDashboard, dashboard, cards, check, need, finish, atFinish, stable } from './lib.mjs';
 
-const dash = await casoraDashboard();
-await need('ein Casora-Dashboard', dash);
+const dash = await hestaraDashboard();
+await need('ein Hestara-Dashboard', dash);
 const { page } = await open({ width: 1180, height: 820, touch: true });
 let hit = null;
 for (const v of (dash.config.views || []).map((x, i) => x.path || String(i))) {
@@ -18,7 +18,7 @@ for (const v of (dash.config.views || []).map((x, i) => x.path || String(i))) {
     const e = b._stateObj || (b.hass && b.hass.states[c.entity]);
     const r = b.getBoundingClientRect();
     return { i, t, id: c.entity, grp: !!(e && e.attributes && e.attributes.member_entities), heat: !!(e && (e.attributes.hvac_modes || []).includes('heat')), w: r.width };
-  }).filter((c) => c.t.includes('casora_thermostat') && !c.t.includes('casora_popup_fbh') && c.id && !c.grp && c.heat && c.w > 40));
+  }).filter((c) => c.t.includes('hestara_thermostat') && !c.t.includes('hestara_popup_fbh') && c.id && !c.grp && c.heat && c.w > 40));
   if (list.length) { hit = { v, ...list[0] }; break; }
 }
 await need('eine Thermostat-Kachel (einzelnes Gerät mit Heizen)', hit);

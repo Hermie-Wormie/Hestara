@@ -1,36 +1,36 @@
 #!/usr/bin/env node
-// „Alles bedienen“ – wiederholbarer QA-Rundgang durch Casora Studio und ein echtes Dashboard.
+// „Alles bedienen“ – wiederholbarer QA-Rundgang durch Hestara Studio und ein echtes Dashboard.
 //
-//   CASORA_TOKENS='{"refresh_token":"…"}' node dev/qa/alles.mjs [--quick] [Optionen]
+//   HESTARA_TOKENS='{"refresh_token":"…"}' node dev/qa/alles.mjs [--quick] [Optionen]
 //
 // Tippt systematisch alles an, was sich bedienen lässt, und sammelt Befunde (bricht nie beim
 // ersten ab): tote Elemente, Konsolenfehler, abgeschnittene/nicht scrollbare Reihen, englische
 // Wörter / „undefined“ / rohe Entitäts-IDs, Seite scrollt quer, doppelte Knöpfe.
 // Nur lesend: schreibende WebSocket-/REST-Aufrufe werden im Browser abgefangen und protokolliert
-// (Ausnahme: reine UI-Helfer wie input_select.casora_expanded_row). Knöpfe wie Löschen,
+// (Ausnahme: reine UI-Helfer wie input_select.hestara_expanded_row). Knöpfe wie Löschen,
 // Speichern, Installieren … werden nie gedrückt (DENY unten).
 //
 // Optionen:
 //   --quick                 Kurzlauf (desktop + phone, wenige Räume/Kacheln je Ansicht)
 //   --viewports a,b         desktop | tablet | phone | phone-webkit | handy (393×852 WebKit)   (Standard: alle vier; quick: desktop,phone)
-//   --dash <url_path>       Test-Dashboard (Standard: qa-stress, sonst ein im Studio angelegtes, sonst irgendein Casora-Dashboard)
+//   --dash <url_path>       Test-Dashboard (Standard: qa-stress, sonst ein im Studio angelegtes, sonst irgendein Hestara-Dashboard)
 //   --mobile-dash <url>     Handy-Dashboard (Standard: <dash>-mobile, falls vorhanden)
 //   --only studio|dashboard nur einen Teil
 //   --allow-writes          Schreibsperre aus (Vorsicht – dann wirken Taps auf das Test-HA)
 //   --max <n>               höchstens n Elemente je Liste (Standard 400, quick 6)
 //   --rooms <n>             höchstens n Räume (Studio) bzw. Ansichten (Dashboard) (Standard 8, quick 2)
-// Umgebung: CASORA_TOKENS (Pflicht), CASORA_URL, CASORA_OUT (Standard /tmp/casora-qa), CASORA_LOCAL=1
+// Umgebung: HESTARA_TOKENS (Pflicht), HESTARA_URL, HESTARA_OUT (Standard /tmp/hestara-qa), HESTARA_LOCAL=1
 // (Panel-/Skriptdateien aus diesem Checkout), PLAYWRIGHT_PATH.
-// Ergebnis: $CASORA_OUT/bericht.json + bericht.md + Bilder; Exit-Code 1 bei Befunden der Stufe „error“.
+// Ergebnis: $HESTARA_OUT/bericht.json + bericht.md + Bilder; Exit-Code 1 bei Befunden der Stufe „error“.
 //
 // Parallel (dev/qa/pool.mjs): je Viewport und Teil (--only studio|dashboard) ein eigener Prozess
-// mit eigenem CASORA_OUT, danach führt
+// mit eigenem HESTARA_OUT, danach führt
 //   node dev/qa/alles.mjs --merge <teil-ordner …> [--seconds n]
-// deren bericht.json zu einem Bericht in $CASORA_OUT zusammen (gleiches Format, Bildpfade relativ).
+// deren bericht.json zu einem Bericht in $HESTARA_OUT zusammen (gleiches Format, Bildpfade relativ).
 import fs from 'node:fs';
 import path from 'node:path';
 
-process.env.CASORA_OUT = process.env.CASORA_OUT || '/tmp/casora-qa';
+process.env.HESTARA_OUT = process.env.HESTARA_OUT || '/tmp/hestara-qa';
 const { open, BASE, OUT } = await import('../e2e/harness.mjs');
 
 // ── Argumente ───────────────────────────────────────────────────────────
@@ -60,7 +60,7 @@ const VP = {
 };
 const MERGE = flag('merge');
 for (const v of VIEWPORTS) if (!VP[v]) { console.error('Unbekannter Viewport:', v, '– erlaubt:', Object.keys(VP).join(', ')); process.exit(2); }
-if (!MERGE && !process.env.CASORA_TOKENS) { console.error('CASORA_TOKENS fehlt (JSON mit refresh_token für das Test-HA).'); process.exit(2); }
+if (!MERGE && !process.env.HESTARA_TOKENS) { console.error('HESTARA_TOKENS fehlt (JSON mit refresh_token für das Test-HA).'); process.exit(2); }
 
 // Nie drücken (Beschriftung, de + en). Menüpunkte mit diesen Wörtern werden nur aufgelistet.
 const DENY = /(lösch|entfern|wiederherst|install|neu ?start|neustart|speicher|übernehm|anwend|verschieb|zurücksetz|import(ier)?en|aktualisier|erstell|anlegen|duplizier|hochlad|abmeld|umzieh|fertig|senden|leeren|ausführen|mobil-layout|\bdelete|\bremove|restore|install|restart|\bsave|apply|\bmove\b|\breset|import\b|\bupdate\b|create|duplicate|upload|log ?out|\bdone\b|\bsend\b|\brun\b|discard|verwerf|ersetzen|replace|übertragen|freigeben|share|kaufen|buy)/i;
@@ -76,7 +76,7 @@ const findings = [];
 const seen = new Set();
 let shots = 0;
 // ui: erlaubte Schreibaufrufe auf UI-Helfer (zeigt, welche Teile sich beim Parallellauf
-// über gemeinsame Helfer wie input_select.casora_expanded_row berühren könnten).
+// über gemeinsame Helfer wie input_select.hestara_expanded_row berühren könnten).
 const stats = { tapped: 0, dead: 0, pages: 0, blocked: 0, ui: 0 };
 const ERR_ALLOW = /addEventListener|ResizeObserver loop|Failed to load resource.*favicon|service.?worker/i;
 
@@ -208,7 +208,7 @@ async function closeAll(ctx) {
   const page = ctx.page_;
   for (let i = 0; i < 3; i++) {
     const n = await Q(ctx, () => {
-      try { window.casoraPopup && window.casoraPopup.close(); } catch (e) {}
+      try { window.hestaraPopup && window.hestaraPopup.close(); } catch (e) {}
       return window.__qa.dialogs().length;
     }).catch(() => 0);
     if (!n) return;
@@ -302,12 +302,12 @@ async function scrollRow(ctx, row) {
     if (!res.trackpad && !res.shiftWheel) {
       await finding(ctx, { sev: 'error', kind: 'reihe-scrollt-nicht', label: row.label, path: row.path, detail: `Reihe ist breiter (${row.sw}px in ${row.cw}px), aber weder Trackpad noch Shift+Mausrad scrollen sie` }, row.tag);
     } else if (!res.drag) {
-      // Maus-Ziehen verspricht Casora nur für die Kachelreihe (casora-smart-row) und die
+      // Maus-Ziehen verspricht Hestara nur für die Kachelreihe (hestara-smart-row) und die
       // Unter-Badge-Reihen im Dashboard; dort ist fehlendes Ziehen ein Fehler (vgl. r02).
       // Andere Reihen (Navigationsleiste, Studio-Vorschau – dort heißt Ziehen „Kachel
       // verschieben“) reichen mit Rad/Trackpad/Wischen → nur Hinweis.
       const promised = !ctx.page.startsWith('studio') && (row.subBadges || await Q(ctx, (id) => {
-        for (let e = window.__qa.byTag(id), n = 0; e && n < 30; e = window.__qa.parentOf(e), n++) if (e.tagName === 'CASORA-SMART-ROW') return true;
+        for (let e = window.__qa.byTag(id), n = 0; e && n < 30; e = window.__qa.parentOf(e), n++) if (e.tagName === 'HESTARA-SMART-ROW') return true;
         return false;
       }, row.tag).catch(() => false));
       await finding(ctx, { sev: promised ? 'error' : 'info', kind: 'reihe-nicht-ziehbar', label: row.label, path: row.path, detail: `Reihe (${row.sw}px in ${row.cw}px) scrollt per Rad/Trackpad, aber nicht per Maus-Ziehen${promised ? ' – Ziehen ist hier zugesagt' : ' (Ziehen hier nicht zugesagt)'}` }, row.tag);
@@ -326,8 +326,8 @@ async function scrollRow(ctx, row) {
 }
 
 // ═══ Studio ════════════════════════════════════════════════════════════
-const PANEL_READY = () => { const p = window.__qa && window.__qa.pierce('casora-panel')[0]; return !!(p && p._state !== undefined && p._hass); };
-const P = (ctx, fn, arg) => Q(ctx, ([src, arg]) => { const p = window.__qa.pierce('casora-panel')[0]; return new Function('p', 'arg', src)(p, arg); }, [fn, arg]);
+const PANEL_READY = () => { const p = window.__qa && window.__qa.pierce('hestara-panel')[0]; return !!(p && p._state !== undefined && p._hass); };
+const P = (ctx, fn, arg) => Q(ctx, ([src, arg]) => { const p = window.__qa.pierce('hestara-panel')[0]; return new Function('p', 'arg', src)(p, arg); }, [fn, arg]);
 
 async function studioReset(ctx, dash) {
   await ctx.page_.keyboard.press('Escape').catch(() => {});
@@ -347,7 +347,7 @@ async function studioReset(ctx, dash) {
 
 async function openStudio(ctx, dash) {
   ctx.page = 'studio';
-  if (!(await goto(ctx, '/casora-studio', PANEL_READY))) return false;
+  if (!(await goto(ctx, '/hestara-studio', PANEL_READY))) return false;
   await P(ctx, `p._setDash(arg); p._remember(arg); return p._load();`, dash).catch((e) => finding(ctx, { sev: 'error', kind: 'laedt-nicht', label: dash, detail: 'Studio lädt Dashboard nicht: ' + e.message }));
   await ctx.page_.waitForTimeout(3000);
   return true;
@@ -382,7 +382,7 @@ async function studioMenu(ctx, dash, openerSel, name) {
     // falsches „scrollt nicht“), und die folgenden Menüpunkte hätte der Lauf auf dem
     // Dashboard gesucht. Diese Seiten prüft der Dashboard-Durchlauf mit eigener Wartezeit –
     // hier nur festhalten und ins Studio zurück.
-    const out = await Q(ctx, () => (location.pathname.startsWith('/casora-studio') ? '' : location.pathname)).catch(() => '?');
+    const out = await Q(ctx, () => (location.pathname.startsWith('/hestara-studio') ? '' : location.pathname)).catch(() => '?');
     if (out) {
       await finding(ctx, { sev: 'info', kind: 'nav-menue', label: lab, detail: name + ': führt aus dem Studio nach ' + out + ' (Seite prüft der Dashboard-Durchlauf)' });
       const was = ctx.page;
@@ -406,7 +406,7 @@ async function crawlStudio(ctx, dash) {
   const railBtn = await collect(ctx, '#railbtn');
   if (railBtn.length) await tap(ctx, railBtn[0], 'Raumleiste öffnen', { deadSev: 'warn' });
 
-  // 1) Seitenleiste: Räume (Tabs) + Abschnitte + Casora (Einstellungen/Updates …).
+  // 1) Seitenleiste: Räume (Tabs) + Abschnitte + Hestara (Einstellungen/Updates …).
   const SIDE = '.sidelist .siderow, #rooms .tab, .rail .tab';
   const NODASH = `return !String((e.dataset && e.dataset.k) || '').startsWith('dash-')`; // Dashboard-Wechsel nie antippen
   const side = await collect(ctx, SIDE, { filter: NODASH });
@@ -526,7 +526,7 @@ async function crawlPreviewBadges(ctx, where) {
           const r = window.__qa.pierce('.miniroom .mini-subs').filter((e) => e.classList.contains('on'));
           const n = r.reduce((a, e) => a + e.querySelectorAll('.pbadge').length, 0);
           // Neues Studio (B): Antippen öffnet den Editor des Badges im Inspektor – das zählt als „geöffnet“.
-          const P = window.__qa.pierce('casora-panel')[0];
+          const P = window.__qa.pierce('hestara-panel')[0];
           return { n, dialogs: window.__qa.dialogs().length, insp: !!(P && P.classList.contains('binsp')) };
         });
         if (st.n || st.dialogs || st.insp) return '';
@@ -552,12 +552,12 @@ async function crawlPreviewBadges(ctx, where) {
 // ═══ Dashboard ═════════════════════════════════════════════════════════
 const DASH_READY = () => window.__qa && window.__qa.pierce('button-card').length > 3;
 const BADGE_SEL = 'ha-card';
-const BADGE_F = `const host = e.getRootNode && e.getRootNode().host; return e.classList.contains('casora-badge') || (!!host && host.tagName === 'BUTTON-CARD' && /badge/.test(qa.tplOf(host)));`;
+const BADGE_F = `const host = e.getRootNode && e.getRootNode().host; return e.classList.contains('hestara-badge') || (!!host && host.tagName === 'BUTTON-CARD' && /badge/.test(qa.tplOf(host)));`;
 const TILE_FILTER = `
   const host = e.getRootNode && e.getRootNode().host;       // ha-card → button-card
   const t = (qa.tplOf(host) || '');
   if (!host || host.tagName !== 'BUTTON-CARD') return false;
-  if (e.classList.contains('casora-badge') || /badge|casora_room\\b|hero|nav|scene_row|filter/.test(t)) return false;
+  if (e.classList.contains('hestara-badge') || /badge|hestara_room\\b|hero|nav|scene_row|filter/.test(t)) return false;
   const r = e.getBoundingClientRect();
   return r.width >= 60 && r.height >= 50 && r.width < innerWidth * 0.9;`;
 
@@ -575,15 +575,15 @@ async function crawlDashboard(ctx, dash, views) {
     if (!(await goto(ctx, '/' + dash + '/' + v, DASH_READY))) continue;
     stats.pages++;
     if (!uiStart) uiStart = await Q(ctx, () => window.__qa.uiStates()).catch(() => ({}));
-    await Q(ctx, () => window.__qa.uiSet('input_select.casora_expanded_row', 'none')).catch(() => {});
+    await Q(ctx, () => window.__qa.uiSet('input_select.hestara_expanded_row', 'none')).catch(() => {});
     await ctx.page_.waitForTimeout(600);
     await scan(ctx, null, '');
 
     // Navigation (nur in der ersten Ansicht, sie ist überall gleich).
     if (vi === 0) {
-      const nav = await collect(ctx, 'casora-nav button, casora-nav a, casora-nav-bar button, casora-nav-bar a, casora-nav-bar [role=button], casora-mobile-nav .hmn-btn, .hmn-btn');
+      const nav = await collect(ctx, 'hestara-nav button, hestara-nav a, hestara-nav-bar button, hestara-nav-bar a, hestara-nav-bar [role=button], hestara-mobile-nav .hmn-btn, .hmn-btn');
       for (const n of nav.slice(0, 20)) {
-        const now = (await collect(ctx, 'casora-nav button, casora-nav a, casora-nav-bar button, casora-nav-bar a, casora-nav-bar [role=button], casora-mobile-nav .hmn-btn, .hmn-btn')).find((x) => x.path === n.path && x.label === n.label);
+        const now = (await collect(ctx, 'hestara-nav button, hestara-nav a, hestara-nav-bar button, hestara-nav-bar a, hestara-nav-bar [role=button], hestara-mobile-nav .hmn-btn, .hmn-btn')).find((x) => x.path === n.path && x.label === n.label);
         if (!now) continue;
         // Schon aktiver Eintrag (Handy-Leiste „Zuhause“ auf der Startansicht): Antippen ist dort
         // gewollt ohne sichtbare Wirkung, außer die Seite ist heruntergescrollt – dann geht es
@@ -682,7 +682,7 @@ async function crawlDashboard(ctx, dash, views) {
         }
       }
       await closeAll(ctx);
-      await Q(ctx, () => window.__qa.uiSet('input_select.casora_expanded_row', 'none')).catch(() => {});
+      await Q(ctx, () => window.__qa.uiSet('input_select.hestara_expanded_row', 'none')).catch(() => {});
       await ctx.page_.waitForTimeout(500);
     }
 
@@ -712,7 +712,7 @@ async function crawlDashboard(ctx, dash, views) {
 
 // Im offenen Popup: Tabs, Segmente, Chips – nur harmlose (Dienste sind ohnehin abgefangen).
 async function crawlPopupControls(ctx, where) {
-  const SEL = 'casora-popup [role=tab], casora-popup [role=radio], casora-popup .seg button, casora-popup .segopt, casora-popup [class*=chip], casora-popup [class*=tab]:not([class*=table]), casora-popup [class*=pill]:not([class*=badge]), ha-more-info-dialog [role=tab], ha-more-info-dialog mwc-tab, ha-more-info-dialog ha-tab';
+  const SEL = 'hestara-popup [role=tab], hestara-popup [role=radio], hestara-popup .seg button, hestara-popup .segopt, hestara-popup [class*=chip], hestara-popup [class*=tab]:not([class*=table]), hestara-popup [class*=pill]:not([class*=badge]), ha-more-info-dialog [role=tab], ha-more-info-dialog mwc-tab, ha-more-info-dialog ha-tab';
   const ctrls = (await collect(ctx, SEL)).filter((c) => !DENY.test(c.label) && c.label);
   const seenL = new Set();
   let n = 0;
@@ -741,24 +741,24 @@ async function pickDashboards(ctx) {
   }
 }
 async function pickDashboardsOnce(ctx) {
-  await goto(ctx, '/casora-studio', PANEL_READY);
+  await goto(ctx, '/hestara-studio', PANEL_READY);
   return Q(ctx, async ([want, wantM]) => {
     const h = document.querySelector('home-assistant').hass;
     const list = await h.callWS({ type: 'lovelace/dashboards/list' });
     const urls = list.map((d) => d.url_path);
-    const isCasora = async (u) => { try { const c = await h.callWS({ type: 'lovelace/config', url_path: u }); return /"casora_|custom:casora-/.test(JSON.stringify(c.views || [])) ? c : null; } catch (e) { return null; } };
+    const isHestara = async (u) => { try { const c = await h.callWS({ type: 'lovelace/config', url_path: u }); return /"hestara_|custom:hestara-/.test(JSON.stringify(c.views || [])) ? c : null; } catch (e) { return null; } };
     let dash = want || (urls.includes('qa-stress') ? 'qa-stress' : null);
-    let cfg = dash ? await isCasora(dash) : null;
+    let cfg = dash ? await isHestara(dash) : null;
     if (!cfg) {
-      // Vorrang: ein echtes, im Studio angelegtes Casora-Dashboard (Raumkarte „vom Panel
-      // verwaltet“) mit Handy-Gegenstück; dann andere Casora-Dashboards. Kurzlebige Hilfs-Dashboards anderer Tests (qa-*)
+      // Vorrang: ein echtes, im Studio angelegtes Hestara-Dashboard (Raumkarte „vom Panel
+      // verwaltet“) mit Handy-Gegenstück; dann andere Hestara-Dashboards. Kurzlebige Hilfs-Dashboards anderer Tests (qa-*)
       // nur, wenn es sonst nichts gibt – sie können mitten im Lauf verschwinden.
       const cand = [];
       // Nie die Hemma-Fixture dashboard-hemma(-mobile) des Zustands „arbeit“: speichergesperrt und
       // von der automatischen Vorlagen-Auffrischung ausgenommen – alte Vorlagen, keine Produktprüfung.
       for (const u of urls.filter((u) => !/-mobile$/.test(u) && !/^dashboard-hemma/.test(u))) {
-        const c = await isCasora(u); if (!c) continue;
-        const managed = (c.views || []).some((v) => (((v.cards || [])[0] || {}).variables || {}).casora_ui_managed);
+        const c = await isHestara(u); if (!c) continue;
+        const managed = (c.views || []).some((v) => (((v.cards || [])[0] || {}).variables || {}).hestara_ui_managed);
         const rank = (/^qa-/.test(u) ? 4 : 0) + (managed ? 0 : 2) + (urls.includes(u + '-mobile') ? 0 : 1);
         cand.push({ u, c, rank });
       }
@@ -767,7 +767,7 @@ async function pickDashboardsOnce(ctx) {
     }
     if (!cfg) return null;
     const mob = wantM || (urls.includes(dash + '-mobile') ? dash + '-mobile' : null);
-    const mcfg = mob ? await isCasora(mob) : null;
+    const mcfg = mob ? await isHestara(mob) : null;
     const paths = (c) => (c.views || []).map((v, i) => v.path || String(i));
     return { dash, views: paths(cfg), mobile: mcfg ? mob : null, mviews: mcfg ? paths(mcfg) : [], storage: list.find((d) => d.url_path === dash)?.mode !== 'yaml' };
   }, [opt('dash', ''), opt('mobile-dash', '')]);
@@ -783,7 +783,7 @@ for (const vp of VIEWPORTS) {
     ctx = await newCtx(vp);
     if (!target) {
       target = await pickDashboards(ctx);
-      if (!target) { console.error('Kein Casora-Dashboard gefunden (--dash angeben oder dev/qa/stress-setup.mjs laufen lassen).'); process.exit(2); }
+      if (!target) { console.error('Kein Hestara-Dashboard gefunden (--dash angeben oder dev/qa/stress-setup.mjs laufen lassen).'); process.exit(2); }
       console.log('Test-Dashboard:', target.dash, target.views.length, 'Ansichten; Handy:', target.mobile || '–');
     }
     if (ONLY !== 'dashboard') await crawlStudio(ctx, target.dash).catch((e) => finding(ctx, { sev: 'error', kind: 'lauf-abbruch', detail: 'Studio: ' + String(e.stack || e).slice(0, 300) }));
@@ -812,7 +812,7 @@ function writeReport({ findings, stats, target, seconds, viewports, quick }) {
   fs.writeFileSync(path.join(OUTDIR, 'bericht.json'), JSON.stringify({ summary, findings }, null, 1));
   const esc = (s) => String(s || '').replace(/\|/g, '\\|').replace(/\n/g, ' ');
   const md = [
-    `# Casora QA „Alles bedienen“ – ${summary.when.slice(0, 16).replace('T', ' ')}`,
+    `# Hestara QA „Alles bedienen“ – ${summary.when.slice(0, 16).replace('T', ' ')}`,
     '',
     `Dashboard **${target ? target.dash : '–'}**${target && target.mobile ? ' / ' + target.mobile : ''} · Viewports ${viewports.join(', ')}${quick ? ' · Kurzlauf' : ''} · ${summary.seconds}s`,
     `Angetippt: ${stats.tapped} · tot: ${stats.dead} · Seiten: ${stats.pages} · abgefangene Schreibaufrufe: ${stats.blocked} · UI-Helfer gesetzt: ${stats.ui || 0}`,

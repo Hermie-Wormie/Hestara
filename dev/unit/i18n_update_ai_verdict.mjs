@@ -2,20 +2,20 @@
 // U.rows) is „Neu: <version> · KI: <verdict>"; only some verdicts had a pattern of their own, the rest stayed German.
 // Through the real runtime translator, every dashboard language and every verdict the row can show.
 //   LC_ALL=en_US.UTF-8 node dev/unit/i18n_update_ai_verdict.mjs
-// @deckt: custom_components/casora/translations/dashboard/phrases/en.json,custom_components/casora/scripts/local/08-weich-kompakt.js#AI_TXT,custom_components/casora/scripts/local/03-popups.js
+// @deckt: custom_components/hestara/translations/dashboard/phrases/en.json,custom_components/hestara/scripts/local/08-weich-kompakt.js#AI_TXT,custom_components/hestara/scripts/local/03-popups.js
 import fs from 'node:fs';
 import assert from 'node:assert/strict';
 import { phrases } from './lib/i18n_phrases.mjs';
 
 const read = (f) => fs.readFileSync(new URL('../../' + f, import.meta.url), 'utf8');
-const i18n = read('custom_components/casora/scripts/casora-i18n.js');
+const i18n = read('custom_components/hestara/scripts/hestara-i18n.js');
 function translator(lang) {
-  const win = { __casoraI18nPhrases: phrases() };
+  const win = { __hestaraI18nPhrases: phrases() };
   const doc = { querySelector: (q) => (q === 'home-assistant' ? { hass: { locale: { language: lang } } } : null), addEventListener() {} };
   try { new Function('window', 'document', 'customElements', 'MutationObserver', i18n)(win, doc, { whenDefined: () => new Promise(() => {}), get: () => null }, class { observe() {} }); } catch (e) { /* DOM watcher without a browser */ }
-  return win.casoraTr;
+  return win.hestaraTr;
 }
-const src = read('custom_components/casora/scripts/local/08-weich-kompakt.js');
+const src = read('custom_components/hestara/scripts/local/08-weich-kompakt.js');
 assert.match(src, /'Neu: ' \+ a\.latest_version/, 'row subline still starts with „Neu: <version>"');
 assert.match(src, /' · KI: ' \+ t\[0\]/, 'row subline still ends with „ · KI: <verdict>"');
 const table = src.match(/var AI_TXT = \{([\s\S]*?)\};/)[1];

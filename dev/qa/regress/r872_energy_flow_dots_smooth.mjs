@@ -1,6 +1,6 @@
 // @zustand: arbeit
 // @parallel: ui
-// @deckt: custom_components/casora/scripts/local/05-weich-mehr.js#flowE1,flowE1Dots,flowE1Paths
+// @deckt: custom_components/hestara/scripts/local/05-weich-mehr.js#flowE1,flowE1Dots,flowE1Paths
 // Owner (beta 26.11.28b4, his own devices): the dots of the energy flow in the energy popup are not smooth, they
 // stutter again and again. Cause: the dots were a dashed stroke moved by stroke-dashoffset. That property is animated
 // on the page's main thread and repainted every frame, so each state update (all cards recompute) held the dots
@@ -9,10 +9,10 @@
 // browser moves in its compositor), during 20 state updates no dot animation starts anew, none jumps back or ahead,
 // no node of the flow is replaced; and in Chromium the dots keep moving on screen while the page is busy for 0.7 s.
 // The sensors exist only in the browser (invented ids), nothing is saved.
-import { open, casoraDashboard, dashboard, fakeStates, check, need, finish, stable, usePage } from './lib.mjs';
+import { open, hestaraDashboard, dashboard, fakeStates, check, need, finish, stable, usePage } from './lib.mjs';
 
-const dash = await casoraDashboard();
-await need('a Casora dashboard', dash);
+const dash = await hestaraDashboard();
+await need('a Hestara dashboard', dash);
 const ID = {
   home: 'sensor.qa_r872_home', solar: 'sensor.qa_r872_solar', soc: 'sensor.qa_r872_soc', grid: 'sensor.qa_r872_grid',
   chg: 'sensor.qa_r872_charge', dis: 'sensor.qa_r872_discharge', out: 'sensor.qa_r872_output', exp: 'sensor.qa_r872_export',
@@ -30,8 +30,8 @@ const START = {
 };
 // The flow of the open popup (in the page).
 const FIND = () => {
-  const pop = window.__pierce('casora-popup').find((p) => p.hasAttribute('open'));
-  return pop ? window.__pierce('[data-casora-kind="e1"]', pop.shadowRoot)[0] || null : null;
+  const pop = window.__pierce('hestara-popup').find((p) => p.hasAttribute('open'));
+  return pop ? window.__pierce('[data-hestara-kind="e1"]', pop.shadowRoot)[0] || null : null;
 };
 const inFlow = (page, body, arg) => page.evaluate(([f, body, arg]) => new Function('box', 'ID', 'arg', body)(new Function('return (' + f + ')()')(), arg && arg.ID, arg),
   [FIND.toString(), body, arg || null]);
@@ -48,7 +48,7 @@ for (const [tag, o] of [
   // An energy tile with solar, battery and grid, made in the browser, then tapped.
   await page.evaluate(async ([I, left]) => {
     const h = await window.loadCardHelpers();
-    const el = h.createCardElement({ type: 'custom:button-card', template: 'casora_energy', entity: I.home,
+    const el = h.createCardElement({ type: 'custom:button-card', template: 'hestara_energy', entity: I.home,
       variables: { entity_solar_power: I.solar, entity_battery_soc: I.soc, entity_netz_power: I.grid,
         entity_battery_charge: I.chg, entity_battery_discharge: I.dis, entity_solarbank_output: I.out, entity_grid_export: I.exp } });
     el.classList.add('qa-r872');

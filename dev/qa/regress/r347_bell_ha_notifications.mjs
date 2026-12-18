@@ -1,6 +1,6 @@
 // @zustand: arbeit
 // @parallel: allein
-// @deckt: custom_components/casora/scripts/casora-core.js#watchPn,pnText,hideRows,standing,collect,casoraDaysAgo,casoraNeedsRestart,_casoraOpenSince,CASORA_NOTIFY_READ_ENTITY,casoraUserGuard custom_components/casora/panel/casora-panel.js
+// @deckt: custom_components/hestara/scripts/hestara-core.js#watchPn,pnText,hideRows,standing,collect,hestaraDaysAgo,hestaraNeedsRestart,_hestaraOpenSince,HESTARA_NOTIFY_READ_ENTITY,hestaraUserGuard custom_components/hestara/panel/hestara-panel.js
 // Issue #70 (stalakerob, 26.10.2026): own notifications from scripts and automations in the bell. Expected:
 //   1. persistent_notification.create (title + markdown message) shows in the bell right away: title as the label,
 //      the message as one plain line below (link text kept, no markdown marks).
@@ -9,11 +9,11 @@
 //   4. A notification dismissed in Home Assistant leaves the bell by itself.
 //   5. Dashboard setting notify_ha false (Studio: Notifications › Home Assistant notifications): none in the bell.
 // Desktop 1440. Cleans up its notifications.
-import { open, casoraDashboard, check, need, finish, usePage, ready, atFinish } from './lib.mjs';
+import { open, hestaraDashboard, check, need, finish, usePage, ready, atFinish } from './lib.mjs';
 import { ws } from '../ws.mjs';
 
-const dash = await casoraDashboard();
-await need('ein Casora-Dashboard', dash);
+const dash = await hestaraDashboard();
+await need('ein Hestara-Dashboard', dash);
 const svc = async (service, data) => { const c = await ws(); try { await c.cmd({ type: 'call_service', domain: 'persistent_notification', service, service_data: data }); } finally { c.close(); } };
 const haList = async () => { const c = await ws(); try { return await c.cmd({ type: 'persistent_notification/get' }).catch(() => null); } finally { c.close(); } };
 atFinish(async () => { for (const id of ['qa_r347_a', 'qa_r347_b', 'qa_r347_c']) await svc('dismiss', { notification_id: id }).catch(() => {}); });
@@ -22,8 +22,8 @@ const { page } = await open({ width: 1440, height: 900, dark: true });
 usePage(page);
 // A function, not its source as a string: Playwright evaluates a string as an expression, and the arrow function itself
 // is truthy – the test went on at once and, with the scripts still loading (busy machine, gate 26.11.2), found no bell.
-await ready(page, '/' + dash.url + '/' + (dash.config.views[0].path || '0'), () => !!window._casoraNotify && !!window._casoraLocalLoaded, 60000);
-const rows = () => page.evaluate(() => window._casoraNotify.rows.filter((r) => /^ha:pn:qa_r347/.test(r.id)).map((r) => ({ id: r.id, label: r.label, sub: r.sub })));
+await ready(page, '/' + dash.url + '/' + (dash.config.views[0].path || '0'), () => !!window._hestaraNotify && !!window._hestaraLocalLoaded, 60000);
+const rows = () => page.evaluate(() => window._hestaraNotify.rows.filter((r) => /^ha:pn:qa_r347/.test(r.id)).map((r) => ({ id: r.id, label: r.label, sub: r.sub })));
 const until = async (want) => { let r = await rows(); for (const t0 = Date.now(); !want(r) && Date.now() - t0 < 8000;) { await page.waitForTimeout(300); r = await rows(); } return r; };
 
 await svc('create', { notification_id: 'qa_r347_a', title: 'Waschmaschine', message: 'Die **Wäsche** ist fertig. [Details](https://example.org)' });
@@ -35,14 +35,14 @@ await check('2. ohne Titel: Text als Zeile', b && b.label === 'Nur Text ohne Tit
 
 // 3. Remove the row in the bell with the mouse (× next to the row).
 // Open the bell the way a user does: the bell button in the top bar.
-const bellAt = await page.evaluate(() => { const q = window.__pierce('.casora-bell').map((e) => e.getBoundingClientRect()).find((r) => r.width > 0 && r.top >= 0 && r.bottom <= innerHeight);
+const bellAt = await page.evaluate(() => { const q = window.__pierce('.hestara-bell').map((e) => e.getBoundingClientRect()).find((r) => r.width > 0 && r.top >= 0 && r.bottom <= innerHeight);
   return q && { x: q.x + q.width / 2, y: q.y + q.height / 2 }; });
 await need('Glocke in der Kopfleiste', bellAt, bellAt);
 await page.mouse.click(bellAt.x, bellAt.y);
 await page.waitForTimeout(1500);
 const at = await page.evaluate(() => {
   const all = []; const walk = (n) => n.querySelectorAll('*').forEach((e) => { all.push(e); if (e.shadowRoot) walk(e.shadowRoot); }); walk(document);
-  const row = all.find((e) => e._casoraRow && e._casoraRow.id === 'ha:pn:qa_r347_a');
+  const row = all.find((e) => e._hestaraRow && e._hestaraRow.id === 'ha:pn:qa_r347_a');
   if (!row) return null; row.scrollIntoView({ block: 'center' }); const q = row.getBoundingClientRect(); return { x: q.left + q.width / 2, y: q.top + q.height / 2 };
 });
 await need('Zeile in der offenen Glocke', at, at);
@@ -67,12 +67,12 @@ r = await until((y) => !y.length);
 await check('4. in HA entfernt → aus der Glocke weg', !r.length, r);
 
 // 5. Switched off for this dashboard.
-await page.evaluate(() => { window._casoraNotify.close(); window.CASORA_NOTIFY_TYPES = Object.assign({}, window.CASORA_NOTIFY_TYPES || {}, { ha: false }); });
+await page.evaluate(() => { window._hestaraNotify.close(); window.HESTARA_NOTIFY_TYPES = Object.assign({}, window.HESTARA_NOTIFY_TYPES || {}, { ha: false }); });
 await svc('create', { notification_id: 'qa_r347_c', title: 'Aus', message: 'soll nicht erscheinen' });
 await page.waitForTimeout(2500);
-await page.evaluate(() => window._casoraNotify.refresh());
+await page.evaluate(() => window._hestaraNotify.refresh());
 await page.waitForTimeout(1000);
 r = await rows();
 await check('5. Schalter aus: keine HA-Benachrichtigung in der Glocke', !r.length, r);
-await page.evaluate(() => { const t = window.CASORA_NOTIFY_TYPES; if (t) delete t.ha; });
+await page.evaluate(() => { const t = window.HESTARA_NOTIFY_TYPES; if (t) delete t.ha; });
 await finish();

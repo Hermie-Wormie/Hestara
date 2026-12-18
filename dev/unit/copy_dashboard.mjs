@@ -4,7 +4,7 @@
 import fs from 'node:fs';
 import assert from 'node:assert/strict';
 
-const src = fs.readFileSync(new URL('../../custom_components/casora/panel/casora-panel.js', import.meta.url), 'utf8');
+const src = fs.readFileSync(new URL('../../custom_components/hestara/panel/hestara-panel.js', import.meta.url), 'utf8');
 
 // 1. Tile menu: Duplicate inserts a clone at i + 1.
 assert.ok(src.includes('{ id: "duplicate", label: "Duplicate" }'), 'Duplicate in the tile menu');
@@ -83,7 +83,7 @@ console.log('copy_dashboard: ok');
   const s0 = src.indexOf('\n  _flowPath(title, fallback, suffix) {');
   const b0 = src.slice(s0, src.indexOf('\n  }\n', s0) + 4).replace('_flowPath(title, fallback, suffix) {', 'function _flowPath(title, fallback, suffix) {');
   const flowPath = new Function('translit', b0 + '\nreturn _flowPath;')(translit);
-  const fp = (t) => flowPath.call({ _freePath: (x) => x }, t, 'casora-dashboard', 'dashboard');
+  const fp = (t) => flowPath.call({ _freePath: (x) => x }, t, 'hestara-dashboard', 'dashboard');
   const long = fp('Marcos Zweitdashboard fuer das Erdgeschoss mit Wintergarten und Keller Test 123');
   assert.ok(long.length <= 30 && !/-$/.test(long) && long.includes('-'), 'short address: ' + long);
   assert.equal(long, 'marcos-zweitdashboard-fuer-das');

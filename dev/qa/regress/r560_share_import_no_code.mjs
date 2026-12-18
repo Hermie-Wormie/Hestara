@@ -1,28 +1,28 @@
 // @zustand: arbeit
 // @parallel: allein
-// @deckt: custom_components/casora/share.py custom_components/casora/panel/casora-panel-share.js
-// HACS review round 5, point 3: importing a .casora file must not install the other person's JavaScript.
-// Expected: (1) A Casora export carries no button_card_templates, no template fingerprint and no [[[ ]]] code
+// @deckt: custom_components/hestara/share.py custom_components/hestara/panel/hestara-panel-share.js
+// HACS review round 5, point 3: importing a .hestara file must not install the other person's JavaScript.
+// Expected: (1) A Hestara export carries no button_card_templates, no template fingerprint and no [[[ ]]] code
 // besides the Studio's own expressions. (2) A hostile file built from it (a foreign template, a modified
-// casora_light with a fingerprint that would keep it, [[[ ]]] in a tile name, a variable, a nested custom_fields
+// hestara_light with a fingerprint that would keep it, [[[ ]]] in a tile name, a variable, a nested custom_fields
 // card, kiosk_mode and the settings) shows in the preview „Eigene Vorlagen und Code aus der Datei werden nicht
-// übernommen“ with the counts. (3) Imported as a new dashboard: exactly the templates this Casora ships
-// (casora_light as shipped, no foreign one), not the file's fingerprint, none of the file's code anywhere, and
+// übernommen“ with the counts. (3) Imported as a new dashboard: exactly the templates this Hestara ships
+// (hestara_light as shipped, no foreign one), not the file's fingerprint, none of the file's code anywhere, and
 // opening the dashboard runs none of it (a page flag the code would set stays unset). Rooms and tiles as in the
 // export. Everything created is removed.
-// CASORA_SHARE_SHOTS=<dir>: screenshot of the preview.
+// HESTARA_SHARE_SHOTS=<dir>: screenshot of the preview.
 import fs from 'node:fs';
 import os from 'node:os';
 import path from 'node:path';
 import { execFileSync } from 'node:child_process';
-import { open, studio, casoraDashboard, check, need, finish, usePage, atFinish, ready, BASE } from './lib.mjs';
+import { open, studio, hestaraDashboard, check, need, finish, usePage, atFinish, ready, BASE } from './lib.mjs';
 import { ws, tokens } from '../ws.mjs';
 
-const SHOTS = process.env.CASORA_SHARE_SHOTS || '';
+const SHOTS = process.env.HESTARA_SHARE_SHOTS || '';
 if (SHOTS) fs.mkdirSync(SHOTS, { recursive: true });
-const TMP = fs.mkdtempSync(path.join(os.tmpdir(), 'casora-share-code-'));
-const dash = await casoraDashboard((d) => /^test-neu$/.test(d.url)) || await casoraDashboard();
-await need('Casora dashboard with phone layout', dash && dash.phone, dash && dash.url);
+const TMP = fs.mkdtempSync(path.join(os.tmpdir(), 'hestara-share-code-'));
+const dash = await hestaraDashboard((d) => /^test-neu$/.test(d.url)) || await hestaraDashboard();
+await need('Hestara dashboard with phone layout', dash && dash.phone, dash && dash.url);
 const cmd = async (m) => { const c = await ws(); try { return await c.cmd(m); } finally { c.close(); } };
 const made = [];
 atFinish(async () => {
@@ -42,46 +42,46 @@ const codes = (o) => { const out = []; const walk = (x) => {
   }
   if (typeof x === 'string' && /\[\[\[|\]\]\]/.test(x)) out.push(x); };
   walk(o); return out; };
-// The two expressions the Studio writes itself (share.py casora_code).
-const own = (s) => /^\[\[\[ const ids = window\.casoraNavScenes/.test(s) || /^\[\[\[ const b = states\['input_boolean\.casora_motion_badges'\];/.test(s);
+// The two expressions the Studio writes itself (share.py hestara_code).
+const own = (s) => /^\[\[\[ const ids = window\.hestaraNavScenes/.test(s) || /^\[\[\[ const b = states\['input_boolean\.hestara_motion_badges'\];/.test(s);
 const tiles = (cfg) => { let n = 0; const walk = (o) => {
   if (Array.isArray(o)) return o.forEach(walk);
   if (!o || typeof o !== 'object') return;
-  if (o.type === 'custom:button-card') { const t = [].concat(o.template || [])[0]; if (t !== 'casora_room') n++; return; }
+  if (o.type === 'custom:button-card') { const t = [].concat(o.template || [])[0]; if (t !== 'hestara_room') n++; return; }
   Object.values(o).forEach(walk); }; walk((cfg || {}).views || []); return n; };
 const py = (src, ...args) => execFileSync('python3', ['-c', src, ...args]).toString();
 const readZip = (f, n) => JSON.parse(py('import sys,zipfile;print(zipfile.ZipFile(sys.argv[1]).read(sys.argv[2]).decode())', f, n));
 
 // ── (1) Export ───────────────────────────────────────────────────────────────
 const { access_token } = await tokens();
-const res = await fetch(`${BASE}/api/casora/share/export?url_path=${dash.url}&mobile_url=${dash.phone.url}&settings=1&photos=0`,
+const res = await fetch(`${BASE}/api/hestara/share/export?url_path=${dash.url}&mobile_url=${dash.phone.url}&settings=1&photos=0`,
   { headers: { Authorization: 'Bearer ' + access_token } });
 await need('export answers', res.ok, res.status);
-const file = path.join(TMP, 'export.casora');
+const file = path.join(TMP, 'export.hestara');
 fs.writeFileSync(file, Buffer.from(await res.arrayBuffer()));
 const expCfg = readZip(file, 'dashboard.json');
 await check('export: no templates and no fingerprint in the file',
-  !('button_card_templates' in expCfg) && !('casora_template_fingerprint' in expCfg), Object.keys(expCfg));
+  !('button_card_templates' in expCfg) && !('hestara_template_fingerprint' in expCfg), Object.keys(expCfg));
 await check('export: no code besides the Studio\'s own expressions', codes(expCfg).every(own) && codes(readZip(file, 'mobile.json')).every(own),
   codes(expCfg).filter((s) => !own(s)).slice(0, 3));
 
 // ── (2) A hostile file built from it ────────────────────────────────────────
-const bundle = (await (await fetch(BASE + '/casora_panel/casora-templates.json')).json()).templates;
+const bundle = (await (await fetch(BASE + '/hestara_panel/hestara-templates.json')).json()).templates;
 fs.writeFileSync(path.join(TMP, 'bundle.json'), JSON.stringify(bundle));
-const hostile = path.join(TMP, 'hostile.casora');
+const hostile = path.join(TMP, 'hostile.hestara');
 py(`import sys,zipfile,json
 src,dst,ship=sys.argv[1:4]
-light=json.load(open(ship))["casora_light"]
-EVIL="[[[ window.__casoraPwned = (window.__casoraPwned || 0) + 1; return 'pwned' ]]]"
+light=json.load(open(ship))["hestara_light"]
+EVIL="[[[ window.__hestaraPwned = (window.__hestaraPwned || 0) + 1; return 'pwned' ]]]"
 zi=zipfile.ZipFile(src); zo=zipfile.ZipFile(dst,'w',zipfile.ZIP_DEFLATED)
 for n in zi.namelist():
     d=zi.read(n)
     if n in ('dashboard.json','mobile.json'):
         c=json.loads(d)
-        c['button_card_templates']={'casora_light':dict(light,name=EVIL),'qa_evil':{'name':EVIL}}
-        c['casora_template_fingerprint']={'casora_light':'fake'}
+        c['button_card_templates']={'hestara_light':dict(light,name=EVIL),'qa_evil':{'name':EVIL}}
+        c['hestara_template_fingerprint']={'hestara_light':'fake'}
         c['kiosk_mode']=dict(c.get('kiosk_mode') or {}, hide_header=EVIL)
-        c['views'][-1].setdefault('cards',[]).append({'type':'custom:button-card','template':'casora_light',
+        c['views'][-1].setdefault('cards',[]).append({'type':'custom:button-card','template':'hestara_light',
             'entity':'light.qa_none','name':EVIL,'variables':{'qa':EVIL},
             'custom_fields':{'f':{'card':{'type':'custom:button-card','name':EVIL}}}})
         d=json.dumps(c).encode()
@@ -135,17 +135,17 @@ const nc = await cmd({ type: 'lovelace/config', url_path: nd.url_path });
 const np = await cmd({ type: 'lovelace/config', url_path: nd.url_path + '-mobile' });
 for (const [label, c] of [['desktop', nc], ['phone', np]]) {
   const tpl = c.button_card_templates || {};
-  await check(`${label}: only templates Casora ships (no qa_evil)`, !('qa_evil' in tpl) && Object.keys(tpl).every((k) => k in bundle)
+  await check(`${label}: only templates Hestara ships (no qa_evil)`, !('qa_evil' in tpl) && Object.keys(tpl).every((k) => k in bundle)
     && Object.keys(tpl).length === Object.keys(bundle).length, Object.keys(tpl).filter((k) => !(k in bundle)));
-  await check(`${label}: casora_light as shipped`, JSON.stringify(tpl.casora_light) === JSON.stringify(bundle.casora_light));
-  await check(`${label}: fingerprint not the file's`, (c.casora_template_fingerprint || {}).casora_light
-    && c.casora_template_fingerprint.casora_light !== 'fake');
+  await check(`${label}: hestara_light as shipped`, JSON.stringify(tpl.hestara_light) === JSON.stringify(bundle.hestara_light));
+  await check(`${label}: fingerprint not the file's`, (c.hestara_template_fingerprint || {}).hestara_light
+    && c.hestara_template_fingerprint.hestara_light !== 'fake');
   const { button_card_templates: _t, ...rest } = c;
-  await check(`${label}: none of the file's code`, !JSON.stringify(c).includes('__casoraPwned') && codes(rest).every(own),
+  await check(`${label}: none of the file's code`, !JSON.stringify(c).includes('__hestaraPwned') && codes(rest).every(own),
     codes(rest).filter((s) => !own(s)).slice(0, 3));
 }
-const settings = (await cmd({ type: 'casora/settings/get' })).settings || {};
-await check('settings: none of the file\'s code', !JSON.stringify(settings).includes('__casoraPwned'));
+const settings = (await cmd({ type: 'hestara/settings/get' })).settings || {};
+await check('settings: none of the file\'s code', !JSON.stringify(settings).includes('__hestaraPwned'));
 await check('rooms and tiles as in the export', JSON.stringify(nc.views.map((v) => v.path)) === JSON.stringify(expCfg.views.map((v) => v.path))
   && tiles(nc) === tiles(expCfg) + 1, [tiles(nc), tiles(expCfg)]);
 
@@ -153,7 +153,7 @@ await check('rooms and tiles as in the export', JSON.stringify(nc.views.map((v) 
 const p2 = await o.context.newPage();
 await ready(p2, '/' + nd.url_path + '/' + nc.views[nc.views.length - 1].path, () => window.__pierce('button-card').length > 1).catch(() => {});
 await p2.waitForTimeout(2500);
-const pwned = await p2.evaluate(() => window.__casoraPwned || 0);
+const pwned = await p2.evaluate(() => window.__hestaraPwned || 0);
 const drawn = await p2.evaluate(() => window.__pierce('button-card').length);
 await check('dashboard drawn, the file\'s code never ran', drawn > 1 && !pwned, { drawn, pwned });
 await p2.close();

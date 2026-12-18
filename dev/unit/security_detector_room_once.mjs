@@ -1,4 +1,4 @@
-// @deckt: custom_components/casora/scripts/local/49-security-detectors.js#D.names,noRoom,D.sec
+// @deckt: custom_components/hestara/scripts/local/49-security-detectors.js#D.names,noRoom,D.sec
 // Issue #225: in the Security popup's detector lists (smoke, water, gas/CO, motion) every row named its room twice:
 // in the title („Flur Rauchmelder“) and in the subtitle („Flur“). Whatever the naming: devices „Rauchmelder Flur“
 // kept the room after the shared word was cut, and plain „Rauchmelder“ got it back from the twin rule (#116).
@@ -13,19 +13,19 @@ globalThis.window = globalThis;
 let HASS = null;
 globalThis.document = { querySelector: (q) => (q === 'home-assistant' && HASS ? { hass: HASS } : null), addEventListener: () => {} };
 globalThis.customElements = { whenDefined: () => new Promise(() => {}), get: () => null };
-new Function(read('custom_components/casora/scripts/local/00-finder.js'))();
-new Function(read('custom_components/casora/scripts/local/49-security-detectors.js'))();
-// The real name helpers of the core (casoraDropCommonPrefix, roomForTwins, dropRowPrefix, popupNames); UI.group
+new Function(read('custom_components/hestara/scripts/local/00-finder.js'))();
+new Function(read('custom_components/hestara/scripts/local/49-security-detectors.js'))();
+// The real name helpers of the core (hestaraDropCommonPrefix, roomForTwins, dropRowPrefix, popupNames); UI.group
 // cuts its list as the real one does and hands back the rows it would draw.
-const core = read('custom_components/casora/scripts/casora-core.js');
-const a = core.indexOf('  window.casoraDropCommonPrefix = function');
+const core = read('custom_components/hestara/scripts/hestara-core.js');
+const a = core.indexOf('  window.hestaraDropCommonPrefix = function');
 const b = core.indexOf('  function group(rows, label', a);
 assert.ok(a > 0 && b > a, 'helpers found');
 const H = new Function('window', 'document', core.slice(a, b) + '\nreturn { dropRowPrefix, popupNames };')(window, document);
 let drawn = [];
-window._casoraUI = { popupNames: H.popupNames, group: (rows, label) => { drawn.push(...H.dropRowPrefix(rows || [])); return label || ''; } };
-window.casoraAgo = () => '';
-const D = window._casoraSecDet;
+window._hestaraUI = { popupNames: H.popupNames, group: (rows, label) => { drawn.push(...H.dropRowPrefix(rows || [])); return label || ''; } };
+window.hestaraAgo = () => '';
+const D = window._hestaraSecDet;
 
 const AREAS = { flur: 'Flur', kind: 'Kinderzimmer', schlaf: 'Schlafzimmer', hwr: 'Hauswirtschaftsraum', og: 'Flur OG' };
 // list: [id suffix, friendly name, area key or null] → { id: [title, subtitle] } as the popup's list shows them.
@@ -37,7 +37,7 @@ const shown = (list, kind) => {
     entities['binary_sensor.' + k] = { area_id: area || null };
   });
   HASS = { states: S, entities, devices: {}, areas: Object.fromEntries(Object.entries(AREAS).map(([k, n]) => [k, { name: n }])) };
-  window.CASORA_SETTINGS = { security: { motion: true } };
+  window.HESTARA_SETTINGS = { security: { motion: true } };
   drawn = [];
   D.sec('list', { kind: kind || 'smoke', place: 'home' }, S, HASS, null);
   assert.equal(drawn.length, list.length, 'every detector has its row');

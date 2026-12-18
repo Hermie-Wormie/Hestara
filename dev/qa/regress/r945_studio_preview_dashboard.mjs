@@ -1,6 +1,6 @@
 // @zustand: arbeit
 // @parallel: ui
-// @deckt: custom_components/casora/panel/casora-panel.js#_paintTile,_paintBadge,_miniModel,_phoneRoomSceneList,_dashHelpersLoad,solidToggle,offInk, custom_components/casora/panel/casora-panel-types.js#casoraTileIconUrl,casoraTileIsOffline
+// @deckt: custom_components/hestara/panel/hestara-panel.js#_paintTile,_paintBadge,_miniModel,_phoneRoomSceneList,_dashHelpersLoad,solidToggle,offInk, custom_components/hestara/panel/hestara-panel-types.js#hestaraTileIconUrl,hestaraTileIsOffline
 // Review 26.11.2026 (z3: u04-02, d02-04, d02-05): the Studio preview looked unlike the dashboard. Desktop: the open
 // lock teal with a dark switch, the scenes badge a pale stack. Phone, room page: every TV, Apple TV, PlayStation and
 // the cameras tile with the speaker/doorbell symbol, the dark lamp with a yellow symbol, the offline camera without
@@ -10,8 +10,8 @@
 // Nothing is saved.
 import { open, usePage, studio, studioDashboard, fakeStates, check, need, finish } from './lib.mjs';
 
-const dash = process.env.CASORA_QA_DASH || await studioDashboard();
-await need('Casora dashboard for the Studio', dash);
+const dash = process.env.HESTARA_QA_DASH || await studioDashboard();
+await need('Hestara dashboard for the Studio', dash);
 let { page } = await open({ dark: false, width: 1440, height: 1000 });
 usePage(page);
 await studio(page, dash);
@@ -29,7 +29,7 @@ const desk = await page.evaluate(() => {
   return {
     lock: !!lock, lockOn: !!(lock && lock.classList.contains('on')),
     lockSc: circle ? circle.style.getPropertyValue('--sc') : null,
-    solid: getComputedStyle(document.documentElement).getPropertyValue('--casora-toggle-style').trim() === 'solid',
+    solid: getComputedStyle(document.documentElement).getPropertyValue('--hestara-toggle-style').trim() === 'solid',
     sw: sw ? (sw.getAttribute('style') || '') + ' ' + (sw.getAttribute('fill') || '') : null,
     scenes: sc ? decodeURIComponent(sc.style.getPropertyValue('--i')) : null,
   };
@@ -37,8 +37,8 @@ const desk = await page.evaluate(() => {
 await need('Home has a lock tile', desk.lock, desk);
 if (desk.lockOn) {
   await check('desktop: the open lock takes the unlocked colour, not teal', /lock-unlocked-color/.test(desk.lockSc || ''), desk);
-  // casora-toggle-style: solid (Weich): filled track in --casora-toggle-on-fill, as casora_entity's toggle.
-  if (desk.solid) await check('desktop: its switch has the theme\'s "on" track', /casora-toggle-on-fill/.test(desk.sw || ''), desk);
+  // hestara-toggle-style: solid (Weich): filled track in --hestara-toggle-on-fill, as hestara_entity's toggle.
+  if (desk.solid) await check('desktop: its switch has the theme\'s "on" track', /hestara-toggle-on-fill/.test(desk.sw || ''), desk);
 }
 await check('desktop: scenes badge with the palette symbol', !!desk.scenes && desk.scenes.includes('M17.5,12A1.5'), desk);
 
@@ -68,12 +68,12 @@ await check('phone room: TV, Apple TV and PlayStation keep their own symbols',
 const cams = find(/^Kameras$|^Cameras$/);
 await check('phone room: the cameras tile shows a camera', !cams || cams.i.includes('camera'), cams);
 const lamp = ph.tiles.find((x) => !x.on && x.i.includes('light.svg'));
-await check('phone room: an off lamp is drawn in the off ink', !lamp || /casora-icon-off-ink/.test(lamp.ic), lamp);
+await check('phone room: an off lamp is drawn in the off ink', !lamp || /hestara-icon-off-ink/.test(lamp.ic), lamp);
 const cam = find(/^Kamera$|^Camera$/);
 await check('phone room: the offline camera has the dashed rim', !cam || cam.offline, cam);
 await check('phone room: the scenes section with "Szenen" and "Geräte" headings',
   ph.scenes > 0 && ph.heads.some((h) => /Szenen|Scenes/.test(h)) && ph.heads.some((h) => /Geräte|Devices/.test(h)), ph);
-// Fix round 3: the offline rim and "Alle geöffnet" need casora-core.js, which a freshly opened Studio does not
+// Fix round 3: the offline rim and "Alle geöffnet" need hestara-core.js, which a freshly opened Studio does not
 // import. In Weich the player preview loads the dashboard scripts anyway (_npSoftLoad); in a theme without the soft
 // layout nothing did until a popup was opened. So a second browser in HA's default theme opens the Studio straight
 // away (no dashboard script in the page). Two tiles only in this page's memory: a lamp that is unavailable and a
@@ -83,8 +83,8 @@ page = page2;
 usePage(page);
 await studio(page, dash);
 const fresh = await page.evaluate(() => ({
-  soft: getComputedStyle(document.documentElement).getPropertyValue('--casora-popup-layout').trim(),
-  scripts: [...document.querySelectorAll('script[src]')].map((x) => x.src).filter((u) => !/casora_panel\//.test(u)) }));
+  soft: getComputedStyle(document.documentElement).getPropertyValue('--hestara-popup-layout').trim(),
+  scripts: [...document.querySelectorAll('script[src]')].map((x) => x.src).filter((u) => !/hestara_panel\//.test(u)) }));
 await need('Studio in a theme without the soft layout', fresh.soft !== 'soft', fresh);
 await page.evaluate(() => { const b = window.__panel().shadowRoot.querySelector('#sizeseg [data-size="desktop"]'); if (b) b.click(); });
 await page.waitForTimeout(1000);
@@ -98,19 +98,19 @@ await page.evaluate(() => {
   const p = window.__panel();
   const room = p._state.compact.rooms[p._room];
   room.tiles = (room.tiles || []).concat([
-    { type: 'custom:button-card', template: 'casora_light', entity: 'light.qa_r945_offline', name: 'QA offline lamp' },
-    { type: 'custom:button-card', template: 'casora_cover', entity: 'cover.qa_r945_group', name: 'QA blinds' },
+    { type: 'custom:button-card', template: 'hestara_light', entity: 'light.qa_r945_offline', name: 'QA offline lamp' },
+    { type: 'custom:button-card', template: 'hestara_cover', entity: 'cover.qa_r945_group', name: 'QA blinds' },
   ]);
   p._rebuildPreview();
 });
-await page.waitForFunction(() => typeof window.casoraTileOffline === 'function' && typeof window.casoraCoverSummaryText === 'function',
+await page.waitForFunction(() => typeof window.hestaraTileOffline === 'function' && typeof window.hestaraCoverSummaryText === 'function',
   null, { timeout: 20000 }).catch(() => {});
 await page.waitForTimeout(2500);
 const qa = await page.evaluate(() => {
   const r = window.__panel().shadowRoot;
   const t = (re) => [...r.querySelectorAll('#mapmount .mtile')].find((el) => re.test((el.querySelector('.mname') || {}).textContent || ''));
   const lamp = t(/QA offline lamp/), blinds = t(/QA blinds/);
-  return { core: typeof window.casoraTileOffline === 'function', lamp: !!lamp, offline: !!(lamp && lamp.classList.contains('offline')),
+  return { core: typeof window.hestaraTileOffline === 'function', lamp: !!lamp, offline: !!(lamp && lamp.classList.contains('offline')),
     blinds: blinds ? (blinds.querySelector('.mstate') || {}).textContent : null };
 });
 await check('fresh Studio: the dashboard helpers are loaded without opening a popup', qa.core, qa);

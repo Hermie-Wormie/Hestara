@@ -1,14 +1,14 @@
 // @zustand: arbeit
-// @deckt: custom_components/casora/scripts/casora-redirect.js#maybeRedirect,isTyping
+// @deckt: custom_components/hestara/scripts/hestara-redirect.js#maybeRedirect,isTyping
 // #353: on a landscape tablet (1097x685) the soft keyboard shrinks the WebView to ~1097x318, the height query
 // matched and the phone redirect closed the popup the user was typing in. Expected: with a text field focused
 // (inside a shadow root, like a popup field) the desktop dashboard stays; without focus the same size switches
 // to the phone dashboard; rotating to portrait while typing still switches.
-import { open, usePage, casoraDashboard, dashboard, fakeStates, check, need, finish } from './lib.mjs';
+import { open, usePage, hestaraDashboard, dashboard, fakeStates, check, need, finish } from './lib.mjs';
 
-const TOGGLE = 'input_boolean.casora_dashboard_redirect';
-const dash = await casoraDashboard((d) => true);
-await need('Casora dashboard with a phone counterpart', dash && dash.phone);
+const TOGGLE = 'input_boolean.hestara_dashboard_redirect';
+const dash = await hestaraDashboard((d) => true);
+await need('Hestara dashboard with a phone counterpart', dash && dash.phone);
 
 const view = dash.config.views[0].path || '0';
 const { page } = await open({ width: 1097, height: 685 });
@@ -20,7 +20,7 @@ const fresh = async () => {
   // Switch on only in this browser; nothing is saved in HA.
   await fakeStates(page, { [TOGGLE]: { state: 'on' } }, { sticky: true });
 };
-// A field inside an open shadow root, attached like a Casora popup window.
+// A field inside an open shadow root, attached like a Hestara popup window.
 const focusField = () => page.evaluate(() => {
   let host = document.querySelector('#qa-r9729');
   if (!host) {

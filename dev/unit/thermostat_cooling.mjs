@@ -6,8 +6,8 @@ import assert from 'node:assert/strict';
 
 globalThis.window = globalThis;
 globalThis.document = { querySelector: () => null, addEventListener: () => {} };
-new Function(fs.readFileSync(new URL('../../custom_components/casora/scripts/local/31-velair.js', import.meta.url), 'utf8'))();
-const M = window.casoraClimateModes, X = window.casoraClimateExtras;
+new Function(fs.readFileSync(new URL('../../custom_components/hestara/scripts/local/31-velair.js', import.meta.url), 'utf8'))();
+const M = window.hestaraClimateModes, X = window.hestaraClimateExtras;
 const AC = { hvac_modes: ['cool', 'fan_only', 'dry', 'heat_cool', 'heat', 'off'], fan_modes: ['Auto', 'Silence', '1'], fan_mode: 'Silence',
   preset_modes: ['none', 'eco'], preset_mode: 'none', swing_modes: ['off', '3d'], swing_mode: '3d' };
 
@@ -35,12 +35,12 @@ assert.equal(calls.length, 0);
 X(UI, { ...AC }, { hide_cooling: true }, {});
 assert.deepEqual(calls.map((c) => c.label), ['Voreinstellung'], 'cooling hidden: the preset alone');
 
-const T = JSON.parse(fs.readFileSync(new URL('../../custom_components/casora/panel/casora-templates.json', import.meta.url), 'utf8')).templates.casora_thermostat;
+const T = JSON.parse(fs.readFileSync(new URL('../../custom_components/hestara/panel/hestara-templates.json', import.meta.url), 'utf8')).templates.hestara_thermostat;
 for (const k of ['tap_action', 'hold_action']) {
-  const c = T[k].casora_popup.content;
+  const c = T[k].hestara_popup.content;
   assert.match(c, /_CM\(a, variables\)/, k + ': uses the shared list');
   assert.doesNotMatch(c, /labels = \{ off: 'Aus', heat: 'Heizen', auto: 'Automatik' \}/, k + ': the old filter is gone');
-  assert.match(c, /casoraClimateExtras\(UI, a, variables, tgt\)/, k + ': fan, preset, swing');
+  assert.match(c, /hestaraClimateExtras\(UI, a, variables, tgt\)/, k + ': fan, preset, swing');
 }
-assert.match(fs.readFileSync(new URL('../../custom_components/casora/panel/casora-panel.js', import.meta.url), 'utf8'), /key: "hide_cooling"/, 'Studio field');
+assert.match(fs.readFileSync(new URL('../../custom_components/hestara/panel/hestara-panel.js', import.meta.url), 'utf8'), /key: "hide_cooling"/, 'Studio field');
 console.log('thermostat_cooling: ok');

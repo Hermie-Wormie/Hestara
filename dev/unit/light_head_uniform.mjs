@@ -5,14 +5,14 @@
 import fs from 'node:fs';
 import assert from 'node:assert/strict';
 
-const pop = fs.readFileSync(new URL('../../custom_components/casora/scripts/local/03-popups.js', import.meta.url), 'utf8');
+const pop = fs.readFileSync(new URL('../../custom_components/hestara/scripts/local/03-popups.js', import.meta.url), 'utf8');
 globalThis.window = globalThis;
 globalThis.document = { addEventListener: () => {}, querySelector: () => null, documentElement: {} };
 globalThis.getComputedStyle = () => ({ getPropertyValue: () => '' });
 globalThis.addEventListener = () => {};
-const p0 = pop.lastIndexOf('(function () {', pop.indexOf('if (window._casoraLightSoft) return;'));
+const p0 = pop.lastIndexOf('(function () {', pop.indexOf('if (window._hestaraLightSoft) return;'));
 new Function(pop.slice(p0, pop.indexOf('\n})();', p0) + 6))();
-const S = window._casoraLightSoft;
+const S = window._hestaraLightSoft;
 
 const st = (name, members) => ({ state: 'off', attributes: Object.assign({ friendly_name: name }, members ? { entity_id: members } : {}) });
 const states = {
@@ -24,7 +24,7 @@ const states = {
   'light.qa_alone': st('Werklampe'),
 };
 const hass = { states };
-window._casoraHouseLights = () => ({ rooms: [{ name: 'Wohnzimmer', rid: 'light.qa_room', lights: ['light.qa_strip', 'light.qa_spots'] }] });
+window._hestaraHouseLights = () => ({ rooms: [{ name: 'Wohnzimmer', rid: 'light.qa_room', lights: ['light.qa_strip', 'light.qa_spots'] }] });
 
 // placeOf: the room group itself, a row, a lamp inside a row's group; none.
 assert.deepEqual(S.placeOf('light.qa_room', hass), { name: 'Wohnzimmer', rid: 'light.qa_room', rows: ['light.qa_strip', 'light.qa_spots'] });
@@ -61,12 +61,12 @@ assert.deepEqual(S.headOf({ flat: { lamp: true, label: '', lights: ['light.qa_al
 assert.equal(S.headOf({ flat: { lamp: true, label: 'Wohnzimmer', lights: ['light.qa_strip'] } }, states, 'Mein Licht').title, 'Mein Licht', 'own popup title wins');
 
 // The template hands the head over unchanged (head_fixed) in every popup config of the light templates.
-const T = JSON.parse(fs.readFileSync(new URL('../../dashboards/casora/button_card_templates.json', import.meta.url), 'utf8'));
-for (const [k, a] of [['casora_popup_light', 'tap_action'], ['casora_popup_light', 'hold_action'], ['casora_light', 'tap_action']]) {
-  const cp = T[k][a].casora_popup;
+const T = JSON.parse(fs.readFileSync(new URL('../../dashboards/hestara/button_card_templates.json', import.meta.url), 'utf8'));
+for (const [k, a] of [['hestara_popup_light', 'tap_action'], ['hestara_popup_light', 'hold_action'], ['hestara_light', 'tap_action']]) {
+  const cp = T[k][a].hestara_popup;
   assert.ok(/_hdr\.fixed/.test(cp.head_fixed) && /_hdr\.eyebrow/.test(cp.eyebrow), k + ' ' + a + ': eyebrow and head_fixed');
 }
-assert.ok(/_LS\.headOf\(_softCfg, states, _rnOwn\)/.test(T.casora_popup_light.custom_fields.lpc_init), 'LPC header uses headOf');
+assert.ok(/_LS\.headOf\(_softCfg, states, _rnOwn\)/.test(T.hestara_popup_light.custom_fields.lpc_init), 'LPC header uses headOf');
 // A room's or the house's view is always „Beleuchtung“: an own title (room_name) never repeats the room (review 03.11.2026).
 assert.equal(S.headOf({ flat: { name: 'Wohnzimmer', label: 'Wohnzimmer', lights: ['light.qa_strip', 'light.qa_spot_1'] } }, states, 'Wohnzimmer').title, 'Beleuchtung', 'room view ignores an own title');
 assert.equal(S.headOf({ flat: { house: true, lights: ['light.qa_strip'] } }, states, 'Home').title, 'Beleuchtung', 'house view ignores an own title');

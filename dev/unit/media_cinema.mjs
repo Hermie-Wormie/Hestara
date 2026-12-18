@@ -1,12 +1,12 @@
 // Cinema stage (owner 13.12.2026): what plays shows its cover large behind the head of the media popup (films,
 // series, music, games); players without a cover keep the volume wheel. Wheel body evaluated with stand-ins.
 //   node dev/unit/media_cinema.mjs
-// @deckt: custom_components/casora/scripts/casora-core.js#cinema,cinemaOn, dashboards/casora/button_card_templates.json#casora_media
+// @deckt: custom_components/hestara/scripts/hestara-core.js#cinema,cinemaOn, dashboards/hestara/button_card_templates.json#hestara_media
 import fs from 'node:fs';
 import assert from 'node:assert/strict';
 
 const rd = (p) => fs.readFileSync(new URL('../../' + p, import.meta.url), 'utf8');
-const core = rd('custom_components/casora/scripts/casora-core.js');
+const core = rd('custom_components/hestara/scripts/hestara-core.js');
 const cut = (from, to) => { const a = core.indexOf(from), b = core.indexOf(to, a); assert.ok(a > 0 && b > a, from); return core.slice(a, b); };
 const esc = (s) => String(s ?? '').replace(/[&<>"]/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' }[c]));
 const load = (softOn) => new Function('esc', 'soft', 'window', 'document', cut('  var VIDEO_TYPES', '  function stage(type, o)')
@@ -28,16 +28,16 @@ assert.ok(html.includes('class="hui-cine" data-src="/c.jpg?a=1&amp;b=&quot;x"'),
 assert.ok(html.includes('BODY') && html.includes('A&lt;b&gt;') && html.includes('select_source'), 'body and source pill');
 
 // 3. All three media popups take it, with the volume as a bar; without a cover the wheel.
-const T = JSON.parse(rd('dashboards/casora/button_card_templates.json'));
-for (const n of ['casora_media', 'casora_now_playing_chip', 'casora_now_playing_primary']) {
-  const lit = T[n].tap_action.casora_popup.content.match(/custom_fields: \{ body: ("\[\[\[\\n  const UI = window\._casoraUI;[\s\S]*?\]\]\]") \}/);
+const T = JSON.parse(rd('dashboards/hestara/button_card_templates.json'));
+for (const n of ['hestara_media', 'hestara_now_playing_chip', 'hestara_now_playing_primary']) {
+  const lit = T[n].tap_action.hestara_popup.content.match(/custom_fields: \{ body: ("\[\[\[\\n  const UI = window\._hestaraUI;[\s\S]*?\]\]\]") \}/);
   assert.ok(lit, n + ': wheel body');
   const src = (0, eval)(lit[1]).trim().replace(/^\[\[\[/, '').replace(/\]\]\]$/, '');
   const run = (attrs, vars = {}) => {
     const UI = new Proxy({ soft: () => true, esc, tokens: {}, ...M, cinema: (o) => 'CINEMA' + o.image + o.html, stage: (k, o) => 'WHEEL' + (o.extra || '') },
       { get: (o, k) => (k in o ? o[k] : () => '') });
     const entity = { entity_id: 'media_player.box', state: 'playing', attributes: { supported_features: 1 | 4 | 16 | 32, volume_level: .35, media_title: 'T', entity_picture: '/c.jpg', ...attrs } };
-    return new Function('window', 'states', 'hass', 'variables', 'entity', 'user', src)({ _casoraUI: UI, innerWidth: 393 }, {}, {}, { v3: true, cine: true, ...vars }, entity, {});
+    return new Function('window', 'states', 'hass', 'variables', 'entity', 'user', src)({ _hestaraUI: UI, innerWidth: 393 }, {}, {}, { v3: true, cine: true, ...vars }, entity, {});
   };
   const c = run(film);
   assert.ok(c.startsWith('CINEMA/c.jpg'), n + ': film');
@@ -49,14 +49,14 @@ for (const n of ['casora_media', 'casora_now_playing_chip', 'casora_now_playing_
   assert.ok(run({ ...film, entity_picture: null }).startsWith('CINEMA<'), n + ': opened with a cover, the next title has none: the place stays');
 }
 // 4. Speakers to group on a wide popup: with a cover they stand under the cinema, without one beside the wheel.
-const popup = new Function('window', 'states', 'hass', 'variables', 'entity', 'user', T.casora_media.tap_action.casora_popup.content.trim().replace(/^\[\[\[/, '').replace(/\]\]\]$/, ''));
+const popup = new Function('window', 'states', 'hass', 'variables', 'entity', 'user', T.hestara_media.tap_action.hestara_popup.content.trim().replace(/^\[\[\[/, '').replace(/\]\]\]$/, ''));
 globalThis.localStorage = { getItem: () => null };
-const wide = (pic, sources) => popup({ innerWidth: 1440, _casoraUI: { soft: () => true, stage: () => '', esc, tokens: {}, cinemaOn: M.cinemaOn },
-  _casoraMediaExtra: { has: () => true, ids: () => [] } }, {}, { entities: {} }, {}, { entity_id: 'media_player.box', state: 'playing',
+const wide = (pic, sources) => popup({ innerWidth: 1440, _hestaraUI: { soft: () => true, stage: () => '', esc, tokens: {}, cinemaOn: M.cinemaOn },
+  _hestaraMediaExtra: { has: () => true, ids: () => [] } }, {}, { entities: {} }, {}, { entity_id: 'media_player.box', state: 'playing',
   attributes: { supported_features: 2048, source_list: sources, entity_picture: pic } }, {});
 const six = ['A', 'B', 'C', 'D', 'E', 'F'];
-assert.deepEqual([wide('/c.jpg', six).type, wide('/c.jpg', six).casora_cols, wide('/c.jpg', six).cards[1].cards.length], ['vertical-stack', 2, 2], 'cinema on top, sources and speakers under it');
-assert.equal(wide('/c.jpg', []).casora_cols, 1, 'no sources: one column');
+assert.deepEqual([wide('/c.jpg', six).type, wide('/c.jpg', six).hestara_cols, wide('/c.jpg', six).cards[1].cards.length], ['vertical-stack', 2, 2], 'cinema on top, sources and speakers under it');
+assert.equal(wide('/c.jpg', []).hestara_cols, 1, 'no sources: one column');
 const beside = wide(null, six);
 assert.equal(beside.type, 'grid', 'no cover: speakers beside the wheel');
 assert.equal(beside.cards[0].cards[0].variables.cine, false, 'and the popup says wheel');

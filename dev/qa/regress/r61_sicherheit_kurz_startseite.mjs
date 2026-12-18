@@ -2,11 +2,11 @@
 // Gewünscht (07.10.2026): Die Kurzfassung des Sicherheits-Badges (Symbole mit Zahl) passt auf die
 // Startseite, in Räumen gibt es meist nur ein Fenster oder eine Tür – dort soll es ausgeschrieben
 // bleiben („Tür offen“). Standard „Automatisch“: Startseite kurz, Raum in Worten. Zustände werden
-// nur im Browser untergeschoben (alle Tür-/Fensterkontakte offen), Theme „Casora“.
-import { open, casoraDashboards, dashboard, fakeStates, stable, check, need, finish } from './lib.mjs';
+// nur im Browser untergeschoben (alle Tür-/Fensterkontakte offen), Theme „Hestara“.
+import { open, hestaraDashboards, dashboard, fakeStates, stable, check, need, finish } from './lib.mjs';
 
 const hasSec = (V) => Object.keys(V || {}).some((k) => /^security_(entity_\d|locks|lock_entity)/.test(k) && V[k] && (!Array.isArray(V[k]) || V[k].length));
-const dash = (await casoraDashboards()).find((d) => !d.mobile && (d.config.views || []).length > 1
+const dash = (await hestaraDashboards()).find((d) => !d.mobile && (d.config.views || []).length > 1
   && (d.config.views || []).filter((v) => hasSec(((v.cards || [])[0] || {}).variables)).length >= 2);
 await need('Desktop-Dashboard mit Sicherheit auf Startseite und in einem Raum', dash);
 const views = dash.config.views;
@@ -15,11 +15,11 @@ const roomIdx = views.findIndex((v, i) => i !== homeIdx && hasSec(((v.cards || [
   && !(((v.cards || [])[0] || {}).variables || {}).security_summary);
 await need('Raum mit Sicherheit auf „Automatisch“', roomIdx >= 0);
 
-const { page } = await open({ width: 1600, height: 1000, dark: false, theme: 'Casora' });
+const { page } = await open({ width: 1600, height: 1000, dark: false, theme: 'Hestara' });
 const badge = () => window.__pierce('button-card')
-  .filter((b) => [].concat((b._config || {}).template || []).includes('casora_badge_security_group') && b.getBoundingClientRect().width > 0)
+  .filter((b) => [].concat((b._config || {}).template || []).includes('hestara_badge_security_group') && b.getBoundingClientRect().width > 0)
   .map((b) => ({ sym: b.shadowRoot.innerHTML.includes('cs-sum'), text: b.shadowRoot.querySelector('ha-card').innerText.replace(/\s+/g, ' ').trim(),
-    home: window.casoraOnHomeView ? window.casoraOnHomeView(b) : null }));
+    home: window.hestaraOnHomeView ? window.hestaraOnHomeView(b) : null }));
 const openAll = async () => {
   const ids = await page.evaluate(() => { const S = document.querySelector('home-assistant').hass.states;
     return Object.keys(S).filter((e) => e.startsWith('binary_sensor.') && ['door', 'window', 'opening'].includes(S[e].attributes.device_class)); });
@@ -29,8 +29,8 @@ const at = (v, i) => dash.url + '/' + (v.path || String(i));
 
 await dashboard(page, at(views[homeIdx], homeIdx));
 await openAll();
-const soft = await page.evaluate(() => !!(window._casoraSoft && window._casoraSoft()));
-await need('Theme „Casora“ aktiv', soft);
+const soft = await page.evaluate(() => !!(window._hestaraSoft && window._hestaraSoft()));
+await need('Theme „Hestara“ aktiv', soft);
 const home = await stable(page, badge);
 await check('Startseite: Sicherheit erkennt die Startseite', home.length && home.every((b) => b.home === true), home);
 // One finding alone stands in words („Fenster offen“, security badge rework 07.11.2026), several as icons.

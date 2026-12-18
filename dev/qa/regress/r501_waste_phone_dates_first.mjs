@@ -5,28 +5,28 @@
 // Expected on the phone (393x852, WebKit), owner's variant B: a fixed card „Heute“ on top, then bins, duty, the month
 // last. Tapping a day shows its card right under the month without the popup jumping up; tapping it again closes it.
 // Desktop 1440 unchanged: month left, day card and bins list right, both columns start at the same height.
-// The tile is built in the browser from the test house's casora_trash tile; nothing is saved. CASORA_LOCAL=1: the
-// casora_trash template from this checkout, in the browser only. R501_BILD=<dir>: pictures of the popup (phone).
+// The tile is built in the browser from the test house's hestara_trash tile; nothing is saved. HESTARA_LOCAL=1: the
+// hestara_trash template from this checkout, in the browser only. R501_BILD=<dir>: pictures of the popup (phone).
 import fs from 'node:fs';
 import path from 'node:path';
-import { open, casoraDashboards, dashboard, check, need, finish, usePage } from './lib.mjs';
+import { open, hestaraDashboards, dashboard, check, need, finish, usePage } from './lib.mjs';
 
-const all = await casoraDashboards();
+const all = await hestaraDashboards();
 const tileOf = (o) => {
   if (!o || typeof o !== 'object') return null;
-  if ([].concat(o.template || []).includes('casora_trash')) return o;
+  if ([].concat(o.template || []).includes('hestara_trash')) return o;
   for (const x of Object.values(o)) { const t = tileOf(x); if (t) return t; }
   return null;
 };
 const desk = all.find((d) => !d.mobile && !/importiert/.test(d.url) && tileOf(d.config));
-await need('Casora-Dashboard mit Abfall-Kachel', desk);
+await need('Hestara-Dashboard mit Abfall-Kachel', desk);
 const TILE = JSON.parse(JSON.stringify(tileOf(desk.config)));
-const LOCAL = process.env.CASORA_LOCAL
-  ? JSON.parse(fs.readFileSync(new URL('../../../custom_components/casora/panel/casora-templates.json', import.meta.url), 'utf8')).templates.casora_trash
+const LOCAL = process.env.HESTARA_LOCAL
+  ? JSON.parse(fs.readFileSync(new URL('../../../custom_components/hestara/panel/hestara-templates.json', import.meta.url), 'utf8')).templates.hestara_trash
   : null;
 
 async function measure(name, opts) {
-  const { page } = await open({ dark: false, theme: 'Casora', ...opts });
+  const { page } = await open({ dark: false, theme: 'Hestara', ...opts });
   usePage(page);
   await dashboard(page, desk.url, 3);
   if (LOCAL) {
@@ -34,10 +34,10 @@ async function measure(name, opts) {
       // The dashboard config is frozen: hand hui-root a copy with the local template (button-card reads it there).
       const root = window.__pierce('hui-root')[0], ll = root && root.lovelace, cfg = ll && ll.config;
       if (!cfg || !cfg.button_card_templates) return false;
-      root.lovelace = Object.assign({}, ll, { config: Object.assign({}, cfg, { button_card_templates: Object.assign({}, cfg.button_card_templates, { casora_trash: t }) }) });
+      root.lovelace = Object.assign({}, ll, { config: Object.assign({}, cfg, { button_card_templates: Object.assign({}, cfg.button_card_templates, { hestara_trash: t }) }) });
       return true;
     }, LOCAL);
-    await need(name + ': casora_trash aus dem Checkout eingesetzt', done);
+    await need(name + ': hestara_trash aus dem Checkout eingesetzt', done);
   }
   const opened = await page.evaluate(async (tile) => {
     const ha = document.querySelector('home-assistant');
@@ -48,7 +48,7 @@ async function measure(name, opts) {
     el.hass = ha.hass; old.parentNode.insertBefore(el, old);
     await new Promise((res) => setTimeout(res, 800));
     el.addEventListener('hass-action', (ev) => { const act = ev.detail && ev.detail.config && ev.detail.config.tap_action;
-      if (act && act.casora_popup && window.casoraPopup) { ev.stopPropagation(); window.casoraPopup.open(Object.assign({}, act.casora_popup, { src: el })); } }, { capture: true, once: true });
+      if (act && act.hestara_popup && window.hestaraPopup) { ev.stopPropagation(); window.hestaraPopup.open(Object.assign({}, act.hestara_popup, { src: el })); } }, { capture: true, once: true });
     el._handleAction({ detail: { action: 'tap' } }, { isIcon: false });
     return 'ok';
   }, TILE);
@@ -57,13 +57,13 @@ async function measure(name, opts) {
   let r = null;
   for (let i = 0; i < 60; i++) {
     r = await page.evaluate(() => {
-      const S = window.casoraPopup && window.casoraPopup.surface;
+      const S = window.hestaraPopup && window.hestaraPopup.surface;
       if (!S) return null;
       const card = window.__pierce('button-card', S).find((b) => b.shadowRoot && b.shadowRoot.querySelector('#cal') && b.shadowRoot.querySelector('#right'));
       if (!card) return null;
       const rect = (id) => { const n = card.shadowRoot.querySelector('#' + id); if (!n) return null;
         const q = n.getBoundingClientRect(); return q.height > 0 ? { top: Math.round(q.top), left: Math.round(q.left), bottom: Math.round(q.bottom), h: Math.round(q.height) } : null; };
-      const out = { v3: !!(window._casoraUI && window._casoraUI.v3 && window._casoraUI.v3()) };
+      const out = { v3: !!(window._hestaraUI && window._hestaraUI.v3 && window._hestaraUI.v3()) };
       ['cal', 'down', 'wday', 'right', 'duty', 'wtoday', 'wpick'].forEach((k) => { out[k] = rect(k); });
       const t = out.wtoday && card.shadowRoot.querySelector('#wtoday');
       out.todayText = t ? (window.__pierce('.hcal', t)[0] || {}).textContent || '' : '';
@@ -95,7 +95,7 @@ await check('Handy: keine Tageskarte über den Tonnen (wday ausgeblendet)', !ph.
 // Tap a day of the shown month that is not today (prefer one with a pickup): its card shows right under the month,
 // nothing jumps up; tapping it again closes it.
 const pickDay0 = () => ph.page.evaluate(() => {
-  const S = window.casoraPopup && window.casoraPopup.surface;
+  const S = window.hestaraPopup && window.hestaraPopup.surface;
   const ds = window.__pierce('.hcal-d', S).filter((n) => /^wday:/.test(n.dataset.hcal || '') && !n.classList.contains('t')
     && !n.classList.contains('o') && n.getBoundingClientRect().width > 0);
   const now = new Date(); now.setHours(0, 0, 0, 0);
@@ -119,7 +119,7 @@ const pickDay = async () => {
   return d && d.y > 80 && d.y < d.vh - 40 ? d : null;
 };
 const sections = async () => (await ph.page.evaluate(() => {
-  const S = window.casoraPopup && window.casoraPopup.surface;
+  const S = window.hestaraPopup && window.hestaraPopup.surface;
   const card = window.__pierce('button-card', S).find((b) => b.shadowRoot && b.shadowRoot.querySelector('#cal') && b.shadowRoot.querySelector('#right'));
   const q = (id) => { const n = card && card.shadowRoot.querySelector('#' + id); const r = n && n.getBoundingClientRect(); return r ? { top: Math.round(r.top), bottom: Math.round(r.bottom), h: Math.round(r.height) } : null; };
   const sel = window.__pierce('.hcal-d.s', S).filter((n) => !n.classList.contains('sa')).map((n) => n.dataset.hcal);

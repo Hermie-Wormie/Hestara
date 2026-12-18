@@ -4,15 +4,15 @@
 // Ursache: Die Thermostat-Kachel (auch mit Fußbodenheizungs-Popup) gab beim Antippen kein haptic –
 // Licht und die übrigen Kacheln schon. Plus/Minus der Zieltemperatur (Thermostat- und
 // Fußbodenheizungs-Popup) hatten nur Hover, beim Drücken änderte sich nichts (Licht-Popup: kleiner
-// werden). Prüft im Casora-Look: Antippen der Kachel löst haptic aus, Drücken von Plus/Minus
+// werden). Prüft im Hestara-Look: Antippen der Kachel löst haptic aus, Drücken von Plus/Minus
 // verkleinert den Knopf sichtbar.
 // Geändert 10.10.2026 (1.3): Das Fußbodenheizungs-Popup für mehrere Räume hat keine gemeinsame
 // Zieltemperatur mehr (Räume werden einzeln eingestellt, r246). Plus/Minus prüft der Einzelraum.
-import { open, casoraDashboard, dashboard, check, need, finish, atFinish, stable } from './lib.mjs';
+import { open, hestaraDashboard, dashboard, check, need, finish, atFinish, stable } from './lib.mjs';
 
-const dash = await casoraDashboard((d) => !d.mobile);
-await need('ein Casora-Dashboard', dash);
-const { page } = await open({ width: 1180, height: 820, dark: false, theme: 'Casora' });
+const dash = await hestaraDashboard((d) => !d.mobile);
+await need('ein Hestara-Dashboard', dash);
+const { page } = await open({ width: 1180, height: 820, dark: false, theme: 'Hestara' });
 await page.addInitScript(() => { window.__haptic = []; window.addEventListener('haptic', (e) => window.__haptic.push(e.detail), true); });
 
 const states = () => page.evaluate(() => document.querySelector('home-assistant').hass.states);
@@ -29,7 +29,7 @@ async function findTile(fbh) {
         && !(st[e].attributes.entity_id || []).length);
       return window.__pierce('button-card').findIndex((b) => {
         const t = [].concat((b._config || {}).template || []);
-        if (!t.includes('casora_thermostat') || t.includes('casora_popup_fbh') !== fbh || b.getBoundingClientRect().width < 60) return false;
+        if (!t.includes('hestara_thermostat') || t.includes('hestara_popup_fbh') !== fbh || b.getBoundingClientRect().width < 60) return false;
         // Gruppe (1.3 ohne Plus/Minus) bzw. ohne Gerät: ein einzelnes Thermostat unterschieben.
         const e = st[b._config.entity];
         const grp = e && ((e.attributes.member_entities || []).length || (e.attributes.entity_id || []).length);
@@ -99,7 +99,7 @@ async function haus() {
       const grp = Object.keys(st).find((e) => e.startsWith('climate.') && (st[e].attributes.member_entities || []).length > 1);
       return grp ? window.__pierce('button-card').findIndex((b) => {
         const t = [].concat((b._config || {}).template || []);
-        if (!t.includes('casora_popup_fbh') || b.getBoundingClientRect().width < 60) return false;
+        if (!t.includes('hestara_popup_fbh') || b.getBoundingClientRect().width < 60) return false;
         if (b._config.entity !== grp) b.setConfig({ ...b._config, entity: grp });
         return true;
       }) : -1;

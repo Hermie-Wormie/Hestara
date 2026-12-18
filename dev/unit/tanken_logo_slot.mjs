@@ -1,25 +1,25 @@
-// Tanken view: the list's logo box takes its size from the row's icon slot token (--casora-soft-icon-size), not a fixed
+// Tanken view: the list's logo box takes its size from the row's icon slot token (--hestara-soft-icon-size), not a fixed
 // 38 px, so it fills the slot exactly; the cheapest cards keep their 38 px box.
 //   node dev/unit/tanken_logo_slot.mjs
 // Not covered (Test HA): the rendered centering in the real row slot.
-// @deckt: custom_components/casora/scripts/local/12-tanken.js#K.mark,list,top3
+// @deckt: custom_components/hestara/scripts/local/12-tanken.js#K.mark,list,top3
 import assert from 'node:assert/strict';
 import { loadTanken } from './lib/tanken_env.mjs';
 
 const K = loadTanken({ x: { device_id: 'D' } });
-window.casoraLocale = () => 'de';
-window._casoraHH = { on: () => true };
-window._casoraCar = { map: () => ({ a: 'x' }), read: () => ({}) };
-window._casoraUI = {
+window.hestaraLocale = () => 'de';
+window._hestaraHH = { on: () => true };
+window._hestaraCar = { map: () => ({ a: 'x' }), read: () => ({}) };
+window._hestaraUI = {
   segments: () => '<segs>', line: (a) => a, label: (x) => '<label>' + x + '</label>', tokens: {},
   group: (rows) => rows.map((r) => '<img src="' + r.image + '">').join(''),
   more: (id, html, o) => html,
   colBalance: { plan: { k: 0 }, id: () => 'tanken:x', split: () => ({ k: 0 }), reg: () => '' },
 };
-const TOKEN = 'var(--casora-soft-icon-size, 38px)';
+const TOKEN = 'var(--hestara-soft-icon-size, 38px)';
 const st = (n) => ({ n: 'Station ' + n, b: '', p: 1.7 + n / 100, o: true, d: n, x: n % 3 - 1, y: n % 2 - 0.5 });
 const stations = [st(1), st(2), st(3)];
-const h = K.html('p', { 'sensor.casora_tanken_d_e10': { state: '1.7', attributes: {
+const h = K.html('p', { 'sensor.hestara_tanken_d_e10': { state: '1.7', attributes: {
   car_device_id: 'D', radius_km: 5, fuel: 'e10', source: 'key', low: 1.6, high: 1.8, typical: Array(24).fill(1.7), stations } } },
   'guenstig', true, 900);
 

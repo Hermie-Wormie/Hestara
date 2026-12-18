@@ -7,13 +7,13 @@
 // and "local" and the locales de-DE and en-US rotate per instant, so every pair meets every clock change.
 // One process per zone (the zone must be set before any Date is made).
 //   node dev/unit/seit_zone_difference.mjs
-// @deckt: custom_components/casora/scripts/local/07-weich-spezial.js#AL.since custom_components/casora/scripts/local/15-person.js#P.when,P.lastHtml custom_components/casora/scripts/local/26-haustier.js#P.sec custom_components/casora/scripts/local/13-schloss.js#L.when,L.html,L.fetch custom_components/casora/scripts/local/50-smart-meter.js#SM.sec custom_components/casora/scripts/local/18-ziele.js#when custom_components/casora/scripts/local/51-smart-heating.js#S.when,S.until,S.weekday,S.minuteOf custom_components/casora/scripts/casora-chart.js#C.hm dashboards/casora/button_card_templates.json#casora_media,casora_switch,casora_popup_contacts
+// @deckt: custom_components/hestara/scripts/local/07-weich-spezial.js#AL.since custom_components/hestara/scripts/local/15-person.js#P.when,P.lastHtml custom_components/hestara/scripts/local/26-haustier.js#P.sec custom_components/hestara/scripts/local/13-schloss.js#L.when,L.html,L.fetch custom_components/hestara/scripts/local/50-smart-meter.js#SM.sec custom_components/hestara/scripts/local/18-ziele.js#when custom_components/hestara/scripts/local/51-smart-heating.js#S.when,S.until,S.weekday,S.minuteOf custom_components/hestara/scripts/hestara-chart.js#C.hm dashboards/hestara/button_card_templates.json#hestara_media,hestara_switch,hestara_popup_contacts
 import assert from 'node:assert/strict';
 import { runPerZone, nearClockChange } from './lib/zone_runner.mjs';
 
 const ZONES = ['Europe/Amsterdam', 'America/New_York', 'Australia/Sydney', 'Asia/Kolkata'];
 if (await runPerZone(import.meta.url, ZONES, 'seit_zone_difference', { parallel: true })) process.exit(0);
-const tz = process.env.CASORA_ZONE_CHILD;
+const tz = process.env.HESTARA_ZONE_CHILD;
 assert.ok([tz, 'Asia/Calcutta'].includes(Intl.DateTimeFormat().resolvedOptions().timeZone), 'the browser zone is ' + tz);   // Node names Kolkata by its old alias
 const { loadSeitBuilders } = await import('./lib/seit_builders.mjs');
 const { seit, lists, clock } = loadSeitBuilders();
@@ -41,7 +41,7 @@ const REF_LOCK = (ms, now) => { const t = new Date(ms), d0 = lockDay(now).getTim
   if (t.getTime() >= d0) return lockHm(t);
   if (t.getTime() >= lockDay(d0 - 1).getTime()) return 'gestern ' + lockHm(t);
   return t.toLocaleDateString(loc, { day: 'numeric', month: 'short' }); };
-// 50-smart-meter.js ago, with casora-chart.js C.hm
+// 50-smart-meter.js ago, with hestara-chart.js C.hm
 const chartHm = (t) => { const o = { hour: '2-digit', minute: '2-digit' };
   try { if (new Intl.DateTimeFormat(loc, o).resolvedOptions().hour12) o.hour = 'numeric'; } catch (e) { /* 12 h */ }
   return new Intl.DateTimeFormat(loc, o).format(t); };
@@ -63,15 +63,15 @@ const heat = (pre, ms, now, tomorrow) => { const d = new Date(ms), t = hhmm(d.ge
   const wd = (d.getDay() + 6) % 7;
   if (pre === 'ab') return days <= 0 ? 'ab ' + t : days === 1 ? 'morgen ab ' + t : 'am ' + LONG[wd] + ' ab ' + t;
   return days <= 0 ? 'bis ' + t : days === 1 ? 'bis morgen ' + t : 'bis ' + LONG[wd] + ' ' + t; };
-// casora_media (game line): "seit hm" for today only
+// hestara_media (game line): "seit hm" for today only
 const REF_MEDIA = (gT, now) => { const d0 = new Date(gT), today = new Date(now); today.setHours(0, 0, 0, 0);
   const hm = String(d0.getHours()).padStart(2, '0') + ':' + String(d0.getMinutes()).padStart(2, '0');
   return gT >= today.getTime() ? 'seit ' + hm : null; };
-// casora_switch (last change row), only the absolute forms (the relative ones come first and are not under test)
+// hestara_switch (last change row), only the absolute forms (the relative ones come first and are not under test)
 const REF_SWITCH = (lc, now) => { const d = new Date(lc), today = new Date(now); today.setHours(0, 0, 0, 0);
   const hm = String(d.getHours()).padStart(2, '0') + ':' + String(d.getMinutes()).padStart(2, '0');
   return lc >= today.getTime() ? 'seit ' + hm : 'seit ' + d.toLocaleDateString(loc, { day: 'numeric', month: 'short' }) + ' ' + hm; };
-// casora_popup_contacts _hm
+// hestara_popup_contacts _hm
 const REF_CONTACTS = (iso, now) => { const t = new Date(iso);
   return 'seit ' + (t.toDateString() === new Date(now).toDateString() ? t.toLocaleTimeString(loc, { hour: '2-digit', minute: '2-digit' }) : t.toLocaleDateString(loc, { day: 'numeric', month: 'short' })); };
 

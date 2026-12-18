@@ -1,13 +1,13 @@
 // @zustand: arbeit
-// @deckt: custom_components/casora/scripts/local/03-popups.js#S.kColor,S.lampTones,v3Stage,rgbOf,v3Moons,v3SceneItems,roomV3,_casoraSuppressDismiss,_casoraLF,_casoraBackNext custom_components/casora/scripts/casora-core.js
+// @deckt: custom_components/hestara/scripts/local/03-popups.js#S.kColor,S.lampTones,v3Stage,rgbOf,v3Moons,v3SceneItems,roomV3,_hestaraSuppressDismiss,_hestaraLF,_hestaraBackNext custom_components/hestara/scripts/hestara-core.js
 // Owner report (01.11.2026), a room light popup with lamps in different colours: „Warm“ and „Farbe“ were chosen at once
 // and the ring showed only the first lamp's colour. Now no field is chosen while the lamps differ, the ring blends their
 // colours (gradient along the fill), and „Warm“ makes every lit lamp warm (then „Warm“ alone, one colour).
-// Test house: the hub lamps in Garage (dev/casora_mock/hubs.py), room group light.hub_lampen_garage. Desktop.
-import { open, usePage, casoraDashboard, dashboard, check, need, finish } from './lib.mjs';
+// Test house: the hub lamps in Garage (dev/hestara_mock/hubs.py), room group light.hub_lampen_garage. Desktop.
+import { open, usePage, hestaraDashboard, dashboard, check, need, finish } from './lib.mjs';
 
-const d = await casoraDashboard();
-await need('a Casora dashboard', d);
+const d = await hestaraDashboard();
+await need('a Hestara dashboard', d);
 const desk = await open({ width: 1440, height: 900, dark: false });
 const pg = desk.page;
 usePage(pg);
@@ -17,12 +17,12 @@ await need('room group of the hub lamps (private fixture)', room);
 const call = (id, data) => pg.evaluate(([id, data]) => document.querySelector('home-assistant').hass.callService('light', 'turn_on', { entity_id: id, ...data }), [id, data]);
 const openPopup = async () => {
   await pg.evaluate(async (entity) => {
-    if (window.casoraPopup && window.casoraPopup.close) window.casoraPopup.close();
+    if (window.hestaraPopup && window.hestaraPopup.close) window.hestaraPopup.close();
     await new Promise((r) => setTimeout(r, 400));
     const ha = document.querySelector('home-assistant');
     const old = ha.shadowRoot.getElementById('qa-r449'); if (old) old.remove();
     const h = await window.loadCardHelpers();
-    const el = h.createCardElement({ type: 'custom:button-card', template: 'casora_light', entity, variables: {} });
+    const el = h.createCardElement({ type: 'custom:button-card', template: 'hestara_light', entity, variables: {} });
     el.id = 'qa-r449'; el.hass = ha.hass; el.style.cssText = 'position:fixed;left:10px;top:500px;width:200px;height:140px;z-index:1;';
     ha.shadowRoot.appendChild(el);
     await new Promise((r) => setTimeout(r, 1200));
@@ -31,7 +31,7 @@ const openPopup = async () => {
   await pg.waitForTimeout(3000);
 };
 const look = () => pg.evaluate(() => {
-  const p = window.casoraPopup && window.casoraPopup.element;
+  const p = window.hestaraPopup && window.hestaraPopup.element;
   if (!p) return null;
   const segs = window.__pierce('.hui-sg', p.shadowRoot).filter((x) => x.getBoundingClientRect().width > 0).map((x) => {
     const b = x.getBoundingClientRect(); return { t: x.textContent.trim(), on: x.classList.contains('on'), x: b.x + b.width / 2, y: b.y + b.height / 2 };

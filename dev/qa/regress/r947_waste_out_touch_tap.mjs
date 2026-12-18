@@ -1,25 +1,25 @@
 // @zustand: arbeit
 // @parallel: ui
-// @deckt: custom_components/casora/scripts/local/50-waste-out.js custom_components/casora/scripts/casora-core.js#casoraTap
+// @deckt: custom_components/hestara/scripts/local/50-waste-out.js custom_components/hestara/scripts/hestara-core.js#hestaraTap
 // Issue #306: on an Android wall tablet (Chromium, touch) a finger tap on the waste popup's „Rausgestellt“ switch or
 // its row did nothing; a mouse click worked. The popup cancels the touchend, so Chromium sends no click, and the
 // switch listened for click only. Expected: one finger tap flips the switch exactly once (no second flip from the
 // click echo), a tap on the row's label flips it too, a swipe over the row does not, mouse click and Enter still do.
 // Touch Chromium (isMobile, hasTouch, Android user agent, 1280x800), taps with page.touchscreen.tap. Made-up bin
 // sensors (fakeStates, sticky, this browser only) with residual waste today; the tile is built in the browser from
-// the test house's casora_trash tile. The confirmation is the only thing saved; it is taken back at the end.
-import { open, casoraDashboards, dashboard, check, need, finish, fakeStates, stable, atFinish } from './lib.mjs';
+// the test house's hestara_trash tile. The confirmation is the only thing saved; it is taken back at the end.
+import { open, hestaraDashboards, dashboard, check, need, finish, fakeStates, stable, atFinish } from './lib.mjs';
 
 const ANDROID = 'Mozilla/5.0 (Linux; Android 14; Tablet) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/131.0.0.0 Safari/537.36';
-const all = await casoraDashboards();
+const all = await hestaraDashboards();
 const tileOf = (o) => {
   if (!o || typeof o !== 'object') return null;
-  if ([].concat(o.template || []).includes('casora_trash')) return o;
+  if ([].concat(o.template || []).includes('hestara_trash')) return o;
   for (const x of Object.values(o)) { const t = tileOf(x); if (t) return t; }
   return null;
 };
 const desk = all.find((d) => !d.mobile && !/importiert/.test(d.url) && tileOf(d.config));
-await need('Casora dashboard with a waste tile', desk);
+await need('Hestara dashboard with a waste tile', desk);
 const ymd = (n) => { const d = new Date(); d.setHours(0, 0, 0, 0); d.setDate(d.getDate() + n);
   return d.getFullYear() + '-' + String(d.getMonth() + 1).padStart(2, '0') + '-' + String(d.getDate()).padStart(2, '0'); };
 const REST = 'sensor.qa_r947_restmuell', DUTY = 'binary_sensor.qa_r947_dienst';
@@ -30,7 +30,7 @@ const FAKE = {
 const TILE = JSON.parse(JSON.stringify(tileOf(desk.config)));
 TILE.variables = Object.assign({}, TILE.variables, { trash_sensors: { [REST]: 'Restmüll' }, trash_duty_entity: DUTY });
 
-const { page } = await open({ dark: false, theme: 'Casora', width: 1280, height: 800, mobile: true, touch: true, userAgent: ANDROID });
+const { page } = await open({ dark: false, theme: 'Hestara', width: 1280, height: 800, mobile: true, touch: true, userAgent: ANDROID });
 await dashboard(page, desk.url, 3);
 await fakeStates(page, FAKE, { sticky: true });
 const built = await page.evaluate(async (tile) => {
@@ -48,19 +48,19 @@ const built = await page.evaluate(async (tile) => {
 await need('waste tile with the made-up bins built', built === 'ok', built);
 const KEY_NOW = () => {
   const el = window.__pierce('button-card').find((b) => b.id === 'qa-r947');
-  const O = window._casoraWasteOut;
-  return el && O ? O.key(window.casoraDevice.waste(document.querySelector('home-assistant').hass, el._config.variables)) : null;
+  const O = window._hestaraWasteOut;
+  return el && O ? O.key(window.hestaraDevice.waste(document.querySelector('home-assistant').hass, el._config.variables)) : null;
 };
 const KEY = await stable(page, KEY_NOW, null, { until: (k) => !!k });
 await need('residual waste due today (tile active)', KEY && /\|restmüll/.test(KEY), KEY);
 const setOut = (key, out) => page.evaluate(([k, o]) => document.querySelector('home-assistant').hass.connection
-  .sendMessagePromise({ type: 'casora/waste_out/set', key: k, out: o }).then((r) => !!r, () => false), [key, out]);
+  .sendMessagePromise({ type: 'hestara/waste_out/set', key: k, out: o }).then((r) => !!r, () => false), [key, out]);
 atFinish(() => setOut(KEY, false));
 await setOut(KEY, false);
 
 // Count the writes: one tap must write once (a second write is the double flip).
 await page.evaluate(() => {
-  const O = window._casoraWasteOut;
+  const O = window._hestaraWasteOut;
   window.__qaSets = [];
   const orig = O.set;
   O.set = function (h, k, out) { window.__qaSets.push(out); return orig.apply(this, arguments); };
@@ -69,12 +69,12 @@ await page.evaluate(() => {
 await page.evaluate(() => {
   const el = window.__pierce('button-card').find((x) => x.id === 'qa-r947');
   el.addEventListener('hass-action', (ev) => { const act = ev.detail && ev.detail.config && ev.detail.config.tap_action;
-    if (act && act.casora_popup && window.casoraPopup) { ev.stopPropagation(); window.casoraPopup.open(Object.assign({}, act.casora_popup, { src: el })); } }, { capture: true, once: true });
+    if (act && act.hestara_popup && window.hestaraPopup) { ev.stopPropagation(); window.hestaraPopup.open(Object.assign({}, act.hestara_popup, { src: el })); } }, { capture: true, once: true });
   el._handleAction({ detail: { action: 'tap' } }, { isIcon: false });
 });
 const ROW = () => {
-  const S = window.casoraPopup && window.casoraPopup.surface;
-  const sw = S && window.__pierce('[data-casora-wasteout]', S).find((x) => x.getBoundingClientRect().width > 0);
+  const S = window.hestaraPopup && window.hestaraPopup.surface;
+  const sw = S && window.__pierce('[data-hestara-wasteout]', S).find((x) => x.getBoundingClientRect().width > 0);
   if (!sw) return null;
   const row = sw.closest('.hui-row');
   const r = sw.getBoundingClientRect(), rr = row ? row.getBoundingClientRect() : r;
@@ -124,8 +124,8 @@ row = await page.evaluate(ROW);
 await check('MOUSE click on the switch flips it once', row && row.on !== was && row.sets.length === n0 + 1, row);
 was = row.on; n0 = row.sets.length;
 await page.evaluate(() => {
-  const S = window.casoraPopup.surface;
-  const sw = window.__pierce('[data-casora-wasteout]', S).find((x) => x.getBoundingClientRect().width > 0);
+  const S = window.hestaraPopup.surface;
+  const sw = window.__pierce('[data-hestara-wasteout]', S).find((x) => x.getBoundingClientRect().width > 0);
   sw.focus();
 });
 await page.keyboard.press('Enter');

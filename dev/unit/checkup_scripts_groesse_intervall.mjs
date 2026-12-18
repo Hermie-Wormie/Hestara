@@ -14,7 +14,7 @@ const sandbox = {
   setTimeout: () => 0, clearTimeout() {}, ResizeObserver: class { observe() {} disconnect() {} },
   setInterval: (fn) => { timers.set(++n, fn); return n; }, clearInterval: (id) => timers.delete(id),
 };
-const src = fs.readFileSync(new URL('../../custom_components/casora/scripts/smart-row.js', import.meta.url), 'utf8');
+const src = fs.readFileSync(new URL('../../custom_components/hestara/scripts/smart-row.js', import.meta.url), 'utf8');
 new Function(...Object.keys(sandbox), src)(...Object.values(sandbox));
 assert.ok(RowClass, 'Klasse definiert');
 const row = Object.create(RowClass.prototype);
@@ -24,19 +24,19 @@ const w = { dataset: { size: 'large' }, isConnected: true };
 
 row._scheduleLargeFill(w);
 assert.equal(timers.size, 1, 'Intervall läuft');
-const id = w._casoraLargeFillInterval;
+const id = w._hestaraLargeFillInterval;
 timers.get(id)();
 assert.equal(stamps, 1, 'groß: stempelt');
 delete w.dataset.size;                  // wieder klein
 timers.get(id)();
 assert.equal(stamps, 1, 'klein: kein Stempel mehr');
 assert.equal(timers.size, 0, 'klein: Intervall beendet');
-assert.equal(w._casoraLargeFillInterval, null, 'Merker zurückgesetzt');
+assert.equal(w._hestaraLargeFillInterval, null, 'Merker zurückgesetzt');
 w.dataset.size = 'large';
 row._scheduleLargeFill(w);
 assert.equal(timers.size, 1, 'wieder groß: Intervall neu gestartet');
 w.isConnected = false;
-timers.get(w._casoraLargeFillInterval)();
+timers.get(w._hestaraLargeFillInterval)();
 assert.equal(timers.size, 0, 'ausgehängt: beendet');
-assert.equal(w._casoraLargeFillInterval, null);
+assert.equal(w._hestaraLargeFillInterval, null);
 console.log('ok groesse_intervall');

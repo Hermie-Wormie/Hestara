@@ -1,14 +1,14 @@
-// Leistung lst-07 (10.10.2026): casora_now_playing zeichnet nach der Schonfrist neu – bisher wirkungslos:
+// Leistung lst-07 (10.10.2026): hestara_now_playing zeichnet nach der Schonfrist neu – bisher wirkungslos:
 // button-card hat für hass keinen Getter (this.hass = undefined), und ein nacktes requestUpdate() lehnt
 // shouldUpdate() ab. Die Kachel blieb im Zwischenstand. Erwartet: neues hass-Objekt + requestUpdate('_config').
 //   node dev/unit/np_nachzeichnen.mjs
 import fs from 'node:fs';
 import assert from 'node:assert/strict';
-const T = JSON.parse(fs.readFileSync(new URL('../../dashboards/casora/button_card_templates.json', import.meta.url), 'utf8'));
-const v = T.casora_now_playing.variables.settled;
+const T = JSON.parse(fs.readFileSync(new URL('../../dashboards/hestara/button_card_templates.json', import.meta.url), 'utf8'));
+const v = T.hestara_now_playing.variables.settled;
 const code = (typeof v === 'string' ? v : v.value).replace(/^\s*\[\[\[/, '').replace(/\]\]\]\s*$/, '');
 const timers = [];
-const window = { _casoraNPDesktopSettle: () => ({ pending: true, list: [] }) };
+const window = { _hestaraNPDesktopSettle: () => ({ pending: true, list: [] }) };
 const calls = [];
 const hass0 = { states: {} };
 // Wie button-card: hass nur als Setter, _hass intern.

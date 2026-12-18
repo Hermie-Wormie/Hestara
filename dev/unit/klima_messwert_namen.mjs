@@ -2,14 +2,14 @@
 // Großschreibung („LuftqualitäTsmonitor PM2,5“ – \b\w hält „ä“ für ein Wortende). Erwartet:
 // kurze Messgrößen nach Geräteklasse wie bei Temperatur/Luftfeuchtigkeit (PM2.5, CO₂ …); sonst
 // der Name ohne Raum- und Gerätenamen davor, Großschreibung umlautfest. Ohne Browser: die
-// Namensfunktion aus der Vorlage casora_climate_popup laden; dazu kein \b\w mehr in den Vorlagen.
+// Namensfunktion aus der Vorlage hestara_climate_popup laden; dazu kein \b\w mehr in den Vorlagen.
 //   node dev/unit/klima_messwert_namen.mjs
 import fs from 'node:fs';
 import assert from 'node:assert/strict';
 
-const raw = fs.readFileSync(new URL('../../dashboards/casora/button_card_templates.json', import.meta.url), 'utf8');
+const raw = fs.readFileSync(new URL('../../dashboards/hestara/button_card_templates.json', import.meta.url), 'utf8');
 const tpl = JSON.parse(raw);
-const src = tpl.casora_climate_popup.tap_action.casora_popup.content;
+const src = tpl.hestara_climate_popup.tap_action.hestara_popup.content;
 const a = src.indexOf('const cleanSensorName = ');
 assert.ok(a > 0, 'cleanSensorName gefunden');
 const b = src.indexOf('\n  };\n', a);

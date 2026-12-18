@@ -3,7 +3,7 @@
 import fs from 'node:fs';
 import assert from 'node:assert/strict';
 
-const src = fs.readFileSync(new URL('../../custom_components/casora/scripts/local/35-phone-hub.js', import.meta.url), 'utf8');
+const src = fs.readFileSync(new URL('../../custom_components/hestara/scripts/local/35-phone-hub.js', import.meta.url), 'utf8');
 const a = src.indexOf("    if (cat === 'climate' && /^[\\d−-]/.test(String(o.text).trim())) {");
 assert.ok(a > 0, 'climate block');
 const b = src.indexOf("    var lv = rows.map(", a);

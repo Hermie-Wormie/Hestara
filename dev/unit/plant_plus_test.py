@@ -17,7 +17,7 @@ from types import SimpleNamespace
 ROOT = os.path.dirname(os.path.dirname(os.path.dirname(os.path.abspath(__file__))))
 sys.path.insert(0, ROOT)
 
-from custom_components.casora import ki, raumklima  # noqa: E402
+from custom_components.hestara import ki, raumklima  # noqa: E402
 
 fails = 0
 
@@ -123,7 +123,7 @@ r = rooms[0] if rooms else {}
 check("find_rooms: only the room's humidity", r.get("rh") == ["sensor.raum_feuchte"], r)
 check("find_rooms: only the room's CO2", r.get("co2") == ["sensor.raum_co2"], r)
 
-# Same rule as the dashboard and the Studio: window.casoraIsPlant (00-finder.js), run through node over the
+# Same rule as the dashboard and the Studio: window.hestaraIsPlant (00-finder.js), run through node over the
 # registry entries above (the browser registry has platform and translation_key, no unique_id).
 JS = r"""
 const fs = require('fs');
@@ -132,22 +132,22 @@ const win = {};
 try { new Function('window', 'document', src)(win, { querySelector: () => null, createElement: () => ({ style: {} }) }); } catch (e) { /* other modules */ }
 const ents = JSON.parse(fs.readFileSync(0, 'utf8'));
 const hass = { entities: ents, states: {} };
-console.log(JSON.stringify(Object.keys(ents).map((id) => !!win.casoraIsPlant(hass, id))));
+console.log(JSON.stringify(Object.keys(ents).map((id) => !!win.hestaraIsPlant(hass, id))));
 """
 try:
     import json
     import subprocess
     ents = {e.entity_id: {"platform": e.platform, "translation_key": e.translation_key} for e in REG.entities.values()}
     out = subprocess.run([os.environ.get("NODE", "node"), "-e", JS,
-                          os.path.join(ROOT, "custom_components/casora/scripts/local/00-finder.js")],
+                          os.path.join(ROOT, "custom_components/hestara/scripts/local/00-finder.js")],
                          input=json.dumps(ents), capture_output=True, text=True, check=True).stdout
     js = dict(zip(ents, json.loads(out)))
 except Exception as err:  # noqa: BLE001
     js = None
-    check("JS casoraIsPlant readable", False, err)
+    check("JS hestaraIsPlant readable", False, err)
 if js is not None:
     for eid, e in REG.entities.items():
-        check(f"{eid}: same answer as casoraIsPlant", js[eid] == ki.is_plant(e), (js[eid], ki.is_plant(e)))
+        check(f"{eid}: same answer as hestaraIsPlant", js[eid] == ki.is_plant(e), (js[eid], ki.is_plant(e)))
 
 print("alle ok" if not fails else f"{fails} Fehler")
 sys.exit(1 if fails else 0)

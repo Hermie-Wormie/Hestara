@@ -1,8 +1,8 @@
 // Own order of the security badge's entries (security_sub_order, 01.11.2026): the Studio's "Order" list orders the
-// badge's sub-line, its sub-badges (layout-card rows with casora_sec_order) and so its popup. Without one the rows
+// badge's sub-line, its sub-badges (layout-card rows with hestara_sec_order) and so its popup. Without one the rows
 // follow the sub-line's usual order (KEYS).
 //   node dev/unit/security_sub_order.mjs
-// Checks without a browser: casoraSecSub (00-finder.js), the sub-line with and without an order, the Studio's
+// Checks without a browser: hestaraSecSub (00-finder.js), the sub-line with and without an order, the Studio's
 // list (secSubPresent/secSubRows) and that every row of sub-badges in the templates carries the order.
 import fs from 'node:fs';
 import assert from 'node:assert/strict';
@@ -11,10 +11,10 @@ globalThis.window = globalThis;
 globalThis.document = { querySelector: () => null };
 globalThis.customElements = { whenDefined: () => new Promise(() => {}), get: () => null };
 const read = (p) => fs.readFileSync(new URL('../../' + p, import.meta.url), 'utf8');
-new Function(read('custom_components/casora/scripts/local/00-finder.js'))();
-window.casoraIconUrl = (k) => '/i/' + k + '.svg';
-const S = window.casoraSecSub;
-assert.ok(S, 'casoraSecSub missing');
+new Function(read('custom_components/hestara/scripts/local/00-finder.js'))();
+window.hestaraIconUrl = (k) => '/i/' + k + '.svg';
+const S = window.hestaraSecSub;
+assert.ok(S, 'hestaraSecSub missing');
 
 const states = {
   'alarm_control_panel.example': { state: 'disarmed', attributes: {} },
@@ -57,14 +57,14 @@ assert.deepEqual(S.sort(L, ['locks', 'bogus', 'doors', 'locks'], key), ['b:locks
 
 // ── Cards: only the security sub-badges move, among their own slots ─────────
 const cards = [
-  { template: 'casora_badge_security_group' },
-  { template: 'casora_badge_lock_group' },
-  { template: 'casora_badge_camera_group' },
-  { template: 'casora_badge_security', entity: 'alarm_control_panel.example' },
-  { template: 'casora_badge_climate_group' },
-  { template: 'casora_badge_contact_group', variables: { contacts_kind: 'window' } },
-  { template: ['casora_badge_security', 'casora_popup_contacts'], entity: 'binary_sensor.front_door' },
-  { template: 'casora_badge_security_covers' },
+  { template: 'hestara_badge_security_group' },
+  { template: 'hestara_badge_lock_group' },
+  { template: 'hestara_badge_camera_group' },
+  { template: 'hestara_badge_security', entity: 'alarm_control_panel.example' },
+  { template: 'hestara_badge_climate_group' },
+  { template: 'hestara_badge_contact_group', variables: { contacts_kind: 'window' } },
+  { template: ['hestara_badge_security', 'hestara_popup_contacts'], entity: 'binary_sensor.front_door' },
+  { template: 'hestara_badge_security_covers' },
 ];
 // No order: the usual one (KEYS = the sub-line's order), owner 01.11.2026.
 const usual = S.cards(cards, undefined, states);
@@ -77,24 +77,24 @@ assert.equal(out[0], cards[0], 'group badge stays first');
 assert.equal(out[4], cards[4], 'other badges keep their slot');
 assert.deepEqual([1, 2, 3, 5, 6, 7].map((i) => S.keyOfCard(out[i], states)),
   ['windows', 'doors', 'alarm', 'covers', 'locks', 'cameras']);
-assert.equal(S.keyOfCard({ template: 'casora_badge_temp' }, states), undefined);
+assert.equal(S.keyOfCard({ template: 'hestara_badge_temp' }, states), undefined);
 
 // ── Sub-line: usual order without a list, the list's order with one ─────────
 const sec = { triggered: false, disarmed: true, locks: 1, lockJammed: 0, lockDead: 1, doors: 2, windows: 1, doorsTilted: 0,
   windowsTilted: 0, gates: 0, covers: 0, camDead: 1, insecure: true, problem: true };
-const sum = window.casoraSecuritySummary;
+const sum = window.hestaraSecuritySummary;
 assert.equal(sum(sec, { summary: 'detailed' }).text,
   '2 Türen offen · Fenster offen · Schloss offen · Schloss offline · Kamera offline · Alarm aus');
 assert.equal(sum(sec, { summary: 'detailed', order: ['cameras', 'locks', 'windows'] }).text,
   'Kamera offline · Schloss offen · Schloss offline · Fenster offen · Alarm aus · 2 Türen offen');
 const short = sum(sec, { summary: 'short', order: ['windows', 'doors'] }).html;
 const icons = [...short.matchAll(/mask:url\('\/i\/([\w-]+)\.svg'\)/g)].map((m) => m[1]).filter((x, i, a) => a.indexOf(x) === i);
-// The most important finding stands in words in front (casoraSecLead): of the open ones the first in the list's order.
+// The most important finding stands in words in front (hestaraSecLead): of the open ones the first in the list's order.
 assert.deepEqual(icons, ['door-open', 'shield_off', 'lock-open', 'lock', 'camera']);
 assert.ok(/^<span class="cs-sum"[^>]*><span class="cs-sum-item cs-sum-lead"[^>]*>Fenster offen</.test(short), 'the lead word stays first');
 
 // ── Studio: kinds the badge has, list rows ───────────────────────────────────
-const src = read('custom_components/casora/panel/casora-panel.js');
+const src = read('custom_components/hestara/panel/hestara-panel.js');
 const grab = (re) => { const m = re.exec(src); assert.ok(m, 'not found: ' + re); return src.slice(m.index, src.indexOf('\n}\n', m.index) + 2); };
 const one = (re) => { const m = re.exec(src); assert.ok(m, 'not found: ' + re); return m[0]; };
 const studio = new Function(one(/^const SEC_SUB_LABEL = [^;]*;/ms) + grab(/^function secSubPresent\(/m) + grab(/^function secSubRows\(/m)
@@ -110,22 +110,22 @@ S.KEYS.forEach((k) => assert.ok(studio.SEC_SUB_LABEL[k], 'label for ' + k));
 assert.ok(/key: "security_sub_order", label: "Order", type: "suborder"/.test(src), 'field in the security section');
 
 // ── Templates: every row of security sub-badges carries the order ────────────
-const T = JSON.parse(read('dashboards/casora/button_card_templates.json'));
-const rows = [['casora_room', 'badges'], ['casora_room', 'badges_security'], ['casora_mobile_sensor_chips', 'security_row'],
-  ['casora_mobile_sensor_chips', 'rooms_row'], ['casora_mobile_sensor_chips', 'room_sub_security']];
+const T = JSON.parse(read('dashboards/hestara/button_card_templates.json'));
+const rows = [['hestara_room', 'badges'], ['hestara_room', 'badges_security'], ['hestara_mobile_sensor_chips', 'security_row'],
+  ['hestara_mobile_sensor_chips', 'rooms_row'], ['hestara_mobile_sensor_chips', 'room_sub_security']];
 for (const [t, f] of rows) {
   const card = T[t].custom_fields[f].card;
-  assert.ok(/security_sub_order/.test(card.casora_sec_order || ''), t + '.' + f + ': casora_sec_order');
+  assert.ok(/security_sub_order/.test(card.hestara_sec_order || ''), t + '.' + f + ': hestara_sec_order');
 }
-const groups = [T.casora_room.custom_fields.badges.card.cards[0], T.casora_mobile_filter_badges.custom_fields.badges.card.cards[0],
-  T.casora_mobile_sensor_chips.custom_fields.rooms_row.card.cards[0]];
+const groups = [T.hestara_room.custom_fields.badges.card.cards[0], T.hestara_mobile_filter_badges.custom_fields.badges.card.cards[0],
+  T.hestara_mobile_sensor_chips.custom_fields.rooms_row.card.cards[0]];
 groups.forEach((c) => {
-  assert.equal(c.template, 'casora_badge_security_group');
+  assert.equal(c.template, 'hestara_badge_security_group');
   assert.ok(/security_sub_order/.test(c.variables.sub_order || ''), 'group badge gets sub_order');
 });
-for (const t of ['casora_room', 'casora_mobile_sensor_chips', 'casora_mobile_filter_badges']) {
+for (const t of ['hestara_room', 'hestara_mobile_sensor_chips', 'hestara_mobile_filter_badges']) {
   assert.ok(Object.prototype.hasOwnProperty.call(T[t].variables, 'security_sub_order'), t + ' declares security_sub_order (phone mirror)');
 }
-assert.ok(/order: variables\.sub_order/.test(T.casora_badge_security_group.name), 'sub-line passes the order');
+assert.ok(/order: variables\.sub_order/.test(T.hestara_badge_security_group.name), 'sub-line passes the order');
 
 console.log('ok security_sub_order');

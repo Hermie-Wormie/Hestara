@@ -1,26 +1,26 @@
 // @zustand: arbeit
-// @deckt: custom_components/casora/scripts/local/23-frigate.js#LP._build,casora-frigate-live
+// @deckt: custom_components/hestara/scripts/local/23-frigate.js#LP._build,hestara-frigate-live
 // #120 (26.11.8, Android phone): touching a stream field ("Standard · Unterstream") in the Frigate popup was ignored.
 // Real taps on the switch below the picture must switch the stream both ways and keep the popup open, on: Android
 // (Chromium, touch, Android user agent, 393×852, page.touchscreen.tap), iPhone (WebKit, touch, 393×852) and desktop
 // (Chromium, mouse click).
-// Made-up Frigate camera camera.testhof (dev/casora_mock/frigate.py). Tiles only in the browser, nothing saved.
-import { open, casoraDashboard, dashboard, check, need, finish, stable, BASE } from './lib.mjs';
+// Made-up Frigate camera camera.testhof (dev/hestara_mock/frigate.py). Tiles only in the browser, nothing saved.
+import { open, hestaraDashboard, dashboard, check, need, finish, stable, BASE } from './lib.mjs';
 import { tokens } from '../ws.mjs';
 
 const ID = 'camera.testhof';
 const ANDROID = 'Mozilla/5.0 (Linux; Android 14; Pixel 8) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/130.0.0.0 Mobile Safari/537.36';
 const tok = await tokens();
-const svc = (name, data) => fetch(BASE + '/api/services/casora_mock/' + name,
+const svc = (name, data) => fetch(BASE + '/api/services/hestara_mock/' + name,
   { method: 'POST', headers: { Authorization: 'Bearer ' + tok.access_token, 'Content-Type': 'application/json' }, body: JSON.stringify(data || {}) });
 await svc('frigate_proxy', { notifications: true, vod: true, reviews: true, stream: false, clips: true, streams: true, zuruecksetzen: true });
-const dash = await casoraDashboard();
-await need('ein Casora-Dashboard', dash);
+const dash = await hestaraDashboard();
+await need('ein Hestara-Dashboard', dash);
 
 const addTile = (page, left, top) => page.evaluate(async ([id, left, top]) => {
   const ha = document.querySelector('home-assistant');
   const h = await window.loadCardHelpers();
-  const el = h.createCardElement({ type: 'custom:button-card', template: 'casora_frigate', entity: id, name: 'Hofkamera', variables: {} });
+  const el = h.createCardElement({ type: 'custom:button-card', template: 'hestara_frigate', entity: id, name: 'Hofkamera', variables: {} });
   el.classList.add('qa-r531');
   el.hass = ha.hass;
   el.style.cssText = 'position:fixed;left:' + left + 'px;top:' + top + 'px;width:290px;height:200px;z-index:99990;';
@@ -32,16 +32,16 @@ const tileAt = (page) => page.evaluate(() => {
   return { x: r.x + r.width / 2, y: r.y + r.height / 2 };
 });
 const state = (page) => page.evaluate(() => {
-  const pop = window.__pierce('casora-popup').find((x) => x.hasAttribute('open'));
+  const pop = window.__pierce('hestara-popup').find((x) => x.hasAttribute('open'));
   if (!pop) return { open: false };
-  const el = window.__pierce('casora-frigate-live', pop.shadowRoot)[0];
+  const el = window.__pierce('hestara-frigate-live', pop.shadowRoot)[0];
   if (!el || !el.shadowRoot) return { open: true, card: false };
   const segs = [...el.shadowRoot.querySelectorAll('.hui-sg')];
   return { open: true, card: true, src: el._src, segs: segs.map((s) => (s.classList.contains('on') ? '*' : '') + s.textContent.trim()) };
 });
 const segAt = (page, label) => page.evaluate((l) => {
-  const pop = window.__pierce('casora-popup').find((x) => x.hasAttribute('open'));
-  const el = pop && window.__pierce('casora-frigate-live', pop.shadowRoot)[0];
+  const pop = window.__pierce('hestara-popup').find((x) => x.hasAttribute('open'));
+  const el = pop && window.__pierce('hestara-frigate-live', pop.shadowRoot)[0];
   const s = el && [...el.shadowRoot.querySelectorAll('.hui-sg')].find((x) => x.textContent.trim() === l);
   if (!s) return null;
   s.scrollIntoView({ block: 'center' });
@@ -49,15 +49,15 @@ const segAt = (page, label) => page.evaluate((l) => {
   return { x: r.x + r.width / 2, y: r.y + r.height / 2 };
 }, label);
 const waitSegs = (page, n) => stable(page, () => {
-  const pop = window.__pierce('casora-popup').find((x) => x.hasAttribute('open'));
-  const el = pop && window.__pierce('casora-frigate-live', pop.shadowRoot)[0];
+  const pop = window.__pierce('hestara-popup').find((x) => x.hasAttribute('open'));
+  const el = pop && window.__pierce('hestara-frigate-live', pop.shadowRoot)[0];
   return el && el.shadowRoot ? el.shadowRoot.querySelectorAll('.hui-sg').length : 0;
 }, null, { max: 20000, quiet: 900, until: (v) => v >= n });
 
 for (const [label, opts, tap] of [
-  ['Android', { width: 393, height: 852, mobile: true, touch: true, userAgent: ANDROID, theme: 'Casora' }, (p, at) => p.touchscreen.tap(at.x, at.y)],
-  ['iPhone', { width: 393, height: 852, mobile: true, safari: true, theme: 'Casora' }, (p, at) => p.touchscreen.tap(at.x, at.y)],
-  ['Desktop', { width: 1440, height: 1000, theme: 'Casora' }, (p, at) => p.mouse.click(at.x, at.y)],
+  ['Android', { width: 393, height: 852, mobile: true, touch: true, userAgent: ANDROID, theme: 'Hestara' }, (p, at) => p.touchscreen.tap(at.x, at.y)],
+  ['iPhone', { width: 393, height: 852, mobile: true, safari: true, theme: 'Hestara' }, (p, at) => p.touchscreen.tap(at.x, at.y)],
+  ['Desktop', { width: 1440, height: 1000, theme: 'Hestara' }, (p, at) => p.mouse.click(at.x, at.y)],
 ]) {
   const { page } = await open(opts);
   await dashboard(page, dash.url + (opts.mobile ? '-mobile' : ''), 3);

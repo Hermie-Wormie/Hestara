@@ -1,5 +1,5 @@
-// Bell (casora-core.js vacSide): the robot vacuum's status, progress and last cleaning end come from the card's
-// field table (casoraDevice.vacuumFields in 00-finder.js) – through the popup module when it is loaded, the table
+// Bell (hestara-core.js vacSide): the robot vacuum's status, progress and last cleaning end come from the card's
+// field table (hestaraDevice.vacuumFields in 00-finder.js) – through the popup module when it is loaded, the table
 // directly when it is not. Only sensors the table does not know (no translation_key, e.g. MQTT) go by entity id.
 //   node dev/unit/vacuum_bell_fields.mjs
 import fs from 'node:fs';
@@ -8,10 +8,10 @@ import assert from 'node:assert/strict';
 const read = (p) => fs.readFileSync(new URL('../../' + p, import.meta.url), 'utf8');
 globalThis.window = globalThis;
 globalThis.document = { querySelector: () => null, createElement: () => ({ style: {} }), addEventListener() {}, head: { appendChild() {} } };
-new Function(read('custom_components/casora/scripts/local/00-finder.js'))();
-assert.ok(window.casoraDevice && window.casoraDevice.vacuumFields, 'finder loaded');
+new Function(read('custom_components/hestara/scripts/local/00-finder.js'))();
+assert.ok(window.hestaraDevice && window.hestaraDevice.vacuumFields, 'finder loaded');
 
-const core = read('custom_components/casora/scripts/casora-core.js');
+const core = read('custom_components/hestara/scripts/hestara-core.js');
 const a = core.indexOf('  function vacSide(hass, id) {');
 assert.ok(a > 0, 'vacSide found');
 const b = core.indexOf('\n  }\n', a);
@@ -42,16 +42,16 @@ const dreame = {
 };
 
 // Without the popup module: the table directly (the station's status was out of reach before).
-delete window._casoraVac;
+delete window._hestaraVac;
 assert.deepEqual(vacSide(dreame, 'vacuum.robby'),
   { status: 'sensor.station_zustand', progress: 'sensor.robby_fortgang', lastEnd: 'sensor.robby_verlauf' },
-  'no popup module: casoraDevice.vacuumFields on robot and station');
+  'no popup module: hestaraDevice.vacuumFields on robot and station');
 
 // With the popup module: its answer, the table is not asked again.
-window._casoraVac = { resolve: () => ({ status: 'sensor.a', progress: 'sensor.b', lastEnd: 'sensor.c' }) };
+window._hestaraVac = { resolve: () => ({ status: 'sensor.a', progress: 'sensor.b', lastEnd: 'sensor.c' }) };
 assert.deepEqual(vacSide(dreame, 'vacuum.robby'), { status: 'sensor.a', progress: 'sensor.b', lastEnd: 'sensor.c' },
   'popup module first');
-delete window._casoraVac;
+delete window._hestaraVac;
 
 // MQTT robot without translation_keys: by entity id, as before.
 const mqtt = {
@@ -70,9 +70,9 @@ assert.deepEqual(vacSide(mqtt, 'vacuum.valetudo'),
   'sensors without a key: by entity id');
 
 // Without the finder at all: the name rule still answers.
-const CD = window.casoraDevice;
-delete window.casoraDevice;
+const CD = window.hestaraDevice;
+delete window.hestaraDevice;
 assert.equal(vacSide(mqtt, 'vacuum.valetudo').progress, 'sensor.valetudo_progress', 'no finder: by entity id');
-window.casoraDevice = CD;
+window.hestaraDevice = CD;
 
 console.log('vacuum_bell_fields: ok');

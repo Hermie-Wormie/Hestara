@@ -1,8 +1,8 @@
 // @zustand: arbeit
 // @parallel: ui
-// @deckt: dashboards/casora/button_card_templates.json dev/qa/popup-galerie.mjs dev/qa/popup-spalten.mjs custom_components/casora/scripts/casora-core.js#_holdUntilLaidOut,step,casora-popup custom_components/casora/scripts/local/02-devices.js custom_components/casora/scripts/local/03-popups.js custom_components/casora/scripts/local/05-weich-mehr.js custom_components/casora/scripts/local/05-standard-medien.js
+// @deckt: dashboards/hestara/button_card_templates.json dev/qa/popup-galerie.mjs dev/qa/popup-spalten.mjs custom_components/hestara/scripts/hestara-core.js#_holdUntilLaidOut,step,hestara-popup custom_components/hestara/scripts/local/02-devices.js custom_components/hestara/scripts/local/03-popups.js custom_components/hestara/scripts/local/05-weich-mehr.js custom_components/hestara/scripts/local/05-standard-medien.js
 // Owner 01.11.2026: two-column popups on desktop/tablet must not leave a large empty block under the shorter column
-// (02.11.2026: one rule for all, casora-core colBalance; the popups it evens out fail here without it).
+// (02.11.2026: one rule for all, hestara-core colBalance; the popups it evens out fail here without it).
 // Builds the popup gallery, opens every popup (twice: rule B applies from the second opening, 03.11.2026) at 1440×900 and the tablet size 1180×820 and measures both columns'
 // bottom edges (dev/qa/popup-spalten.mjs): the empty block may be at most MAX_GAP px tall; the layouts measured above
 // that on 01.11.2026 are a ratchet (KNOWN, may not grow). Also the weather popup's order (owner, §7.1): left under the
@@ -17,7 +17,7 @@ import { check, need, finish } from './lib.mjs';
 const MAX_GAP = 200;
 // Layouts measured above MAX_GAP on 01.11.2026 (test house „arbeit“): the empty block may not grow beyond this cap
 // (measured + 40 px). Lower or drop an entry when its popup is evened out.
-// 02.11.2026: the column balance (casora-core colBalance, popup-richtlinien-v3 „Spaltenausgleich“) evened out climate, humidifier, vacuum, e-bike, security, lock, Lüften-Coach and chart
+// 02.11.2026: the column balance (hestara-core colBalance, popup-richtlinien-v3 „Spaltenausgleich“) evened out climate, humidifier, vacuum, e-bike, security, lock, Lüften-Coach and chart
 // popups – they left this list. What stays cannot be evened out by moving whole sections: a long left part with more
 // than 200 px on the right (printer camera, coffee drinks, aquarium light, plant), one long list (calendar, rezept's
 // shopping list) or layouts of their own (weather §7.1, Frigate, trash calendar). licht-badge and schloss-badge do not
@@ -25,7 +25,7 @@ const MAX_GAP = 200;
 const KNOWN = {
   // Light popups (owner 03.11.2026): the column rule moves only whole sections and never splits a list, so the light
   // popups (one list right of the dial) keep their layout and their caps of 03.11.2026.
-  // 14.11.2026: the mock's mixed room (dev/casora_mock/mixed_lights.py, join_house_group) adds one room group to the
+  // 14.11.2026: the mock's mixed room (dev/hestara_mock/mixed_lights.py, join_house_group) adds one room group to the
   // house light group the gallery picks for licht-raum, so its list on the right is one row (59 px) longer: 243 → 302 px
   // measured, the same on 8aa572f0 with only the mock change. Cap = measured + 40.
   'licht-raum': 342, 'licht-haus': 440,

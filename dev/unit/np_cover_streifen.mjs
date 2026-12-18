@@ -9,7 +9,7 @@ import fs from 'node:fs';
 import vm from 'node:vm';
 import assert from 'node:assert/strict';
 
-const root = new URL('../../custom_components/casora/scripts/', import.meta.url);
+const root = new URL('../../custom_components/hestara/scripts/', import.meta.url);
 const hass = { themes: { darkMode: false }, areas: { wz: { name: 'Wohnzimmer' } }, devices: { d1: { area_id: 'wz' } },
   entities: { 'media_player.tv': { device_id: 'd1' }, 'media_player.box': { area_id: 'wz' } } };
 const win = { addEventListener() {}, dispatchEvent() {}, matchMedia: () => ({ matches: false }) };
@@ -19,7 +19,7 @@ const ctx = vm.createContext({ window: win, document: { querySelector: (s) => (s
   CustomEvent: class { constructor(t, o) { this.type = t; this.detail = o && o.detail; } }, console });
 win.window = win;
 vm.runInContext(fs.readFileSync(new URL('local/09-weich-wiedergabe.js', root), 'utf8'), ctx);
-const NP = win._casoraNPSoft;
+const NP = win._hestaraNPSoft;
 
 const states = {
   'media_player.box': { attributes: { friendly_name: 'Lautsprecher', supported_features: 4 | 16 | 32 | 16384 | 1, volume_level: 0.4 } },
@@ -28,7 +28,7 @@ const states = {
 const box = { key: 'mp1', kind: 'player', entity: 'media_player.box', title: 'Lied', mtitle: 'Lied', subtitle: 'Band',
   source: 'Lautsprecher', playing: true, controls: { toggle: true, prev: true, next: true }, pos: 30, dur: 200, posAt: 0, art: '' };
 const tv = { key: 'mp2', kind: 'player', entity: 'media_player.tv', title: 'Fernseher', mtitle: '', subtitle: '',
-  source: 'Netflix', playing: true, controls: { toggle: true, prev: false, next: false }, pos: NaN, dur: NaN, posAt: 0, art: '/casora_assets/icons/netflix.png' };
+  source: 'Netflix', playing: true, controls: { toggle: true, prev: false, next: false }, pos: NaN, dur: NaN, posAt: 0, art: '/hestara_assets/icons/netflix.png' };
 const draw = (list, opt) => { const w = { isConnected: true, innerHTML: '' }; NP.paint({ rows: {} }, w, list, states, opt); return w.innerHTML; };
 const rows = (html) => html.split('<div class="r ').slice(1);
 

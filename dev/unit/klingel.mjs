@@ -14,15 +14,15 @@ const START = RealDate.now();
 const clock = () => FIX + (RealDate.now() - START);
 globalThis.Date = class extends RealDate { constructor(...a) { super(...(a.length ? a : [clock()])); } static now() { return clock(); } };
 globalThis.window = globalThis;
-// Sprache wie im Dashboard aus HA (casoraLocale) – sonst nähme Intl die Systemsprache (CI: Englisch, 12-h-Uhr).
-globalThis.casoraLocale = () => 'de-DE';
+// Sprache wie im Dashboard aus HA (hestaraLocale) – sonst nähme Intl die Systemsprache (CI: Englisch, 12-h-Uhr).
+globalThis.hestaraLocale = () => 'de-DE';
 globalThis.document = { querySelector: () => null, addEventListener: () => {} };
-const src = (p) => fs.readFileSync(new URL('../../custom_components/casora/scripts/local/' + p, import.meta.url), 'utf8');
+const src = (p) => fs.readFileSync(new URL('../../custom_components/hestara/scripts/local/' + p, import.meta.url), 'utf8');
 // Unref timers with a delay, so a timer the code starts (re-asks, warm-up) cannot keep the process alive after the last check.
 // Zero-delay timers stay ref'd: the test's own awaits use them.
 const realST = setTimeout; globalThis.setTimeout = (f, ms, ...a) => { const t = realST(f, ms, ...a); if (ms > 0) t.unref(); return t; };
 new Function(src('24-klingel.js'))();
-const KL = window._casoraKlingel;
+const KL = window._hestaraKlingel;
 const n = (x) => (x == null ? x : String(x).replace(/\u00a0/g, ' '));
 assert.ok(KL && KL.find && KL.status && KL.tileText && KL.hold && KL.sec, 'Modul geladen');
 
@@ -75,7 +75,7 @@ entities[ID].disabled_by = 'user';
 assert.equal(KL.liveCam(hass, 'camera.pforte_main'), true, 'sub abgeschaltet: main');
 delete entities[ID].disabled_by;
 delete entities['camera.pforte_main']; delete states['camera.pforte_main'];
-entities[ID].platform = 'casora_mock';
+entities[ID].platform = 'hestara_mock';
 assert.equal(KL.is(hass, ID), true, 'Test-HA (Mock) zählt mit');
 entities[ID].platform = 'reolink';
 
@@ -183,7 +183,7 @@ states['switch.pforte_privat'].state = 'off'; states[ID].state = 'idle';
 
 // Popup-Bereiche (UI-Bausteine als Platzhalter)
 // Switch rows (UI.row.toggle, issue 105): the stub shows the switch's state as „An“/„Aus“; the real markup is checked in popup_switch_rows.mjs.
-window._casoraUI = {
+window._hestaraUI = {
   row: { toggle: (o) => Object.assign({}, o, { value: o.disabled ? undefined : o.on ? 'An' : 'Aus', sub: o.disabled && o.reason ? o.reason : o.sub }) },
   esc: (t) => String(t), tokens: {},
   line: (m, r) => '<line>' + m + '|' + [].concat(r || []).map((x) => (typeof x === 'object' ? x.text + '!' + x.tone : x)).join(';') + '</line>',
@@ -295,10 +295,10 @@ assert.deepEqual(KL.candidate({ candidate: 'candidate:2' }), { candidate: 'candi
 assert.deepEqual(KL.candidate({ candidate: 'candidate:3', sdpMLineIndex: 1 }), { candidate: 'candidate:3', sdpMLineIndex: 1 }, 'vorhandene Angabe bleibt');
 
 // Popup-Aufbau: Schnellantworten nur mit Nachrichten, Einstellungen als „Mehr“.
-window._casoraSoftKit = { secCard: (w, code) => ({ code }), layout: (o) => o };
+window._hestaraSoftKit = { secCard: (w, code) => ({ code }), layout: (o) => o };
 let p = KL.popup(states[ID], states, hass, { talk: true });
 assert.deepEqual(Object.keys(p.fields), ['hero', 'live', 'hist', 'say', 'more']);
-assert.equal(p.fields.live.card.type, 'custom:casora-klingel-live'); assert.equal(p.fields.live.card.talk, true);
+assert.equal(p.fields.live.card.type, 'custom:hestara-klingel-live'); assert.equal(p.fields.live.card.talk, true);
 assert.equal(p.fields.live.card.audio, 'switch.pforte_ton');
 delete states['select.pforte_antwort']; delete states['siren.pforte_sirene'];
 KL.forget(ID);
@@ -308,7 +308,7 @@ assert.ok(!p.fields.say, 'ohne Nachrichten und Sirene kein Abschnitt'); assert.e
 // Popup v3 (#23, popup-richtlinien-v3.md §8 exception): the volume sliders users asked for stay – a row „Ton ›“ under the
 // quick replies opens them as a sub page (ring, talk, speaker), live.
 {
-  const UIx = window._casoraUI, g0 = UIx.group;
+  const UIx = window._hestaraUI, g0 = UIx.group;
   UIx.v3 = () => true; UIx.stage = () => '<stage>';
   const h3 = Object.assign({}, hass, { entities: Object.assign({}, entities) });
   KL.forget(ID);
@@ -324,8 +324,8 @@ assert.ok(!p.fields.say, 'ohne Nachrichten und Sirene kein Abschnitt'); assert.e
   let sub = null;
   const q0 = globalThis.document.querySelector;
   globalThis.document.querySelector = (q) => (q === 'home-assistant' ? { hass: h3 } : null);
-  window.casoraPopup = { sub: (o) => { sub = o; } };
-  window._casoraPages['klingel-ton'](ID);
+  window.hestaraPopup = { sub: (o) => { sub = o; } };
+  window._hestaraPages['klingel-ton'](ID);
   assert.equal(sub && sub.title, 'Ton', 'v3: sub page „Ton“');
   assert.match(sub.content.fields.v.card.code, /sec\("vol"/);
   const vol = n(KL.sec('vol', c3, states, h3));
@@ -333,7 +333,7 @@ assert.ok(!p.fields.say, 'ohne Nachrichten und Sirene kein Abschnitt'); assert.e
   // Without any volume entity: no row.
   const cNo = Object.assign({}, c3, { vol: {} });
   assert.equal(KL.sec('tonrow', cNo, states, h3), '', 'no volume, no row');
-  globalThis.document.querySelector = q0; delete window.casoraPopup; delete UIx.v3; delete UIx.stage;
+  globalThis.document.querySelector = q0; delete window.hestaraPopup; delete UIx.v3; delete UIx.stage;
 }
 
 // Studio-Optionen (#23): großes Bild beim Mithören/Sprechen standardmäßig an, zweite Kamera optional.
@@ -390,7 +390,7 @@ states['camera.carport_sub'].state = 'idle';
   globalThis.removeEventListener = (t, fn) => { const i = keys.findIndex((k) => k.fn === fn); if (i >= 0) keys.splice(i, 1); };
   let Live = null;
   globalThis.HTMLElement = class {};
-  globalThis.customElements = { get: () => null, define: (n, c) => { if (n === 'casora-klingel-live') Live = c; } };
+  globalThis.customElements = { get: () => null, define: (n, c) => { if (n === 'hestara-klingel-live') Live = c; } };
   const mk = () => {
     const at = {}, cls = new Set(), style = { _: {}, removeProperty(k) { delete this._[k]; } };
     return { at, cls, style, hidden: false, open: false,
@@ -402,7 +402,7 @@ states['camera.carport_sub'].state = 'idle';
   let focused = null;
   const inn = mk(), stg = mk(), x = mk(), fsb = mk();
   // Modul neu laden, damit die Klasse mit den Stubs entsteht (Marker zuerst weg).
-  delete window._casoraKlingel;
+  delete window._hestaraKlingel;
   new Function(src('24-klingel.js'))();
   assert.ok(Live, 'Live-Bild-Element definiert');
   const el = Object.create(Live.prototype);
@@ -412,7 +412,7 @@ states['camera.carport_sub'].state = 'idle';
   el._cfg = { entity: ID, big: true, audio: 'switch.pforte_ton' };
   el._setBig(true);
   assert.ok(stg.cls.has('big') && stg.at.popover === 'manual' && stg.open, 'groß: Popover in der obersten Ebene');
-  assert.ok('data-casora-esc' in stg.at && stg.at.role === 'dialog' && stg.at['aria-modal'] === 'true', 'Esc-Marke fürs Popup, Dialog-Rolle');
+  assert.ok('data-hestara-esc' in stg.at && stg.at.role === 'dialog' && stg.at['aria-modal'] === 'true', 'Esc-Marke fürs Popup, Dialog-Rolle');
   assert.equal(focused, x, 'Fokus aufs ×');
   const k = keys.find((y) => y.t === 'keydown');
   assert.ok(k && k.cap === true, 'Esc im Capture vor dem Popup');

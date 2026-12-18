@@ -3,15 +3,15 @@
 // last under "Weitere Räume"; no floors, no room on a floor or all on one floor: the plain list. Home in the room bar
 // goes Home away from Home and opens the list on Home.
 //   node dev/unit/room_list_floors.mjs
-// @deckt: custom_components/casora/scripts/local/04-navigation.js#casoraRoomFloors,casoraRoomArea,casoraGroupRoomItems,_items,casoraRoomSheet
-// @deckt: custom_components/casora/scripts/casora-core.js#_homeTap,_roomItems
+// @deckt: custom_components/hestara/scripts/local/04-navigation.js#hestaraRoomFloors,hestaraRoomArea,hestaraGroupRoomItems,_items,hestaraRoomSheet
+// @deckt: custom_components/hestara/scripts/hestara-core.js#_homeTap,_roomItems
 import fs from 'node:fs';
 import assert from 'node:assert/strict';
 
-const nav = fs.readFileSync(new URL('../../custom_components/casora/scripts/local/04-navigation.js', import.meta.url), 'utf8');
-const a = nav.indexOf('// casora-room-floors:start'), b = nav.indexOf('// casora-room-floors:end');
+const nav = fs.readFileSync(new URL('../../custom_components/hestara/scripts/local/04-navigation.js', import.meta.url), 'utf8');
+const a = nav.indexOf('// hestara-room-floors:start'), b = nav.indexOf('// hestara-room-floors:end');
 assert.ok(a > 0 && b > a, 'room-floors block found');
-const W = { casoraTr: (x) => (x === 'Weitere Räume' ? 'Other rooms' : x) };
+const W = { hestaraTr: (x) => (x === 'Weitere Räume' ? 'Other rooms' : x) };
 new Function('window', nav.slice(a, b))(W);
 
 const areas = {
@@ -31,47 +31,47 @@ const floors = {
 const hass = { areas, floors };
 
 // Area of a room: area name or id equal to one of its names (umlauts folded), names before ids.
-assert.equal(W.casoraRoomArea(hass, ['Küche']), 'kueche', 'area by name');
-assert.equal(W.casoraRoomArea(hass, ['Kueche']), 'kueche', 'folded umlaut');
-assert.equal(W.casoraRoomArea(hass, ['x', 'schlafzimmer']), 'a1b2', 'second name, area name with a random id');
-assert.equal(W.casoraRoomArea(hass, ['Werkstatt']), null, 'unknown room: no area');
+assert.equal(W.hestaraRoomArea(hass, ['Küche']), 'kueche', 'area by name');
+assert.equal(W.hestaraRoomArea(hass, ['Kueche']), 'kueche', 'folded umlaut');
+assert.equal(W.hestaraRoomArea(hass, ['x', 'schlafzimmer']), 'a1b2', 'second name, area name with a random id');
+assert.equal(W.hestaraRoomArea(hass, ['Werkstatt']), null, 'unknown room: no area');
 
 const room = (key, name) => ({ key: 'room_' + key, label: name, names: [name, key] });
 const rooms = [room('wohnzimmer', 'Wohnzimmer'), room('schlafzimmer', 'Schlafzimmer'), room('kueche', 'Küche'),
   room('bad', 'Bad'), room('werkstatt', 'Werkstatt'), room('keller', 'Keller'), room('garten', 'Garten')];
-const g = W.casoraRoomFloors(hass, rooms);
+const g = W.hestaraRoomFloors(hass, rooms);
 assert.deepEqual(g.map((x) => x.title), ['Obergeschoss', 'Erdgeschoss', 'Keller', 'Other rooms'], 'floors in HA order, rest last (translated)');
 assert.deepEqual(g.map((x) => x.rooms.map((r) => r.label)),
   [['Schlafzimmer', 'Bad'], ['Wohnzimmer', 'Küche'], ['Keller'], ['Werkstatt', 'Garten']], 'rooms keep their order inside a floor');
 
 // Flat items for the sheet: a header row in front of each group.
-const items = W.casoraGroupRoomItems(hass, rooms);
+const items = W.hestaraGroupRoomItems(hass, rooms);
 assert.deepEqual(items.map((x) => x.header || x.label),
   ['Obergeschoss', 'Schlafzimmer', 'Bad', 'Erdgeschoss', 'Wohnzimmer', 'Küche', 'Keller', 'Keller', 'Other rooms', 'Werkstatt', 'Garten']);
 
 // Ungrouped: no floors, no room on a floor, everything on one floor.
-assert.equal(W.casoraRoomFloors({ areas }, rooms), null, 'no floors: plain list');
-assert.equal(W.casoraRoomFloors({ areas, floors: {} }, rooms), null, 'empty floors: plain list');
-assert.equal(W.casoraRoomFloors(hass, [room('werkstatt', 'Werkstatt'), room('garten', 'Garten')]), null, 'no room on a floor');
-assert.equal(W.casoraRoomFloors(hass, [room('wohnzimmer', 'Wohnzimmer'), room('kueche', 'Küche')]), null, 'one floor only');
-assert.equal(W.casoraGroupRoomItems({ areas }, rooms), rooms, 'ungrouped items come back as they were');
+assert.equal(W.hestaraRoomFloors({ areas }, rooms), null, 'no floors: plain list');
+assert.equal(W.hestaraRoomFloors({ areas, floors: {} }, rooms), null, 'empty floors: plain list');
+assert.equal(W.hestaraRoomFloors(hass, [room('werkstatt', 'Werkstatt'), room('garten', 'Garten')]), null, 'no room on a floor');
+assert.equal(W.hestaraRoomFloors(hass, [room('wohnzimmer', 'Wohnzimmer'), room('kueche', 'Küche')]), null, 'one floor only');
+assert.equal(W.hestaraGroupRoomItems({ areas }, rooms), rooms, 'ungrouped items come back as they were');
 // A floor_id whose floor is gone counts as no floor.
-assert.equal(W.casoraRoomFloors({ areas: { x: { name: 'Wohnzimmer', floor_id: 'weg' } }, floors }, [room('w', 'Wohnzimmer')]), null);
+assert.equal(W.hestaraRoomFloors({ areas: { x: { name: 'Wohnzimmer', floor_id: 'weg' } }, floors }, [room('w', 'Wohnzimmer')]), null);
 
 // The phone sheet reads its rooms through the grouping (same list as the room bar).
-assert.match(nav, /casoraGroupRoomItems \? window\.casoraGroupRoomItems\(h, rs\) : rs/, 'phone _items(rooms) groups');
-assert.match(nav, /window\.casoraRoomSheet = \{/, 'shared sheet for the room bar');
-assert.match(nav, /window\.casoraGroupRoomItems\(hs, o\.items \|\| \[\]\)/, 'the room bar\'s list is grouped the same way');
+assert.match(nav, /hestaraGroupRoomItems \? window\.hestaraGroupRoomItems\(h, rs\) : rs/, 'phone _items(rooms) groups');
+assert.match(nav, /window\.hestaraRoomSheet = \{/, 'shared sheet for the room bar');
+assert.match(nav, /window\.hestaraGroupRoomItems\(hs, o\.items \|\| \[\]\)/, 'the room bar\'s list is grouped the same way');
 
 // Room bar: _homeTap goes Home away from Home and toggles the sheet on Home.
-const core = fs.readFileSync(new URL('../../custom_components/casora/scripts/casora-core.js', import.meta.url), 'utf8');
+const core = fs.readFileSync(new URL('../../custom_components/hestara/scripts/hestara-core.js', import.meta.url), 'utf8');
 const m = /\n    _homeTap\(route, btn, kbd\) \{([\s\S]*?)\n    \}\n/.exec(core);
 assert.ok(m, '_homeTap found');
 const homeTap = new Function('route', 'btn', 'kbd', m[1]);
 const log = [];
 let open = false;
 globalThis.window = {
-  casoraRoomSheet: {
+  hestaraRoomSheet: {
     isOpen: () => open, close: () => { open = false; log.push('close'); },
     open: (o) => { open = true; log.push('open:' + o.items.length + ':' + o.kbd); },
   },
@@ -87,9 +87,9 @@ homeTap.call(bar(0), {}, btn, false);
 assert.deepEqual(log.splice(0), ['close'], 'on Home with the list open: closes it');
 homeTap.call(bar(0), {}, btn, true);
 assert.deepEqual(log.splice(0), ['menu-closed', 'open:3:true'], 'keyboard: list opens with focus inside');
-delete globalThis.window.casoraRoomSheet;
+delete globalThis.window.hestaraRoomSheet;
 homeTap.call(bar(0), {}, btn, false);
 assert.deepEqual(log.splice(0), ['home'], 'without the sheet: as before');
-assert.match(core, /window\.casoraTap\(btn, \(\) => btn,/, 'Home taps through casoraTap (finger, mouse, keys)');
+assert.match(core, /window\.hestaraTap\(btn, \(\) => btn,/, 'Home taps through hestaraTap (finger, mouse, keys)');
 
 console.log('room_list_floors: ok');

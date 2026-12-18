@@ -1,18 +1,18 @@
 // @zustand: arbeit
 // @parallel: ui
-// @deckt: custom_components/casora/panel/casora-panel-personal.js
+// @deckt: custom_components/hestara/panel/hestara-panel-personal.js
 // Nutzertest 5 (H-T4, 07.10.2026). „Ansehen als: Kind“ im Studio zeigt genau das, was das echte Konto
 // „Kind“ im Dashboard sieht: Ist das Sicherheits-Badge eines Raums nur für den Admin, fehlen bei beiden
 // Badge, Zusammenfassung und aufgeklappte Unter-Badges (Schloss, Tür). Unter „Wer sieht das?“ steht,
 // wo es für Kind weiter zu sehen ist. Ohne Konto „Kind“ (dev/qa/wegwerf-ha.sh konten) übersprungen; der
 // Dashboard-Stand wird am Ende zurückgeschrieben.
-import { open, studio, casoraDashboard, check, need, finish, atFinish, dashboard, BASE } from './lib.mjs';
+import { open, studio, hestaraDashboard, check, need, finish, atFinish, dashboard, BASE } from './lib.mjs';
 import { ws } from '../ws.mjs';
 // Wie dev/qa/wegwerf-testkonten.mjs (nicht importieren: das Skript legt beim Laden an).
 const KIND = { username: 'kind', password: 'kind-nur-test' };
 
-const dash = await casoraDashboard((d) => ((d.config || {}).views || []).some((v) => JSON.stringify(v.cards && v.cards[0] && v.cards[0].variables || {}).includes('security_')));
-await need('Casora-Dashboard mit Sicherheits-Badge', dash);
+const dash = await hestaraDashboard((d) => ((d.config || {}).views || []).some((v) => JSON.stringify(v.cards && v.cards[0] && v.cards[0].variables || {}).includes('security_')));
+await need('Hestara-Dashboard mit Sicherheits-Badge', dash);
 const c = await ws();
 const users = (await c.cmd({ type: 'config/auth/list' })).filter((u) => !u.system_generated);
 const kind = users.find((u) => u.username === KIND.username);
@@ -28,7 +28,7 @@ const vi = cfg.views.findIndex((v, i) => i > 0 && v.path && ((v.cards || [])[0] 
   && Object.keys(v.cards[0].variables).some((k) => /^security_(locks|lock_entity|entity_1)$/.test(k) && v.cards[0].variables[k]));
 await need('Raum mit Schloss im Sicherheits-Badge', vi > 0);
 const view = cfg.views[vi];
-view.cards[0].variables.casora_badge_users = { ...(view.cards[0].variables.casora_badge_users || {}), security: [admin.id] };
+view.cards[0].variables.hestara_badge_users = { ...(view.cards[0].variables.hestara_badge_users || {}), security: [admin.id] };
 await c.cmd({ type: 'lovelace/config/save', url_path: dash.url, config: cfg });
 c.close();
 const SEC = /Schloss|Sicherheit|Gesichert|entriegelt/;
@@ -88,9 +88,9 @@ await check('Studio und echtes Konto zeigen dasselbe (beide ohne Sicherheit)', !
 // standen im Studio als „Alarm · Gerät fehlt“, im Dashboard als „Alarmo · Zuhause“ – niemand fand sie.
 // Jede benannte Dashboard-Kachel muss in der Vorschau unter demselben Namen stehen, für Admin und Kind.
 const homeIdx = cfg.views.findIndex((v) => v.path === 'home');
-const rowOf = (v) => (v.cards || []).find((x) => x && x.type === 'custom:casora-smart-row');
+const rowOf = (v) => (v.cards || []).find((x) => x && x.type === 'custom:hestara-smart-row');
 const homeRow = homeIdx >= 0 ? rowOf(cfg.views[homeIdx]) : null;
-const alarmAt = homeRow ? homeRow.cards.findIndex((x) => [].concat(x.template || []).includes('casora_alarm') && !x.entity) : -1;
+const alarmAt = homeRow ? homeRow.cards.findIndex((x) => [].concat(x.template || []).includes('hestara_alarm') && !x.entity) : -1;
 if (alarmAt >= 0) {
   const studioNames = (as) => page.evaluate(async (as) => {
     const p = window.__panel(); p._bClose && p._bClose();

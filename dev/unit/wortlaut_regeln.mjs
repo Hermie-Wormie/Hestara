@@ -2,7 +2,7 @@
 //   node dev/unit/wortlaut_regeln.mjs
 import fs from 'node:fs';
 import assert from 'node:assert/strict';
-const J = (p) => JSON.parse(fs.readFileSync(new URL('../../custom_components/casora/translations/' + p, import.meta.url), 'utf8'));
+const J = (p) => JSON.parse(fs.readFileSync(new URL('../../custom_components/hestara/translations/' + p, import.meta.url), 'utf8'));
 const flat = (o, p = '') => Object.entries(o).flatMap(([k, v]) => (v && typeof v === 'object' ? flat(v, p + k + '.') : [[p + k, v]]));
 const slots = (s) => (String(s).match(/\{\w+\}/g) || []).sort().join(',');
 const groups = (rx) => new RegExp(rx + '|').exec('').length - 1;
@@ -29,7 +29,7 @@ for (const [rx, de] of pd.patterns) {
   for (const m of de.matchAll(/\{(\d+)\}/g)) assert.ok(+m[1] <= n, `Studio-Muster ${rx}: {${m[1]}} ohne Gruppe`);
 }
 
-// 4. Casora duzt: keine Sie-Form in Studio und Integration (Satzanfang „Sie“ = 3. Person, erlaubt).
+// 4. Hestara duzt: keine Sie-Form in Studio und Integration (Satzanfang „Sie“ = 3. Person, erlaubt).
 const formal = /(?<![.!?:–]\s|^|„)\b(Sie|Ihre?[mnrs]?|Ihnen)\b/;
 for (const s of [...Object.values(pd.exact), ...Object.values(ide)]) assert.ok(!formal.test(s), 'Sie-Form: ' + s);
 

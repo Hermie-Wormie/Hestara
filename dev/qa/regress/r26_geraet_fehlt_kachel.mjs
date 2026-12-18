@@ -3,14 +3,14 @@
 // zeigte das Popup schon „Gerät fehlt“, die Kachel selbst aber „Aus“, einen leeren Zustand oder
 // sogar einen Schalter. Erwartet: Zustandstext „Gerät fehlt“, nicht aktiv, kein Schalter – und das
 // Popup zeigt den Hinweis „Gerät fehlt“. Die Entitäten werden nur im Browser „entfernt“.
-import { open, casoraDashboard, dashboard, cards, fakeStates, check, need, finish } from './lib.mjs';
+import { open, hestaraDashboard, dashboard, cards, fakeStates, check, need, finish } from './lib.mjs';
 
-const TPLS = ['casora_light', 'casora_thermostat', 'casora_media', 'casora_cover'];
+const TPLS = ['hestara_light', 'hestara_thermostat', 'hestara_media', 'hestara_cover'];
 const has = (x, t) => JSON.stringify(x).includes(`"${t}"`);
-const dash = await casoraDashboard((d) => has(d.config, 'casora_light') && has(d.config, 'casora_thermostat'));
-await need('Casora-Dashboard mit Licht- und Thermostat-Kachel', dash);
-const view = dash.config.views.find((v) => has(v, 'casora_light') && has(v, 'casora_thermostat'))
-  || dash.config.views.find((v) => has(v, 'casora_light')) || dash.config.views[0];
+const dash = await hestaraDashboard((d) => has(d.config, 'hestara_light') && has(d.config, 'hestara_thermostat'));
+await need('Hestara-Dashboard mit Licht- und Thermostat-Kachel', dash);
+const view = dash.config.views.find((v) => has(v, 'hestara_light') && has(v, 'hestara_thermostat'))
+  || dash.config.views.find((v) => has(v, 'hestara_light')) || dash.config.views[0];
 const { page } = await open();
 await dashboard(page, dash.url + '/' + (view.path || '0'));
 
@@ -26,7 +26,7 @@ const tiles = () => page.evaluate((tpls) => window.__pierce('button-card').filte
   return { entity: b._config.entity, tpl: [].concat(b._config.template).join('+'),
     state: st ? st.innerText.replace(/\s+/g, ' ').trim() : '',
     toggle: !!(tg && getComputedStyle(tg).display !== 'none' && tg.getBoundingClientRect().width > 0),
-    veil: card ? getComputedStyle(card).getPropertyValue('--casora-active-overlay-opacity').trim() : '',
+    veil: card ? getComputedStyle(card).getPropertyValue('--hestara-active-overlay-opacity').trim() : '',
     x: r.x + r.width / 2, y: r.y + r.height / 2 };
 }), TPLS);
 
@@ -54,12 +54,12 @@ for (const t of after) {
 }
 
 // Popup der Licht-Kachel ohne Gerät: Hinweis „Gerät fehlt“.
-const light = after.find((t) => gone.has(t.entity) && t.tpl.includes('casora_light'));
+const light = after.find((t) => gone.has(t.entity) && t.tpl.includes('hestara_light'));
 if (light) {
   await page.mouse.click(light.x, light.y);
   await page.waitForTimeout(2200);
   const pop = await page.evaluate(() => {
-    const p = window.__pierce('casora-popup').find((x) => { const r = x.getBoundingClientRect(); return r.width > 0 && r.height > 0; });
+    const p = window.__pierce('hestara-popup').find((x) => { const r = x.getBoundingClientRect(); return r.width > 0 && r.height > 0; });
     const box = p && (p.shadowRoot || p).querySelector('.soft-empty');
     return p ? { missing: p.hasAttribute('missing'), shown: !!(box && !box.hidden),
       text: box ? box.textContent.replace(/\s+/g, ' ').trim() : '' } : null;

@@ -2,12 +2,12 @@
 
   uv run --python 3.14 python dev/unit/vorlagen_auto_test.py [ALT_BUNDLE.json] [DASHBOARD ...]
 
-1. Prüfsummen: Python (template_print.py) und Studio (casora-panel.js, per node)
-   rechnen über dashboards/casora/button_card_templates.json, das Panel-Bundle und
+1. Prüfsummen: Python (template_print.py) und Studio (hestara-panel.js, per node)
+   rechnen über dashboards/hestara/button_card_templates.json, das Panel-Bundle und
    Grenzfälle (Umlaute, Emoji, Steuerzeichen, Zahlen) dieselben Werte.
 2. refresh_templates() (Studio-Modus) liefert dasselbe wie refreshTemplates().
 3. refresh_dashboard(): ein Dashboard „mit altem Bundle gespeichert“ (ALT_BUNDLE, z. B.
-   `git show <alt>:custom_components/casora/panel/casora-templates.json`) wird auf das
+   `git show <alt>:custom_components/hestara/panel/hestara-templates.json`) wird auf das
    heutige Bundle gebracht; eine vom Nutzer geänderte Vorlage bleibt, Routen und
    Szenen des Dashboards bleiben, die Ansichten bleiben, das Studio sieht danach
    nichts mehr zu tun. DASHBOARD = Kopie einer .storage/lovelace.<name>-Datei (oder
@@ -27,7 +27,7 @@ import tempfile
 
 ROOT = os.path.dirname(os.path.dirname(os.path.dirname(os.path.abspath(__file__))))
 spec = importlib.util.spec_from_file_location(
-    "template_print", os.path.join(ROOT, "custom_components/casora/template_print.py"))
+    "template_print", os.path.join(ROOT, "custom_components/hestara/template_print.py"))
 tp = importlib.util.module_from_spec(spec)
 spec.loader.exec_module(tp)
 
@@ -73,10 +73,10 @@ def sample_dashboard(bundle: dict, url: str) -> dict:
     routes = [{"url": f"/{url}/{p}", "label": n, "icon": "mdi:home-variant"} for p, n in rooms]
     routes.append({"label": "Szenen", "icon": "mdi:palette", "menu": "scenes"})
     views = [{"type": "custom:grid-layout", "path": p, "title": n, "cards": [
-        {"type": "custom:button-card", "template": "casora_room", "name": n,
+        {"type": "custom:button-card", "template": "hestara_room", "name": n,
          "variables": {"scenes": ["scene.x"], "scene_order": ["scene.x"]} if p == "home" else {}},
-        {"type": "vertical-stack", "cards": [{"type": "custom:casora-nav", "routes": copy.deepcopy(routes)}]},
-        {"type": "custom:casora-smart-row", "cards": []}]} for p, n in rooms]
+        {"type": "vertical-stack", "cards": [{"type": "custom:hestara-nav", "routes": copy.deepcopy(routes)}]},
+        {"type": "custom:hestara-smart-row", "cards": []}]} for p, n in rooms]
     return {"views": views, "button_card_templates": copy.deepcopy(bundle)}
 
 
@@ -98,15 +98,15 @@ def as_saved_by(cfg: dict, bundle: dict, mobile: bool, home_vars: dict | None) -
 
 def main() -> int:
     args = sys.argv[1:]
-    new = load(os.path.join(ROOT, "custom_components/casora/panel/casora-templates.json"))["templates"]
-    src = load(os.path.join(ROOT, "dashboards/casora/button_card_templates.json"))
+    new = load(os.path.join(ROOT, "custom_components/hestara/panel/hestara-templates.json"))["templates"]
+    src = load(os.path.join(ROOT, "dashboards/hestara/button_card_templates.json"))
     old = load(args[0])["templates"] if args else None
     if old is None:
         # Ohne altes Bundle: eines erfinden, in dem jede zweite Vorlage anders war.
         old = copy.deepcopy(new)
         for i, k in enumerate(sorted(old)):
             if i % 2 == 0 and isinstance(old[k], dict):
-                old[k].setdefault("variables", {})["casora_alt"] = i
+                old[k].setdefault("variables", {})["hestara_alt"] = i
         old.pop(sorted(old)[1])
     dash_paths = args[1:]
 
@@ -210,8 +210,8 @@ def main() -> int:
             got = []
             tp._each(t_new, lambda o: got.append(o["routes"]) if isinstance(o.get("routes"), list) else None)
             check(bool(got) and all(r == want for r in got), f"{name}: Routen nicht die des Dashboards")
-        row = t_new.get("casora_scene_row", {}).get("variables", {})
-        old_row = t_old.get("casora_scene_row", {}).get("variables", {})
+        row = t_new.get("hestara_scene_row", {}).get("variables", {})
+        old_row = t_old.get("hestara_scene_row", {}).get("variables", {})
         check({k: row.get(k) for k in tp.SCENE_KEYS} == {k: old_row.get(k) for k in tp.SCENE_KEYS},
               f"{name}: Szenenwahl nicht übernommen")
         again, _ = tp.refresh_dashboard(out, new, mobile=mobile)

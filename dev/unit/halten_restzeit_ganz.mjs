@@ -2,11 +2,11 @@
 // "Zeitschalter aus" beside it took the room. The time left keeps its full width (no shrinking); the row wraps, so
 // the button moves below when both do not fit.
 //   node dev/unit/halten_restzeit_ganz.mjs
-// @deckt: custom_components/casora/scripts/local/22-halten.js#tm
+// @deckt: custom_components/hestara/scripts/local/22-halten.js#tm
 import fs from 'node:fs';
 import assert from 'node:assert/strict';
 
-const src = fs.readFileSync(new URL('../../custom_components/casora/scripts/local/22-halten.js', import.meta.url), 'utf8');
+const src = fs.readFileSync(new URL('../../custom_components/hestara/scripts/local/22-halten.js', import.meta.url), 'utf8');
 const rule = (sel) => {
   const m = new RegExp("'" + sel.replace(/[.*+?^${}()|[\]\\]/g, '\\$&') + "\\{([^}]*)\\}").exec(src);
   assert.ok(m, sel);

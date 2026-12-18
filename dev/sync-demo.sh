@@ -1,5 +1,5 @@
 #!/bin/sh
-# Wechselt ins englische Demo-Haus (Zustand „demo“ in casora-test, Port 8124) und spielt
+# Wechselt ins englische Demo-Haus (Zustand „demo“ in hestara-test, Port 8124) und spielt
 # den Arbeitsstand ein. Demo-Haus = dev/demo/demo_fixture.py (neutral) – Quelle für Screenshots.
 set -e
 D="$(dirname "$0")"

@@ -3,21 +3,21 @@
 // Jeder Test hält einen Fehler fest, den ein Nutzer gemeldet hat, damit er nicht
 // wiederkommt. Ausgabe: je Prüfung eine Zeile „ok“/„FEHLER“, am Ende genau eine Zeile
 //   PASS r01_studio_szenen_badge
-//   FAIL r01_studio_szenen_badge – 1 von 3 Prüfungen (Bild: /tmp/casora-qa/…png)
+//   FAIL r01_studio_szenen_badge – 1 von 3 Prüfungen (Bild: /tmp/hestara-qa/…png)
 // Rückgabe 0 = PASS, 1 = FAIL. Bei jedem Fehler entsteht ein Bildschirmfoto.
 //
 // Zustand des Test-HA: jeder Test nennt ihn in der Kopfzeile, z. B.
 //   // @zustand: arbeit
 // dev/qa/gate.sh liest das und lässt den Test im passenden Zustand laufen
-// (frisch = neuer Nutzer, arbeit = Testhaus mit Casora-Dashboards, stress = viele Geräte).
+// (frisch = neuer Nutzer, arbeit = Testhaus mit Hestara-Dashboards, stress = viele Geräte).
 //
-// Umgebung: CASORA_TOKENS (sonst Anmeldung über dev/qa/token.mjs), CASORA_LOCAL=1
-// (Panel/Skripte aus diesem Checkout statt aus dem Test-HA), CASORA_QA_DASH (Dashboard
-// vorgeben), CASORA_OUT (Bilder, Standard /tmp/casora-qa).
+// Umgebung: HESTARA_TOKENS (sonst Anmeldung über dev/qa/token.mjs), HESTARA_LOCAL=1
+// (Panel/Skripte aus diesem Checkout statt aus dem Test-HA), HESTARA_QA_DASH (Dashboard
+// vorgeben), HESTARA_OUT (Bilder, Standard /tmp/hestara-qa).
 import path from 'node:path';
 import { tokens, ws } from '../ws.mjs';
 
-process.env.CASORA_OUT = process.env.CASORA_OUT || '/tmp/casora-qa';
+process.env.HESTARA_OUT = process.env.HESTARA_OUT || '/tmp/hestara-qa';
 await tokens();
 const H = await import('../../e2e/harness.mjs');
 export const { BASE, PIERCE, ready, call } = H;
@@ -29,14 +29,14 @@ const browsers = [];
 // Browser öffnen (Optionen wie harness.open, zusätzlich lang: 'en' für englische Oberfläche).
 export async function open(opts = {}) {
   const o = await H.open(opts);
-  // Die Welle öffnet ihre Liste im Casora-Look von selbst (1.0.11); Tests, die das Antippen prüfen,
+  // Die Welle öffnet ihre Liste im Hestara-Look von selbst (1.0.11); Tests, die das Antippen prüfen,
   // brauchen den alten Anfangszustand. Wer das automatische Öffnen prüft: open({ welleAuto: true }).
-  if (!opts.welleAuto) await o.context.addInitScript(() => { window.CASORA_QA_NO_WELLE_AUTO = true; });
+  if (!opts.welleAuto) await o.context.addInitScript(() => { window.HESTARA_QA_NO_WELLE_AUTO = true; });
   if (opts.lang) await o.context.addInitScript((l) => localStorage.setItem('selectedLanguage', JSON.stringify(l)), opts.lang);
-  // CASORA_QA_CPU=4: Prozessor im Chromium künstlich drosseln (Lastprobe für wackelige Tests).
-  if (process.env.CASORA_QA_CPU && o.page.context().newCDPSession) {
+  // HESTARA_QA_CPU=4: Prozessor im Chromium künstlich drosseln (Lastprobe für wackelige Tests).
+  if (process.env.HESTARA_QA_CPU && o.page.context().newCDPSession) {
     try { const c = await o.page.context().newCDPSession(o.page);
-      await c.send('Emulation.setCPUThrottlingRate', { rate: Number(process.env.CASORA_QA_CPU) }); } catch (e) { /* WebKit: keine Drosselung */ }
+      await c.send('Emulation.setCPUThrottlingRate', { rate: Number(process.env.HESTARA_QA_CPU) }); } catch (e) { /* WebKit: keine Drosselung */ }
   }
   browsers.push(o.browser);
   page = o.page;
@@ -97,45 +97,45 @@ process.on('unhandledRejection', async (e) => {
 // ── Dashboards ────────────────────────────────────────────────────────────────
 
 let _dashes = null;
-// Alle Speicher-Dashboards mit Casora-Räumen: [{ url, title, mobile, config }].
-export async function casoraDashboards() {
+// Alle Speicher-Dashboards mit Hestara-Räumen: [{ url, title, mobile, config }].
+export async function hestaraDashboards() {
   if (_dashes) return _dashes;
   const c = await ws();
   const list = await c.cmd({ type: 'lovelace/dashboards/list' });
   const out = [];
   // dashboard-hemma(-mobile) (Zustand „arbeit“) ist eine speichergesperrte Fixture mit alten
-  // Vorlagen – für Produktprüfungen ungeeignet, deshalb nie als Casora-Dashboard.
+  // Vorlagen – für Produktprüfungen ungeeignet, deshalb nie als Hestara-Dashboard.
   for (const d of list.filter((x) => x.mode === 'storage' && !/^dashboard-hemma/.test(x.url_path))) {
     let cfg = null;
     try { cfg = await c.cmd({ type: 'lovelace/config', url_path: d.url_path }); } catch (e) { continue; }
     const s = JSON.stringify(cfg || {});
-    if (!s.includes('"casora_room"') && !s.includes('casora_mobile')) continue;
+    if (!s.includes('"hestara_room"') && !s.includes('hestara_mobile')) continue;
     out.push({ url: d.url_path, title: d.title, mobile: /-mobile$/.test(d.url_path), config: cfg });
   }
   c.close();
-  // Vorgegebenes zuerst, dann „mein-casora“ bzw. „test-neu“ (im Studio angelegt), dann übrige,
+  // Vorgegebenes zuerst, dann „mein-hestara“ bzw. „test-neu“ (im Studio angelegt), dann übrige,
   // importierte Kopien (zeigen mangels Geräten oft keine Badges/Kacheln) und qa-* zuletzt.
-  const want = process.env.CASORA_QA_DASH;
+  const want = process.env.HESTARA_QA_DASH;
   const rank = (d) => (want && (d.url === want || d.url === want + '-mobile') ? 0
-    : /^mein-casora/.test(d.url) ? 1 : /^test-neu/.test(d.url) ? 1.5
+    : /^mein-hestara/.test(d.url) ? 1 : /^test-neu/.test(d.url) ? 1.5
     : /^qa-/.test(d.url) ? 3 : /importiert/.test(d.url) ? 2.5 : 2);
   out.sort((a, b) => rank(a) - rank(b));
   _dashes = out;
   return out;
 }
 
-// Desktop-Dashboard (mit Casora-Räumen) und sein Handy-Gegenstück, falls vorhanden.
-export async function casoraDashboard(pred = () => true) {
-  const all = await casoraDashboards();
+// Desktop-Dashboard (mit Hestara-Räumen) und sein Handy-Gegenstück, falls vorhanden.
+export async function hestaraDashboard(pred = () => true) {
+  const all = await hestaraDashboards();
   const desk = all.find((d) => !d.mobile && pred(d));
   if (!desk) return null;
   return { ...desk, phone: all.find((d) => d.url === desk.url + '-mobile') || null };
 }
 
-// Irgendein Dashboard, das das Studio laden kann (Casora zuerst, sonst Hemma) – für
+// Irgendein Dashboard, das das Studio laden kann (Hestara zuerst, sonst Hemma) – für
 // Seiten, die nur die Studio-Seitenleiste brauchen (auch im Zustand „frisch“).
 export async function studioDashboard() {
-  const cas = (await casoraDashboards()).find((d) => !d.mobile);
+  const cas = (await hestaraDashboards()).find((d) => !d.mobile);
   if (cas) return cas.url;
   const c = await ws();
   const list = await c.cmd({ type: 'lovelace/dashboards/list' });
@@ -151,12 +151,12 @@ export async function studioDashboard() {
 }
 
 // Studio öffnen und ein Dashboard laden (nur im Speicher – gespeichert wird nichts).
-// Im Zustand „frisch“ gibt es kein Casora-Dashboard: dort zeigt das Studio beim Start die
+// Im Zustand „frisch“ gibt es kein Hestara-Dashboard: dort zeigt das Studio beim Start die
 // Begrüßung bzw. den Einrichtungsassistenten (Vollbild-Ablauf, kein _state). Deshalb nicht auf
 // _state warten, sondern auf ein fertiges Panel (Studio steht oder Ablauf ist offen) und dann
 // laden – _load schließt den Ablauf. Öffnet er sich danach noch einmal (später Startlauf), wird nachgeladen.
 export async function studio(pg, dash) {
-  await ready(pg, '/casora-studio', () => { const p = window.__panel && window.__panel();
+  await ready(pg, '/hestara-studio', () => { const p = window.__panel && window.__panel();
     return !!(p && p._hass && (p._state || p._flowMode)); });
   const loadOnce = () => pg.evaluate(async (d) => { const p = window.__panel(); p._setDash(d); p._remember(d); await p._load(); }, dash);
   // Im Zustand „frisch“ navigiert der Begrüßungs-/Startablauf teils noch einmal, während geladen
@@ -207,9 +207,9 @@ export async function studioRetry(pg, dash, step) {
 // Dashboard-Ansicht öffnen und warten, bis die Kacheln stehen.
 export async function dashboard(pg, url, min = 5) {
   await ready(pg, '/' + url, `() => window.__pierce('button-card').length >= ${min}`, 60000);
-  // Die Casora-Module (Popups, Glocke, Geräte-Helfer) lädt casora-local.js nach den Kacheln. Unter Last
+  // Die Hestara-Module (Popups, Glocke, Geräte-Helfer) lädt hestara-local.js nach den Kacheln. Unter Last
   // waren sie nach den 3 s noch nicht da (09.10.2026: r85/r88 brachen mit „… of undefined“ ab).
-  await pg.waitForFunction(() => !!window._casoraLocalLoaded, null, { timeout: 30000 }).catch(() => {});
+  await pg.waitForFunction(() => !!window._hestaraLocalLoaded, null, { timeout: 30000 }).catch(() => {});
   await pg.waitForTimeout(3000);
 }
 
@@ -249,7 +249,7 @@ export async function fakeStates(pg, patch, { sticky = false } = {}) {
     const ha = document.querySelector('home-assistant');
     const hass = ha.hass;
     // A fake comes from no person (context without user_id) and changed when it was patched: the per-device helper
-    // input_select.casora_expanded_row (u05-09, casora-core _casoraRow) shows such a change, like one by an automation.
+    // input_select.hestara_expanded_row (u05-09, hestara-core _hestaraRow) shows such a change, like one by an automation.
     const t0 = new Date().toISOString();
     for (const v of Object.values(p)) if (v && !v.last_changed) v.__t = t0;
     if (sticky && typeof ha._updateHass === 'function') {
@@ -264,7 +264,7 @@ export async function fakeStates(pg, patch, { sticky = false } = {}) {
           const old = out[id] || { entity_id: id, attributes: {}, context: { id: 'qa' } };
           out[id] = { ...old, state: v.state, attributes: { ...old.attributes, ...(v.attributes || {}) }, context: { id: 'qa' },
             ...(v.last_changed ? { last_changed: v.last_changed, last_updated: v.last_changed }
-              : id === 'input_select.casora_expanded_row' ? { last_changed: v.__t, last_updated: v.__t } : {}) };
+              : id === 'input_select.hestara_expanded_row' ? { last_changed: v.__t, last_updated: v.__t } : {}) };
         }
         return out;
       };
@@ -291,10 +291,10 @@ export async function fakeStates(pg, patch, { sticky = false } = {}) {
 // Versalien-Etiketten in Sand-Karten des offenen Popups (1.2.1, D1): je Etikett der Abstand der Schrift
 // zum Kartenrand (dx links, dy oben). Karte = nächster Vorfahr mit Fläche und Radius.
 // satz: auch Überschriften in Satzschreibung (1.3, Entscheidung B: 17/700 statt Versalien) mitnehmen.
-// texts: Regex-Quelle – passende Texte zählen unabhängig von Schreibweise und Größe (Casora-Design).
+// texts: Regex-Quelle – passende Texte zählen unabhängig von Schreibweise und Größe (Hestara-Design).
 export const plateLabels = (pg, { satz = false, texts = null } = {}) => pg.evaluate(([satz, texts]) => {
   const want = texts ? new RegExp(texts) : null;
-  const pop = window.__pierce('casora-popup').find((p) => p.hasAttribute('open'));
+  const pop = window.__pierce('hestara-popup').find((p) => p.hasAttribute('open'));
   const out = [];
   const walk = (root) => root.querySelectorAll('*').forEach((e) => {
     if (e.shadowRoot) walk(e.shadowRoot);

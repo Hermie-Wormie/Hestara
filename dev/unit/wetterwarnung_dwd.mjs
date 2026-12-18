@@ -1,27 +1,27 @@
 // Weather warning tile with the DWD level sensors (issue #55): the tile only took a safety binary_sensor
 // (NINA/Meteoalarm: on/off, severity/headline …); HA's "Deutscher Wetterdienst (DWD) Weather Warnings" gives
 // sensor.<region>_current_warning_level (state = level 0–4, warning_count, warning_<n>_* attributes) instead.
-// Expected: one normaliser (01-basis.js window.casoraWarnings) turns both shapes into one list of warnings,
+// Expected: one normaliser (01-basis.js window.hestaraWarnings) turns both shapes into one list of warnings,
 // level 1–4 ↔ Minor/Moderate/Severe/Extreme, a DWD sensor is active only with level > 0 and warning_count > 0;
 // the tile's name/colour/state expressions and the popup read that list, the Studio offers the sensor.
 //   node dev/unit/wetterwarnung_dwd.mjs
-// @deckt: custom_components/casora/scripts/local/01-basis.js#casoraWarnings,kind, dashboards/casora/button_card_templates.json#casora_weather_warning
+// @deckt: custom_components/hestara/scripts/local/01-basis.js#hestaraWarnings,kind, dashboards/hestara/button_card_templates.json#hestara_weather_warning
 import fs from 'node:fs';
 import assert from 'node:assert/strict';
 
 const R = (p) => fs.readFileSync(new URL(p, import.meta.url), 'utf8');
-const basis = R('../../custom_components/casora/scripts/local/01-basis.js');
-const T = JSON.parse(R('../../dashboards/casora/button_card_templates.json'));
-const types = R('../../custom_components/casora/panel/casora-panel-types.js');
-const panel = R('../../custom_components/casora/panel/casora-panel.js');
-const finder = R('../../custom_components/casora/scripts/local/00-finder.js');
+const basis = R('../../custom_components/hestara/scripts/local/01-basis.js');
+const T = JSON.parse(R('../../dashboards/hestara/button_card_templates.json'));
+const types = R('../../custom_components/hestara/panel/hestara-panel-types.js');
+const panel = R('../../custom_components/hestara/panel/hestara-panel.js');
+const finder = R('../../custom_components/hestara/scripts/local/00-finder.js');
 
-// The normaliser alone, out of the notify module (as wetterwarnung_farbe.mjs does for casoraWarnHue).
-const block = basis.match(/  window\.casoraWarnings = \(function \(\) \{[\s\S]*?\n  \}\)\(\);\n/);
-assert.ok(block, 'casoraWarnings block in 01-basis.js');
+// The normaliser alone, out of the notify module (as wetterwarnung_farbe.mjs does for hestaraWarnHue).
+const block = basis.match(/  window\.hestaraWarnings = \(function \(\) \{[\s\S]*?\n  \}\)\(\);\n/);
+assert.ok(block, 'hestaraWarnings block in 01-basis.js');
 globalThis.window = {};
 new Function('window', block[0])(window);
-const W = window.casoraWarnings;
+const W = window.hestaraWarnings;
 for (const k of ['list', 'of', 'top', 'active', 'isLevelSensor', 'isAdvance', 'level', 'severity', 'region', 'kind']) assert.equal(typeof W[k], 'function', k);
 
 // ── shapes ──
@@ -101,7 +101,7 @@ assert.equal(W.top(S, ['binary_sensor.nina_warning_teststadt_2']), 0);
 assert.equal(W.top({}, ['sensor.fehlt']), 0, 'missing sensor = nothing');
 
 // ── the tile reads the list (no second parser in the templates) ──
-const tile = T.casora_weather_warning, popup = T.casora_popup_weather_warning;
+const tile = T.hestara_weather_warning, popup = T.hestara_popup_weather_warning;
 const js = (s) => s.trim().replace(/^\[\[\[/, '').replace(/\]\]\]$/, '');
 const fn = (s) => new Function('states', 'entity', 'user', 'hass', 'variables', 'html', js(s));
 window.matchMedia = () => ({ matches: false });
@@ -113,30 +113,30 @@ assert.equal(fn(tile.name)({ 'sensor.t': dwd(0, []) }, ent, {}, {}, vars([])), '
 assert.equal(fn(tile.state[0].value)(D, ent, {}, {}, vars([])), true, 'tile active');
 assert.equal(fn(tile.state[0].value)({ 'sensor.t': dwd(0, []) }, ent, {}, {}, vars([])), false, 'level 0: tile quiet');
 let colour = null;
-tile.state[0].styles.card.forEach((o) => { if (o['--casora-icon-color-current']) colour = o['--casora-icon-color-current']; });
-assert.equal(fn(colour)(D, ent, {}, {}, vars([])), 'var(--casora-color-red, #FF4245)', 'level 3 = red like Severe');
-assert.equal(fn(colour)({ 'sensor.t': dwd(4, [{ ...STURM, level: 4 }]) }, ent, {}, {}, vars([])), 'var(--casora-color-purple, #9333ea)');
-window.casoraStateFit = (t) => t;
+tile.state[0].styles.card.forEach((o) => { if (o['--hestara-icon-color-current']) colour = o['--hestara-icon-color-current']; });
+assert.equal(fn(colour)(D, ent, {}, {}, vars([])), 'var(--hestara-color-red, #FF4245)', 'level 3 = red like Severe');
+assert.equal(fn(colour)({ 'sensor.t': dwd(4, [{ ...STURM, level: 4 }]) }, ent, {}, {}, vars([])), 'var(--hestara-color-purple, #9333ea)');
+window.hestaraStateFit = (t) => t;
 const shown = fn(tile.state_display)(D, ent, {}, {}, vars([]));
-// u09-11: the same name as the bell (casoraWarnings.kind, the event in the nominative), not „Schweren Sturmböen“.
+// u09-11: the same name as the bell (hestaraWarnings.kind, the event in the nominative), not „Schweren Sturmböen“.
 assert.match(shown, /Schwere Sturmböen · 1 weitere/, 'state: the kind of the most severe warning plus the count');
 assert.ok(!/headline\.match\(/.test(tile.state_display), 'tile: no headline parser of its own');
 assert.equal(W.kind({ headline: 'Gefahreninformation: Hochwasser an der Ems' }), 'Hochwasser an der Ems', 'NINA without „vor“: the headline');
 assert.equal(W.kind({ headline: 'Gefahreninformation: HOCHWASSER AN DER EMS - Testkreis 2026' }), 'Hochwasser an der Ems', 'NINA: lead-in, area and year off');
 assert.equal(W.kind({}), 'Wetterwarnung', 'nothing to go by: generic');
 for (const [name, src] of [['tile', JSON.stringify(tile)], ['popup', JSON.stringify(popup)]]) {
-  assert.ok(src.includes('window.casoraWarnings'), name + ' reads casoraWarnings');
+  assert.ok(src.includes('window.hestaraWarnings'), name + ' reads hestaraWarnings');
   assert.ok(!/s\.state === 'on'|severityToLevel|attributes\?\.severity/.test(src), name + ' has no parser of its own left');
 }
-assert.ok(popup.tap_action.casora_popup.content.includes('W.region('), 'popup region from the normaliser (DWD region_name)');
+assert.ok(popup.tap_action.hestara_popup.content.includes('W.region('), 'popup region from the normaliser (DWD region_name)');
 
 // ── the bell reads the same list ──
-assert.ok(basis.includes('WR.of(st, id, hass).forEach(function (w, i) {'), 'bell: one row per warning from casoraWarnings (NINA 2026.11 through hass)');
-assert.ok(basis.includes('window.casoraWarnings.isLevelSensor(st, id)'), 'bell: a DWD sensor counts as warning source');
-assert.ok(finder.includes("window.casoraWarnings.isLevelSensor(st, id)"), 'bell exceptions list the DWD sensor');
+assert.ok(basis.includes('WR.of(st, id, hass).forEach(function (w, i) {'), 'bell: one row per warning from hestaraWarnings (NINA 2026.11 through hass)');
+assert.ok(basis.includes('window.hestaraWarnings.isLevelSensor(st, id)'), 'bell: a DWD sensor counts as warning source');
+assert.ok(finder.includes("window.hestaraWarnings.isLevelSensor(st, id)"), 'bell exceptions list the DWD sensor');
 
 // ── Studio: picker and finder offer the DWD sensor ──
-const typeLine = types.match(/\{ id: "casora_weather_warning"[\s\S]*?fields: \[[\s\S]*?\] \}/)[0];
+const typeLine = types.match(/\{ id: "hestara_weather_warning"[\s\S]*?fields: \[[\s\S]*?\] \}/)[0];
 assert.ok(/domains: \["binary_sensor", "sensor"\]/.test(typeLine), 'tile type takes sensors too');
 assert.equal((typeLine.match(/accept: "weather_warning"/g) || []).length, 2, 'type and the sensors list use the accept rule');
 assert.ok(/const ACCEPT_RULES = \{\s*weather_warning: isWarningLevelSensor/.test(panel), 'ACCEPT_RULES.weather_warning');
@@ -144,7 +144,7 @@ assert.ok(/if \(acc && acc\(this\._hass, e\)\) return true;/.test(panel), '_enti
 const hass = { states: { 'sensor.a': { attributes: { warning_count: 2 } }, 'sensor.b': { attributes: {} }, 'binary_sensor.c': { attributes: { warning_count: 1 } } } };
 const rule = new Function('return ' + panel.match(/const isWarningLevelSensor = \(h, id\) => [\s\S]*?warning_count, 10\)\);\n/)[0].replace('const isWarningLevelSensor = ', ''))();
 assert.deepEqual(['sensor.a', 'sensor.b', 'binary_sensor.c', 'sensor.x'].map((id) => rule(hass, id)), [true, false, false, false]);
-const spec = panel.match(/casora_weather_warning: \{[^\n]*\},\n/)[0];
+const spec = panel.match(/hestara_weather_warning: \{[^\n]*\},\n/)[0];
 assert.ok(/match: isWarningLevelSensor/.test(spec) && !/domain: "binary_sensor"/.test(spec), 'finder suggests DWD sensors');
 assert.ok(/not: \/advance_warning\|vorwarn\/i/.test(spec), 'finder prefers the current level over the advance warning');
 

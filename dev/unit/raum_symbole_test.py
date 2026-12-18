@@ -19,7 +19,7 @@ import zlib
 ROOT = os.path.dirname(os.path.dirname(os.path.dirname(os.path.abspath(__file__))))
 sys.path.insert(0, ROOT)
 
-from custom_components.casora import room_icons as ri  # noqa: E402
+from custom_components.hestara import room_icons as ri  # noqa: E402
 
 FAILS: list[str] = []
 
@@ -92,10 +92,10 @@ check(raises(ri.check_png, png(6, side=4000)), "Riesiges PNG abgelehnt")
 check(raises(ri.check_png, b"GIF89a" + b"\x00" * 40), "Kein PNG abgelehnt")
 
 with tempfile.TemporaryDirectory() as tmp:
-    d = os.path.join(tmp, "www", "casora", "icons", "eigene")
+    d = os.path.join(tmp, "www", "hestara", "icons", "eigene")
     a = ri.store(d, "Mein Sofa (neu).svg", EVIL)
     check(a["file"] == "mein-sofa-neu.svg", "Sicherer Dateiname: " + a["file"])
-    check(a["url"] == "/local/casora/icons/eigene/mein-sofa-neu.svg", "URL unter /local/casora/icons/eigene")
+    check(a["url"] == "/local/hestara/icons/eigene/mein-sofa-neu.svg", "URL unter /local/hestara/icons/eigene")
     with open(os.path.join(d, a["file"]), encoding="utf-8") as fh:
         check("script" not in fh.read().lower(), "Abgelegte Datei ist die bereinigte")
     b = ri.store(d, "mein-sofa-neu.png", png(6))

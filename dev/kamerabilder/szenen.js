@@ -1,4 +1,4 @@
-// Kamerabilder der Testhaus-Kameras (dev/casora_mock: Frigate „Testhof“, Reolink-Testklingel), selbst gezeichnet.
+// Kamerabilder der Testhaus-Kameras (dev/hestara_mock: Frigate „Testhof“, Reolink-Testklingel), selbst gezeichnet.
 // hof(P, o) 1280×720 und tuer(P, o) 1280×960 bauen die Szene als SVG; P = Farbtafel je Stimmung, o = Objekte
 // ({person, cat}). Die Nachbearbeitung (Kameralook, Nachtsicht) macht render.mjs im Canvas.
 // Stimmungen: daemmerung = Abendlicht (A), tag = Kameralook Tag (B), nacht = Nachtsicht/IR (C).

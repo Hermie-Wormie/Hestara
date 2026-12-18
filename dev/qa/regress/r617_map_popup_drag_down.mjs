@@ -1,16 +1,16 @@
 // @zustand: arbeit
 // @parallel: ui
-// @deckt: custom_components/casora/scripts/casora-core.js#_bindSheetDrag custom_components/casora/scripts/local/44-landkarte.js#_casoraMapCard
+// @deckt: custom_components/hestara/scripts/hestara-core.js#_bindSheetDrag custom_components/hestara/scripts/local/44-landkarte.js#_hestaraMapCard
 // GitHub issue 159 (10.11.2026, phone): in the map popup, moving the map down closed the popup. Left, right, up and
 // zoom worked; a finger going down on the map was taken as the sheet's swipe-to-close.
 // Expected (phone 393×852, touch; Chromium, because Playwright's WebKit cannot build touch moves, see r440):
 //   - a drag down that starts on the map leaves the sheet where it is and the popup open
 //   - a drag down that starts on the popup's head still slides the sheet out and closes it
 // Nothing is saved: the tile only exists in this browser (fakeStates, createCardElement).
-import { open, casoraDashboard, dashboard, check, need, finish, fakeStates } from './lib.mjs';
+import { open, hestaraDashboard, dashboard, check, need, finish, fakeStates } from './lib.mjs';
 
-const dash = await casoraDashboard();
-await need('a Casora dashboard', dash);
+const dash = await hestaraDashboard();
+await need('a Hestara dashboard', dash);
 
 const PEOPLE = {
   'person.qa_kartenperson': { state: 'home', attributes: { friendly_name: 'Probe', latitude: 52.4, longitude: 13.4, gps_accuracy: 5 } },
@@ -19,7 +19,7 @@ const PEOPLE = {
 
 const { page, browser } = await open({ width: 393, height: 852, mobile: true, touch: true, scale: 3 });
 await dashboard(page, dash.url, 3);
-await need('the map module', await page.evaluate(() => !!window._casoraMapCard && !!window._casoraUI));
+await need('the map module', await page.evaluate(() => !!window._hestaraMapCard && !!window._hestaraUI));
 await fakeStates(page, PEOPLE, { sticky: true });
 
 const openPopup = async () => {
@@ -27,7 +27,7 @@ const openPopup = async () => {
     const ha = document.querySelector('home-assistant');
     ha.shadowRoot.querySelectorAll('.qa-r617').forEach((x) => x.remove());
     const h = await window.loadCardHelpers();
-    const el = h.createCardElement({ type: 'custom:button-card', template: 'casora_map', name: 'Landkarte', variables: { map_tile: false } });
+    const el = h.createCardElement({ type: 'custom:button-card', template: 'hestara_map', name: 'Landkarte', variables: { map_tile: false } });
     el.classList.add('qa-r617');
     el.hass = ha.hass;
     el.style.cssText = 'position:fixed;left:20px;top:40px;width:177px;height:110px;z-index:99990;';
@@ -36,7 +36,7 @@ const openPopup = async () => {
     el.shadowRoot.querySelector('ha-card').click();
   });
   const seen = await page.waitForFunction(() => {
-    const pop = window.__pierce('casora-popup').find((p) => p.hasAttribute('open'));
+    const pop = window.__pierce('hestara-popup').find((p) => p.hasAttribute('open'));
     const map = pop && window.__pierce('ha-map', pop.shadowRoot).find((c) => c.getBoundingClientRect().width > 0);
     return !!(map && map.shadowRoot && map.shadowRoot.querySelector('canvas'));
   }, null, { timeout: 25000 }).then(() => true).catch(() => false);
@@ -46,7 +46,7 @@ const openPopup = async () => {
 
 // One finger from (x, y0) down by `by` px; reports how far the sheet travelled and whether the popup is still open.
 const dragDown = (from, by) => page.evaluate(async ({ from, by }) => {
-  const pop = window.__pierce('casora-popup').find((p) => p.hasAttribute('open'));
+  const pop = window.__pierce('hestara-popup').find((p) => p.hasAttribute('open'));
   if (!pop) return { none: true };
   const surface = window.__pierce('.surface', pop.shadowRoot).find((c) => c.getBoundingClientRect().width > 0);
   const deepAt = (x, y) => { let el = document.elementFromPoint(x, y); while (el && el.shadowRoot) { const inner = el.shadowRoot.elementFromPoint(x, y); if (!inner || inner === el) break; el = inner; } return el; };

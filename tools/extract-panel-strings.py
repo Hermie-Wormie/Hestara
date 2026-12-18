@@ -1,5 +1,5 @@
 #!/usr/bin/env python3
-"""Sammelt sichtbare englische UI-Texte aus panel/casora-panel.js.
+"""Sammelt sichtbare englische UI-Texte aus panel/hestara-panel.js.
 
     python3 tools/extract-panel-strings.py > /tmp/panel-strings.json
 
@@ -10,7 +10,7 @@ title, helper, hint, description, why …). Ergebnis ist eine Liste; die
 """
 import json, re, sys, os
 ROOT = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
-src = open(os.path.join(ROOT, "custom_components/casora/panel/casora-panel.js"), encoding="utf-8").read()
+src = open(os.path.join(ROOT, "custom_components/hestara/panel/hestara-panel.js"), encoding="utf-8").read()
 found = set()
 def add(s):
     s = s.strip()

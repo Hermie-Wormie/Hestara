@@ -1,4 +1,4 @@
-// "Start fresh" leaves out status LEDs (setting "skip_leds", casora-panel-basis.js), not LED strips (Studio, 19.10.2026).
+// "Start fresh" leaves out status LEDs (setting "skip_leds", hestara-panel-basis.js), not LED strips (Studio, 19.10.2026).
 // The rule was "entity ID ends in _led": it also dropped real lamps such as an LED strip "Bett LED" (light.bett_led),
 // while the status LEDs of routers and cameras (UniFi led_control, Reolink status_led) carry the config category in
 // HA anyway and never reach the plan (in the test house all four do). Now: an ID ending in "status_led" or the
@@ -8,7 +8,7 @@ import assert from 'node:assert/strict';
 import { loadPanel } from './lib/testhaus.mjs';
 
 await loadPanel();
-const B = window.casoraBasis;
+const B = window.hestaraBasis;
 const hass = { states: {}, entities: {}, devices: {}, areas: { sz: { area_id: 'sz', name: 'Schlafzimmer' } }, language: 'de' };
 const lamp = (eid, extra) => {
   const dev = 'd_' + eid.split('.')[1];

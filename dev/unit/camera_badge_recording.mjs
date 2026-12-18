@@ -1,4 +1,4 @@
-// @deckt: dashboards/casora/button_card_templates.json#casora_badge_contact_group,casora_badge_security
+// @deckt: dashboards/hestara/button_card_templates.json#hestara_badge_contact_group,hestara_badge_security
 // The contact and security badges show a listed detection while the camera records, like the tiles; only the plain state
 // words stay when nothing was detected.
 import assert from 'node:assert/strict';
@@ -6,9 +6,9 @@ import { loadCameraAlert } from './_detection_rule.mjs';
 import { loadSlotWord } from './_slot_word.mjs';
 import fs from 'node:fs';
 
-const templates = JSON.parse(fs.readFileSync(new URL('../../dashboards/casora/button_card_templates.json', import.meta.url)));
+const templates = JSON.parse(fs.readFileSync(new URL('../../dashboards/hestara/button_card_templates.json', import.meta.url)));
 globalThis.window = globalThis;
-// The badges' plain state words come from the security slot rule (casora-core.js, #369).
+// The badges' plain state words come from the security slot rule (hestara-core.js, #369).
 loadSlotWord();
 const body = (source) => source.trim().slice(3, -3);
 const realNow = Date.now;
@@ -18,7 +18,7 @@ const camera = 'camera.test_driveway';
 const sensor = 'binary_sensor.test_driveway_person';
 const states = {};
 const hass = { states, entities: { [camera]: { device_id: 'cam' } } };
-window.CASORA_SETTINGS = { cameras: [{ entity_id: camera, detection_triggers: [sensor] }] };
+window.HESTARA_SETTINGS = { cameras: [{ entity_id: camera, detection_triggers: [sensor] }] };
 loadCameraAlert();
 const sensorOff = { state: 'off', attributes: { friendly_name: 'Person' } };
 const sensorOn = () => ({ state: 'on', last_changed: new Date(now).toISOString(), attributes: { friendly_name: 'Person' } });
@@ -29,8 +29,8 @@ const show = (name, state) => {
     .call({}, hass, states, entity, { cameras: [camera], label: 'Camera' });
 };
 
-for (const name of ['casora_badge_contact_group', 'casora_badge_security']) {
-  delete window._casoraListedCameraAlerts;
+for (const name of ['hestara_badge_contact_group', 'hestara_badge_security']) {
+  delete window._hestaraListedCameraAlerts;
   states[sensor] = sensorOff;
   assert.match(show(name, 'recording'), /Aufnahme/, `${name}: recording without a detection says Aufnahme`);
   states[sensor] = sensorOn();

@@ -1,18 +1,18 @@
 // @zustand: arbeit
-// @deckt: custom_components/casora/scripts/local/29-eigene-badges.js custom_components/casora/scripts/local/28-free-tile.js custom_components/casora/panel/casora-panel.js custom_components/casora/panel/casora-panel-popups.js custom_components/casora/scripts/casora-core.js#casoraPopupExtras
+// @deckt: custom_components/hestara/scripts/local/29-eigene-badges.js custom_components/hestara/scripts/local/28-free-tile.js custom_components/hestara/panel/hestara-panel.js custom_components/hestara/panel/hestara-panel-popups.js custom_components/hestara/scripts/hestara-core.js#hestaraPopupExtras
 // Wish (issue #60): an own popup for own badges, so a tile is not needed for the information. New: the tap
 // "Own popup" composes the badge's popup in the Studio exactly like the Universal tile's (values, 24 h history,
 // controls, own cards). The test builds it in the Studio by hand – own badge from a switch of the house, tap
 // "Own popup", two value rows (one with an own label), history of a temperature sensor, one own Markdown card –
 // saves, then taps the badge on the desktop room and on the phone room page. Expected: the popup carries the
-// badge's name, the state line, a casora-chart, no own Aus/An (header switch, blueprint v2), "Werte" with both rows and the own card;
+// badge's name, the state line, a hestara-chart, no own Aus/An (header switch, blueprint v2), "Werte" with both rows and the own card;
 // desktop two columns, phone one. Entities come from the house at run time, nothing is switched. The dashboards
-// are restored at the end. Pictures: CASORA_BP60_BILDER=<folder> (Studio editor, popup desktop dark, phone).
+// are restored at the end. Pictures: HESTARA_BP60_BILDER=<folder> (Studio editor, popup desktop dark, phone).
 import fs from 'node:fs';
-import { open, usePage, studio, casoraDashboard, dashboard, stable, check, need, finish, atFinish } from './lib.mjs';
+import { open, usePage, studio, hestaraDashboard, dashboard, stable, check, need, finish, atFinish } from './lib.mjs';
 import { ws } from '../ws.mjs';
 
-const BILDER = process.env.CASORA_BP60_BILDER || '';
+const BILDER = process.env.HESTARA_BP60_BILDER || '';
 if (BILDER) fs.mkdirSync(BILDER, { recursive: true });
 
 // ── Entities of the house ──
@@ -28,8 +28,8 @@ const hum = pick((s) => s.entity_id.startsWith('sensor.') && s.attributes.device
 await need('switch, temperature and humidity sensor in the house', sw && temp && hum, { sw: !!sw, temp: !!temp, hum: !!hum });
 const WANT = sw.state === 'on' ? 'An' : 'Aus';
 
-const dash = await casoraDashboard((d) => (d.config.views || []).length > 1);
-await need('Casora dashboard with its phone counterpart', dash && dash.phone);
+const dash = await hestaraDashboard((d) => (d.config.views || []).length > 1);
+await need('Hestara dashboard with its phone counterpart', dash && dash.phone);
 const d0 = await c.cmd({ type: 'lovelace/config', url_path: dash.url });
 const m0 = await c.cmd({ type: 'lovelace/config', url_path: dash.phone.url });
 c.close();
@@ -49,7 +49,7 @@ usePage(s.page);
 const pg = s.page;
 await studio(pg, dash.url);
 const room = await pg.evaluate(() => {
-  const p = window.__panel(), I = window.__casoraPanelInternals || {};
+  const p = window.__panel(), I = window.__hestaraPanelInternals || {};
   const rooms = p._state.compact.rooms;
   const i = rooms.findIndex((r, k) => k > 0 && !(I.isHomeRoom && I.isHomeRoom(r)) && r.path);
   if (i < 0) return null;
@@ -158,7 +158,7 @@ if (BILDER) {
   await pg.screenshot({ path: BILDER + '/studio-editor.png' });
   await pg.screenshot({ path: BILDER + '/studio-editor-badge.png', clip: { x: Math.max(0, bb.x - 12), y: Math.max(0, bb.y - 12), width: bb.w + 24, height: bb.h + 12 } });
 }
-// Entities in the badge's popup with an own name (#402): the badge passes them to casoraPopupExtras.
+// Entities in the badge's popup with an own name (#402): the badge passes them to hestaraPopupExtras.
 const extra = await H((path) => {
   const p = window.__panel();
   const r = p._state.compact.rooms.find((x) => x.path === path);
@@ -179,20 +179,20 @@ const POPUP = () => {
   const vis = (n) => n.getBoundingClientRect().height > 0;
   const txt = (sel) => window.__pierce(sel).filter(vis).map((n) => n.textContent.replace(/\s+/g, ' ').trim()).filter(Boolean);
   const box = (sel, re) => { const n = window.__pierce(sel).find((x) => re.test(x.textContent.trim()) && vis(x)); return n ? n.getBoundingClientRect() : null; };
-  const pop = window.__pierce('casora-popup')[0];
+  const pop = window.__pierce('hestara-popup')[0];
   const title = pop && pop.shadowRoot ? (pop.shadowRoot.querySelector('.header-title') || {}).textContent || '' : '';
   const rows = window.__pierce('.hui-srow').filter(vis);
   const vals = box('.hui-slbl', /^Werte$/), ctl = box('.hui-slbl', /^Bedienung$/);
   return { title: title.replace(/\s+/g, ' ').trim(), line: ((window.__pierce('.hui-line')[0] || {}).textContent || '').replace(/\s+/g, ' ').trim(),
     stage: ((window.__pierce('.hui-stage').find(vis) || {}).textContent || '').replace(/\s+/g, ' ').trim(),
     segs: txt('.hui-sg'), rowText: rows.map((r) => r.textContent.replace(/\s+/g, ' ').trim()),
-    chart: window.__pierce('casora-chart').some(vis),
+    chart: window.__pierce('hestara-chart').some(vis),
     extra: window.__pierce('hui-generic-entity-row, .hui-extra, hui-toggle-entity-row').some((n) => vis(n) && /QA Eigener Eintrag/.test(n.textContent + (n.shadowRoot ? n.shadowRoot.textContent : ''))),
     card: window.__pierce('ha-markdown').some((m) => vis(m) && /QA Karte im Badge-Popup/.test(m.textContent || (m.shadowRoot && m.shadowRoot.textContent) || '')),
     vals: vals ? { x: vals.left, y: vals.top } : null, ctl: ctl ? { x: ctl.left, y: ctl.top } : null };
 };
 const badgeAt = () => {
-  const b = window.__pierce('button-card').find((x) => [].concat((x._config || {}).template || []).includes('casora_popup_own_badge')
+  const b = window.__pierce('button-card').find((x) => [].concat((x._config || {}).template || []).includes('hestara_popup_own_badge')
     && x.getBoundingClientRect().width > 0 && /QA Pumpe/.test(x.shadowRoot ? x.shadowRoot.textContent : ''));
   if (!b) return null;
   b.scrollIntoView({ block: 'center', inline: 'center' });
@@ -200,7 +200,7 @@ const badgeAt = () => {
   return { x: r.x + r.width / 2, y: r.y + r.height / 2 };
 };
 const run = async (tag, page, mobile, file) => {
-  const offen = () => page.evaluate(() => !!(window.casoraPopup && window.casoraPopup.surface)).catch(() => false);
+  const offen = () => page.evaluate(() => !!(window.hestaraPopup && window.hestaraPopup.surface)).catch(() => false);
   const at = await stable(page, badgeAt, null, { max: 15000, until: (v) => !!v });
   await need(tag + ': own badge with own popup on the page', at);
   for (let t = 0; t < 4 && !(await offen()); t++) {
@@ -208,7 +208,7 @@ const run = async (tag, page, mobile, file) => {
     if (mobile) await page.touchscreen.tap(p.x, p.y); else await page.mouse.click(p.x, p.y);
     for (let w = 0; w < 24 && !(await offen()); w++) await page.waitForTimeout(250);
   }
-  await need(tag + ': tap opens the Casora popup', await offen());
+  await need(tag + ': tap opens the Hestara popup', await offen());
   const p = await stable(page, POPUP, null, { max: 12000, until: (v) => v && v.chart && v.rowText.length >= 3 && v.card });
   await check(tag + ': title is the badge name', /QA Pumpe/.test(p.title), p.title);
   // v3 (§3): the stage says the state word, the header line says since when – never the same word twice.
@@ -227,18 +227,18 @@ const run = async (tag, page, mobile, file) => {
   if (BILDER) { await page.waitForTimeout(700); await page.screenshot({ path: BILDER + '/' + file }); }
 };
 
-const dk = await open({ width: 1440, height: 1000, dark: true, theme: 'Casora' });
+const dk = await open({ width: 1440, height: 1000, dark: true, theme: 'Hestara' });
 usePage(dk.page);
 await dashboard(dk.page, dash.url + '/' + room.path, 2);
 await run('Desktop dark', dk.page, false, 'popup-desktop-dark.png');
 
-const ph = await open({ width: 390, height: 844, mobile: true, safari: true, scale: 2, dark: true, theme: 'Casora' });
+const ph = await open({ width: 390, height: 844, mobile: true, safari: true, scale: 2, dark: true, theme: 'Hestara' });
 usePage(ph.page);
 await dashboard(ph.page, dash.phone.url + '/home', 2);
-await ph.page.evaluate(() => window.casoraPhoneRoom && window.casoraPhoneRoom.refresh && window.casoraPhoneRoom.refresh());
+await ph.page.evaluate(() => window.hestaraPhoneRoom && window.hestaraPhoneRoom.refresh && window.hestaraPhoneRoom.refresh());
 await ph.page.waitForTimeout(1500);
 const key = 'room_' + String(room.name || room.path).trim().toLowerCase().replace(/[^a-z0-9]+/g, '');
-await ph.page.evaluate((k) => window._casoraFilter.set(k), key);
+await ph.page.evaluate((k) => window._hestaraFilter.set(k), key);
 await ph.page.waitForTimeout(1200);
 await run('Phone dark', ph.page, true, 'popup-phone-dark.png');
 

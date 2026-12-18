@@ -2,7 +2,7 @@
 // (and opened a hidden wrapper to probe it), so the browser recalculated styles once per card – the biggest cost of a
 // room switch on the phone. _hiddenFlags answers like _isCardHidden for every card, all reads after all writes.
 //   node dev/unit/kachelreihe_ein_stilabgleich.mjs
-// @deckt: custom_components/casora/scripts/smart-row.js#_hiddenFlags,_isCardHidden,_updateWrapperVisibility,_isActive
+// @deckt: custom_components/hestara/scripts/smart-row.js#_hiddenFlags,_isCardHidden,_updateWrapperVisibility,_isActive
 import fs from 'node:fs';
 import assert from 'node:assert/strict';
 
@@ -21,7 +21,7 @@ const sandbox = {
   getComputedStyle: (el) => { log.push('r'); return { display: el.cssNone && el._wrap.style.display !== 'none' ? 'none' : 'block', overflowX: 'auto' }; },
   setTimeout: () => 0, clearTimeout() {}, ResizeObserver: class { observe() {} disconnect() {} },
 };
-new Function(...Object.keys(sandbox), read('custom_components/casora/scripts/smart-row.js'))(...Object.values(sandbox));
+new Function(...Object.keys(sandbox), read('custom_components/hestara/scripts/smart-row.js'))(...Object.values(sandbox));
 assert.ok(RowClass, 'row class defined');
 
 const mk = (specs) => {

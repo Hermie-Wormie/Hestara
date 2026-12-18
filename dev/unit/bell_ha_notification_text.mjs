@@ -5,16 +5,16 @@
 //  u09-09 a long title was cut in the bell row and in the popup's head, so it could not be read anywhere; the popup
 //         now repeats it in full as its first line.
 //   node dev/unit/bell_ha_notification_text.mjs
-// @deckt: custom_components/casora/scripts/casora-core.js#pnText,pnHtml,pnTags,showPn
+// @deckt: custom_components/hestara/scripts/hestara-core.js#pnText,pnHtml,pnTags,showPn
 import fs from 'node:fs';
 import assert from 'node:assert/strict';
 
-const core = fs.readFileSync(new URL('../../custom_components/casora/scripts/casora-core.js', import.meta.url), 'utf8');
+const core = fs.readFileSync(new URL('../../custom_components/hestara/scripts/hestara-core.js', import.meta.url), 'utf8');
 const cut = (name) => { const a = core.indexOf('  function ' + name + '('); assert.ok(a > 0, name); return core.slice(a, core.indexOf('\n  }\n', a) + 4); };
 const opened = [];
 const win = {
-  casoraPopup: { open: (o) => opened.push(o), close() {} },
-  _casoraUI: { group: () => '<div class="hui-row"></div>' },
+  hestaraPopup: { open: (o) => opened.push(o), close() {} },
+  _hestaraUI: { group: () => '<div class="hui-row"></div>' },
 };
 const doc = { documentElement: { lang: 'de' }, addEventListener() {} };
 const names = ['pnText', 'pnHtml', 'showPn'].concat(core.includes('  function pnTags(') ? ['pnTags'] : []);

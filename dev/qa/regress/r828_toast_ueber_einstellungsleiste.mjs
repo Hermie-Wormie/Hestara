@@ -1,6 +1,6 @@
 // @zustand: arbeit
 // @parallel: ui
-// @deckt: custom_components/casora/panel/casora-panel-b-plus.js#_bToastLift,_load
+// @deckt: custom_components/hestara/panel/hestara-panel-b-plus.js#_bToastLift,_load
 // Gate 14.11.2026 (rb15, phone): after opening the Studio a toast "Room added: Briefkasten · Undo" lay over
 // "Save settings" of the settings bar (.cs-bar); the tap on the button hit the toast, the settings stayed unsaved.
 // Two causes, both checked here:
@@ -10,10 +10,10 @@
 //    cleared the "loading" flag of the running one, its reconcile was reported as an edit ("Room added: …").
 //    Expected: no toast after loading one dashboard right after another.
 // Nothing is saved: the setting is changed and changed back, the dashboards are only loaded.
-import { open, studio, casoraDashboards, casoraDashboard, check, need, finish } from './lib.mjs';
+import { open, studio, hestaraDashboards, hestaraDashboard, check, need, finish } from './lib.mjs';
 
-const dash = await casoraDashboard((d) => ((d.config || {}).views || []).length > 3);
-await need('Casora-Dashboard', dash);
+const dash = await hestaraDashboard((d) => ((d.config || {}).views || []).length > 3);
+await need('Hestara-Dashboard', dash);
 
 const panel = (pg, fn, a) => pg.evaluate(fn, a);
 // The element under the centre of "Save settings" and the toast as it shows.
@@ -39,7 +39,7 @@ for (const [name, size] of [['Handy', { width: 390, height: 844, mobile: true, s
   await panel(pg, () => window.__panel()._bClose && window.__panel()._bClose());
   await panel(pg, () => window.__panel()._csOpenPage('n-bell', 'nb-vent'));
   await pg.waitForTimeout(1500);
-  const chip = () => panel(pg, () => { const c = window.__panel().shadowRoot.querySelector('.casora-chip'); if (c) c.click(); return !!c; });
+  const chip = () => panel(pg, () => { const c = window.__panel().shadowRoot.querySelector('.hestara-chip'); if (c) c.click(); return !!c; });
   await need(`${name}: Seite „Glocke & Meldungen“ mit Lüften-Empfänger`, await chip());
   await pg.waitForTimeout(400);
   // a) bar first, then the toast
@@ -66,9 +66,9 @@ for (const [name, size] of [['Handy', { width: 390, height: 844, mobile: true, s
 
 // 2) one dashboard loaded right after another (the second one slow): no "Room added"
 {
-  const other = (await casoraDashboards()).find((d) => !d.mobile && d.url !== dash.url
+  const other = (await hestaraDashboards()).find((d) => !d.mobile && d.url !== dash.url
     && ((d.config || {}).views || []).length !== ((dash.config || {}).views || []).length);
-  await need('zweites Casora-Dashboard mit anderer Raumzahl', other);
+  await need('zweites Hestara-Dashboard mit anderer Raumzahl', other);
   const o = await open({ width: 390, height: 844, mobile: true, dark: false, scale: 2 });
   const pg = o.page;
   await studio(pg, dash.url);

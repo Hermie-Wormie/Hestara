@@ -14,8 +14,8 @@ const stub = () => new Proxy(function () {}, { get: (t, k) => (k === Symbol.toPr
 const win = { innerWidth: 1440 };
 const box = { window: win, document: stub(), setTimeout, console, getComputedStyle: () => ({}), localStorage: { getItem: () => null } };
 vm.createContext(box);
-for (const f of ['00-finder.js', '42-co.js']) vm.runInContext(read('custom_components/casora/scripts/local/' + f), box);
-const C = win._casoraCo;
+for (const f of ['00-finder.js', '42-co.js']) vm.runInContext(read('custom_components/hestara/scripts/local/' + f), box);
+const C = win._hestaraCo;
 // Values from the vm realm: compare as plain JSON.
 const eq = (a, b, msg) => assert.deepEqual(JSON.parse(JSON.stringify(a)), b, msg);
 assert.ok(C, 'module loads');
@@ -23,8 +23,8 @@ assert.ok(C, 'module loads');
 // Levels (agreed in the issue): < 30 normal, from 30 slightly raised, from 50 warning, from 100 danger.
 eq([0, 29.9, 30, 49, 50, 99.5, 100, 400].map(C.level), [0, 0, 1, 1, 2, 2, 3, 3]);
 assert.equal(C.level('unavailable'), null);
-eq(C.COLOR.map((c) => c.split(',')[0]), ['var(--casora-color-green', 'var(--casora-color-yellow',
-  'var(--casora-color-orange', 'var(--casora-color-red'], 'colours from the theme tokens');
+eq(C.COLOR.map((c) => c.split(',')[0]), ['var(--hestara-color-green', 'var(--hestara-color-yellow',
+  'var(--hestara-color-orange', 'var(--hestara-color-red'], 'colours from the theme tokens');
 
 // Made-up detector; entity ids say nothing (x1 …), the finder goes by device_class and translation_key.
 const st = (state, a) => ({ state, attributes: a || {}, last_changed: new Date(Date.now() - 120000).toISOString() });
@@ -90,17 +90,17 @@ assert.equal(C.lastHigh(null), null);
 
 // Popup v3 through a recording UI stub.
 const calls = [];
-win._casoraUI = { stage: (t, o) => { calls.push([t, JSON.parse(JSON.stringify(o))]); return 'S:' + t; }, line: (w, rest) => 'L:' + w + '|' + rest.join(),
+win._hestaraUI = { stage: (t, o) => { calls.push([t, JSON.parse(JSON.stringify(o))]); return 'S:' + t; }, line: (w, rest) => 'L:' + w + '|' + rest.join(),
   group: (rs, l) => ({ rows: rs, l }) };
 win._hpPlantCfg = {};
-win._hpChartCfg = (k, label, span, color, height) => (win._hpPlantCfg[k] = { type: 'custom:casora-chart', span, height, series: [{ entity: k, name: label, color }] });
+win._hpChartCfg = (k, label, span, color, height) => (win._hpPlantCfg[k] = { type: 'custom:hestara-chart', span, height, series: [{ entity: k, name: label, color }] });
 win._hpStageChart = () => {};
-win._casoraZiele = { history: () => rows };
+win._hestaraZiele = { history: () => rows };
 hass.states['sensor.x1'] = st('62', { device_class: 'carbon_monoxide', unit_of_measurement: 'ppm' });
 assert.ok(C.charts('sensor.x1'), 'chart configs');
 const c24 = win._hpPlantCfg['co:sensor.x1|24h'], c7 = win._hpPlantCfg['co:sensor.x1|7d'];
 eq([c24.span, c24.series[0].entity, c24.readout, c24.plate, c7.span, c7.series[0].entity], ['24h', 'sensor.x1', 'hero', false, '7d', 'sensor.x1']);
-assert.match(c24.series[0].color, /^var\(--casora-color-teal/, 'line in the air-quality teal, no traffic light colour');
+assert.match(c24.series[0].color, /^var\(--hestara-color-teal/, 'line in the air-quality teal, no traffic light colour');
 assert.equal(C.sec('hero', { id: 'sensor.x1' }, hass.states, hass), 'L:Warnung|', 'head says the level');
 const html = C.sec('stage', { id: 'sensor.x1' }, hass.states, hass, null);
 let [t, o] = calls.pop();
@@ -114,9 +114,9 @@ assert.match(html, /onclick="window\._hpPlantTap/, 'range taps go through the sh
 
 // Frozen stage (follow-up to #124, r590): a new ppm keeps the exact HTML – no redraw, no chart remount –,
 // the ring is painted in place (UI.dialPaint) and the number follows live (data-hp-live).
-win._casoraUI.dialPct = (v, mn, mx) => (v - mn) / (mx - mn) * 100;
+win._hestaraUI.dialPct = (v, mn, mx) => (v - mn) / (mx - mn) * 100;
 const paints = [];
-win._casoraUI.dialPaint = (dl, pct) => paints.push(pct);
+win._hestaraUI.dialPaint = (dl, pct) => paints.push(pct);
 const elS = { shadowRoot: { querySelector: () => ({ querySelectorAll: () => [] }) } };
 const h1 = C.sec('stage', { id: 'sensor.x1' }, hass.states, hass, elS);
 assert.equal(calls.pop()[1].live, 'sensor.x1', 'the number follows live');
@@ -164,26 +164,26 @@ assert.equal(C.sec('todo', { id: 'sensor.x1' }, hass.states, hass), '', 'no advi
 assert.equal(C.sec('stage', { id: 'sensor.gone' }, hass.states, hass, null).length > 0, true, 'entity gone: no TypeError');
 
 // Wiring.
-assert.ok(read('custom_components/casora/scripts/casora-local.js').includes("'42-co'"), 'module in MODULES');
-const tpl = JSON.parse(read('dashboards/casora/button_card_templates.json'));
-eq(tpl.casora_co.template, ['casora_entity', 'casora_popup_co']);
-assert.equal(tpl.casora_co.variables.icon, 'co');
-assert.ok(fs.existsSync(new URL('custom_components/casora/assets/icons/co.svg', ROOT)), 'own icon');
-assert.match(tpl.casora_co.state_display, /window\._casoraCo/);
-assert.match(JSON.stringify(tpl.casora_co.styles), /tileColor/);
-assert.equal(tpl.casora_popup_co.tap_action.casora_popup.variant, 'v3');
-assert.match(tpl.casora_popup_co.tap_action.casora_popup.content, /window\._casoraCo\.popup/);
-const built = JSON.parse(read('custom_components/casora/panel/casora-templates.json')).templates;
-eq([built.casora_co.template, !!built.casora_popup_co], [tpl.casora_co.template, true], 'templates built');
-const types = read('custom_components/casora/panel/casora-panel-types.js');
-assert.match(types, /id: "casora_co"[\s\S]{0,400}device_class === "carbon_monoxide"/, 'Studio: only offered with a CO sensor');
-const panel = read('custom_components/casora/panel/casora-panel.js');
-assert.match(panel, /casora_co: \{ domain: "sensor", match: [^\n]*"carbon_monoxide"/, 'main entity by device_class');
-assert.ok(!/sensor\.[a-z0-9_]+co\b/.test(read('custom_components/casora/scripts/local/42-co.js')), 'no entity ids in the module');
+assert.ok(read('custom_components/hestara/scripts/hestara-local.js').includes("'42-co'"), 'module in MODULES');
+const tpl = JSON.parse(read('dashboards/hestara/button_card_templates.json'));
+eq(tpl.hestara_co.template, ['hestara_entity', 'hestara_popup_co']);
+assert.equal(tpl.hestara_co.variables.icon, 'co');
+assert.ok(fs.existsSync(new URL('custom_components/hestara/assets/icons/co.svg', ROOT)), 'own icon');
+assert.match(tpl.hestara_co.state_display, /window\._hestaraCo/);
+assert.match(JSON.stringify(tpl.hestara_co.styles), /tileColor/);
+assert.equal(tpl.hestara_popup_co.tap_action.hestara_popup.variant, 'v3');
+assert.match(tpl.hestara_popup_co.tap_action.hestara_popup.content, /window\._hestaraCo\.popup/);
+const built = JSON.parse(read('custom_components/hestara/panel/hestara-templates.json')).templates;
+eq([built.hestara_co.template, !!built.hestara_popup_co], [tpl.hestara_co.template, true], 'templates built');
+const types = read('custom_components/hestara/panel/hestara-panel-types.js');
+assert.match(types, /id: "hestara_co"[\s\S]{0,400}device_class === "carbon_monoxide"/, 'Studio: only offered with a CO sensor');
+const panel = read('custom_components/hestara/panel/hestara-panel.js');
+assert.match(panel, /hestara_co: \{ domain: "sensor", match: [^\n]*"carbon_monoxide"/, 'main entity by device_class');
+assert.ok(!/sensor\.[a-z0-9_]+co\b/.test(read('custom_components/hestara/scripts/local/42-co.js')), 'no entity ids in the module');
 
 // English for every German text the module shows.
-const en = JSON.parse(read('custom_components/casora/translations/dashboard/phrases/en.json')).exact;
-const src = read('custom_components/casora/scripts/local/42-co.js');
+const en = JSON.parse(read('custom_components/hestara/translations/dashboard/phrases/en.json')).exact;
+const src = read('custom_components/hestara/scripts/local/42-co.js');
 const texts = new Set();
 for (const mm of src.matchAll(/(?:label|sub|value|text|done|confirm|caption): '([^']*[a-zäöüß][^']*)'/g)) texts.add(mm[1]);
 C.WORD.concat(C.RANGE).forEach((x) => texts.add(x));

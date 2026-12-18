@@ -1,22 +1,22 @@
 // @zustand: arbeit
 // @parallel: ui
-// @deckt: custom_components/casora/scripts/local/28-free-tile.js custom_components/casora/panel/casora-panel-types.js
+// @deckt: custom_components/hestara/scripts/local/28-free-tile.js custom_components/hestara/panel/hestara-panel-types.js
 // Reported (issue #52, forum): an own YAML tile for a switch did nothing on tap because no popup could be assigned.
-// New: the flexible tile (casora_free) – any entity, popup assembled in the Studio from values, 24 h history,
-// the entity's own controls and own cards. On copies of the Casora dashboards (qa-frei, qa-frei-mobile) two tiles
+// New: the flexible tile (hestara_free) – any entity, popup assembled in the Studio from values, 24 h history,
+// the entity's own controls and own cards. On copies of the Hestara dashboards (qa-frei, qa-frei-mobile) two tiles
 // stand on the home page: one for a switch of the house with four value rows, a chart and controls, one without
 // an entity. Entities are picked from the house at run time (nothing hard-coded), nothing is switched.
-// Expected on desktop and phone (light + dark, theme Casora):
+// Expected on desktop and phone (light + dark, theme Hestara):
 //   - tile: subline "An"/"Aus" like the other tiles, the entity-less tile shows its name with no state
-//   - tap: popup opens with the state line, a casora-chart, no own Aus/An (the header switch, blueprint v2), "Werte" with 4 rows
+//   - tap: popup opens with the state line, a hestara-chart, no own Aus/An (the header switch, blueprint v2), "Werte" with 4 rows
 //     (v3: no "Weitere Einstellungen"); desktop two columns (stage + history left, values right), phone one column
 //   - the entity-less tile opens a popup that says "Noch nicht eingerichtet" (issue 128: no Studio hint live) – never empty
-// Pictures: CASORA_FREI_BILDER=<folder> stores tile, dashboard and popup pictures per view.
+// Pictures: HESTARA_FREI_BILDER=<folder> stores tile, dashboard and popup pictures per view.
 import fs from 'node:fs';
-import { open, casoraDashboards, dashboard, check, need, finish, atFinish, stable } from './lib.mjs';
+import { open, hestaraDashboards, dashboard, check, need, finish, atFinish, stable } from './lib.mjs';
 import { ws } from '../ws.mjs';
 
-const BILDER = process.env.CASORA_FREI_BILDER || '';
+const BILDER = process.env.HESTARA_FREI_BILDER || '';
 if (BILDER) fs.mkdirSync(BILDER, { recursive: true });
 
 // ── Entities of the house: a switch, a temperature and a humidity sensor, a door/window contact, a power sensor ──
@@ -36,18 +36,18 @@ await need('switch, temperature, humidity, contact and power sensor in the house
 const WANT = sw.state === 'on' ? 'An' : 'Aus';
 
 // ── Dashboards: copies with both tiles right behind a home-page tile (recipe, else batteries) ──
-const ANCHOR = ['casora_recipe', 'casora_battery'];
+const ANCHOR = ['hestara_recipe', 'hestara_battery'];
 const tplOf = (x) => (x && typeof x === 'object' && !Array.isArray(x) ? [].concat(x.template || []) : []);
 const has = (d) => (d.config.views || []).some((v) => ANCHOR.some((a) => JSON.stringify(v).includes('"' + a + '"')));
-const all = await casoraDashboards();
+const all = await hestaraDashboards();
 const desk = all.find((d) => !d.mobile && has(d));
 const phone = all.find((d) => d.mobile && has(d));
 await need('dashboards with a recipe or batteries tile', desk && phone, all.map((d) => d.url));
 
-const TILE_A = { type: 'custom:button-card', template: 'casora_free', entity: sw.entity_id, name: name(sw),
+const TILE_A = { type: 'custom:button-card', template: 'hestara_free', entity: sw.entity_id, name: name(sw),
   variables: { qa_r319: true, icon: 'default', size: 'auto', free_values: [temp.entity_id, hum.entity_id, door.entity_id, power.entity_id],
     free_value_labels: { [temp.entity_id]: 'Innen' }, free_chart: true, free_chart_entity: temp.entity_id, free_controls: true } };
-const TILE_B = { type: 'custom:button-card', template: 'casora_free', entity: '', name: 'Universal-Kachel', variables: { qa_r319: true, icon: 'default', size: 'auto' } };
+const TILE_B = { type: 'custom:button-card', template: 'hestara_free', entity: '', name: 'Universal-Kachel', variables: { qa_r319: true, icon: 'default', size: 'auto' } };
 const withTiles = (cfg) => {
   const o = JSON.parse(JSON.stringify(cfg));
   let done = false, view = null;
@@ -66,7 +66,7 @@ const withTiles = (cfg) => {
     }
     Object.keys(x).forEach((k) => walk(x[k], vi));
   })(o.views, null);
-  o.views.forEach((v, i) => { if (view === null && JSON.stringify(v).includes('casora_free')) view = v.path || i; });
+  o.views.forEach((v, i) => { if (view === null && JSON.stringify(v).includes('hestara_free')) view = v.path || i; });
   return { config: o, view };
 };
 const made = [];
@@ -93,14 +93,14 @@ c.close();
 // ── In the browser ──
 // which: entity id to bring into view before measuring ('' = the tile without one); nothing scrolls otherwise.
 // Only the two inserted tiles (variable qa_r319): the copied dashboard can hold flexible tiles of its own (e2e runs).
-const TILES = (which) => window.__pierce('button-card').filter((b) => [].concat((b._config || {}).template || []).includes('casora_free')
+const TILES = (which) => window.__pierce('button-card').filter((b) => [].concat((b._config || {}).template || []).includes('hestara_free')
   && ((b._config || {}).variables || {}).qa_r319 && b.getBoundingClientRect().width > 20).map((b) => {
   if (which !== undefined && which !== null && ((b._config || {}).entity || '') === which) b.scrollIntoView({ block: 'center', inline: 'center' });
   const sr = b.shadowRoot, r = b.getBoundingClientRect();
   const st = sr && sr.querySelector('#state'), nm = sr && sr.querySelector('#name');
   return { entity: (b._config || {}).entity || '', x: r.x + r.width / 2, y: r.y + r.height / 2,
     box: { l: r.left, t: r.top, w: r.width, h: r.height }, state: st ? st.textContent.trim() : '', name: nm ? nm.textContent.trim() : '',
-    active: sr ? getComputedStyle(sr.querySelector('ha-card')).getPropertyValue('--casora-active-overlay-opacity').trim() === '1' : null };
+    active: sr ? getComputedStyle(sr.querySelector('ha-card')).getPropertyValue('--hestara-active-overlay-opacity').trim() === '1' : null };
 });
 const POPUP = () => {
   const txt = (sel) => window.__pierce(sel).filter((n) => n.getBoundingClientRect().height > 0).map((n) => n.textContent.replace(/\s+/g, ' ').trim()).filter(Boolean);
@@ -109,10 +109,10 @@ const POPUP = () => {
   const segs = txt('.hui-sg');
   const rows = window.__pierce('.hui-srow').filter((r) => r.getBoundingClientRect().height > 0);
   const vals = box('.hui-slbl', /^Werte$/), ctl = box('.hui-slbl', /^(Bedienung|Schalten)$/);
-  const surface = window.casoraPopup && window.casoraPopup.surface;
+  const surface = window.hestaraPopup && window.hestaraPopup.surface;
   const stage = window.__pierce('.hui-stage').find((n) => n.getBoundingClientRect().height > 0);
   return { line: line.replace(/\s+/g, ' ').trim(), stage: stage ? stage.textContent.replace(/\s+/g, ' ').trim() : '', labels: txt('.hui-slbl'), segs, rows: rows.length,
-    chart: window.__pierce('casora-chart').some((n) => n.getBoundingClientRect().height > 0),
+    chart: window.__pierce('hestara-chart').some((n) => n.getBoundingClientRect().height > 0),
     rowText: rows.map((r) => r.textContent.replace(/\s+/g, ' ').trim()),
     vals: vals ? { x: vals.left, y: vals.top } : null, ctl: ctl ? { x: ctl.left, y: ctl.top } : null,
     notes: window.__pierce('div').filter((n) => /^(Wähle im Studio ein Gerät|Im Studio kannst du)/.test(n.textContent.trim()) && n.getBoundingClientRect().height > 0).length,
@@ -126,10 +126,10 @@ const VIEWS = [
   ['Handy dunkel', { width: 390, height: 844, mobile: true, safari: true, scale: 2, dark: true }, 'qa-frei-mobile', M.view, true],
 ];
 for (const [tag, o, url, view, mobile] of VIEWS) {
-  const { page } = await open({ ...o, theme: 'Casora' });
+  const { page } = await open({ ...o, theme: 'Hestara' });
   await dashboard(page, url + '/' + view, 3);
   const file = (n) => BILDER + '/' + tag.toLowerCase().replace(/\s+/g, '-') + '-' + n + '.png';
-  const offen = () => page.evaluate(() => !!(window.casoraPopup && window.casoraPopup.surface)).catch(() => false);
+  const offen = () => page.evaluate(() => !!(window.hestaraPopup && window.hestaraPopup.surface)).catch(() => false);
   const tap = async (at) => {
     for (let t = 0; t < 4 && !(await offen()); t++) {
       if (mobile) await page.touchscreen.tap(at.x, at.y); else await page.mouse.click(at.x, at.y);
@@ -138,7 +138,7 @@ for (const [tag, o, url, view, mobile] of VIEWS) {
   };
   const close = async () => {
     for (let t = 0; t < 4 && (await offen()); t++) { await page.keyboard.press('Escape'); await page.waitForTimeout(400); }
-    await page.evaluate(() => { try { window.casoraPopup.close(); } catch (e) { /* closed */ } });
+    await page.evaluate(() => { try { window.hestaraPopup.close(); } catch (e) { /* closed */ } });
     await page.waitForTimeout(600);
   };
 

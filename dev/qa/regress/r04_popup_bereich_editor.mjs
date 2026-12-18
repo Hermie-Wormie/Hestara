@@ -1,17 +1,17 @@
 // @zustand: arbeit
 // Gemeldet: Bei Jalousie, Medien, Saugroboter, Thermostat … hieß der Aufklapp-Bereich im
-// Kachel-Editor „Erweitert“ statt „Popup“. Erwartet: jede Kachel, die ein Casora-Popup
+// Kachel-Editor „Erweitert“ statt „Popup“. Erwartet: jede Kachel, die ein Hestara-Popup
 // öffnet, hat im Editor den Bereich „Popup“ (je Kacheltyp einmal geprüft).
-import { open, studio, casoraDashboard, check, need, finish } from './lib.mjs';
+import { open, studio, hestaraDashboard, check, need, finish } from './lib.mjs';
 
-const dash = await casoraDashboard();
-await need('Casora-Dashboard', dash);
+const dash = await hestaraDashboard();
+await need('Hestara-Dashboard', dash);
 const { page } = await open();
 await studio(page, dash.url);
 
-// Je Kacheltyp die erste Kachel mit Casora-Popup und vorhandener Entität.
+// Je Kacheltyp die erste Kachel mit Hestara-Popup und vorhandener Entität.
 const todo = await page.evaluate(() => {
-  const p = window.__panel(), I = window.__casoraPanelInternals;
+  const p = window.__panel(), I = window.__hestaraPanelInternals;
   const seen = new Set(), out = [];
   p._state.compact.rooms.forEach((r, ri) => (r.tiles || []).forEach((t) => {
     const ty = I.tileTypeAny(t);
@@ -23,7 +23,7 @@ const todo = await page.evaluate(() => {
   }));
   return out;
 });
-await need('Kacheln mit Casora-Popup im Dashboard', todo.length, todo);
+await need('Kacheln mit Hestara-Popup im Dashboard', todo.length, todo);
 console.log('  Kacheltypen mit Popup: ' + todo.map((x) => x.type).join(', '));
 
 const bad = [];

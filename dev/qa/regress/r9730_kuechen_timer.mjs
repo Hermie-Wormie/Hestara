@@ -1,9 +1,9 @@
 // @zustand: arbeit
 // @parallel: ui
-// @deckt: custom_components/casora/scripts/local/54-kuechen-timer.js, custom_components/casora/scripts/casora-core.js#configureFrom
-// Kitchen timer (tile casora_kitchen_timer, 08.12.2026): two real timer helpers in the test HA („Nudeln“, „Eier“, made here
-// and removed at the end). On copies of the Casora dashboards (qa-kt, qa-kt-mobile) the tile stands behind a house tile.
-// Expected on desktop and phone (light + dark, theme Casora):
+// @deckt: custom_components/hestara/scripts/local/54-kuechen-timer.js, custom_components/hestara/scripts/hestara-core.js#configureFrom
+// Kitchen timer (tile hestara_kitchen_timer, 08.12.2026): two real timer helpers in the test HA („Nudeln“, „Eier“, made here
+// and removed at the end). On copies of the Hestara dashboards (qa-kt, qa-kt-mobile) the tile stands behind a house tile.
+// Expected on desktop and phone (light + dark, theme Hestara):
 //   - nothing runs: tile „Bereit“, not highlighted; popup: S2 dial for a new timer with − / +, 5 / 10 / 15 Min., „Starten“
 //   - both run: the one ending first („Eier“) is the tile's name, its countdown ticks, „+1“ for the other; popup: S4 dial
 //     with the countdown, „+1 Min.“ / „+5 Min.“ / „Stopp“ / „Pause“, the timers as a list on the right
@@ -14,18 +14,18 @@
 //     page); tile „Fertig“, the symbol green and pulsing; the bell has „Eier ist fertig“
 //   - „OK“ in the popup clears „Fertig“ here and on another device (a second browser, own localStorage)
 //   - Studio › Settings › Bell & messages has the switch „Kitchen timer: signal tone“, on
-// Pictures: CASORA_KT_BILDER=<folder>.
+// Pictures: HESTARA_KT_BILDER=<folder>.
 import fs from 'node:fs';
-import { open, casoraDashboards, dashboard, studio, check, need, finish, atFinish, stable } from './lib.mjs';
+import { open, hestaraDashboards, dashboard, studio, check, need, finish, atFinish, stable } from './lib.mjs';
 import { ws } from '../ws.mjs';
 
-const BILDER = process.env.CASORA_KT_BILDER || '';
+const BILDER = process.env.HESTARA_KT_BILDER || '';
 if (BILDER) fs.mkdirSync(BILDER, { recursive: true });
 
-const ANCHOR = ['casora_recipe', 'casora_battery'];
+const ANCHOR = ['hestara_recipe', 'hestara_battery'];
 const tplOf = (x) => (x && typeof x === 'object' && !Array.isArray(x) ? [].concat(x.template || []) : []);
 const has = (d) => (d.config.views || []).some((v) => ANCHOR.some((a) => JSON.stringify(v).includes('"' + a + '"')));
-const all = await casoraDashboards();
+const all = await hestaraDashboards();
 const desk = all.find((d) => !d.mobile && has(d));
 const phone = all.find((d) => d.mobile && has(d));
 await need('Dashboards mit Rezept- oder Batterien-Kachel', desk && phone, all.map((d) => d.url));
@@ -38,7 +38,7 @@ const withTile = (cfg) => {
     if (Array.isArray(x)) {
       for (let i = 0; i < x.length && !done; i++) {
         if (tplOf(x[i]).some((t) => ANCHOR.includes(t))) {
-          x.splice(i + 1, 0, { type: 'custom:button-card', template: 'casora_kitchen_timer', variables: { icon: 'kitchen-timer' } });
+          x.splice(i + 1, 0, { type: 'custom:button-card', template: 'hestara_kitchen_timer', variables: { icon: 'kitchen-timer' } });
           done = true; view = vi;
           return;
         }
@@ -48,7 +48,7 @@ const withTile = (cfg) => {
     }
     Object.keys(x).forEach((k) => walk(x[k], vi));
   })(c.views, null);
-  c.views.forEach((v, i) => { if (view === null && JSON.stringify(v).includes('casora_kitchen_timer')) view = v.path || i; });
+  c.views.forEach((v, i) => { if (view === null && JSON.stringify(v).includes('hestara_kitchen_timer')) view = v.path || i; });
   return { config: c, view };
 };
 
@@ -88,7 +88,7 @@ const reset = async () => {
 const run = async () => { await svc('start', NUDELN, { duration: '00:12:00' }); await svc('start', EIER, { duration: '00:04:30' }); };
 
 const TILE = () => {
-  const b = window.__pierce('button-card').find((x) => [].concat((x._config || {}).template || []).includes('casora_kitchen_timer')
+  const b = window.__pierce('button-card').find((x) => [].concat((x._config || {}).template || []).includes('hestara_kitchen_timer')
     && x.getBoundingClientRect().width > 20);
   if (!b) return null;
   b.scrollIntoView({ block: 'center', inline: 'center' });
@@ -97,8 +97,8 @@ const TILE = () => {
   return { x: r.x + r.width / 2, y: r.y + r.height / 2, box: { l: r.left, t: r.top, w: r.width, h: r.height },
     name: nm ? nm.textContent.trim() : '', state: st ? st.textContent.replace(/\s+/g, ' ').trim() : '',
     anim: cell ? getComputedStyle(cell).animationName : '',
-    green: /green/.test(sr.querySelector('ha-card').style.getPropertyValue('--casora-icon-fallback-color') + getComputedStyle(sr.querySelector('ha-card')).getPropertyValue('--casora-icon-fallback-color')),
-    active: getComputedStyle(sr.querySelector('ha-card')).getPropertyValue('--casora-active-overlay-opacity').trim() === '1' };
+    green: /green/.test(sr.querySelector('ha-card').style.getPropertyValue('--hestara-icon-fallback-color') + getComputedStyle(sr.querySelector('ha-card')).getPropertyValue('--hestara-icon-fallback-color')),
+    active: getComputedStyle(sr.querySelector('ha-card')).getPropertyValue('--hestara-active-overlay-opacity').trim() === '1' };
 };
 
 const VIEWS = [
@@ -109,7 +109,7 @@ const VIEWS = [
 ];
 for (const [tag, o, url, view, mobile] of VIEWS) {
   await reset();
-  const { page } = await open({ ...o, theme: 'Casora' });
+  const { page } = await open({ ...o, theme: 'Hestara' });
   await dashboard(page, url + '/' + view, 3);
   const file = (n) => BILDER + '/' + tag.toLowerCase().replace(/\s+/g, '-') + '-' + n + '.png';
   const tileShot = async (n) => {
@@ -117,7 +117,7 @@ for (const [tag, o, url, view, mobile] of VIEWS) {
     const t = await page.evaluate(TILE);
     if (t) await page.screenshot({ path: file(n), clip: { x: Math.max(0, t.box.l - 16), y: Math.max(0, t.box.t - 16), width: t.box.w + 32, height: t.box.h + 32 } });
   };
-  const offen = () => page.evaluate(() => !!(window.casoraPopup && window.casoraPopup.surface)).catch(() => false);
+  const offen = () => page.evaluate(() => !!(window.hestaraPopup && window.hestaraPopup.surface)).catch(() => false);
   const openPopup = async () => {
     for (let t = 0; t < 4 && !(await offen()); t++) {
       const at = await page.evaluate(TILE);
@@ -141,7 +141,7 @@ for (const [tag, o, url, view, mobile] of VIEWS) {
     return (el.textContent + ' ' + moons.join(' ') + ' ' + act.join(' ')).replace(/\s+/g, ' ').trim();
   };
   const stageText = () => page.evaluate(STAGE);
-  const title = () => page.evaluate(() => { const e = window.casoraPopup && window.casoraPopup.element; const t = e && e.shadowRoot.querySelector('.header-title'); return t ? t.textContent.trim() : ''; });
+  const title = () => page.evaluate(() => { const e = window.hestaraPopup && window.hestaraPopup.element; const t = e && e.shadowRoot.querySelector('.header-title'); return t ? t.textContent.trim() : ''; });
   // A point on the dial's ring (420 viewBox, ring radius 150) in page coordinates.
   const ringAt = async (deg) => {
     const b = await page.evaluate(() => { const dl = window.__pierce('.hui-dl').find((n) => n.getBoundingClientRect().width > 0); const r = dl.getBoundingClientRect(); return { x: r.x, y: r.y, w: r.width }; });
@@ -204,12 +204,12 @@ for (const [tag, o, url, view, mobile] of VIEWS) {
 
   // ── Screensaver (desktop as a wall tablet) ──
   if (!mobile) {
-    // ?casora_saver=1 lets the desktop browser start it like a wall tablet.
-    await dashboard(page, url + '/' + view + '?casora_saver=1', 3);
+    // ?hestara_saver=1 lets the desktop browser start it like a wall tablet.
+    await dashboard(page, url + '/' + view + '?hestara_saver=1', 3);
     // A touch on the reloaded page (an empty spot of the hero) – browsers allow the tone only after one.
     await page.mouse.click(1100, 260);
     await page.waitForTimeout(300);
-    await page.evaluate(() => window._casoraSaver.start());
+    await page.evaluate(() => window._hestaraSaver.start());
     const sv = await stable(page, () => { const p = document.querySelector('.cs-sv-layer .kt-sv'); return p ? p.textContent.replace(/\s+/g, ' ').trim() : null; }, undefined, { max: 8000 });
     await check(tag + ': Bildschirmschoner – Platte mit Countdown', sv && /Eier/.test(sv) && /4:\d\d/.test(sv), sv);
     await page.waitForTimeout(800);
@@ -220,7 +220,7 @@ for (const [tag, o, url, view, mobile] of VIEWS) {
   // The page was touched (taps above): the tone may play (browser autoplay rules).
   await svc('finish', EIER);
   const fin = await stable(page, () => {
-    const SV = window._casoraSaver, P = window.casoraPopup, K = window._casoraKitchenTimer;
+    const SV = window._hestaraSaver, P = window.hestaraPopup, K = window._hestaraKitchenTimer;
     const dl = window.__pierce('.hui-dl').find((n) => n.getBoundingClientRect().height > 0);
     return { saver: !!(SV && SV.shown()), popup: !!(P && P.surface), text: dl ? dl.textContent.replace(/\s+/g, ' ') : '', last: K._lastFinish || null, err: K._err || null, rounds: K._rounds, known: K._known, eier: (() => { const h = document.querySelector('home-assistant').hass, st = h.states['timer.eier']; const it = st && K.item('timer.eier', st, Date.now(), h); return st && { s: st.state, lt: st.attributes.last_transition, lc: st.last_changed, done: it.done, seen: it.doneAt != null && K.isSeen('timer.eier', it.doneAt), now: Date.now() }; })() };
   }, undefined, { max: 12000, until: (v) => v && v.popup && /Fertig/.test(v.text) });
@@ -233,20 +233,20 @@ for (const [tag, o, url, view, mobile] of VIEWS) {
   await closePopup();
   if (!mobile) await dashboard(page, url + '/' + view, 3);
   m = await stable(page, TILE, undefined, { until: (v) => v && /Fertig/.test(v.state) });
-  await check(tag + ': fertig – „Fertig“, Symbol grün und pulsiert', /Eier/.test(m.name) && /Fertig/.test(m.state) && m.anim === 'casora-kt-pulse' && m.green, m);
+  await check(tag + ': fertig – „Fertig“, Symbol grün und pulsiert', /Eier/.test(m.name) && /Fertig/.test(m.state) && m.anim === 'hestara-kt-pulse' && m.green, m);
   await tileShot('kachel-fertig');
   if (BILDER && !mobile) await page.screenshot({ path: file('dashboard-fertig') });
   // The bell lists it.
-  const bell = await stable(page, () => (window._casoraNotify && window._casoraNotify.shown || []).map((r) => r.label).filter((l) => /fertig/.test(l)), undefined, { max: 70000, until: (v) => v && v.length > 0 });
+  const bell = await stable(page, () => (window._hestaraNotify && window._hestaraNotify.shown || []).map((r) => r.label).filter((l) => /fertig/.test(l)), undefined, { max: 70000, until: (v) => v && v.length > 0 });
   await check(tag + ': Glocke – „Eier ist fertig“', (bell || []).some((l) => /Eier ist fertig/.test(l)), bell);
   if (BILDER && !mobile) {
-    await page.evaluate(() => window._casoraNotify.open(window.__pierce('.casora-bell').find((e) => e.getBoundingClientRect().width > 0) || null));
+    await page.evaluate(() => window._hestaraNotify.open(window.__pierce('.hestara-bell').find((e) => e.getBoundingClientRect().width > 0) || null));
     await page.waitForTimeout(1200);
     await page.screenshot({ path: file('glocke') });
-    await page.evaluate(() => window._casoraNotify.close());
+    await page.evaluate(() => window._hestaraNotify.close());
   }
   // „OK“ counts on every device: a second browser (own localStorage) sees it too.
-  const other = mobile ? null : await open({ width: 1440, height: 1000, scale: 1, dark: o.dark, theme: 'Casora' });
+  const other = mobile ? null : await open({ width: 1440, height: 1000, scale: 1, dark: o.dark, theme: 'Hestara' });
   if (other) {
     await dashboard(other.page, url + '/' + view, 3);
     const mo = await stable(other.page, TILE, undefined, { until: (v) => v && /Fertig/.test(v.state) });

@@ -12,17 +12,17 @@ import { chromium } from '../e2e/harness.mjs';
 const arg = (n, d) => { const i = process.argv.indexOf('--' + n); return i > -1 ? process.argv[i + 1] : d; };
 const here = path.resolve(path.dirname(fileURLToPath(import.meta.url)), '../..');
 const root = path.resolve(arg('root', here));
-const out = path.resolve(arg('out', '/tmp/casora-qa/schoner'));
+const out = path.resolve(arg('out', '/tmp/hestara-qa/schoner'));
 const [W, H] = arg('size', '1280x800').split('x').map(Number);
 const only = arg('nur', '') ? new RegExp(arg('nur', '')) : null;
 const lang = arg('lang', 'de');
 const checkCalendarFilter = process.argv.includes('--check-calendar-filter');
 fs.mkdirSync(out, { recursive: true });
 
-const comp = path.join(root, 'custom_components/casora');
+const comp = path.join(root, 'custom_components/hestara');
 const mime = { '.svg': 'image/svg+xml', '.jpg': 'image/jpeg', '.png': 'image/png', '.webp': 'image/webp', '.woff2': 'font/woff2', '.css': 'text/css', '.js': 'text/javascript', '.json': 'application/json' };
 const html = `<!doctype html><html lang="${lang}"><head><meta charset="utf-8"><style>
-@font-face{font-family:"Inter";src:url('/casora_assets/fonts/inter-4.1-latin-var.woff2') format('woff2');font-weight:100 900;}
+@font-face{font-family:"Inter";src:url('/hestara_assets/fonts/inter-4.1-latin-var.woff2') format('woff2');font-weight:100 900;}
 html,body{margin:0;height:100%;background:#000;}
 :root{--primary-font-family:"Inter",-apple-system,system-ui,sans-serif;}
 #box{position:fixed;inset:0;container-type:size;overflow:hidden;}
@@ -35,35 +35,35 @@ await page.route('**/*', (route) => {
   const u = new URL(route.request().url());
   if (u.pathname === '/') return route.fulfill({ contentType: 'text/html', body: html });
   let f = null;
-  if (u.pathname.startsWith('/casora_assets/')) f = path.join(comp, 'assets', decodeURIComponent(u.pathname.slice(15)));
+  if (u.pathname.startsWith('/hestara_assets/')) f = path.join(comp, 'assets', decodeURIComponent(u.pathname.slice(16)));
   else if (u.pathname.startsWith('/scripts/')) f = path.join(comp, decodeURIComponent(u.pathname.slice(1)));
   if (f && fs.existsSync(f)) return route.fulfill({ contentType: mime[path.extname(f)] || 'application/octet-stream', body: fs.readFileSync(f) });
   return route.fulfill({ status: 404, body: '' });
 });
 const errors = [];
 page.on('pageerror', (e) => errors.push(String(e)));
-await page.goto('http://casora.test/');
+await page.goto('http://hestara.test/');
 // The translations of the dashboard, so another language than German shows its own words.
 const i18n = path.join(comp, 'scripts/i18n', lang + '.json');
 const dict = lang !== 'de' && fs.existsSync(i18n) ? JSON.parse(fs.readFileSync(i18n, 'utf8')) : null;
 await page.evaluate(({ lang, dict }) => {
   const loc = { de: 'de-DE', en: 'en-GB', nl: 'nl-NL', fr: 'fr-FR', es: 'es-ES', it: 'it-IT', pt: 'pt-PT', pl: 'pl-PL', nb: 'nb-NO' }[lang] || 'de-DE';
-  window.casoraLocale = () => loc;
+  window.hestaraLocale = () => loc;
   const exact = (dict && (dict.exact || dict)) || {};
-  window.casoraTr = (t) => exact[t] || t;
+  window.hestaraTr = (t) => exact[t] || t;
 }, { lang, dict });
 for (const f of ['scripts/local/06a-kalender-filter.js', 'scripts/local/06-kalender.js', 'scripts/local/46-screensaver.js']) {
   if (fs.existsSync(path.join(comp, f))) await page.addScriptTag({ url: '/' + f }).catch((e) => errors.push(f + ': ' + e));
 }
-const kinds = await page.evaluate(() => window._casoraSaver.KINDS.map((k) => k.id));
-const scenes = await page.evaluate(() => window._casoraSaver.SCENES.map((s) => s.id));
+const kinds = await page.evaluate(() => window._hestaraSaver.KINDS.map((k) => k.id));
+const scenes = await page.evaluate(() => window._hestaraSaver.SCENES.map((s) => s.id));
 const TIMES = { tag: '2026-11-20T13:42:00', abend: '2026-11-20T16:18:00', nacht: '2026-11-20T21:42:00' };
 const rooms = ['living', 'kitchen', 'bedroom', 'dining'].filter((r) => fs.existsSync(path.join(comp, 'assets/rooms', r + '-demo.jpg')));
 
 const shoot = async (name, kind, at, extra) => {
   if (only && !only.test(name)) return;
   await page.evaluate(({ kind, at, rooms, extra }) => {
-    const S = window._casoraSaver, box = document.getElementById('box');
+    const S = window._hestaraSaver, box = document.getElementById('box');
     if (window.__m) window.__m.destroy();
     const now = new Date(at), day = at.slice(0, 10);
     const night = now.getHours() >= 17 || now.getHours() < 7;
@@ -71,7 +71,7 @@ const shoot = async (name, kind, at, extra) => {
     const filteredStart = +now + 60 * 60000;
     const base = { now, hass: { states: {}, themes: { darkMode: false }, locale: { language: document.documentElement.lang } },
       vars: Object.assign({ weather_entity: '' }, extra && extra.vars), sun: { rise: +new Date(day + 'T07:41:00'), set: +new Date(day + 'T16:34:00') },
-      rooms: rooms.map((r) => ({ name: { living: 'Wohnzimmer', kitchen: 'Küche', bedroom: 'Schlafzimmer', dining: 'Esszimmer' }[r], url: '/casora_assets/rooms/' + r + '-demo' + (night ? '-night' : '') + '.jpg', ref: r })),
+      rooms: rooms.map((r) => ({ name: { living: 'Wohnzimmer', kitchen: 'Küche', bedroom: 'Schlafzimmer', dining: 'Esszimmer' }[r], url: '/hestara_assets/rooms/' + r + '-demo' + (night ? '-night' : '') + '.jpg', ref: r })),
       wx: undefined, events: filterCheck ? [
         { title: filterCheck.hidden, start: filteredStart, end: filteredStart + 30 * 60000, allDay: false, cal: 'calendar.gallery' },
         { title: filterCheck.visible, start: filteredStart + 30 * 60000, end: filteredStart + 90 * 60000, allDay: false, cal: 'calendar.gallery' },
@@ -112,7 +112,7 @@ const shoot = async (name, kind, at, extra) => {
 
 for (const k of kinds) for (const t of k === 'himmel' ? ['tag', 'abend', 'nacht'] : ['tag', 'nacht']) await shoot(k + '-' + t, k, t);
 // Situations the examples do not show: [name, kind, time (a TIMES key or a local ISO time), { vars, events }].
-const TWO = { casora_screensaver_calendar_range: '2w' };
+const TWO = { hestara_screensaver_calendar_range: '2w' };
 const FULL = [[-3, 9, 0, 45, 'Zahnarzt', 'b'], [-1, 19, 0, 90, 'Elternabend', 'c'], [0, 8, 30, 45, 'Arzttermin', 'b'], [0, 12, 30, 60, 'Mittagessen'], [0, 18, 30, 90, 'Einkaufen'], [0, 20, 45, 75, 'Kino', 'c'],
   [1, 9, 0, 60, 'Wochenmarkt'], [1, 14, 0, 105, 'Fußballtraining', 'c'], [2, 11, 0, 120, 'Brunch bei Oma'], [4, 0, 0, 0, 'Papiertonne', 'b'], [4, 16, 30, 45, 'Schwimmkurs', 'c'], [4, 18, 0, 60, 'Yoga'],
   [4, 19, 30, 45, 'Elterngespräch', 'c'], [4, 20, 15, 90, 'Chorprobe'], [5, 10, 15, 45, 'Friseur', 'b'], [7, 0, 0, 0, 'Geburtstag Oma'], [7, 19, 0, 120, 'Abendessen', 'c'], [8, 0, 0, 0, 'Ausflug'], [11, 15, 0, 60, 'Kinderarzt', 'b']];
@@ -143,7 +143,7 @@ if (checkCalendarFilter) {
 for (const id of scenes) {
   if (only && !only.test('land-' + id)) continue;
   await page.evaluate(({ id }) => {
-    const S = window._casoraSaver, box = document.getElementById('box');
+    const S = window._hestaraSaver, box = document.getElementById('box');
     if (window.__m) { window.__m.destroy(); window.__m = null; }
     box.innerHTML = S.landSvg(S.SCENES.find((s) => s.id === id), 1312, 820).replace('<svg ', '<svg style="position:absolute;inset:0;width:100%;height:100%" ');
   }, { id });

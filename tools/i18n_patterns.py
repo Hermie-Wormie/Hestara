@@ -1,6 +1,6 @@
 """Order the dashboard phrase patterns so a specific pattern is tried before a general one.
 
-The runtime (casora-i18n.js) takes the first pattern that matches. A general pattern such as
+The runtime (hestara-i18n.js) takes the first pattern that matches. A general pattern such as
 "^Ø (.+)$" listed before "^Ø von (\\d+) Lampen$" therefore hides the specific one for good.
 
 For every pattern we build sample texts (groups filled with plausible values, each alternative and

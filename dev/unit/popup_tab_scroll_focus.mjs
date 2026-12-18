@@ -1,11 +1,11 @@
-// CasoraPopup keyboard focus: a scrolling .content is a tab stop; right after open (focus on .content) Tab and
+// HestaraPopup keyboard focus: a scrolling .content is a tab stop; right after open (focus on .content) Tab and
 // Shift+Tab stay inside the popup.
 //   node dev/unit/popup_tab_scroll_focus.mjs
-// @deckt: custom_components/casora/scripts/casora-core.js#_syncScrollStop,_trapTab,close
+// @deckt: custom_components/hestara/scripts/hestara-core.js#_syncScrollStop,_trapTab,close
 import fs from 'node:fs';
 import assert from 'node:assert/strict';
 
-const src = fs.readFileSync(new URL('../../custom_components/casora/scripts/casora-core.js', import.meta.url), 'utf8');
+const src = fs.readFileSync(new URL('../../custom_components/hestara/scripts/hestara-core.js', import.meta.url), 'utf8');
 const a = src.indexOf('    _syncScrollStop() {');
 const b = src.indexOf('    dismiss() {', a);
 assert.ok(a > 0 && b > a, 'popup focus methods found');
@@ -84,7 +84,7 @@ const fin = src.slice(src.indexOf("        this.removeAttribute('more-below');")
 assert.match(fin, /this\.content\.setAttribute\('tabindex', '-1'\)/, 'close resets the tab stop');
 
 // Visible keyboard ring (WCAG 2.4.7): .content keeps outline:none for tap/click, but a keyboard focus (.kbd, set on
-// focus from window._casoraKbd) shows a ring that beats the !important none.
+// focus from window._hestaraKbd) shows a ring that beats the !important none.
 {
   const ring = src.match(/\n    \.content\.kbd:focus-visible \{([^}]*)\}/);
   assert.ok(ring, 'popup CSS has a .content.kbd:focus-visible rule');
@@ -94,7 +94,7 @@ assert.match(fin, /this\.content\.setAttribute\('tabindex', '-1'\)/, 'close rese
   assert.ok(on && off, 'content focus/blur set the keyboard class');
   const cls = new Set();
   const self = { content: { classList: { toggle: (c, v) => (v ? cls.add(c) : cls.delete(c)), remove: (c) => cls.delete(c) } } };
-  const run = (expr, kbd) => new Function('window', `return (${expr})`).call(self, { _casoraKbd: kbd });
+  const run = (expr, kbd) => new Function('window', `return (${expr})`).call(self, { _hestaraKbd: kbd });
   run(on[1], true); assert.ok(cls.has('kbd'), 'Tab onto the content → ring');
   run(off[1]); assert.ok(!cls.has('kbd'), 'blur removes it');
   run(on[1], false); assert.ok(!cls.has('kbd'), 'tap/click focus (open) → no ring');

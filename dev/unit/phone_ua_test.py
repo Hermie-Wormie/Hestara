@@ -2,7 +2,7 @@
 
   uv run --python 3.14 --with homeassistant python dev/unit/phone_ua_test.py
 
-The header comes from unauthenticated requests (CasoraAssetsView has requires_auth = False), so the
+The header comes from unauthenticated requests (HestaraAssetsView has requires_auth = False), so the
 check must stay linear: the former regex "Android.*Mobile|Mobile.*Android" took quadratic time on
 "android" repeated without "mobile" (CodeQL py/polynomial-redos). Results for real UAs stay as before.
 """
@@ -17,7 +17,7 @@ import time
 ROOT = os.path.dirname(os.path.dirname(os.path.dirname(os.path.abspath(__file__))))
 sys.path.insert(0, ROOT)
 
-from custom_components.casora import assets as A  # noqa: E402
+from custom_components.hestara import assets as A  # noqa: E402
 
 # Former behaviour as reference for the result table.
 OLD_RE = re.compile(r"iPhone|iPod|Android.*Mobile|Mobile.*Android", re.I)

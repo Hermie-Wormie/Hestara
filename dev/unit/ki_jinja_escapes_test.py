@@ -16,7 +16,7 @@ import jinja2
 import yaml
 
 ROOT = os.path.dirname(os.path.dirname(os.path.dirname(os.path.abspath(__file__))))
-KI = os.path.join(ROOT, "custom_components", "casora", "ki")
+KI = os.path.join(ROOT, "custom_components", "hestara", "ki")
 
 
 def strings(x):

@@ -6,11 +6,11 @@ import unittest
 from unittest.mock import patch
 from zoneinfo import ZoneInfo
 
-PATH = Path(__file__).resolve().parents[1] / "casora_mock" / "calendar_replay.py"
+PATH = Path(__file__).resolve().parents[1] / "hestara_mock" / "calendar_replay.py"
 spec = importlib.util.spec_from_file_location("calendar_replay", PATH)
 replay = importlib.util.module_from_spec(spec)
 spec.loader.exec_module(replay)
-RULES_PATH = Path(__file__).resolve().parents[1] / "casora_mock" / "registry_rules.py"
+RULES_PATH = Path(__file__).resolve().parents[1] / "hestara_mock" / "registry_rules.py"
 rules_spec = importlib.util.spec_from_file_location("registry_rules", RULES_PATH)
 rules = importlib.util.module_from_spec(rules_spec)
 rules_spec.loader.exec_module(rules)
@@ -177,22 +177,22 @@ class CalendarObjectTest(unittest.TestCase):
         self.assertTrue(rules.has_own_object(self.REAL_SHAPE, "calendar"))
 
     def test_calendar_with_own_object_is_registered_under_mock_platform(self):
-        self.assertEqual(rules.registry_platform_for(self.REAL_SHAPE, "calendar", "casora_mock"), "casora_mock")
+        self.assertEqual(rules.registry_platform_for(self.REAL_SHAPE, "calendar", "hestara_mock"), "hestara_mock")
 
     def test_legacy_calendar_with_registry_platform_keeps_skip(self):
         legacy = {"entity_id": "calendar.naam_alt", "registry_platform": "local_calendar"}
         self.assertFalse(rules.has_own_object(legacy, "calendar"))
-        self.assertEqual(rules.registry_platform_for(legacy, "calendar", "casora_mock"), "local_calendar")
+        self.assertEqual(rules.registry_platform_for(legacy, "calendar", "hestara_mock"), "local_calendar")
 
     def test_other_domain_with_registry_platform_keeps_skip(self):
         sensor = {"entity_id": "sensor.naam_messwert", "registry_platform": "velair", "events": []}
         self.assertFalse(rules.has_own_object(sensor, "sensor"))
-        self.assertEqual(rules.registry_platform_for(sensor, "sensor", "casora_mock"), "velair")
+        self.assertEqual(rules.registry_platform_for(sensor, "sensor", "hestara_mock"), "velair")
 
     def test_calendar_without_registry_platform_gets_own_object(self):
         plain = {"entity_id": "calendar.naam_plain", "events": []}
         self.assertTrue(rules.has_own_object(plain, "calendar"))
-        self.assertEqual(rules.registry_platform_for(plain, "calendar", "casora_mock"), "casora_mock")
+        self.assertEqual(rules.registry_platform_for(plain, "calendar", "hestara_mock"), "hestara_mock")
 
     def test_calendar_with_own_object_gets_no_direct_state_write(self):
         # apply_fixture() runs before the platforms load: a direct write would make HA drop the object
@@ -210,7 +210,7 @@ class CalendarObjectTest(unittest.TestCase):
         # "events": [] is a calendar with events (none): it keeps its object and shows no events.
         empty = {"entity_id": "calendar.naam_leer", "registry_platform": "google", "events": []}
         self.assertTrue(rules.has_own_object(empty, "calendar"))
-        self.assertEqual(rules.registry_platform_for(empty, "calendar", "casora_mock"), "casora_mock")
+        self.assertEqual(rules.registry_platform_for(empty, "calendar", "hestara_mock"), "hestara_mock")
         self.assertEqual(replay.fixture_events(empty, {"calendar_export_date": "2054-11-09"},
                                                datetime(2054, 11, 8, tzinfo=timezone.utc),
                                                datetime(2054, 11, 23, tzinfo=timezone.utc)), [])
@@ -218,27 +218,27 @@ class CalendarObjectTest(unittest.TestCase):
     def test_stale_entry_under_old_platform_is_removed_and_exported_id_stays(self):
         # A house that loaded the export before still holds calendar.naam_kalender under local_calendar.
         registry = FakeRegistry({"calendar.naam_kalender": "local_calendar"})
-        rules.clear_old_platform_entry(registry, self.REAL_SHAPE, "calendar", "casora_mock")
+        rules.clear_old_platform_entry(registry, self.REAL_SHAPE, "calendar", "hestara_mock")
         entity_id = registry.create("calendar", rules.registry_platform_for(self.REAL_SHAPE, "calendar",
-                                                                            "casora_mock"), "naam_kalender")
+                                                                            "hestara_mock"), "naam_kalender")
         self.assertEqual(entity_id, "calendar.naam_kalender")
-        self.assertEqual(registry.entries, {"calendar.naam_kalender": "casora_mock"})
+        self.assertEqual(registry.entries, {"calendar.naam_kalender": "hestara_mock"})
 
     def test_entry_already_under_mock_platform_is_kept(self):
-        registry = FakeRegistry({"calendar.naam_kalender": "casora_mock"})
-        rules.clear_old_platform_entry(registry, self.REAL_SHAPE, "calendar", "casora_mock")
-        self.assertEqual(registry.entries, {"calendar.naam_kalender": "casora_mock"})
+        registry = FakeRegistry({"calendar.naam_kalender": "hestara_mock"})
+        rules.clear_old_platform_entry(registry, self.REAL_SHAPE, "calendar", "hestara_mock")
+        self.assertEqual(registry.entries, {"calendar.naam_kalender": "hestara_mock"})
 
     def test_legacy_calendar_old_entry_is_kept(self):
         legacy = {"entity_id": "calendar.naam_alt", "registry_platform": "local_calendar"}
         registry = FakeRegistry({"calendar.naam_alt": "local_calendar"})
-        rules.clear_old_platform_entry(registry, legacy, "calendar", "casora_mock")
+        rules.clear_old_platform_entry(registry, legacy, "calendar", "hestara_mock")
         self.assertEqual(registry.entries, {"calendar.naam_alt": "local_calendar"})
 
     def test_other_domain_old_entry_is_kept(self):
         sensor = {"entity_id": "sensor.naam_messwert", "registry_platform": "velair", "events": []}
         registry = FakeRegistry({"sensor.naam_messwert": "velair"})
-        rules.clear_old_platform_entry(registry, sensor, "sensor", "casora_mock")
+        rules.clear_old_platform_entry(registry, sensor, "sensor", "hestara_mock")
         self.assertEqual(registry.entries, {"sensor.naam_messwert": "velair"})
 
 

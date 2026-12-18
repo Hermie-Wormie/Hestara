@@ -3,7 +3,7 @@
 //   node dev/unit/updates_kurzfassung.mjs
 import fs from 'node:fs';
 import assert from 'node:assert/strict';
-const src = fs.readFileSync(new URL('../../custom_components/casora/scripts/local/03-popups.js', import.meta.url), 'utf8');
+const src = fs.readFileSync(new URL('../../custom_components/hestara/scripts/local/03-popups.js', import.meta.url), 'utf8');
 const m = src.match(/var sum = (String\(a\.release_summary[\s\S]*?\.filter\(Boolean\)\[0\]);/);
 assert.ok(m, 'Kurzfassung gefunden');
 const sum = (summary) => new Function('a', 'return ' + m[1])({ release_summary: summary });

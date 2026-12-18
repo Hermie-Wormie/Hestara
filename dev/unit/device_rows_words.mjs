@@ -3,7 +3,7 @@
 import fs from 'node:fs';
 import assert from 'node:assert/strict';
 
-const src = fs.readFileSync(new URL('../../custom_components/casora/scripts/local/05-standard-medien.js', import.meta.url), 'utf8');
+const src = fs.readFileSync(new URL('../../custom_components/hestara/scripts/local/05-standard-medien.js', import.meta.url), 'utf8');
 const a = src.indexOf("add('vals', '[[[ ");
 const b = src.indexOf(" ]]]'", a);
 assert.ok(a > 0 && b > a, 'vals section');
@@ -22,7 +22,7 @@ const states = {
   'sensor.state': st('sensor.state', 'on', { friendly_name: 'Bohnenbehälter leer' }),
 };
 let rows = null;
-const window = { _casoraUI: { section: (k, r) => { rows = r; return 'x'; } }, _casoraNiceState: (h, s) => (s.state === 'on' ? 'An' : s.state === 'off' ? 'Aus' : s.state) };
+const window = { _hestaraUI: { section: (k, r) => { rows = r; return 'x'; } }, _hestaraNiceState: (h, s) => (s.state === 'on' ? 'An' : s.state === 'off' ? 'Aus' : s.state) };
 new Function('window', 'states', 'hass', body)(window, states, { entities: {} });
 const v = Object.fromEntries(rows.map((r) => [r.label, r.value]));
 assert.deepEqual(v, { 'Wassertank leer': 'OK', 'Tropfschale voll': 'Bestätigt', 'Entkalken in 10 Tassen': 'Ja', Fernstart: 'An', 'Bohnenbehälter leer': 'Leer' }, JSON.stringify(v));

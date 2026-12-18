@@ -2,16 +2,16 @@
 // Gemeldet: Das Handy zeigte andere Räume, alte Namen oder eine andere Reihenfolge als
 // das Studio (u. a. beim ersten Laden ungefiltert alle Abschnitte). Erwartet: Menü
 // „Räume“ am Handy = Räume des Studios in derselben Reihenfolge, Raumseite mit dem Namen.
-import { open, usePage, studio, casoraDashboard, dashboard, check, need, finish } from './lib.mjs';
+import { open, usePage, studio, hestaraDashboard, dashboard, check, need, finish } from './lib.mjs';
 
-const dash = await casoraDashboard((d) => true);
-await need('Casora-Dashboard mit Handy-Gegenstück', dash && dash.phone);
+const dash = await hestaraDashboard((d) => true);
+await need('Hestara-Dashboard mit Handy-Gegenstück', dash && dash.phone);
 
 // 1) Räume laut Studio
 const s = await open();
 await studio(s.page, dash.url);
 const want = await s.page.evaluate(() => {
-  const p = window.__panel(), I = window.__casoraPanelInternals;
+  const p = window.__panel(), I = window.__hestaraPanelInternals;
   return p._state.compact.rooms.filter((r) => !I.isHomeRoom(r) && !(r.variables && r.variables.hide_on_phone))
     .map((r) => p._roomLabel(r));
 });
@@ -42,7 +42,7 @@ await page.waitForTimeout(1800);
 // (nicht vom Menürand abgeschnitten). Vorher fehlten dort 13 Räume ohne Hinweis.
 const menuRows = () => page.evaluate(() => {
   const m0 = document.querySelector('.hmn-menu'); if (!m0) return [];
-  // Casora-Look (Blatt von unten): die Liste unter dem Kopf scrollt, der Name steht in .hmn-name.
+  // Hestara-Look (Blatt von unten): die Liste unter dem Kopf scrollt, der Name steht in .hmn-name.
   const m = m0.querySelector('.hmn-list') || m0;
   const mr = m.getBoundingClientRect();
   return [...m.querySelectorAll('.hmn-item')].map((b) => {
@@ -79,7 +79,7 @@ const longest = got.slice().sort((a, b) => b.length - a.length)[0];
 for (const name of [...new Set([got[Math.min(1, got.length - 1)], longest])].filter(Boolean)) {
   if (!(await page.evaluate(() => !!document.querySelector('.hmn-menu')))) {
     // Im offenen Raum trägt der Knopf den Raumnamen statt „Räume“: zweiter Knopf der Leiste.
-    await page.evaluate(() => window.__pierce('casora-mobile-nav')[0]._bRooms.click());
+    await page.evaluate(() => window.__pierce('hestara-mobile-nav')[0]._bRooms.click());
     await page.waitForTimeout(1200);
   }
   await page.evaluate((n) => { const b = [...document.querySelectorAll('.hmn-menu .hmn-item')].find((x) => (x.querySelector('.hmn-name') || x.lastElementChild).textContent.trim() === n);

@@ -1,4 +1,4 @@
-// @deckt: custom_components/casora/scripts/local/05-weich-mehr.js#bucketSums,peakOf,percentile,niceScale,scaleOf,peakShare,peakIds,roomScale,stage3
+// @deckt: custom_components/hestara/scripts/local/05-weich-mehr.js#bucketSums,peakOf,percentile,niceScale,scaleOf,peakShare,peakIds,roomScale,stage3
 // Room energy popup without a house value (owner, 07.11.2026: the ring instead of the big number, and the ring learns
 // the room's usual range – one spike must not leave it empty): the ring's full scale is the 95th percentile of the room's
 // hourly maxima over 30 days (HA's long-term statistics, in W; devices summed per hour), rounded up to a nice step
@@ -8,19 +8,19 @@
 import fs from 'node:fs';
 import assert from 'node:assert/strict';
 
-const src = fs.readFileSync(new URL('../../custom_components/casora/scripts/local/05-weich-mehr.js', import.meta.url), 'utf8');
-const core = fs.readFileSync(new URL('../../custom_components/casora/scripts/casora-core.js', import.meta.url), 'utf8');
+const src = fs.readFileSync(new URL('../../custom_components/hestara/scripts/local/05-weich-mehr.js', import.meta.url), 'utf8');
+const core = fs.readFileSync(new URL('../../custom_components/hestara/scripts/hestara-core.js', import.meta.url), 'utf8');
 globalThis.window = globalThis;
 let timers = [];
 globalThis.setTimeout = (fn) => { timers.push(fn); return 0; };
 const flush = () => { const t = timers; timers = []; t.forEach((f) => f()); };
 const settle = async () => { for (let i = 0; i < 5; i++) await new Promise((r) => setImmediate(r)); };
-// The real power sum (casora-core) for the parts.
-const at = core.indexOf('window._casoraPowerSum) return;');
+// The real power sum (hestara-core) for the parts.
+const at = core.indexOf('window._hestaraPowerSum) return;');
 const start = core.lastIndexOf('(function () {', at), end = core.indexOf('})();', at) + 5;
 new Function(core.slice(start, end))();
 new Function(src)();
-const E = window._casoraSoftEnergy;
+const E = window._hestaraSoftEnergy;
 for (const f of ['bucketSums', 'peakOf', 'percentile', 'niceScale', 'scaleOf', 'peakShare', 'peakIds', 'roomScale'])
   assert.equal(typeof E[f], 'function', 'E.' + f + ' missing');
 
@@ -90,7 +90,7 @@ assert.deepEqual(E.peakIds({ sum: parts }, { 'sensor.a': P(100), 'sensor.b': { s
 let asked = [], answers = {}, fail = false;
 const hass = { states: {}, callWS: (m) => { asked.push(m); return fail ? Promise.reject(new Error('x')) : Promise.resolve(answers[m.period] || {}); } };
 const kicked = [];
-window.casoraKick = (el) => kicked.push(el);
+window.hestaraKick = (el) => kicked.push(el);
 answers = { hour: month };
 const el = {};
 assert.equal(E.roomScale(['sensor.a'], hass, el), 'wait', 'first call: waits');
@@ -126,11 +126,11 @@ assert.equal(E.roomScale(['sensor.a'], { states: {} }, null), null, 'no connecti
 
 // The stage: a dial with the usual range, the plate without statistics.
 const calls = [];
-window._casoraUI = {
+window._hestaraUI = {
   stage: (t, o) => { calls.push({ t, o }); return '<stage ' + calls.length + '>'; },
   dialPct: (v, mn, mx) => Math.max(0, Math.min(100, (v - mn) / (mx - mn) * 100)),
 };
-window.casoraEnergyHouse = () => null; // no house value (HA's energy settings without a grid power sensor)
+window.hestaraEnergyHouse = () => null; // no house value (HA's energy settings without a grid power sensor)
 // The line keeps the value together (non-breaking spaces).
 const NB = (t) => t.replace(/ (?=24|Std|W$|kW$)|(?<=bis) /g, '\u00a0');
 const node = (txt) => ({ textContent: txt, hasAttribute: () => false });
@@ -139,7 +139,7 @@ const fakeSelf = () => {
   return { nodes, shadowRoot: { querySelector: (q) => (q === '.hui-st-n' ? nodes.n : q === '.hui-st-u' ? nodes.u
     : q === '.hui-stage .hui-dl .hui-st-w' ? nodes.w : q === '.hui-st-trend' ? nodes.trend : q === '.hui-stage .hui-dl' ? nodes.dl : null) } };
 };
-window._casoraUI.dialPaint = (e, pct) => e.painted.push(pct);
+window._hestaraUI.dialPaint = (e, pct) => e.painted.push(pct);
 const C = { room: true, sum: { energy_entities: ['sensor.s1', 'sensor.s2'] } };
 answers = { hour: { 'sensor.s1': hours(720, (i) => (i % 72 === 0 ? 3100 : 300)), 'sensor.s2': hours(720, () => 120) } };
 hass.states = { 'sensor.s1': P(100), 'sensor.s2': P(24) };
@@ -193,14 +193,14 @@ const n0 = asked.length;
 E.stage3({ home: 'sensor.dev' }, { 'sensor.dev': P(50) }, hass, fakeSelf());
 assert.ok(!calls.at(-1).o.ring && asked.length === n0, 'not a room: plate, nothing asked');
 // The house known: its share wins, nothing asked.
-window.casoraEnergyHouse = () => ({ ids: ['sensor.grid'], grid: ['sensor.grid'], solar: [], battery: [] });
+window.hestaraEnergyHouse = () => ({ ids: ['sensor.grid'], grid: ['sensor.grid'], solar: [], battery: [] });
 E.stage3({ room: true, home: 'sensor.r9' }, { 'sensor.r9': P(100), 'sensor.grid': P(400) }, hass, fakeSelf());
 assert.equal(calls.at(-1).o.trend, '25 % vom Haus', 'house share first');
 assert.equal(asked.length, n0, 'no scale asked when the house is known');
 
 // Every language has both lines; the patterns match the non-breaking lines.
 for (const l of ['en', 'fr', 'es', 'it', 'nl', 'pt', 'pl', 'nb']) {
-  const j = JSON.parse(fs.readFileSync(new URL(`../../custom_components/casora/translations/dashboard/phrases/${l}.json`, import.meta.url), 'utf8'));
+  const j = JSON.parse(fs.readFileSync(new URL(`../../custom_components/hestara/translations/dashboard/phrases/${l}.json`, import.meta.url), 'utf8'));
   const all = Object.values(j).flat().filter((x) => Array.isArray(x));
   for (const [key, line, val] of [['^Spitze\\s24', 'Spitze 24 Std.: 2,9 kW', '2,9 kW'], ['^Üblich\\sbis','Üblich bis 500 W', '500 W']]) {
     const p = all.find((x) => String(x[0]).startsWith(key));

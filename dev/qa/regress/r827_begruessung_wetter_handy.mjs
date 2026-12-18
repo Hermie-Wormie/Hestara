@@ -1,15 +1,15 @@
 // @zustand: arbeit
 // @parallel: allein
-// @deckt: custom_components/casora/scripts/casora-core.js#casoraFitTitle dashboards/casora/button_card_templates.json#casora_mobile_weather
+// @deckt: custom_components/hestara/scripts/hestara-core.js#hestaraFitTitle dashboards/hestara/button_card_templates.json#hestara_mobile_weather
 // #197: on the phone's Home the time-of-day greeting ("Goedemiddag", 32 px) ran into the weather text on the right
 // ("Gedeeltelijk bewolkt") at 390 px. The title kept a fixed 145 px for the weather, a long weather text is wider.
 // Expected (Studio hint): a long greeting gets smaller and stays on one line, and it never touches the weather.
-import { open, usePage, studio, casoraDashboard, dashboard, fakeStates, check, need, finish, atFinish } from './lib.mjs';
+import { open, usePage, studio, hestaraDashboard, dashboard, fakeStates, check, need, finish, atFinish } from './lib.mjs';
 import { ws } from '../ws.mjs';
 
-const d = await casoraDashboard((x) => x.url === 'qa-arbeit');
+const d = await hestaraDashboard((x) => x.url === 'qa-arbeit');
 await need('dashboard with a phone twin', d && d.phone, d && d.url);
-const SHOT = process.env.CASORA_SHOT_DIR;
+const SHOT = process.env.HESTARA_SHOT_DIR;
 const c = await ws();
 const [desk0, phone0] = [await c.cmd({ type: 'lovelace/config', url_path: d.url }), await c.cmd({ type: 'lovelace/config', url_path: d.phone.url })];
 c.close();
@@ -18,13 +18,13 @@ const wx = (JSON.stringify(phone0).match(/"weather_entity":"(weather\.[^"]+)"/) 
 await need('phone header with a weather entity', wx, null);
 
 {
-  const { page } = await open({ width: 1440, height: 900, dark: false, theme: 'Casora' });
+  const { page } = await open({ width: 1440, height: 900, dark: false, theme: 'Hestara' });
   usePage(page);
   await studio(page, d.url);
   const ok = await page.evaluate(async () => {
     const p = window.__panel(), V = p._state.compact.rooms[0].variables;
-    V.casora_greeting = 'time';
-    delete V.casora_greeting_next;
+    V.hestara_greeting = 'time';
+    delete V.hestara_greeting_next;
     return p._save();
   });
   await need('greeting saved', ok);
@@ -54,13 +54,13 @@ const GREET = { de: ['Guten Tag', 'Guten Abend'], nl: ['Goedemiddag', 'Goedenavo
 for (const [width, langs] of ROUNDS) {
   for (const lang of langs) {
     for (const [hi, h] of HOURS.entries()) {
-      const { page: pp, context, browser } = await open({ width, height: 844, mobile: true, scale: 2, dark: false, theme: 'Casora', lang });
+      const { page: pp, context, browser } = await open({ width, height: 844, mobile: true, scale: 2, dark: false, theme: 'Hestara', lang });
       usePage(pp);
       const t = new Date(); t.setHours(h, 30, 0, 0);
       await context.clock.setFixedTime(t);
       await dashboard(pp, d.phone.url + '/' + (d.phone.config.views[0].path || '0'), 3);
       const want = GREET[lang][hi];
-      // Wait for the translated greeting (casora-i18n loads after the first render).
+      // Wait for the translated greeting (hestara-i18n loads after the first render).
       await pp.waitForFunction((w) => (window.__pierce('span[data-no-i18n]') || []).some((e) => e.textContent === w), want, { timeout: 30000 }).catch(() => {});
       await pp.waitForTimeout(800);
       for (const cond of CONDS) {

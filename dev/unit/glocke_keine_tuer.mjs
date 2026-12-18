@@ -1,7 +1,7 @@
 // Glocke: Sensoren, die nur technisch device_class door tragen, sind keine Türen (03.10.2026).
 // Tankerkönig legt je Tankstelle einen „Status“-Sensor (an = geöffnet) mit device_class door an –
-// die Glocke meldete „… Status ist offen“. window.casoraNotAnOpening (00-finder.js) erkennt
-// solche Plattformen, Sensoren mit Ortsangabe und Diagnose-Entitäten; casora-core.js fragt es
+// die Glocke meldete „… Status ist offen“. window.hestaraNotAnOpening (00-finder.js) erkennt
+// solche Plattformen, Sensoren mit Ortsangabe und Diagnose-Entitäten; hestara-core.js fragt es
 // vor jeder „ist offen“-Meldung.
 //   node dev/unit/glocke_keine_tuer.mjs
 import fs from 'node:fs';
@@ -11,9 +11,9 @@ globalThis.window = globalThis;
 globalThis.document = { querySelector: () => null };
 globalThis.customElements = { whenDefined: () => new Promise(() => {}), get: () => null };
 const src = (p) => fs.readFileSync(new URL('../../' + p, import.meta.url), 'utf8');
-new Function(src('custom_components/casora/scripts/local/00-finder.js'))();
+new Function(src('custom_components/hestara/scripts/local/00-finder.js'))();
 
-const no = window.casoraNotAnOpening;
+const no = window.hestaraNotAnOpening;
 assert.equal(typeof no, 'function');
 const h = { states: {}, entities: {} };
 const add = (id, platform, attrs, extra) => {
@@ -36,9 +36,9 @@ assert.equal(no(h, 'binary_sensor.fenster_bad'), false, 'echtes Fenster bleibt')
 assert.equal(no(h, 'binary_sensor.ohne_registry'), false, 'ohne Registry-Eintrag bleibt');
 assert.equal(no(null, 'binary_sensor.x'), false, 'ohne hass kein Fehler');
 
-// Die Glocke (casora-core.js) fragt vor „ist offen“.
-const core = src('custom_components/casora/scripts/casora-core.js');
+// Die Glocke (hestara-core.js) fragt vor „ist offen“.
+const core = src('custom_components/hestara/scripts/hestara-core.js');
 const doors = core.slice(core.indexOf("if (on('doors')"), core.indexOf("' ist offen'"));
 assert.ok(/notAnOpening\(hass, id\)/.test(doors), 'Glocke prüft notAnOpening vor der Tür-Meldung');
-assert.ok(/window\.casoraNotAnOpening/.test(core), 'Glocke nutzt casoraNotAnOpening');
+assert.ok(/window\.hestaraNotAnOpening/.test(core), 'Glocke nutzt hestaraNotAnOpening');
 console.log('ok glocke_keine_tuer');

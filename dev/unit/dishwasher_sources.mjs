@@ -1,4 +1,4 @@
-// Dishwasher fields from the shared source table (00-finder.js casoraLaundryFind, `dish` per source), after #48:
+// Dishwasher fields from the shared source table (00-finder.js hestaraLaundryFind, `dish` per source), after #48:
 // the dishwasher kept its own key lists and missed what the washer already knew. Home Connect Local (homeconnect_ws)
 // and Home Connect Alt (ekutner, entity_id ends) by platform,
 // card variables first, key before the German name, Miele (door by device class), roles (laundry lists stay
@@ -7,10 +7,10 @@
 import fs from 'node:fs';
 import assert from 'node:assert/strict';
 
-const dir = new URL('../../custom_components/casora/', import.meta.url);
+const dir = new URL('../../custom_components/hestara/', import.meta.url);
 const src = fs.readFileSync(new URL('scripts/local/02-devices.js', dir), 'utf8');
 const finder = fs.readFileSync(new URL('scripts/local/00-finder.js', dir), 'utf8');
-const types = fs.readFileSync(new URL('panel/casora-panel-types.js', dir), 'utf8');
+const types = fs.readFileSync(new URL('panel/hestara-panel-types.js', dir), 'utf8');
 globalThis.window = globalThis;
 globalThis.document = { querySelector: () => null, addEventListener() {}, head: { appendChild() {} }, createElement: () => ({ style: {} }) };
 globalThis.addEventListener = () => {};
@@ -21,11 +21,11 @@ const block = (from, start) => {
   assert.ok(a > 0 && b > a, 'block found: ' + start);
   new Function(from.slice(a, b + 6))();
 };
-block(finder, '(function () {\n  if (window.casoraLaundryFind) return;');
-block(src, '(function () {\n  if (window._casoraLaundry) return;');
-block(src, '(function () {\n  if (window._casoraDish || !window._casoraLaundry) return;');
-const LF = globalThis.casoraLaundryFind;
-const D = globalThis._casoraDish;
+block(finder, '(function () {\n  if (window.hestaraLaundryFind) return;');
+block(src, '(function () {\n  if (window._hestaraLaundry) return;');
+block(src, '(function () {\n  if (window._hestaraDish || !window._hestaraLaundry) return;');
+const LF = globalThis.hestaraLaundryFind;
+const D = globalThis._hestaraDish;
 
 // [domain, id suffix, translation_key, attributes]
 const house = (dev, platform, list, state = {}) => {
@@ -104,7 +104,7 @@ console.log('ok Home Connect Local');
   Object.entries(w2).forEach(([k, v]) => assert.equal(c2[k], v, 'Alt: ' + k));
   assert.deepEqual(c2.opts.map((o) => o[0]), ['switch.' + ha + '_dishcare_dishwasher_option_extradry',
     'switch.' + ha + '_dishcare_dishwasher_option_halfload'], 'Alt: option switches');
-  assert.equal(globalThis._casoraLaundry.state(h.states, st)[0], 'Läuft', 'Alt: Home Connect key as state');
+  assert.equal(globalThis._hestaraLaundry.state(h.states, st)[0], 'Läuft', 'Alt: Home Connect key as state');
   // The same entity_id ends on another platform are not Home Connect Alt's.
   const other = JSON.parse(JSON.stringify(h));
   Object.values(other.entities).forEach((e) => { e.platform = 'template'; });

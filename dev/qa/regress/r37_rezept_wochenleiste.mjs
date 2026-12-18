@@ -5,17 +5,17 @@
 // setzte kein white-space:normal. Erwartet: höchstens zwei Zeilen, bei Überlänge mit Ellipse.
 // Rendert R.weekHtml() (03-popups.js, wie im Test-HA geladen) mit einem langen Namen in einem
 // nowrap-Rahmen in Popup-Breite und misst die Zeilen. Nichts wird in HA gespeichert.
-import { open, usePage, casoraDashboard, studioDashboard, dashboard, check, need, finish } from './lib.mjs';
+import { open, usePage, hestaraDashboard, studioDashboard, dashboard, check, need, finish } from './lib.mjs';
 
-const dash = (await casoraDashboard()) || { url: await studioDashboard(), config: { views: [{}] } };
+const dash = (await hestaraDashboard()) || { url: await studioDashboard(), config: { views: [{}] } };
 await need('Dashboard', dash && dash.url);
-const { page } = await open({ width: 1440, height: 900, theme: 'Casora', dark: false });
+const { page } = await open({ width: 1440, height: 900, theme: 'Hestara', dark: false });
 usePage(page);
 await dashboard(page, dash.url + '/' + (dash.config.views[0].path || '0'), 1);
-await need('Rezept-Skript geladen', await page.evaluate(() => !!(window._casoraRecipe && window._casoraRecipe.weekHtml && window._casoraHH)));
+await need('Rezept-Skript geladen', await page.evaluate(() => !!(window._hestaraRecipe && window._hestaraRecipe.weekHtml && window._hestaraHH)));
 
 const r = await page.evaluate(() => {
-  const R = window._casoraRecipe;
+  const R = window._hestaraRecipe;
   const keep = R.cal.list;
   const now = new Date();
   R.cal.list = [{ when: now, name: 'Zucchini-Käse-Lasagne mit Ricotta und Basilikum', min: 60 },

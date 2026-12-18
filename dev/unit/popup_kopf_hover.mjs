@@ -1,13 +1,13 @@
 // Popup head buttons (13.11.2026): the gear had no hover disc, only the X (and ‹) had one. Every round head
 // button (X, gear, ‹) takes the same hover disc from one shared rule, on pointer devices only (hover: hover).
-// Renders the real popup markup + BASE_CSS from casora-core.js in Chromium and hovers each button.
+// Renders the real popup markup + BASE_CSS from hestara-core.js in Chromium and hovers each button.
 //   node dev/unit/popup_kopf_hover.mjs
 import fs from 'node:fs';
 import os from 'node:os';
 import path from 'node:path';
 import assert from 'node:assert/strict';
 
-const core = fs.readFileSync(new URL('../../custom_components/casora/scripts/casora-core.js', import.meta.url), 'utf8');
+const core = fs.readFileSync(new URL('../../custom_components/hestara/scripts/hestara-core.js', import.meta.url), 'utf8');
 const BTNS = ['header-close', 'header-gear', 'header-back'];
 
 // Static part (also without a browser): one hover rule names all three buttons, inside @media (hover: hover).
@@ -33,7 +33,7 @@ try { ({ chromium } = await import(pw)); } catch (e) {
 }
 
 // The popup's shadow markup as the constructor writes it.
-const m0 = core.indexOf('root.innerHTML =', core.indexOf('class CasoraPopup extends HTMLElement'));
+const m0 = core.indexOf('root.innerHTML =', core.indexOf('class HestaraPopup extends HTMLElement'));
 const m1 = core.indexOf("'</div>';", m0) + "'</div>'".length;
 const markup = new Function('BASE_CSS', 'return (' + core.slice(m0 + 'root.innerHTML ='.length, m1) + ');')(css);
 
@@ -45,7 +45,7 @@ for (const scheme of ['light', 'dark']) {
     await pg.setContent('<body style="margin:0"><div id="h"></div></body>');
     await pg.evaluate((html) => {
       const h = document.getElementById('h');
-      h.setAttribute('soft', ''); h.setAttribute('data-casora-pv', 'v3'); h.setAttribute('has-back', '');
+      h.setAttribute('soft', ''); h.setAttribute('data-hestara-pv', 'v3'); h.setAttribute('has-back', '');
       h.style.display = 'block';
       const r = h.attachShadow({ mode: 'open' });
       r.innerHTML = html;

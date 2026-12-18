@@ -1,6 +1,6 @@
 // Issue #75: a custom card pasted in the Studio could not be removed again - saving stayed locked.
 //   node dev/unit/custom_card_round_trip.mjs
-// The Studio hosted every pasted card in a casora_custom tile, containers too (cards: or card:, e.g. a swipe
+// The Studio hosted every pasted card in a hestara_custom tile, containers too (cards: or card:, e.g. a swipe
 // card or auto-entities). Reading a dashboard gives a hosted container back unhosted (unhostContainers), so the
 // round trip check on the next load differed and saving was off for good, even after removing the card.
 //   1. Whatever "Custom card" / "Edit card" / "Move into the tile row" put in a row survives save + load.
@@ -11,7 +11,7 @@
 import fs from 'node:fs';
 import assert from 'node:assert/strict';
 
-const src = fs.readFileSync(new URL('../../custom_components/casora/panel/casora-panel.js', import.meta.url), 'utf8');
+const src = fs.readFileSync(new URL('../../custom_components/hestara/panel/hestara-panel.js', import.meta.url), 'utf8');
 function grab(re) {
   const m = re.exec(src);
   assert.ok(m, 'not found: ' + re);
@@ -57,10 +57,10 @@ const code = [
 const X = new Function(code)();
 
 const json = (x) => JSON.parse(JSON.stringify(x));
-const dash = (tiles) => ({ views: [{ type: 'custom:casora-view', title: 'Home', path: 'home', layout: {}, cards: [
-  { type: 'custom:button-card', template: 'casora_room', name: 'Home', variables: {} },
-  { type: 'custom:button-card', template: 'casora_nav' },
-  { type: 'custom:casora-smart-row', cards: tiles || [] }] }] });
+const dash = (tiles) => ({ views: [{ type: 'custom:hestara-view', title: 'Home', path: 'home', layout: {}, cards: [
+  { type: 'custom:button-card', template: 'hestara_room', name: 'Home', variables: {} },
+  { type: 'custom:button-card', template: 'hestara_nav' },
+  { type: 'custom:hestara-smart-row', cards: tiles || [] }] }] });
 const save = (st) => json(X.expandConfig(st.compact, st.scaffold, st.extras, st.templates));
 // What _load checks: the stored file against its own rebuild.
 const loads = (cfg) => { const st = X.extractConfig(cfg); return X.roundTrips(X.expandConfig(st.compact, st.scaffold, st.extras, st.templates), cfg); };
@@ -108,10 +108,10 @@ for (const [what, text] of Object.entries(PASTED)) {
   assert.ok(loads(save(st)), 'Custom card dialog: ' + what + ' round trips');
 }
 {
-  // A hosted card edited into a container leaves its host; a Casora tile edited into a bare card gets one.
+  // A hosted card edited into a container leaves its host; a Hestara tile edited into a bare card gets one.
   const st = X.extractConfig(dash([
     X.wrapCustomCard({ type: 'custom:some-card' }, { size: 'auto' }),
-    { type: 'custom:button-card', template: 'casora_light', entity: 'light.example', variables: { size: 'auto' } },
+    { type: 'custom:button-card', template: 'hestara_light', entity: 'light.example', variables: { size: 'auto' } },
   ]));
   const [hosted, light] = st.compact.rooms[0].tiles;
   await editRaw.call(fakePanel(PASTED.swipe), st.compact.rooms[0], hosted);
@@ -123,7 +123,7 @@ for (const [what, text] of Object.entries(PASTED)) {
   assert.ok(loads(save(st)), 'edited cards round trip');
 }
 assert.match(src, /concat\(\[hostCard\(moved\)\]\)/, '"Move into the tile row" hosts like reading does');
-assert.match(fs.readFileSync(new URL('../../custom_components/casora/panel/casora-panel-import.js', import.meta.url), 'utf8'),
+assert.match(fs.readFileSync(new URL('../../custom_components/hestara/panel/hestara-panel-import.js', import.meta.url), 'utf8'),
   /\(I\.hostCard \|\| I\.wrapCustomCard\)\(card\)/, 'Hemma import hosts like reading does');
 
 // ── 2. dashboards saved with a Studio host around a container load unlocked ──────
@@ -132,17 +132,17 @@ assert.match(fs.readFileSync(new URL('../../custom_components/casora/panel/casor
     const cfg = dash([X.wrapCustomCard(X.parsePasted(PASTED[what]).card, { size: 'auto' })]);
     assert.ok(loads(json(cfg)), what + ' hosted before 26.10.62 loads unlocked');
   }
-  // A host with something the Studio does not write stays a difference (casora_ui_managed, own name).
+  // A host with something the Studio does not write stays a difference (hestara_ui_managed, own name).
   const odd = X.wrapCustomCard(X.parsePasted(PASTED.swipe).card);
   odd.name = 'Something else';
   assert.ok(!loads(dash([odd])), 'a host the Studio would not have written still locks');
   // Phone half: the same host inside a section's row.
   const host = X.wrapCustomCard(X.parsePasted(PASTED.swipe).card, { size: 'auto' });
   const phone = (tile) => ({ views: [{ type: 'panel', path: 'home', cards: [
-    { type: 'custom:button-card', template: 'casora_mobile_bg' },
-    { type: 'custom:casora-smart-row', cards: [
-      { type: 'custom:button-card', template: 'casora_mobile_header', name: 'Kitchen' },
-      { type: 'custom:casora-smart-row', cards: [tile] }] }] }] });
+    { type: 'custom:button-card', template: 'hestara_mobile_bg' },
+    { type: 'custom:hestara-smart-row', cards: [
+      { type: 'custom:button-card', template: 'hestara_mobile_header', name: 'Kitchen' },
+      { type: 'custom:hestara-smart-row', cards: [tile] }] }] }] });
   assert.ok(X.phoneRoundTrips(phone(X.hostBareTiles([host])[0]), phone(host)), 'phone half with a Studio host round trips');
   assert.ok(!X.phoneRoundTrips(phone(X.hostBareTiles([odd])[0]), phone(odd)), 'phone: other hosts still differ');
 }
@@ -151,14 +151,14 @@ assert.match(fs.readFileSync(new URL('../../custom_components/casora/panel/casor
 {
   const odd = X.wrapCustomCard(X.parsePasted(PASTED.swipe).card);
   odd.name = 'Something else';
-  const keep = { type: 'custom:button-card', template: 'casora_light', entity: 'light.example' };
+  const keep = { type: 'custom:button-card', template: 'hestara_light', entity: 'light.example' };
   const bare = { type: 'tile', entity: 'light.example' };   // hand-written, reading hosts it
   const cfg = json(dash([keep, odd, bare]));
   const st = X.extractConfig(cfg);
   const rebuilt = X.expandConfig(st.compact, st.scaffold, st.extras, st.templates);
   const lossy = X.lossyTiles(st, X.unhostStudioHosts(cfg), rebuilt);
   const tiles = st.compact.rooms[0].tiles;
-  assert.deepEqual(lossy, [tiles[1], tiles[2]], 'the two tiles that would change, not the Casora tile');
+  assert.deepEqual(lossy, [tiles[1], tiles[2]], 'the two tiles that would change, not the Hestara tile');
 
   // _markDirty as written in the panel.
   const markDirty = new Function('lossyLeft', 'LOSSY_TILE_MSG', 'trLabel', 'return function () {' + method('_markDirty() {') + '\n};')(X.lossyLeft, X.LOSSY_TILE_MSG, (s) => s);
@@ -192,7 +192,7 @@ assert.match(fs.readFileSync(new URL('../../custom_components/casora/panel/casor
 
   // Something outside the tiles differs: no way out by removing tiles.
   const other = json(dash([odd]));
-  other.views[0].cards[0].variables = { casora_entity_users: { 'light.x': ['u1'] } };   // recomputed from tiles
+  other.views[0].cards[0].variables = { hestara_entity_users: { 'light.x': ['u1'] } };   // recomputed from tiles
   const so = X.extractConfig(other);
   assert.equal(X.lossyTiles(so, other, X.expandConfig(so.compact, so.scaffold, so.extras, so.templates)), null,
     'a difference outside the tiles stays locked');

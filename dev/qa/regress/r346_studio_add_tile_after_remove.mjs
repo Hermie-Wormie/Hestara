@@ -1,6 +1,6 @@
 // @zustand: arbeit
 // @parallel: allein
-// @deckt: custom_components/casora/panel/casora-panel.js custom_components/casora/panel/casora-panel-b.js
+// @deckt: custom_components/hestara/panel/hestara-panel.js custom_components/hestara/panel/hestara-panel-b.js
 // Issue #71 (stalakerob, 26.10.2026): after removing a tile in the Studio, "Add a tile" was gone until a reload or
 // saving and editing again. Cause: the removed tile stayed selected, and the tile list leaves out "Add a tile" while a
 // tile is open in the editor. Expected: Tiles › open a tile › "Remove tile" → the tile list shows "Add a tile"

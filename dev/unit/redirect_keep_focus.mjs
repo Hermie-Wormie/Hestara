@@ -1,4 +1,4 @@
-// @deckt: custom_components/casora/scripts/casora-redirect.js
+// @deckt: custom_components/hestara/scripts/hestara-redirect.js
 // The soft keyboard shrinks an Android WebView to ~1097x318, the height query matches and the redirect
 // closed the popup the user was typing in. Expected: no switch while a text field has focus (also inside a
 // shadow root). There is no re-check on focusout: the keyboard gives the height back about a second after
@@ -8,14 +8,14 @@ import assert from 'node:assert/strict';
 import fs from 'node:fs';
 import vm from 'node:vm';
 
-const src = fs.readFileSync(new URL('../../custom_components/casora/scripts/casora-redirect.js', import.meta.url), 'utf8');
+const src = fs.readFileSync(new URL('../../custom_components/hestara/scripts/hestara-redirect.js', import.meta.url), 'utf8');
 
 function setup({ toggle = 'on' } = {}) {
   const timers = [];
   const docHandlers = {};
   const mq = { matches: false, handlers: [], addEventListener(_, f) { this.handlers.push(f); } };
   const hass = {
-    states: { 'input_boolean.casora_dashboard_redirect': { state: toggle } },
+    states: { 'input_boolean.hestara_dashboard_redirect': { state: toggle } },
     panels: { 'house-test': {}, 'house-test-mobile': {} },
   };
   const doc = {
@@ -57,7 +57,7 @@ for (const [name, el] of [
   ['input', { tagName: 'INPUT', type: 'text' }],
   ['textarea', { tagName: 'TEXTAREA' }],
   ['contenteditable', { tagName: 'DIV', isContentEditable: true }],
-  ['input in a shadow root', { tagName: 'CASORA-POPUP', shadowRoot: { activeElement: { tagName: 'INPUT', type: 'search' } } }],
+  ['input in a shadow root', { tagName: 'HESTARA-POPUP', shadowRoot: { activeElement: { tagName: 'INPUT', type: 'search' } } }],
 ]) {
   const t = setup();
   t.doc.activeElement = el;

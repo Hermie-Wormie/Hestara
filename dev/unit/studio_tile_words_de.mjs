@@ -1,14 +1,14 @@
 // The Studio speaks like the dashboard (wortliste; design audit 14.11.2026): the font sample read „Lichter 2 An“ (a count
 // with its state word is lower case, wortliste „Zahl + Zustandswort“: „2 an“), and the preview's fallback thermostat word
-// (tileStateWord in casora-panel.js, for tiles without a Casora template) read „21.4° · Aus“ with a decimal point where
-// the dashboard writes „21,4°“ (numbers in the user's locale, casoraNum). The fallback words are English and go through
+// (tileStateWord in hestara-panel.js, for tiles without a Hestara template) read „21.4° · Aus“ with a decimal point where
+// the dashboard writes „21,4°“ (numbers in the user's locale, hestaraNum). The fallback words are English and go through
 // the panel's table, whose thermostat patterns now take the decimal comma.
 //   node dev/unit/studio_tile_words_de.mjs
 import fs from 'node:fs';
 import assert from 'node:assert/strict';
 
 const read = (p) => fs.readFileSync(new URL('../../' + p, import.meta.url), 'utf8');
-const de = JSON.parse(read('custom_components/casora/translations/panel/de.json'));
+const de = JSON.parse(read('custom_components/hestara/translations/panel/de.json'));
 
 // 1. Counts with a state word stay lower case in the German panel table.
 const flat = [];
@@ -18,14 +18,14 @@ for (const [k, v] of flat) if (STATE.test(v)) assert.equal(v, v.replace(/ (\S+)$
 assert.equal((de.exact || de)['2 on'], '2 an', 'de.json: „2 on“ → „2 an“');
 
 // 2. The thermostat preview writes its room reading in the locale.
-const src = read('custom_components/casora/panel/casora-panel.js');
+const src = read('custom_components/hestara/panel/hestara-panel.js');
 const a = src.indexOf('const tileStateWord = (kind, tile, ent, states, hass, settings) => {');
 assert.ok(a > 0, 'tileStateWord found');
 const b = src.indexOf('\n};', a) + 3;
 const n0 = src.indexOf('const numText = ');
 const n1 = src.indexOf('\n', src.indexOf('\n', n0) + 1);
 const make = (window) => new Function('window', src.slice(n0, n1) + '\n' + src.slice(a, b) + '\nreturn tileStateWord;')(window);
-const win = { casoraLocale: () => 'de-DE' };
+const win = { hestaraLocale: () => 'de-DE' };
 const word = make(win);
 const ent = { entity_id: 'climate.qa', state: 'off', attributes: { current_temperature: 21.43 } };
 const got = word('thermostat', { variables: {} }, ent, { 'climate.qa': ent }, null);

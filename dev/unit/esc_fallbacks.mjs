@@ -1,29 +1,29 @@
-// Every local escape fallback really escapes: a module may run before casora-core.js is loaded (the loader waits 15 s).
+// Every local escape fallback really escapes: a module may run before hestara-core.js is loaded (the loader waits 15 s).
 //   node dev/unit/esc_fallbacks.mjs
-// Each `esc = …` declaration in scripts/local/*.js that guards on window.casoraEsc (`casoraEsc ||`, `casoraEsc ?` or
-// `typeof window.casoraEsc`; one line or several, up to the `;` at bracket depth 0) is evaluated twice:
+// Each `esc = …` declaration in scripts/local/*.js that guards on window.hestaraEsc (`hestaraEsc ||`, `hestaraEsc ?` or
+// `typeof window.hestaraEsc`; one line or several, up to the `;` at bracket depth 0) is evaluated twice:
 //   1. window = {} (core late): & < > " ' come out as entities, null/undefined do not throw,
-//   2. window = { casoraEsc: <core's esc> }: the output is exactly core's.
+//   2. window = { hestaraEsc: <core's esc> }: the output is exactly core's.
 // Every line with such a guard must lie inside one of those declarations, else the test fails (a fallback it cannot run).
-// @deckt: custom_components/casora/scripts/local/*.js custom_components/casora/scripts/casora-core.js#casoraEsc
+// @deckt: custom_components/hestara/scripts/local/*.js custom_components/hestara/scripts/hestara-core.js#hestaraEsc
 import fs from 'node:fs';
 import path from 'node:path';
 import assert from 'node:assert/strict';
 
 const ROOT = new URL('../../', import.meta.url);
-const SCRIPTS = new URL('custom_components/casora/scripts/', ROOT);
+const SCRIPTS = new URL('custom_components/hestara/scripts/', ROOT);
 const LOCAL = new URL('local/', SCRIPTS);
 
-// Core's esc: run the casora-esc block against a fake window.
-const core = fs.readFileSync(new URL('casora-core.js', SCRIPTS), 'utf8');
-const a = core.indexOf('// casora-esc:begin'), b = core.indexOf('// casora-esc:end');
-assert.ok(a >= 0 && b > a, 'casora-esc block in casora-core.js');
+// Core's esc: run the hestara-esc block against a fake window.
+const core = fs.readFileSync(new URL('hestara-core.js', SCRIPTS), 'utf8');
+const a = core.indexOf('// hestara-esc:begin'), b = core.indexOf('// hestara-esc:end');
+assert.ok(a >= 0 && b > a, 'hestara-esc block in hestara-core.js');
 const coreWin = {};
 new Function('window', core.slice(a, b))(coreWin);
-const coreEsc = coreWin.casoraEsc;
-assert.equal(typeof coreEsc, 'function', 'core defines window.casoraEsc');
+const coreEsc = coreWin.hestaraEsc;
+assert.equal(typeof coreEsc, 'function', 'core defines window.hestaraEsc');
 
-const GUARD = /casoraEsc\s*(?:\|\||\?)|typeof\s+window\.casoraEsc/;
+const GUARD = /hestaraEsc\s*(?:\|\||\?)|typeof\s+window\.hestaraEsc/;
 const found = [];
 const unreached = [];
 for (const f of fs.readdirSync(LOCAL).filter((n) => n.endsWith('.js')).sort()) {
@@ -49,7 +49,7 @@ for (const f of fs.readdirSync(LOCAL).filter((n) => n.endsWith('.js')).sort()) {
     if (GUARD.test(line) && !covered.has(i + 1)) unreached.push('local/' + f + ':' + (i + 1));
   });
 }
-assert.equal(unreached.length, 0, 'a casoraEsc fallback the test cannot run: ' + unreached.join(', '));
+assert.equal(unreached.length, 0, 'a hestaraEsc fallback the test cannot run: ' + unreached.join(', '));
 assert.ok(found.length > 0, 'found esc fallbacks');
 
 const NASTY = '& < > " \'';
@@ -61,7 +61,7 @@ for (const { where, expr } of found) {
     const rest = out.replace(/&(?:amp|lt|gt|quot|apos|#39|#34|#38|#60|#62);/g, '');
     if (/[<>"'&]/.test(rest)) bad.push(where + ': fallback leaves raw characters: ' + JSON.stringify(out));
     for (const v of [null, undefined]) make({})(v);
-    const withCore = make({ casoraEsc: coreEsc });
+    const withCore = make({ hestaraEsc: coreEsc });
     for (const s of [NASTY, 'plain', 'a<b>&"c\'', '', null, undefined, 5]) {
       assert.equal(withCore(s), coreEsc(s), where + ': with core present the output differs for ' + JSON.stringify(s));
     }

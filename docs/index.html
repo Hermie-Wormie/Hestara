@@ -3,13 +3,13 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
-<title data-de="Casora für Home Assistant">Casora for Home Assistant</title>
-<script src="https://sh1ft-w.github.io/bar.js" data-project="casora" defer></script>
-<meta name="description" content="Casora is a calm, photo-backed dashboard for Home Assistant. It finds your devices, sorts them into rooms and lets you shape the rest in a visual studio. For desktop, wall tablet and phone.">
+<title data-de="Hestara für Home Assistant">Hestara for Home Assistant</title>
+<script src="https://sh1ft-w.github.io/bar.js" data-project="hestara" defer></script>
+<meta name="description" content="Hestara is a calm, photo-backed dashboard for Home Assistant. It finds your devices, sorts them into rooms and lets you shape the rest in a visual studio. For desktop, wall tablet and phone.">
 <meta name="color-scheme" content="light dark">
 <meta name="theme-color" content="#F4EFE7" media="(prefers-color-scheme: light)">
 <meta name="theme-color" content="#24211E" media="(prefers-color-scheme: dark)">
-<meta property="og:title" content="Casora for Home Assistant">
+<meta property="og:title" content="Hestara for Home Assistant">
 <meta property="og:description" content="A calm home dashboard that sets itself up. Designed room by room in a visual studio.">
 <meta property="og:image" content="https://sh1ft-w.github.io/casora/images/readme-title-social.png">
 <link rel="icon" href="images/icon.png">
@@ -17,7 +17,7 @@
 <link rel="stylesheet" href="https://sh1ft-w.github.io/theme/v2/theme.css">
 <script src="https://sh1ft-w.github.io/theme/v2/theme.js"></script>
 <style>
-/* Casora-Palette aus custom_components/casora/theme_weich.yaml; Dunkel folgt dem System oder dem Schalter oben rechts */
+/* Hestara-Palette aus custom_components/hestara/theme_weich.yaml; Dunkel folgt dem System oder dem Schalter oben rechts */
 :root {
   --accent: var(--ton); --font: "Archivo", -apple-system, BlinkMacSystemFont, system-ui, sans-serif; --display: var(--font); --mono: ui-monospace, "SF Mono", Menlo, monospace;
   --bg: #F4EFE7; --bg-2: #ECE5DA; --card: #FBF8F3; --card-2: #F0E9DF;
@@ -262,7 +262,7 @@ footer .fine { flex-basis: 100%; }
 
 <div class="navwrap">
   <nav class="nav" aria-label="Site">
-    <a class="brand" href="#top"><img src="images/icon.png" alt="">Casora</a>
+    <a class="brand" href="#top"><img src="images/icon.png" alt="">Hestara</a>
     <div class="nav-links">
       <a href="#new"><span class="en">New</span><span class="de">Neu</span></a>
       <a href="#layouts" class="opt">Layouts</a>
@@ -292,7 +292,7 @@ footer .fine { flex-basis: 100%; }
         <a class="btn ghost" href="https://github.com/SH1FT-W/casora/blob/main/docs/guide.md"><span class="en">Read the guide</span><span class="de">Zur Anleitung</span></a>
       </div>
       <p class="meta reveal d3">
-        <span class="pill"><i></i><span id="casora-version">Version 26.12.35</span></span>
+        <span class="pill"><i></i><span id="hestara-version">Version 26.12.35</span></span>
         <span class="en">Home Assistant 2026.9 or newer &middot; Free and open source</span><span class="de">Home Assistant 2026.9 oder neuer &middot; Kostenlos und Open Source</span>
       </p>
     </div>
@@ -307,7 +307,7 @@ footer .fine { flex-basis: 100%; }
       <div class="shot lg">
         <picture>
           <source media="(prefers-color-scheme: dark)" srcset="images/readme-hero-dark.webp">
-          <img src="images/readme-hero-light.webp" width="1600" height="877" fetchpriority="high" alt="Casora on a desktop display and a phone, side by side: the home view with a house photo, clock, weather and status badges above a row of device tiles, and the phone layout with favourite tiles.">
+          <img src="images/readme-hero-light.webp" width="1600" height="877" fetchpriority="high" alt="Hestara on a desktop display and a phone, side by side: the home view with a house photo, clock, weather and status badges above a row of device tiles, and the phone layout with favourite tiles.">
         </picture>
       </div>
     </div>
@@ -351,7 +351,7 @@ footer .fine { flex-basis: 100%; }
         <div class="txt">
           <span class="k"><span class="en">26.11.26 – 26.11.29</span><span class="de">26.11.26 – 26.11.29</span></span>
           <h3><span class="en">Four new designs, new cards</span><span class="de">Vier neue Designs, neue Karten</span></h3>
-          <p><span class="en">Casora Salbei, Marine, Dämmerung and Farbe join Casora, Nebel and Glas. A heat pump tile and the community card Smart Meter.</span><span class="de">Casora Salbei, Marine, Dämmerung und Farbe kommen zu Casora, Nebel und Glas dazu. Eine Wärmepumpen-Kachel und die Community-Karte Smart Meter.</span></p>
+          <p><span class="en">Hestara Salbei, Marine, Dämmerung and Farbe join Hestara, Nebel and Glas. A heat pump tile and the community card Smart Meter.</span><span class="de">Hestara Salbei, Marine, Dämmerung und Farbe kommen zu Hestara, Nebel und Glas dazu. Eine Wärmepumpen-Kachel und die Community-Karte Smart Meter.</span></p>
         </div>
       </div>
     </div>
@@ -364,7 +364,7 @@ footer .fine { flex-basis: 100%; }
       <div class="reveal">
         <p class="eyebrow"><span class="en">Setup</span><span class="de">Einrichtung</span></p>
         <h2><span class="en">It already knows your home.</span><span class="de">Es kennt dein Zuhause schon.</span></h2>
-        <p class="lead"><span class="en">Casora reads Home Assistant's device registry, puts every device into its room and groups what belongs together. Your first dashboard is ready before you have touched a single tile.</span><span class="de">Casora liest die Geräteliste von Home Assistant, ordnet jedes Gerät seinem Raum zu und fasst zusammen, was zusammengehört. Dein erstes Dashboard steht, bevor du eine einzige Kachel angefasst hast.</span></p>
+        <p class="lead"><span class="en">Hestara reads Home Assistant's device registry, puts every device into its room and groups what belongs together. Your first dashboard is ready before you have touched a single tile.</span><span class="de">Hestara liest die Geräteliste von Home Assistant, ordnet jedes Gerät seinem Raum zu und fasst zusammen, was zusammengehört. Dein erstes Dashboard steht, bevor du eine einzige Kachel angefasst hast.</span></p>
         <div class="chips">
           <span class="chip"><span class="en">Pick a look</span><span class="de">Look wählen</span></span>
           <span class="chip"><span class="en">Devices sorted into rooms</span><span class="de">Geräte in Räume sortiert</span></span>
@@ -375,7 +375,7 @@ footer .fine { flex-basis: 100%; }
       <div class="shot reveal d1">
         <picture>
           <source media="(prefers-color-scheme: dark)" srcset="images/site-assistant-dark.webp">
-          <img src="images/site-assistant-light.webp" width="1600" height="1000" loading="lazy" alt="The setup assistant in Casora Studio with the list of rooms and devices it found.">
+          <img src="images/site-assistant-light.webp" width="1600" height="1000" loading="lazy" alt="The setup assistant in Hestara Studio with the list of rooms and devices it found.">
         </picture>
       </div>
     </div>
@@ -397,7 +397,7 @@ footer .fine { flex-basis: 100%; }
     <div class="shot lg reveal">
       <picture>
         <source media="(prefers-color-scheme: dark)" srcset="images/readme-screens-dark.webp">
-        <img src="images/readme-screens-light.webp" width="1600" height="877" loading="lazy" alt="Casora on three screens side by side: a bathroom on a desktop display, the home view on a wall tablet and the phone layout.">
+        <img src="images/readme-screens-light.webp" width="1600" height="877" loading="lazy" alt="Hestara on three screens side by side: a bathroom on a desktop display, the home view on a wall tablet and the phone layout.">
       </picture>
     </div>
     <div class="trio">
@@ -446,7 +446,7 @@ footer .fine { flex-basis: 100%; }
       </div>
       <div class="tile reveal d2">
         <div class="ico"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M3 17l5-6 4 4 4-7 5 9"/><path d="M3 21h18"/></svg></div>
-        <h3><span class="en">It stays in Casora.</span><span class="de">Es bleibt in Casora.</span></h3>
+        <h3><span class="en">It stays in Hestara.</span><span class="de">Es bleibt in Hestara.</span></h3>
         <p><span class="en">A reading opens its chart with 24 hours, 7 or 30 days, highest, lowest and average. A light, door or window shows its history with how long each state lasted. A device opens its device page. Each with a back arrow, instead of Home Assistant's dialog.</span><span class="de">Ein Messwert öffnet sein Diagramm mit 24 Stunden, 7 oder 30 Tagen, Höchst-, Tiefst- und Mittelwert. Licht, Tür oder Fenster zeigen ihren Verlauf, mit der Dauer jedes Zustands. Ein Gerät öffnet seine Geräteseite. Alles mit Zurück-Pfeil, statt des Home-Assistant-Dialogs.</span></p>
       </div>
     </div>
@@ -458,7 +458,7 @@ footer .fine { flex-basis: 100%; }
     <div class="head reveal">
       <p class="eyebrow"><span class="en">Tiles</span><span class="de">Kacheln</span></p>
       <h2><span class="en">Everything in your home.<br>Already covered.</span><span class="de">Alles in deinem Zuhause.<br>Schon dabei.</span></h2>
-      <p class="lead"><span class="en">Casora picks the right tile and popup for each device on its own, with the integrations you already have. Every popup puts one thing first.</span><span class="de">Casora wählt für jedes Gerät selbst die passende Kachel und das passende Popup, mit den Integrationen, die du schon hast. Jedes Popup zeigt eine Sache zuerst.</span></p>
+      <p class="lead"><span class="en">Hestara picks the right tile and popup for each device on its own, with the integrations you already have. Every popup puts one thing first.</span><span class="de">Hestara wählt für jedes Gerät selbst die passende Kachel und das passende Popup, mit den Integrationen, die du schon hast. Jedes Popup zeigt eine Sache zuerst.</span></p>
     </div>
     <div class="what reveal">
       <table>
@@ -485,14 +485,14 @@ footer .fine { flex-basis: 100%; }
 <section id="studio" class="tint">
   <div class="wrap">
     <div class="head reveal">
-      <p class="eyebrow">Casora Studio</p>
+      <p class="eyebrow">Hestara Studio</p>
       <h2><span class="en">Design it.<br>Don't code it.</span><span class="de">Gestalten.<br>Nicht programmieren.</span></h2>
       <p class="lead"><span class="en">A visual editor in the Home Assistant sidebar. Rooms, tiles, badges and popups, changed in place with a live preview for desktop, tablet and phone. Settings sorted by topic, help for the everyday tasks, and export and import for whole dashboards.</span><span class="de">Ein visueller Editor in der Seitenleiste von Home Assistant. Räume, Kacheln, Badges und Popups änderst du direkt, mit Live-Vorschau für Desktop, Tablet und Handy. Einstellungen nach Themen, Hilfe für die alltäglichen Aufgaben und Export und Import ganzer Dashboards.</span></p>
     </div>
     <div class="shot lg reveal">
       <picture>
         <source media="(prefers-color-scheme: dark)" srcset="images/readme-studio-dark.webp">
-        <img src="images/readme-studio-light.webp" width="1600" height="877" loading="lazy" alt="Casora Studio on a desktop display: the editor of a plant tile next to the live preview of its popup with the soil moisture dial and the readings.">
+        <img src="images/readme-studio-light.webp" width="1600" height="877" loading="lazy" alt="Hestara Studio on a desktop display: the editor of a plant tile next to the live preview of its popup with the soil moisture dial and the readings.">
       </picture>
     </div>
     <div class="cards">
@@ -517,26 +517,26 @@ footer .fine { flex-basis: 100%; }
     <div class="head reveal">
       <p class="eyebrow"><span class="en">Seven designs</span><span class="de">Sieben Designs</span></p>
       <h2><span class="en">Soft by day.<br>Warm by night.</span><span class="de">Sanft am Tag.<br>Warm am Abend.</span></h2>
-      <p class="lead"><span class="en">Warm linen, generous corners and gentle shadows, set in Inter. All designs follow Home Assistant between light and dark. Besides the three below: Casora Salbei (sage green), Casora Marine (sand and navy blue), Casora Dämmerung (gray lilac with a coral accent) and Casora Farbe (tiles that are on glow in the color of their device).</span><span class="de">Warmes Leinen, großzügige Ecken und sanfte Schatten, in Inter gesetzt. Alle Designs folgen Home Assistant zwischen hell und dunkel. Neben den drei unten: Casora Salbei (Salbeigrün), Casora Marine (Sand und Marineblau), Casora Dämmerung (Graulila mit Koralle) und Casora Farbe (eingeschaltete Kacheln leuchten in der Farbe ihres Geräts).</span></p>
+      <p class="lead"><span class="en">Warm linen, generous corners and gentle shadows, set in Inter. All designs follow Home Assistant between light and dark. Besides the three below: Hestara Salbei (sage green), Hestara Marine (sand and navy blue), Hestara Dämmerung (gray lilac with a coral accent) and Hestara Farbe (tiles that are on glow in the color of their device).</span><span class="de">Warmes Leinen, großzügige Ecken und sanfte Schatten, in Inter gesetzt. Alle Designs folgen Home Assistant zwischen hell und dunkel. Neben den drei unten: Hestara Salbei (Salbeigrün), Hestara Marine (Sand und Marineblau), Hestara Dämmerung (Graulila mit Koralle) und Hestara Farbe (eingeschaltete Kacheln leuchten in der Farbe ihres Geräts).</span></p>
     </div>
     <div class="reveal">
       <div class="tabs" role="tablist" aria-label="Design">
-        <button type="button" class="on" data-d="casora" role="tab" aria-selected="true">Casora</button>
-        <button type="button" data-d="nebel" role="tab" aria-selected="false">Casora Nebel</button>
-        <button type="button" data-d="glas" role="tab" aria-selected="false">Casora Glas</button>
+        <button type="button" class="on" data-d="hestara" role="tab" aria-selected="true">Hestara</button>
+        <button type="button" data-d="nebel" role="tab" aria-selected="false">Hestara Nebel</button>
+        <button type="button" data-d="glas" role="tab" aria-selected="false">Hestara Glas</button>
       </div>
     </div>
-    <div class="design on reveal" data-d="casora">
-      <div class="shot lg"><picture><source media="(prefers-color-scheme: dark)" srcset="images/design-casora-dark.webp"><img src="images/design-casora-light.webp" width="1280" height="800" loading="lazy" alt="The Casora design: warm linen tiles on a desktop display and a phone."></picture></div>
-      <p class="cap"><span class="en"><b>Casora.</b> The default. Warm linen and sand, large corners, soft shadows.</span><span class="de"><b>Casora.</b> Der Standard. Warmes Leinen und Sand, große Ecken, weiche Schatten.</span></p>
+    <div class="design on reveal" data-d="hestara">
+      <div class="shot lg"><picture><source media="(prefers-color-scheme: dark)" srcset="images/design-hestara-dark.webp"><img src="images/design-hestara-light.webp" width="1280" height="800" loading="lazy" alt="The Hestara design: warm linen tiles on a desktop display and a phone."></picture></div>
+      <p class="cap"><span class="en"><b>Hestara.</b> The default. Warm linen and sand, large corners, soft shadows.</span><span class="de"><b>Hestara.</b> Der Standard. Warmes Leinen und Sand, große Ecken, weiche Schatten.</span></p>
     </div>
     <div class="design" data-d="nebel">
-      <div class="shot lg"><picture><source media="(prefers-color-scheme: dark)" srcset="images/design-nebel-dark.webp"><img src="images/design-nebel-light.webp" width="1280" height="800" loading="lazy" alt="The Casora Nebel design: cool grey tiles with a petrol accent."></picture></div>
-      <p class="cap"><span class="en"><b>Casora Nebel.</b> The same calm design in cool grey with a petrol accent.</span><span class="de"><b>Casora Nebel.</b> Dasselbe ruhige Design in kühlem Grau mit Petrol-Akzent.</span></p>
+      <div class="shot lg"><picture><source media="(prefers-color-scheme: dark)" srcset="images/design-nebel-dark.webp"><img src="images/design-nebel-light.webp" width="1280" height="800" loading="lazy" alt="The Hestara Nebel design: cool grey tiles with a petrol accent."></picture></div>
+      <p class="cap"><span class="en"><b>Hestara Nebel.</b> The same calm design in cool grey with a petrol accent.</span><span class="de"><b>Hestara Nebel.</b> Dasselbe ruhige Design in kühlem Grau mit Petrol-Akzent.</span></p>
     </div>
     <div class="design" data-d="glas">
-      <div class="shot lg"><picture><source media="(prefers-color-scheme: dark)" srcset="images/design-glas-dark.webp"><img src="images/design-glas-light.webp" width="1280" height="800" loading="lazy" alt="The Casora Glas design: frosted glass tiles over the room photo."></picture></div>
-      <p class="cap"><span class="en"><b>Casora Glas.</b> Frosted glass over your room photos. In performance mode the glass turns opaque for older tablets.</span><span class="de"><b>Casora Glas.</b> Milchglas über deinen Raumfotos. Im Leistungsmodus wird das Glas für ältere Tablets deckend.</span></p>
+      <div class="shot lg"><picture><source media="(prefers-color-scheme: dark)" srcset="images/design-glas-dark.webp"><img src="images/design-glas-light.webp" width="1280" height="800" loading="lazy" alt="The Hestara Glas design: frosted glass tiles over the room photo."></picture></div>
+      <p class="cap"><span class="en"><b>Hestara Glas.</b> Frosted glass over your room photos. In performance mode the glass turns opaque for older tablets.</span><span class="de"><b>Hestara Glas.</b> Milchglas über deinen Raumfotos. Im Leistungsmodus wird das Glas für ältere Tablets deckend.</span></p>
     </div>
   </div>
 </section>
@@ -547,20 +547,20 @@ footer .fine { flex-basis: 100%; }
       <div class="shot reveal d1">
         <picture>
           <source media="(prefers-color-scheme: dark)" srcset="images/site-room-dark.webp">
-          <img src="images/site-room-light.webp" width="1600" height="1000" loading="lazy" alt="A room view in Casora on a desktop display after moving from Hemma.">
+          <img src="images/site-room-light.webp" width="1600" height="1000" loading="lazy" alt="A room view in Hestara on a desktop display after moving from Hemma.">
         </picture>
       </div>
       <div class="reveal">
         <p class="eyebrow"><span class="en">Coming from Hemma</span><span class="de">Umstieg von Hemma</span></p>
         <h2><span class="en">Moving feels like an update.</span><span class="de">Der Umzug fühlt sich an wie ein Update.</span></h2>
-        <p class="lead"><span class="en">Casora finds your Hemma dashboards and carries over rooms, tiles, the phone layout and your own cards. Your old dashboard stays untouched.</span><span class="de">Casora findet deine Hemma-Dashboards und übernimmt Räume, Kacheln, das Handy-Layout und deine eigenen Karten. Dein altes Dashboard bleibt unverändert.</span></p>
+        <p class="lead"><span class="en">Hestara finds your Hemma dashboards and carries over rooms, tiles, the phone layout and your own cards. Your old dashboard stays untouched.</span><span class="de">Hestara findet deine Hemma-Dashboards und übernimmt Räume, Kacheln, das Handy-Layout und deine eigenen Karten. Dein altes Dashboard bleibt unverändert.</span></p>
         <ol class="steps">
           <li class="en"><b>Make a backup</b> in Home Assistant, just to be safe.</li>
-          <li class="en"><b>Install Casora</b> and open the Studio. It lists everything that will move.</li>
-          <li class="en"><b>Choose</b> for each tile you changed: keep yours, take Casora's, or let AI merge the two.</li>
+          <li class="en"><b>Install Hestara</b> and open the Studio. It lists everything that will move.</li>
+          <li class="en"><b>Choose</b> for each tile you changed: keep yours, take Hestara's, or let AI merge the two.</li>
           <li class="de"><b>Leg ein Backup an</b> in Home Assistant, sicher ist sicher.</li>
-          <li class="de"><b>Installiere Casora</b> und öffne das Studio. Es zeigt alles, was umzieht.</li>
-          <li class="de"><b>Entscheide</b> für jede geänderte Kachel: deine behalten, Casoras nehmen oder beide per KI zusammenführen.</li>
+          <li class="de"><b>Installiere Hestara</b> und öffne das Studio. Es zeigt alles, was umzieht.</li>
+          <li class="de"><b>Entscheide</b> für jede geänderte Kachel: deine behalten, Hestaras nehmen oder beide per KI zusammenführen.</li>
         </ol>
       </div>
     </div>
@@ -578,29 +578,29 @@ footer .fine { flex-basis: 100%; }
         <h3><span class="en">With the Marketplace</span><span class="de">Mit dem Marketplace</span></h3>
         <p class="muted"><span class="en">The setup assistant takes it from there.</span><span class="de">Den Rest übernimmt der Einrichtungsassistent.</span></p>
         <ol class="steps">
-          <li class="en"><b>Search for Casora</b> under Settings, Marketplace (called HACS before Home Assistant 2026.11).</li>
-          <li class="de"><b>Such nach Casora</b> unter Einstellungen, Marketplace (vor Home Assistant 2026.11 hieß er HACS).</li>
-          <li class="en"><b>Download Casora</b>, together with UIX and button-card if you don't have them yet, and restart Home Assistant.</li>
-          <li class="en"><b>Add the Casora integration</b> under Settings, Devices &amp; services, then open <b>Casora Studio</b> in the sidebar.</li>
-          <li class="de"><b>Lade Casora herunter</b>, dazu UIX und button-card, falls sie noch fehlen, und starte Home Assistant neu.</li>
-          <li class="de"><b>Füge die Integration Casora</b> unter Einstellungen, Geräte &amp; Dienste hinzu und öffne dann <b>Casora Studio</b> in der Seitenleiste.</li>
+          <li class="en"><b>Search for Hestara</b> under Settings, Marketplace (called HACS before Home Assistant 2026.11).</li>
+          <li class="de"><b>Such nach Hestara</b> unter Einstellungen, Marketplace (vor Home Assistant 2026.11 hieß er HACS).</li>
+          <li class="en"><b>Download Hestara</b>, together with UIX and button-card if you don't have them yet, and restart Home Assistant.</li>
+          <li class="en"><b>Add the Hestara integration</b> under Settings, Devices &amp; services, then open <b>Hestara Studio</b> in the sidebar.</li>
+          <li class="de"><b>Lade Hestara herunter</b>, dazu UIX und button-card, falls sie noch fehlen, und starte Home Assistant neu.</li>
+          <li class="de"><b>Füge die Integration Hestara</b> unter Einstellungen, Geräte &amp; Dienste hinzu und öffne dann <b>Hestara Studio</b> in der Seitenleiste.</li>
         </ol>
-        <p class="note"><span class="en">Updates arrive through the Marketplace like any other integration. Casora saves a version of your dashboards first and never restarts Home Assistant on its own.</span><span class="de">Updates kommen wie bei jeder anderen Integration über den Marketplace. Casora speichert vorher eine Version deiner Dashboards und startet Home Assistant nie von selbst neu.</span></p>
+        <p class="note"><span class="en">Updates arrive through the Marketplace like any other integration. Hestara saves a version of your dashboards first and never restarts Home Assistant on its own.</span><span class="de">Updates kommen wie bei jeder anderen Integration über den Marketplace. Hestara speichert vorher eine Version deiner Dashboards und startet Home Assistant nie von selbst neu.</span></p>
       </div>
       <div class="panel reveal d1">
         <h3><span class="en">What you need</span><span class="de">Was du brauchst</span></h3>
-        <p class="muted"><span class="en">Casora checks this for you on first start.</span><span class="de">Casora prüft das beim ersten Start für dich.</span></p>
+        <p class="muted"><span class="en">Hestara checks this for you on first start.</span><span class="de">Hestara prüft das beim ersten Start für dich.</span></p>
         <ul class="req">
           <li><span class="name">Home Assistant 2026.9+</span><span class="tag"><span class="en">Required</span><span class="de">Nötig</span></span></li>
           <li><span class="name"><a href="https://github.com/Lint-Free-Technology/uix">UI eXtension (UIX)</a> <span class="muted"><span class="en">from the Marketplace</span><span class="de">aus dem Marketplace</span></span></span><span class="tag"><span class="en">Required</span><span class="de">Nötig</span></span></li>
           <li><span class="name"><a href="https://github.com/custom-cards/button-card">button-card</a> <span class="muted"><span class="en">from the Marketplace</span><span class="de">aus dem Marketplace</span></span></span><span class="tag"><span class="en">Required</span><span class="de">Nötig</span></span></li>
           <li><span class="name"><span class="en">An AI task in Home Assistant</span><span class="de">Eine KI-Aufgabe in Home Assistant</span></span><span class="tag opt">Optional</span></li>
         </ul>
-        <p class="note"><span class="en">Use UIX instead of card-mod, not both. Casora creates its helpers and dashboard resources itself; its actions and designs come with the integration, so nothing is written into your configuration.</span><span class="de">Nutze UIX statt card-mod, nicht beides. Helfer und Dashboard-Ressourcen legt Casora selbst an; Aktionen und Designs bringt die Integration mit, in deine Konfiguration wird nichts geschrieben.</span></p>
+        <p class="note"><span class="en">Use UIX instead of card-mod, not both. Hestara creates its helpers and dashboard resources itself; its actions and designs come with the integration, so nothing is written into your configuration.</span><span class="de">Nutze UIX statt card-mod, nicht beides. Helfer und Dashboard-Ressourcen legt Hestara selbst an; Aktionen und Designs bringt die Integration mit, in deine Konfiguration wird nichts geschrieben.</span></p>
       </div>
       <div class="panel manual reveal">
         <h3><span class="en">Without the Marketplace</span><span class="de">Ohne Marketplace</span></h3>
-        <p class="muted"><span class="en">Download the <a href="https://github.com/SH1FT-W/casora/releases">latest release</a>, copy its <code>custom_components/casora</code> folder into <code>/config/custom_components/</code>, restart Home Assistant and add the Casora integration. New versions then show up under Settings, Updates.</span><span class="de">Lade das <a href="https://github.com/SH1FT-W/casora/releases">neueste Release</a> herunter, kopiere den Ordner <code>custom_components/casora</code> nach <code>/config/custom_components/</code>, starte Home Assistant neu und füge die Integration Casora hinzu. Neue Versionen erscheinen dann unter Einstellungen, Updates.</span></p>
+        <p class="muted"><span class="en">Download the <a href="https://github.com/SH1FT-W/casora/releases">latest release</a>, copy its <code>custom_components/hestara</code> folder into <code>/config/custom_components/</code>, restart Home Assistant and add the Hestara integration. New versions then show up under Settings, Updates.</span><span class="de">Lade das <a href="https://github.com/SH1FT-W/casora/releases">neueste Release</a> herunter, kopiere den Ordner <code>custom_components/hestara</code> nach <code>/config/custom_components/</code>, starte Home Assistant neu und füge die Integration Hestara hinzu. Neue Versionen erscheinen dann unter Einstellungen, Updates.</span></p>
         <p class="note"><span class="en">Versions count year.month.number: 26.10.31 is the 31st release of October 2026.</span><span class="de">Versionen zählen Jahr.Monat.Nummer: 26.10.31 ist das 31. Release im Oktober 2026.</span></p>
       </div>
     </div>
@@ -614,13 +614,13 @@ footer .fine { flex-basis: 100%; }
       <h2><span class="en">It stays at home.</span><span class="de">Alles bleibt zu Hause.</span></h2>
     </div>
     <div class="three">
-      <div class="reveal"><div class="rule"></div><h3><span class="en">No cloud.</span><span class="de">Keine Cloud.</span></h3><p><span class="en">Casora runs entirely inside your Home Assistant. No account, no analytics, no telemetry.</span><span class="de">Casora läuft komplett in deinem Home Assistant. Kein Konto, keine Analyse, keine Telemetrie.</span></p></div>
+      <div class="reveal"><div class="rule"></div><h3><span class="en">No cloud.</span><span class="de">Keine Cloud.</span></h3><p><span class="en">Hestara runs entirely inside your Home Assistant. No account, no analytics, no telemetry.</span><span class="de">Hestara läuft komplett in deinem Home Assistant. Kein Konto, keine Analyse, keine Telemetrie.</span></p></div>
       <div class="reveal d1"><div class="rule"></div><h3><span class="en">Your data, your backups.</span><span class="de">Deine Daten, deine Backups.</span></h3><p><span class="en">Dashboards, versions and settings live on your own instance and are part of its regular backups.</span><span class="de">Dashboards, Versionen und Einstellungen liegen auf deiner eigenen Instanz und sind Teil ihrer normalen Backups.</span></p></div>
       <div class="reveal d2"><div class="rule"></div><h3><span class="en">AI only if you ask.</span><span class="de">KI nur, wenn du willst.</span></h3><p><span class="en">AI features stay off until you turn them on, and then use the provider you already set up in Home Assistant.</span><span class="de">KI-Funktionen bleiben aus, bis du sie einschaltest, und nutzen dann den Anbieter, den du in Home Assistant schon eingerichtet hast.</span></p></div>
     </div>
     <div class="ai reveal">
       <h3><span class="en">Optional, and quietly useful.</span><span class="de">Optional und still nützlich.</span></h3>
-      <p class="muted" style="margin-top:8px"><span class="en">With an AI task set up, Casora adds a few helpers to the dashboard. Each one shows its cost estimate first, and each has its own schedule: off, automatic or a time you pick.</span><span class="de">Mit einer eingerichteten KI-Aufgabe ergänzt Casora das Dashboard um ein paar Helfer. Jeder zeigt vorher seine geschätzten Kosten und hat einen eigenen Zeitplan: aus, automatisch oder zu einer Uhrzeit deiner Wahl.</span></p>
+      <p class="muted" style="margin-top:8px"><span class="en">With an AI task set up, Hestara adds a few helpers to the dashboard. Each one shows its cost estimate first, and each has its own schedule: off, automatic or a time you pick.</span><span class="de">Mit einer eingerichteten KI-Aufgabe ergänzt Hestara das Dashboard um ein paar Helfer. Jeder zeigt vorher seine geschätzten Kosten und hat einen eigenen Zeitplan: aus, automatisch oder zu einer Uhrzeit deiner Wahl.</span></p>
       <div class="chips">
         <span class="chip"><span class="en">Energy coach</span><span class="de">Energie-Coach</span></span><span class="chip"><span class="en">Heating coach</span><span class="de">Heizungs-Coach</span></span><span class="chip"><span class="en">Ventilation coach</span><span class="de">Lüftungs-Coach</span></span><span class="chip"><span class="en">Camera description</span><span class="de">Kamera-Beschreibung</span></span><span class="chip"><span class="en">Plant doctor</span><span class="de">Pflanzen-Doktor</span></span><span class="chip"><span class="en">Aquarium doctor</span><span class="de">Aquarium-Doktor</span></span><span class="chip"><span class="en">Bike check</span><span class="de">E-Bike-Check</span></span><span class="chip"><span class="en">Update check</span><span class="de">Update-Check</span></span><span class="chip"><span class="en">Recipe of the week</span><span class="de">Rezept der Woche</span></span>
       </div>
@@ -631,9 +631,9 @@ footer .fine { flex-basis: 100%; }
 <section class="credits">
   <div class="wrap narrow reveal">
     <p class="eyebrow">Credits</p>
-    <p><span class="en">Casora is built on <a href="https://github.com/willsanderson/Hemma">Hemma</a> by <a href="https://github.com/willsanderson">Will Sanderson</a>, which grew out of <a href="https://github.com/iamtherufus/Homio">Homio</a> by <a href="https://github.com/iamtherufus">@iamtherufus</a>. Thank you both.</span><span class="de">Casora baut auf <a href="https://github.com/willsanderson/Hemma">Hemma</a> von <a href="https://github.com/willsanderson">Will Sanderson</a> auf, das aus <a href="https://github.com/iamtherufus/Homio">Homio</a> von <a href="https://github.com/iamtherufus">@iamtherufus</a> entstanden ist. Danke euch beiden.</span></p>
+    <p><span class="en">Hestara is based on <a href="https://github.com/SH1FT-W/casora">Casora</a> by SH1FT-W, which is built on <a href="https://github.com/willsanderson/Hemma">Hemma</a> by <a href="https://github.com/willsanderson">Will Sanderson</a>, which grew out of <a href="https://github.com/iamtherufus/Homio">Homio</a> by <a href="https://github.com/iamtherufus">@iamtherufus</a>. Thank you both.</span><span class="de">Hestara basiert auf <a href="https://github.com/SH1FT-W/casora">Casora</a> von SH1FT-W. Casora baut auf <a href="https://github.com/willsanderson/Hemma">Hemma</a> von <a href="https://github.com/willsanderson">Will Sanderson</a> auf, das aus <a href="https://github.com/iamtherufus/Homio">Homio</a> von <a href="https://github.com/iamtherufus">@iamtherufus</a> entstanden ist. Danke euch beiden.</span></p>
     <div class="cta">
-      <a class="btn" href="#install"><span class="en">Install Casora</span><span class="de">Casora installieren</span></a>
+      <a class="btn" href="#install"><span class="en">Install Hestara</span><span class="de">Hestara installieren</span></a>
       <a class="btn ghost" href="https://github.com/SH1FT-W/casora"><span class="en">View on GitHub</span><span class="de">Auf GitHub ansehen</span></a>
     </div>
   </div>
@@ -641,7 +641,7 @@ footer .fine { flex-basis: 100%; }
 
 <footer>
   <div class="wrap">
-    <span class="brand"><img src="images/icon.png" alt="">Casora</span>
+    <span class="brand"><img src="images/icon.png" alt="">Hestara</span>
     <nav>
       <a href="https://github.com/SH1FT-W/casora/blob/main/docs/guide.md"><span class="en">Guide</span><span class="de">Anleitung</span></a>
       <a href="https://github.com/SH1FT-W/casora/blob/main/CHANGELOG.md">Changelog</a>
@@ -650,7 +650,7 @@ footer .fine { flex-basis: 100%; }
       <a href="https://github.com/SH1FT-W/casora/blob/main/LICENSE"><span class="en">MIT License</span><span class="de">MIT-Lizenz</span></a>
       <a href="https://buymeacoffee.com/sh1ft_w"><span class="en">Buy me a coffee</span><span class="de">Kaffee spendieren</span></a>
     </nav>
-    <p class="fine"><span class="en">Casora is an independent project and is not affiliated with Home Assistant or Nabu Casa. The original Hemma copyright notice is kept.</span><span class="de">Casora ist ein unabhängiges Projekt und gehört nicht zu Home Assistant oder Nabu Casa. Der ursprüngliche Hemma-Copyright-Hinweis bleibt erhalten.</span></p>
+    <p class="fine"><span class="en">Hestara is an independent project and is not affiliated with Home Assistant or Nabu Casa. The original Hemma copyright notice is kept.</span><span class="de">Hestara ist ein unabhängiges Projekt und gehört nicht zu Home Assistant oder Nabu Casa. Der ursprüngliche Hemma-Copyright-Hinweis bleibt erhalten.</span></p>
   </div>
 </footer>
 
@@ -683,7 +683,7 @@ footer .fine { flex-basis: 100%; }
 
   // Versionszeile: manifest.json aus dem Repo (ohne API-Limit), sonst das letzte GitHub-Release; der Text oben ist der Fallback.
   (function () {
-    var el = document.getElementById('casora-version');
+    var el = document.getElementById('hestara-version');
     // Only stable versions (a beta like 26.10.58b1 is for testers).
     function stable(v) { return /^\d+\.\d+\.\d+$/.test(String(v || '')); }
     function show(v) { if (v && el) el.textContent = 'Version ' + v; }

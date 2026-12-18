@@ -4,10 +4,10 @@
 // fragen“ an; im Popup fährt „Auf“ ohne Bestätigen nicht; ⌘K findet die Option über „rückfrage“ und
 // den Lüften-Empfänger über „push“; am Handy sind Meldungen breit, die Speichern-Leiste im Lüften-Blatt
 // überlappt nicht und das Namensfeld im Szenen-Dialog sieht wie ein Feld aus. Es wird nichts gespeichert.
-import { open, studio, casoraDashboard, check, need, finish } from './lib.mjs';
+import { open, studio, hestaraDashboard, check, need, finish } from './lib.mjs';
 
-const dash = await casoraDashboard((d) => ((d.config || {}).views || []).length > 3);
-await need('Casora-Dashboard', dash);
+const dash = await hestaraDashboard((d) => ((d.config || {}).views || []).length > 3);
+await need('Hestara-Dashboard', dash);
 
 const { page, browser } = await open({ width: 1600, height: 1000, dark: false });
 await studio(page, dash.url);
@@ -19,13 +19,13 @@ await page.waitForTimeout(600);
 const cov = await H(() => {
   const p = window.__panel(); const rs = p._state.compact.rooms;
   for (let i = 0; i < rs.length; i++) {
-    const t = (rs[i].tiles || []).find((x) => /^cover\./.test(String(x.entity || '')) && [].concat(x.template || []).includes('casora_cover'));
+    const t = (rs[i].tiles || []).find((x) => /^cover\./.test(String(x.entity || '')) && [].concat(x.template || []).includes('hestara_cover'));
     if (t) return { i, entity: t.entity, key: p._tileKey(t), added: false };
   }
   const id = Object.keys(p._hass.states).find((e) => /^cover\./.test(e) && typeof (p._hass.states[e].attributes || {}).current_position === 'number');
   if (!id) return null;
   const i = rs.findIndex((r, k) => k > 0 && r.path);
-  const t = { type: 'custom:button-card', template: 'casora_cover', entity: id, name: 'Garage QA' };
+  const t = { type: 'custom:button-card', template: 'hestara_cover', entity: id, name: 'Garage QA' };
   p._undoStack.push(p._snap()); rs[i].tiles = (rs[i].tiles || []).concat([t]); p._markDirty();
   return { i, entity: id, key: p._tileKey(t), added: true };
 });
@@ -49,13 +49,13 @@ if (sw) {
   await page.waitForTimeout(600);
   const on = await H((c) => { const p = window.__panel(); const t = p._state.compact.rooms[c.i].tiles.find((x) => p._tileKey(x) === c.key); return (t.variables || {}).confirm_toggle === true; }, cov);
   await check('„Vorher fragen“ setzt die Rückfrage (confirm_toggle)', on);
-  // Popup der Vorschau: „Auf“ (data-casora-svc) ohne Bestätigen fährt nicht
+  // Popup der Vorschau: „Auf“ (data-hestara-svc) ohne Bestätigen fährt nicht
   await H(() => { const p = window.__panel(); p._cpDismissed = null; const t = p._cpTarget(); if (t) p._cpOpen(t); });
   // Unter Last baut sich das Vorschau-Popup langsamer auf: bis zu 10 s auf den „Auf“-Knopf warten
   // statt fest 3,5 s (wackelte ~1 von 3, Gate 1.1.1).
   await page.waitForFunction(() => {
-    const find = (root) => [...root.querySelectorAll('*')].some((e) => (e.dataset && e.dataset.casoraSvc && /set_cover_position|open_cover/.test(e.dataset.casoraSvc)
-      && /"position":100|open_cover/.test(e.dataset.casoraSvc)) || (e.shadowRoot && find(e.shadowRoot)));
+    const find = (root) => [...root.querySelectorAll('*')].some((e) => (e.dataset && e.dataset.hestaraSvc && /set_cover_position|open_cover/.test(e.dataset.hestaraSvc)
+      && /"position":100|open_cover/.test(e.dataset.hestaraSvc)) || (e.shadowRoot && find(e.shadowRoot)));
     return find(window.__panel().shadowRoot);
   }, null, { timeout: 10000, polling: 300 }).catch(() => {});
   await page.waitForTimeout(500);
@@ -63,18 +63,18 @@ if (sw) {
     const ha = document.querySelector('home-assistant');
     const calls = []; const orig = ha.hass.callService;
     ha.hass.callService = function (d, s, data, tgt) { calls.push(d + '.' + s); return Promise.resolve(); };
-    const find = (root, out) => { root.querySelectorAll('*').forEach((e) => { if (e.dataset && e.dataset.casoraSvc && /set_cover_position|open_cover/.test(e.dataset.casoraSvc) && /"position":100|open_cover/.test(e.dataset.casoraSvc)) out.push(e); if (e.shadowRoot) find(e.shadowRoot, out); }); return out; };
+    const find = (root, out) => { root.querySelectorAll('*').forEach((e) => { if (e.dataset && e.dataset.hestaraSvc && /set_cover_position|open_cover/.test(e.dataset.hestaraSvc) && /"position":100|open_cover/.test(e.dataset.hestaraSvc)) out.push(e); if (e.shadowRoot) find(e.shadowRoot, out); }); return out; };
     const btn = find(window.__panel().shadowRoot, [])[0];
-    if (!btn) { ha.hass.callService = orig; return { btn: false, ids: window.__casoraConfirmIds }; }
-    window._casoraUILastTap = 0; window._casoraPopupOpenedAt = 0;
+    if (!btn) { ha.hass.callService = orig; return { btn: false, ids: window.__hestaraConfirmIds }; }
+    window._hestaraUILastTap = 0; window._hestaraPopupOpenedAt = 0;
     btn.dispatchEvent(new MouseEvent('click', { bubbles: true, composed: true }));
     await new Promise((r) => setTimeout(r, 400));
-    const asked = !!document.querySelector('.casora-askfirst');
-    const ask = document.querySelector('.casora-askfirst');
+    const asked = !!document.querySelector('.hestara-askfirst');
+    const ask = document.querySelector('.hestara-askfirst');
     if (ask) ask.shadowRoot.querySelector('.no').click();
     await new Promise((r) => setTimeout(r, 300));
     ha.hass.callService = orig;
-    return { btn: true, asked, calls, ids: window.__casoraConfirmIds };
+    return { btn: true, asked, calls, ids: window.__hestaraConfirmIds };
   }, cov);
   await check('Popup-Knopf „Auf“ fragt nach', res.btn && res.asked, res);
   await check('… und fährt ohne Bestätigen nicht', res.btn && !res.calls.length, res);
@@ -119,12 +119,12 @@ await browser.close();
     await check('Tablet: „Im Popup ausprobieren“ steht dauerhaft unter der Option', tryBtn === true, tryBtn);
     await P(() => { const b = window.__panel().shadowRoot.querySelector('#pane .tile.sel .mtry'); if (b) b.click(); });
     await pg.waitForTimeout(3500);
-    const pw = await P(() => { const p = window.__panel(); const l = p._cpLayer; const pop = l && l.querySelector('casora-popup');
+    const pw = await P(() => { const p = window.__panel(); const l = p._cpLayer; const pop = l && l.querySelector('hestara-popup');
       const s = pop && pop.surface; if (!s) return null; const r = s.getBoundingClientRect(); return { w: Math.round(r.width), wide: l.classList.contains('cp-wide') }; });
     await check('Tablet: Popup in der Vorschau mindestens 360 px breit (eigene Ebene)', pw && pw.wide && pw.w >= 360, pw);
     await P(() => window.__panel()._cpClose && window.__panel()._cpClose(true));
   }
-  // Wie das Studio (casora-panel-b-mehr.js): Lichter mit entity_category (z. B. Status-LED eines
+  // Wie das Studio (hestara-panel-b-mehr.js): Lichter mit entity_category (z. B. Status-LED eines
   // Access Points im Prüf-Dashboard qa-arbeit) bietet die Suche bewusst nicht zum Einstellen an.
   const light = await P(() => { const H = window.__panel()._hass; const E = H.entities || {}, D = H.devices || {};
     const fresh = new Set((window.__panel()._uxDevices() || []).filter((c) => c.fresh).map((c) => c.entity));
@@ -153,13 +153,13 @@ await browser.close();
   await check('Handy: Meldung nutzt die Breite (nicht 6–8 Zeilen)', toast.w >= 330 && toast.h <= 110, toast);
   await P(() => window.__panel()._csOpenPage('n-bell', 'nb-vent'));
   await pg.waitForTimeout(1500);
-  await P(() => { const c = window.__panel().shadowRoot.querySelector('.casora-chip'); if (c) c.click(); });
+  await P(() => { const c = window.__panel().shadowRoot.querySelector('.hestara-chip'); if (c) c.click(); });
   await pg.waitForTimeout(500);
   const bar = await P(() => { const r = window.__panel().shadowRoot; const s = r.querySelector('.cs-bar .cs-state'), b = r.querySelector('.cs-bar .cs-save');
     if (!s || !b) return null; const a = s.getBoundingClientRect(), c = b.getBoundingClientRect(), rng = document.createRange(); rng.selectNodeContents(s);
     const t = rng.getBoundingClientRect(); return { text: s.textContent, over: !(t.right <= c.left || t.bottom <= c.top || t.top >= c.bottom || t.left >= c.right), a: [a.left, a.top, a.right, a.bottom].map(Math.round), b: [c.left, c.top, c.right, c.bottom].map(Math.round) }; });
   await check('Handy: Knopf überdeckt „Ungespeicherte Änderungen“ nicht', bar && /Ungespeichert/.test(bar.text) && !bar.over, bar);
-  await P(() => { const c = window.__panel().shadowRoot.querySelector('.casora-chip'); if (c) c.click(); });
+  await P(() => { const c = window.__panel().shadowRoot.querySelector('.hestara-chip'); if (c) c.click(); });
   await P(() => { const p = window.__panel(); p._csSheet && p._flowMode && p._exitFlow && p._exitFlow(false); });
   await pg.waitForTimeout(500);
   await P(() => window.__panel()._bSceneFromState());

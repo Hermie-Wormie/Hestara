@@ -1,7 +1,7 @@
-// The day wording ("Heute" / "Morgen" / weekday / date) is written once: window.casoraDayWord (00-finder.js).
+// The day wording ("Heute" / "Morgen" / weekday / date) is written once: window.hestaraDayWord (00-finder.js).
 // Every caller keeps its own look through the options: translator, weekday window, date format.
 //   node dev/unit/day_wording.mjs
-// @deckt: 00-finder.js#casoraDayWord
+// @deckt: 00-finder.js#hestaraDayWord
 process.env.TZ = 'Europe/Berlin';
 import assert from 'node:assert/strict';
 import { loadDayWord } from './lib/day_word.mjs';

@@ -3,7 +3,7 @@
 // alarm_control_panel goes into Home's security group (security_entity_N) like the locks; only where nothing is set
 // (fillBadges), so the Studio's own pick wins and saved dashboards stay as they are.
 //   node dev/unit/home_alarm_security.mjs
-// @deckt: custom_components/casora/panel/casora-panel-basis.js
+// @deckt: custom_components/hestara/panel/hestara-panel-basis.js
 import fs from 'node:fs';
 import assert from 'node:assert/strict';
 
@@ -11,12 +11,12 @@ globalThis.window = globalThis;
 globalThis.document = { querySelector: () => null };
 globalThis.customElements = { whenDefined: () => new Promise(() => {}), get: () => null };
 const src = (p) => fs.readFileSync(new URL('../../' + p, import.meta.url), 'utf8');
-window.__casoraPanelInternals = { TILE_TYPES: [], clone: (x) => JSON.parse(JSON.stringify(x)) };
-new Function(src('custom_components/casora/panel/casora-panel-basis.js'))();
-const B = window.casoraBasis;
-// The assistant's suggestions (casora-panel-assist.js) reduced to locks and alarm panels with their room.
-const TYPE = { lock: 'lock', alarm_control_panel: 'casora_alarm' };
-window.casoraAssist = { suggest: (hass) => Object.keys(hass.states).filter((id) => TYPE[id.split('.')[0]])
+window.__hestaraPanelInternals = { TILE_TYPES: [], clone: (x) => JSON.parse(JSON.stringify(x)) };
+new Function(src('custom_components/hestara/panel/hestara-panel-basis.js'))();
+const B = window.hestaraBasis;
+// The assistant's suggestions (hestara-panel-assist.js) reduced to locks and alarm panels with their room.
+const TYPE = { lock: 'lock', alarm_control_panel: 'hestara_alarm' };
+window.hestaraAssist = { suggest: (hass) => Object.keys(hass.states).filter((id) => TYPE[id.split('.')[0]])
   .map((id) => ({ id, type: TYPE[id.split('.')[0]], entity: id, name: id,
     room: hass.entities[id].area_id ? hass.areas[hass.entities[id].area_id].name : null, area: hass.entities[id].area_id })) };
 

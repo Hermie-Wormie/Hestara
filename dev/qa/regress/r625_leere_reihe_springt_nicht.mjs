@@ -1,7 +1,7 @@
 // @zustand: demo
-// @deckt: custom_components/casora/scripts/smart-row.js#_updateWrapperVisibility,casora-smart-row
-// Known from Hemma #87 (Casora forked the row from Hemma 2.1.2): on the phone a row without visible tiles (empty
-// favorites) was shown again on every state change and hidden by the sweep 500 ms later. In Casora the row itself
+// @deckt: custom_components/hestara/scripts/smart-row.js#_updateWrapperVisibility,hestara-smart-row
+// Known from Hemma #87 (Hestara forked the row from Hemma 2.1.2): on the phone a row without visible tiles (empty
+// favorites) was shown again on every state change and hidden by the sweep 500 ms later. In Hestara the row itself
 // has no height there, but its wrapper in the outer home row came back with the 8 px grid gap, so everything
 // below jumped down and up on every sensor update. Expected: with empty favorites, 4 state changes (only in this
 // browser) cause no layout shift and the outer wrapper of the empty row stays hidden. Writes the phone dashboard
@@ -16,8 +16,8 @@ let saved = null;
 try { saved = await cfgOf(); } catch (e) { /* need below */ }
 await need('Phone dashboard ' + URL_PATH, saved);
 const cfg = JSON.parse(JSON.stringify(saved));
-const outer = (cfg.views[0].cards || []).find((x) => x.type === 'custom:casora-smart-row');
-const fav = outer && (outer.cards || []).find((x) => x.type === 'custom:casora-smart-row');
+const outer = (cfg.views[0].cards || []).find((x) => x.type === 'custom:hestara-smart-row');
+const fav = outer && (outer.cards || []).find((x) => x.type === 'custom:hestara-smart-row');
 await need('Home row with a favorites row', fav);
 fav.cards = [];
 atFinish(() => saveCfg(saved));
@@ -29,8 +29,8 @@ try {
   const pg = o.page;
   await dashboard(pg, URL_PATH, 3);
   const res = await pg.evaluate(() => new Promise((resolve) => {
-    const outerRow = window.__pierce('casora-smart-row').find((r) => r._sortEnabled === false);
-    const empty = window.__pierce('casora-smart-row').find((r) => r._sortEnabled !== false && !(r._config.cards || []).length);
+    const outerRow = window.__pierce('hestara-smart-row').find((r) => r._sortEnabled === false);
+    const empty = window.__pierce('hestara-smart-row').find((r) => r._sortEnabled !== false && !(r._config.cards || []).length);
     if (!outerRow || !empty) { resolve(null); return; }
     const wrap = Array.from(outerRow.shadowRoot.querySelectorAll('#container > .card-wrapper')).find((w) => w.firstElementChild === empty);
     let shifts = 0, shown = 0;

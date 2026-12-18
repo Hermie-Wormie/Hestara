@@ -6,12 +6,12 @@ import fs from 'node:fs';
 import assert from 'node:assert/strict';
 
 const ROOT = new URL('../../', import.meta.url);
-const T = JSON.parse(fs.readFileSync(new URL('dashboards/casora/button_card_templates.json', ROOT), 'utf8'));
-const wx = T.casora_weather.tap_action.casora_popup.content;
+const T = JSON.parse(fs.readFileSync(new URL('dashboards/hestara/button_card_templates.json', ROOT), 'utf8'));
+const wx = T.hestara_weather.tap_action.hestara_popup.content;
 const b3 = wx.slice(wx.indexOf('const body3 = css'), wx.indexOf('const body = _v3 ? body3'));
 assert.ok(b3.length > 500, 'weather v3: body3 not found');
 const at = (s) => { const i = b3.indexOf(s); assert.ok(i > 0, 'weather v3: missing ' + s); return i; };
-const leftEnd = at("+ '<div style=\"display:flex;flex-direction:column;gap:var(--casora-popup-sec-gap, 24px);min-width:0;\">'");
+const leftEnd = at("+ '<div style=\"display:flex;flex-direction:column;gap:var(--hestara-popup-sec-gap, 24px);min-width:0;\">'");
 assert.ok(at('hw-slot-stage-') < at("'<div class=\"hw-o4\">' + chartH") && at("'<div class=\"hw-o4\">' + chartH") < leftEnd,
   'weather v3: left column = dial, then the Verlauf');
 assert.ok(leftEnd < at('>7 Tage<') && at('>7 Tage<') < at('>Nächste Stunden<') && at('>Nächste Stunden<') < at("UI.group(det3, 'Details')"),
@@ -20,10 +20,10 @@ assert.ok(/max-width: 760px\)\{\.hw3>div\{display:contents!important;\}\.hw3 \.h
   && /hw-o2"><div class="hw-l">Nächste Stunden/.test(b3) && /hw-o3"><div class="hw-l">7 Tage/.test(b3) && /hw-o5">' \+ UI\.group\(det3/.test(b3),
   'weather v3: phone keeps stage, next hours, 7 days, Verlauf, details');
 
-// Column balance (owner 02.11.2026, casora-core colBalance): the plan from measured heights. head = the left column's
+// Column balance (owner 02.11.2026, hestara-core colBalance): the plan from measured heights. head = the left column's
 // fixed part, items = the right column's sections in reading order; rule A moves the first items under the head, rule B
 // makes one column of a long left and a short right column.
-const core = fs.readFileSync(new URL('custom_components/casora/scripts/casora-core.js', ROOT), 'utf8');
+const core = fs.readFileSync(new URL('custom_components/hestara/scripts/hestara-core.js', ROOT), 'utf8');
 const consts = core.match(/var BAL_KEY = [^\n]*\n/)[0];
 const fn = core.slice(core.indexOf('function balSum('), core.indexOf('  // Ids carry only'));
 assert.ok(fn.length > 200, 'colBalance: balPlan not found');
@@ -55,8 +55,8 @@ for (const bad of ['lps:a*/b', 'x</style><b>', 'k:light.a|b c']) assert.ok(/^[\w
 assert.ok(safe('x'.repeat(400)).length <= 160, 'balSafe: long ids shortened');
 // The helpers hand their split to colBalance (one rule everywhere).
 for (const [f, re] of [['02-devices.js', /CB\.split\(bal\.id/], ['05-weich-mehr.js', /CB\.split\(bal\.id/], ['05-standard-medien.js', /CB\.split\(bal\.id/]]) {
-  assert.ok(re.test(fs.readFileSync(new URL('custom_components/casora/scripts/local/' + f, ROOT), 'utf8')), f + ': layout uses colBalance');
+  assert.ok(re.test(fs.readFileSync(new URL('custom_components/hestara/scripts/local/' + f, ROOT), 'utf8')), f + ': layout uses colBalance');
 }
 // Owner 03.11.2026: a list is never split – the light popups (one list right of the dial) stay out of the balance.
-assert.ok(!/colBalance/.test(fs.readFileSync(new URL('custom_components/casora/scripts/local/03-popups.js', ROOT), 'utf8')), '03-popups.js: light popups do not split their list');
+assert.ok(!/colBalance/.test(fs.readFileSync(new URL('custom_components/hestara/scripts/local/03-popups.js', ROOT), 'utf8')), '03-popups.js: light popups do not split their list');
 console.log('popup_spalten: ok');

@@ -1,6 +1,6 @@
 // @zustand: arbeit
 // @parallel: ui
-// @deckt: custom_components/casora/scripts/local/05-weich-mehr.js#flowE1,flowE1Dots,flowE1Paths
+// @deckt: custom_components/hestara/scripts/local/05-weich-mehr.js#flowE1,flowE1Dots,flowE1Paths
 // Reported (#308, second round, iPhone SE, 375 px wide): the dots of the energy flow run beside their lines, not on
 // them. Cause: below 393 px the stage is scaled down, and the dots moved by translate() in percent of their own
 // size; WebKit takes that percent of the dot's box snapped to device pixels (5.74 px becomes 5.5 or 6 px), which is
@@ -12,11 +12,11 @@
 // still there: Chromium keeps the dots on the lines, the stage keeps its size.
 // The whole matrix (more widths, scales, a turned phone, tablet, desktop): node dev/qa/energiefluss-punkte.mjs
 // The sensors exist only in the browser (invented ids), nothing is saved.
-import { open, casoraDashboard, dashboard, fakeStates, check, need, finish, usePage } from './lib.mjs';
+import { open, hestaraDashboard, dashboard, fakeStates, check, need, finish, usePage } from './lib.mjs';
 import { flowIds, flowStates, openFlow, closeFlow, measureFlow, dropCqw } from '../energiefluss-punkte.mjs';
 
-const dash = await casoraDashboard();
-await need('a Casora dashboard', dash);
+const dash = await hestaraDashboard();
+await need('a Hestara dashboard', dash);
 const ID = flowIds('r9737');
 const onLines = (m) => !!m && m.lines.length === 6 && m.dots >= 12 && m.samples >= 100 && m.max < 1;
 

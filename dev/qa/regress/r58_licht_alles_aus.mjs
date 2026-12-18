@@ -1,21 +1,21 @@
 // @zustand: arbeit
 // @parallel: ui
 // Gewünscht (07.10.2026; seit 1.3 Hauptschalter im Kopf): Im Licht-Popup eines Raums „Alles aus“, der alle Lichter dieses
-// Raums ausschaltet (nur Licht). Erwartet im Casora-Look (Tablet 1024×768, hell): der Knopf steht
+// Raums ausschaltet (nur Licht). Erwartet im Hestara-Look (Tablet 1024×768, hell): der Knopf steht
 // unter „x von y An“, ist bedienbar, solange ein Licht an ist, und ruft light.turn_off genau für die
 // eingeschalteten Lichter des Raums auf. Der Dienstaufruf wird im Browser abgefangen – am Test-HA
 // schaltet nichts.
-import { open, casoraDashboard, dashboard, fakeStates, check, need, finish } from './lib.mjs';
+import { open, hestaraDashboard, dashboard, fakeStates, check, need, finish } from './lib.mjs';
 
-const dash = await casoraDashboard((d) => (d.config.views || []).length > 1 && /light/.test(JSON.stringify(d.config.views.slice(1))));
-await need('Casora-Dashboard mit Raum und Beleuchtungs-Badge', dash);
-const { page } = await open({ width: 1024, height: 768, dark: false, theme: 'Casora' });
+const dash = await hestaraDashboard((d) => (d.config.views || []).length > 1 && /light/.test(JSON.stringify(d.config.views.slice(1))));
+await need('Hestara-Dashboard mit Raum und Beleuchtungs-Badge', dash);
+const { page } = await open({ width: 1024, height: 768, dark: false, theme: 'Hestara' });
 let hit = null;
 for (const v of dash.config.views.slice(1)) {
   if (!/light\./.test(JSON.stringify(v))) continue;
   await dashboard(page, dash.url + '/' + (v.path || '0'), 3);
     const at = await page.evaluate(() => {
-    const b = window.__pierce('button-card').find((x) => [].concat((x._config || {}).template || []).includes('casora_badge_light_group')
+    const b = window.__pierce('button-card').find((x) => [].concat((x._config || {}).template || []).includes('hestara_badge_light_group')
       && x.getBoundingClientRect().width > 0);
     if (!b) return null;
     const r = b.getBoundingClientRect();
@@ -35,7 +35,7 @@ for (const v of dash.config.views.slice(1)) {
   await page.waitForTimeout(2500);
   hit = await page.evaluate(() => {
     // 1.3 Kopfzeile A: „Alles aus“ ist der Hauptschalter rechts im Popup-Kopf.
-    const pop = window.casoraPopup && window.casoraPopup.element;
+    const pop = window.hestaraPopup && window.hestaraPopup.element;
     const b = pop && pop.shadowRoot.querySelector('.header-switch');
     if (!b || b.hidden || !b.getBoundingClientRect().width) return { btn: false };
     const t = pop.shadowRoot.querySelector('.header-title').getBoundingClientRect();

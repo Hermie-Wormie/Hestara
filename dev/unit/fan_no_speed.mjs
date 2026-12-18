@@ -3,21 +3,21 @@
 // called fan.set_percentage, which HA refuses, and a filter sensor in hours read „718 %“.
 // Runs both popups' template code with a recording UI.
 //   node dev/unit/fan_no_speed.mjs
-// @deckt: dashboards/casora/button_card_templates.json#casora_air_purifier,casora_fan custom_components/casora/scripts/casora-core.js#casoraPresetLabel
+// @deckt: dashboards/hestara/button_card_templates.json#hestara_air_purifier,hestara_fan custom_components/hestara/scripts/hestara-core.js#hestaraPresetLabel
 import fs from 'node:fs';
 import assert from 'node:assert/strict';
 import { loadPresetLabel } from './lib/preset_label.mjs';
 
-const T = JSON.parse(fs.readFileSync(new URL('../../dashboards/casora/button_card_templates.json', import.meta.url), 'utf8'));
+const T = JSON.parse(fs.readFileSync(new URL('../../dashboards/hestara/button_card_templates.json', import.meta.url), 'utf8'));
 const body = (s) => String(s).trim().replace(/^\[\[\[/, '').replace(/\]\]\]$/, '');
 globalThis.localStorage = { getItem: () => null };
-// The popups' preset words (casoraPresetLabel, casora-core.js): „sleep“ reads „Schlafen“.
+// The popups' preset words (hestaraPresetLabel, hestara-core.js): „sleep“ reads „Schlafen“.
 const helpers = {};
 loadPresetLabel(helpers);
 
 const FAN = 'fan.example_purifier';
 // Draw a popup: its content builds the inner cards, each card's body draws one part. v3: the current popup; else
-// the classic one (localStorage casora_popup_variant 'a').
+// the classic one (localStorage hestara_popup_variant 'a').
 function draw(k, fan, sensors, v3 = true) {
   const states = { [FAN]: { entity_id: FAN, ...fan } };
   const entities = { [FAN]: { entity_id: FAN, device_id: 'd1' } };
@@ -30,11 +30,11 @@ function draw(k, fan, sensors, v3 = true) {
   const rec = (name) => (...a) => (calls.push([name, ...a]), '');
   const UI = { soft: () => v3, v3: () => v3, esc: String, label: String, hero: rec('hero'), stage: v3 ? rec('stage') : undefined,
     segments: rec('segments'), group: rec('group'), settings: () => '', row: { toggle: () => '' } };
-  const window = { _casoraUI: UI, innerWidth: 400, casoraLocale: () => 'de-DE', casoraPresetLabel: helpers.casoraPresetLabel };
+  const window = { _hestaraUI: UI, innerWidth: 400, hestaraLocale: () => 'de-DE', hestaraPresetLabel: helpers.hestaraPresetLabel };
   const run = (src, vars) => new Function('window', 'states', 'hass', 'variables', 'entity', body(src))
     .call({ _config: {} }, window, states, hass, vars, states[FAN]);
   const cards = (c) => [c].concat((c.cards || []).flatMap(cards));
-  const parts = cards(run(T[k].tap_action.casora_popup.content, {})).filter((c) => c.variables && c.variables.part);
+  const parts = cards(run(T[k].tap_action.hestara_popup.content, {})).filter((c) => c.variables && c.variables.part);
   for (const p of parts) run(p.custom_fields.body, p.variables);
   return {
     stage: calls.find((c) => c[0] === 'stage'),
@@ -47,7 +47,7 @@ const presets = ['gentle', 'sleep', 'turbo'];
 const noSpeed = { state: 'on', attributes: { supported_features: 56, preset_modes: presets, preset_mode: 'sleep', percentage: null } };
 const speed = { state: 'on', attributes: { supported_features: 57, preset_modes: presets, preset_mode: null, percentage: 66 } };
 
-for (const k of ['casora_air_purifier', 'casora_fan']) {
+for (const k of ['hestara_air_purifier', 'hestara_fan']) {
   // No speed: the status dial with the tile's word, the presets as moons, no set_percentage anywhere.
   const a = draw(k, noSpeed, []);
   assert.equal(a.stage[1], 'status', k + ': a fan without speed gets the status dial');

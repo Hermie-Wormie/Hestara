@@ -1,15 +1,15 @@
 // Popup content inventory (archiv/popup-rework-v3-auftrag.md §0.3): opens popups like popup-raender.mjs, walks all
-// shadow DOMs and writes every control and live value as a sorted list – services (data-casora-svc), more-info
-// (data-casora-mi), sub pages (data-casora-page), routes (data-casora-go), switches, sliders, live values, the
+// shadow DOMs and writes every control and live value as a sorted list – services (data-hestara-svc), more-info
+// (data-hestara-mi), sub pages (data-hestara-page), routes (data-hestara-go), switches, sliders, live values, the
 // light module's own taps (data-lps-tap/-bar) and the header switch. „Mehr“ is expanded, sub pages (›) are
 // opened one by one and counted under „page:<name>/…“. The keys are normalised so that the same service shows
 // the same key no matter which piece draws it (lps toggle = svc light.toggle …).
 //
-//   CASORA_URL=http://localhost:8124 node dev/qa/popup-inhalt.mjs --nur '<regex>' --variante a|v3 [Optionen]
-//     --dash <url_path>       Desktop-Dashboard (Standard: erstes Casora-Dashboard); Handy: <url>-mobile, falls da
+//   HESTARA_URL=http://localhost:8124 node dev/qa/popup-inhalt.mjs --nur '<regex>' --variante a|v3 [Optionen]
+//     --dash <url_path>       Desktop-Dashboard (Standard: erstes Hestara-Dashboard); Handy: <url>-mobile, falls da
 //     --views desktop,handy   Ansichten (Standard beide)
 //     --variante <name>       Name der Liste (.qa/v3/inhalt/<popup>.<name>.json); setzt localStorage
-//                             casora_popup_variant (a = heutiger Aufbau; sonst nichts gesetzt)
+//                             hestara_popup_variant (a = heutiger Aufbau; sonst nichts gesetzt)
 //     --liste                 nur die Popup-Schlüssel der Kacheln ausgeben
 //   node dev/qa/popup-inhalt.mjs --vergleich a v3 [--nur '<regex>']
 //     vergleicht je Popup und Ansicht: fehlt / neu / gleich. Rückgabe 1 bei „fehlt“ außerhalb der Erlaubt-Liste
@@ -69,17 +69,17 @@ for (const d of list.filter((x) => x.mode === 'storage' && !/^dashboard-hemma/.t
   try { cfgs[d.url_path] = await c.cmd({ type: 'lovelace/config', url_path: d.url_path }); } catch (e) { /* none */ }
 }
 c.close();
-const isCasora = (u) => cfgs[u] && /casora_room|casora_mobile/.test(JSON.stringify(cfgs[u]));
-const desk = arg('dash') || Object.keys(cfgs).find((u) => !/-mobile$/.test(u) && isCasora(u));
-if (!desk) { console.log('FAIL popup-inhalt – kein Casora-Dashboard'); process.exit(1); }
+const isHestara = (u) => cfgs[u] && /hestara_room|hestara_mobile/.test(JSON.stringify(cfgs[u]));
+const desk = arg('dash') || Object.keys(cfgs).find((u) => !/-mobile$/.test(u) && isHestara(u));
+if (!desk) { console.log('FAIL popup-inhalt – kein Hestara-Dashboard'); process.exit(1); }
 const phoneDash = cfgs[desk + '-mobile'] ? desk + '-mobile' : desk;
 const viewPaths = (u) => (cfgs[u].views || []).map((v, i) => v.path || String(i));
-const SKIP = /^casora_(scene|script|button|toggle|switch_tap|favorite|room|menu_icon|settings_button|nav|chip|mobile_(nav|room|filter))/;
-const popupKey = (t) => t.filter((x) => /^casora_/.test(x) && x !== 'casora_entity' && x !== 'casora_default').join('+');
+const SKIP = /^hestara_(scene|script|button|toggle|switch_tap|favorite|room|menu_icon|settings_button|nav|chip|mobile_(nav|room|filter))/;
+const popupKey = (t) => t.filter((x) => /^hestara_/.test(x) && x !== 'hestara_entity' && x !== 'hestara_default').join('+');
 
 // In the browser: every control/value of the open popup as normalised keys.
 const COLLECT = (prefix) => {
-  const s = window.casoraPopup && window.casoraPopup.surface;
+  const s = window.hestaraPopup && window.hestaraPopup.surface;
   if (!s) return null;
   const out = new Set();
   const ids = (x) => [].concat(x || []).filter(Boolean).slice().sort().join(',');
@@ -92,15 +92,15 @@ const COLLECT = (prefix) => {
   (function walk(n) { for (const ch of n.children || []) { all.push(ch); if (ch.shadowRoot) walk(ch.shadowRoot); walk(ch); } })(s);
   for (const e of all) {
     // Live values count even while drawn 0 high (a fill at 0 %); everything else only when visible.
-    if (!e.getAttribute || (!e.hasAttribute('data-casora-live') && !visible(e))) continue;
+    if (!e.getAttribute || (!e.hasAttribute('data-hestara-live') && !visible(e))) continue;
     const a = (n) => e.getAttribute(n);
-    if (a('data-casora-svc')) { const k = svcKey(J(a('data-casora-svc'))); if (k) out.add(k); }
-    if (a('data-casora-cf')) { const k = svcKey(J(a('data-casora-cf'))); if (k) out.add(k); }
-    if (a('data-casora-mi')) out.add('mi:' + a('data-casora-mi'));
-    if (a('data-casora-page')) out.add('page:' + a('data-casora-page'));
-    if (a('data-casora-go')) out.add('go:' + a('data-casora-go'));
-    if (a('data-casora-slider') != null) { const sp = J(a('data-casora-slider')) || {}; out.add('slider:' + sp.domain + '.' + (sp.field || 'position') + '|' + ids(sp.target && sp.target.entity_id)); }
-    if (a('data-casora-live')) out.add('live:' + a('data-casora-live') + ':' + (a('data-casora-ent') || ids(J(a('data-casora-ents') || '[]'))) + ':' + (a('data-casora-attr') || ''));
+    if (a('data-hestara-svc')) { const k = svcKey(J(a('data-hestara-svc'))); if (k) out.add(k); }
+    if (a('data-hestara-cf')) { const k = svcKey(J(a('data-hestara-cf'))); if (k) out.add(k); }
+    if (a('data-hestara-mi')) out.add('mi:' + a('data-hestara-mi'));
+    if (a('data-hestara-page')) out.add('page:' + a('data-hestara-page'));
+    if (a('data-hestara-go')) out.add('go:' + a('data-hestara-go'));
+    if (a('data-hestara-slider') != null) { const sp = J(a('data-hestara-slider')) || {}; out.add('slider:' + sp.domain + '.' + (sp.field || 'position') + '|' + ids(sp.target && sp.target.entity_id)); }
+    if (a('data-hestara-live')) out.add('live:' + a('data-hestara-live') + ':' + (a('data-hestara-ent') || ids(J(a('data-hestara-ents') || '[]'))) + ':' + (a('data-hestara-attr') || ''));
     if (a('data-lps-bar')) { const d = J(a('data-lps-bar')) || {}; out.add('slider:light.brightness_pct|' + ids(d.ids)); }
     if (a('data-lps-tap')) {
       const d = J(a('data-lps-tap')) || {};
@@ -113,34 +113,34 @@ const COLLECT = (prefix) => {
     for (const n of e.getAttributeNames()) if (/^data-(fbh|cv|cov|hp)-[\w-]+$/.test(n)) out.add(n.slice(5) + ':' + String(a(n)).slice(0, 120));
     const role = a('role');
     if (role === 'switch' && !e.classList.contains('header-switch')) out.add('switch:' + rowText(e));
-    if (role === 'slider' && a('data-casora-slider') == null && !a('data-lps-bar')) out.add('slider-ui:' + (a('aria-label') || rowText(e)));
+    if (role === 'slider' && a('data-hestara-slider') == null && !a('data-lps-bar')) out.add('slider-ui:' + (a('aria-label') || rowText(e)));
   }
   const hs = s.querySelector('.header-switch');
   if (hs && !hs.hidden) out.add('head-switch');
   return [...out].map((x) => prefix + x);
 };
 const MORE_OPEN = () => {
-  const s = window.casoraPopup && window.casoraPopup.surface; if (!s) return 0;
+  const s = window.hestaraPopup && window.hestaraPopup.surface; if (!s) return 0;
   let n = 0;
   (function walk(r) { r.querySelectorAll('.hui-more:not(.open) .hui-mhd, .hui-more:not(.open) > [role="button"]').forEach((h) => { h.click(); n++; }); r.querySelectorAll('*').forEach((x) => x.shadowRoot && walk(x.shadowRoot)); })(s);
   return n;
 };
 const PAGES = () => {
-  const s = window.casoraPopup && window.casoraPopup.surface; if (!s) return [];
+  const s = window.hestaraPopup && window.hestaraPopup.surface; if (!s) return [];
   const out = [];
-  (function walk(r) { r.querySelectorAll('[data-casora-page]').forEach((e) => out.push(e.getAttribute('data-casora-page'))); r.querySelectorAll('*').forEach((x) => x.shadowRoot && walk(x.shadowRoot)); })(s);
+  (function walk(r) { r.querySelectorAll('[data-hestara-page]').forEach((e) => out.push(e.getAttribute('data-hestara-page'))); r.querySelectorAll('*').forEach((x) => x.shadowRoot && walk(x.shadowRoot)); })(s);
   return [...new Set(out)];
 };
 const OPEN_PAGE = (pg) => {
-  const s = window.casoraPopup && window.casoraPopup.surface; let hit = null;
-  (function walk(r) { if (hit) return; r.querySelectorAll('[data-casora-page]').forEach((e) => { if (!hit && e.getAttribute('data-casora-page') === pg) hit = e; }); r.querySelectorAll('*').forEach((x) => x.shadowRoot && walk(x.shadowRoot)); })(s);
+  const s = window.hestaraPopup && window.hestaraPopup.surface; let hit = null;
+  (function walk(r) { if (hit) return; r.querySelectorAll('[data-hestara-page]').forEach((e) => { if (!hit && e.getAttribute('data-hestara-page') === pg) hit = e; }); r.querySelectorAll('*').forEach((x) => x.shadowRoot && walk(x.shadowRoot)); })(s);
   if (hit) hit.click();
   return !!hit;
 };
 
-const popupOpen = (page) => page.evaluate(() => !!(window.casoraPopup && window.casoraPopup.surface)).catch(() => false);
+const popupOpen = (page) => page.evaluate(() => !!(window.hestaraPopup && window.hestaraPopup.surface)).catch(() => false);
 const settle = async (page) => {
-  const sig = () => { const s = window.casoraPopup && window.casoraPopup.surface; const c = s && s.querySelector('.content'); return c ? c.scrollHeight + ':' + s.getBoundingClientRect().height : ''; };
+  const sig = () => { const s = window.hestaraPopup && window.hestaraPopup.surface; const c = s && s.querySelector('.content'); return c ? c.scrollHeight + ':' + s.getBoundingClientRect().height : ''; };
   let last = '', since = Date.now();
   for (const t0 = Date.now(); Date.now() - t0 < 6000; await page.waitForTimeout(150)) {
     const k = await page.evaluate(sig).catch(() => ''); if (k !== last) { last = k; since = Date.now(); } else if (Date.now() - since > 800) break;
@@ -148,7 +148,7 @@ const settle = async (page) => {
 };
 const closeAll = async (page) => {
   for (let i = 0; i < 3 && await popupOpen(page); i++) {
-    await page.evaluate(() => window.casoraPopup && window.casoraPopup.close());
+    await page.evaluate(() => window.hestaraPopup && window.hestaraPopup.close());
     await page.keyboard.press('Escape').catch(() => {});
     await page.waitForTimeout(500);
   }
@@ -158,7 +158,7 @@ const result = {};
 for (const vn of views) {
   const V = VIEWS[vn];
   const o = await H.open({ ...V, dark: false });
-  await o.context.addInitScript((v) => { window.CASORA_QA_NO_WELLE_AUTO = true; try { if (v === 'a') localStorage.setItem('casora_popup_variant', 'a'); else localStorage.removeItem('casora_popup_variant'); } catch (e) { /* none */ } }, variant);
+  await o.context.addInitScript((v) => { window.HESTARA_QA_NO_WELLE_AUTO = true; try { if (v === 'a') localStorage.setItem('hestara_popup_variant', 'a'); else localStorage.removeItem('hestara_popup_variant'); } catch (e) { /* none */ } }, variant);
   const page = o.page;
   const dash = V.phone ? phoneDash : desk;
   const done = new Set();
@@ -168,7 +168,7 @@ for (const vn of views) {
     const tiles = await page.evaluate(() => window.__pierce('button-card').map((b, i) => {
       const t = [].concat((b._config || {}).template || []); const r = b.getBoundingClientRect();
       return { i, t, e: (b._config || {}).entity || '', w: r.width, h: r.height };
-    }).filter((x) => x.w > 20 && x.h > 20 && x.t.some((y) => /^casora_/.test(y))));
+    }).filter((x) => x.w > 20 && x.h > 20 && x.t.some((y) => /^hestara_/.test(y))));
     for (const tile of tiles) {
       const k0 = popupKey(tile.t);
       if (!k0 || SKIP.test(k0)) continue;
@@ -190,7 +190,7 @@ for (const vn of views) {
         if (!await page.evaluate(OPEN_PAGE, pg).catch(() => false)) continue;
         await page.waitForTimeout(1500); await settle(page);
         (await page.evaluate(COLLECT, 'page:' + pg.split('|')[0] + '/').catch(() => []) || []).forEach((x) => items.add(x));
-        await page.evaluate(() => { const s = window.casoraPopup && window.casoraPopup.surface; const b = s && s.querySelector('.header-back'); if (b && !b.hidden) b.click(); }).catch(() => {});
+        await page.evaluate(() => { const s = window.hestaraPopup && window.hestaraPopup.surface; const b = s && s.querySelector('.header-back'); if (b && !b.hidden) b.click(); }).catch(() => {});
         await page.waitForTimeout(1200);
         if (!await popupOpen(page)) break;
       }

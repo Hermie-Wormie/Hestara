@@ -1,26 +1,26 @@
-// Casora's windows on <body> are translated (#175, r151). The dashboard translation watches tiles and popups;
-// a window Casora hangs on <body> (bell, menus, dialogs, search, screensaver) is outside them, so every text
+// Hestara's windows on <body> are translated (#175, r151). The dashboard translation watches tiles and popups;
+// a window Hestara hangs on <body> (bell, menus, dialogs, search, screensaver) is outside them, so every text
 // there had to call tr itself, and each one that forgot showed German in English. Now each such window
-// carries data-casora-window and casora-i18n.js watches it.
+// carries data-hestara-window and hestara-i18n.js watches it.
 //   1. Every element the dashboard scripts put on <body> carries the mark, or says on the same line why not
-//      („// casora-window: none, <reason>“).
-//   2. The runtime (casora-i18n.js on a small stand-in DOM): a marked window is translated, also text added
+//      („// hestara-window: none, <reason>“).
+//   2. The runtime (hestara-i18n.js on a small stand-in DOM): a marked window is translated, also text added
 //      later and its shadow root; an unmarked element and own names (data-no-i18n) stay; German stays German.
 //   node dev/unit/i18n_body_windows.mjs
-// @deckt: custom_components/casora/scripts/casora-i18n.js#watchWindow,watchBody,rescan,watch
+// @deckt: custom_components/hestara/scripts/hestara-i18n.js#watchWindow,watchBody,rescan,watch
 import fs from 'node:fs';
 import path from 'node:path';
 import assert from 'node:assert/strict';
 import { phrases } from './lib/i18n_phrases.mjs';
 
-const ROOT = new URL('../../custom_components/casora/scripts/', import.meta.url);
+const ROOT = new URL('../../custom_components/hestara/scripts/', import.meta.url);
 let fails = 0;
 const check = async (name, fn) => {
   try { await fn(); console.log('ok   ' + name); } catch (e) { fails++; console.log('FAIL ' + name + '\n     ' + e.message.split('\n').join('\n     ')); }
 };
 
 // ── 1. static: every element on <body> is marked or excused ────────────────────────────────────────────────
-await check('every window on <body> carries data-casora-window or a stated reason', () => {
+await check('every window on <body> carries data-hestara-window or a stated reason', () => {
   const files = [];
   for (const dir of ['', 'local/']) {
     for (const f of fs.readdirSync(new URL(dir, ROOT))) if (f.endsWith('.js')) files.push(dir + f);
@@ -32,14 +32,14 @@ await check('every window on <body> carries data-casora-window or a stated reaso
     fs.readFileSync(new URL(f, ROOT), 'utf8').split('\n').forEach((ln, i) => {
       if (!PUT.test(ln)) return;
       sites++;
-      if (/setAttribute\('data-casora-window', ''\); document\.body\.appendChild\(/.test(ln)) return;
-      if (/\/\/ casora-window: none, \S.{8,}$/.test(ln)) return;
+      if (/setAttribute\('data-hestara-window', ''\); document\.body\.appendChild\(/.test(ln)) return;
+      if (/\/\/ hestara-window: none, \S.{8,}$/.test(ln)) return;
       bad.push(f + ':' + (i + 1) + '  ' + ln.trim().slice(0, 120));
     });
   }
   assert.ok(sites >= 27, 'scan finds the known places (' + sites + ')');
-  assert.deepEqual(bad, [], 'mark the window (el.setAttribute(\'data-casora-window\', \'\'); document.body.appendChild(el);) '
-    + 'or say why it needs no translation (// casora-window: none, <reason>)');
+  assert.deepEqual(bad, [], 'mark the window (el.setAttribute(\'data-hestara-window\', \'\'); document.body.appendChild(el);) '
+    + 'or say why it needs no translation (// hestara-window: none, <reason>)');
 });
 
 // ── 2. runtime on a stand-in DOM ───────────────────────────────────────────────────────────────────────────
@@ -100,23 +100,23 @@ async function runtime(language) {
     createTreeWalker: (n) => { const t = texts(n); let i = 0; return { nextNode: () => t[i++] || null }; },
     addEventListener() {},
   };
-  const win = { __casoraI18nPhrases: phrases(), Element: El, addEventListener() {}, setTimeout: () => 0, localStorage: { getItem: () => null, setItem() {} } };
+  const win = { __hestaraI18nPhrases: phrases(), Element: El, addEventListener() {}, setTimeout: () => 0, localStorage: { getItem: () => null, setItem() {} } };
   win.window = win;
-  const src = fs.readFileSync(new URL('casora-i18n.js', ROOT), 'utf8');
+  const src = fs.readFileSync(new URL('hestara-i18n.js', ROOT), 'utf8');
   try {
     new Function('window', 'document', 'customElements', 'MutationObserver', 'NodeFilter', 'Element', 'localStorage', 'setTimeout', 'navigator', src)(
       win, doc, { whenDefined: () => new Promise(() => {}), get: () => null }, MO, { SHOW_TEXT: 4 }, El, win.localStorage, () => 0, { language });
   } catch (e) { /* parts that need a browser */ }
-  assert.ok(win.casoraTr, 'translation loaded');
+  assert.ok(win.hestaraTr, 'translation loaded');
   const tick = () => new Promise((r) => setTimeout(r, 0));
   return { body, win, tick };
 }
 
 await check('English: a marked window is translated, also later text and its shadow root', async () => {
   const { body, win, tick } = await runtime('en');
-  assert.equal(win.casoraTr('Gestern'), 'Yesterday');
-  const menu = el('div', { 'data-casora-window': '' }, el('div', {}, 'Gestern'), el('span', { 'data-no-i18n': '' }, 'Aus'));
-  const host = el('div', { 'data-casora-window': '' }); host.attachShadow().appendChild(el('span', {}, 'Aus'));
+  assert.equal(win.hestaraTr('Gestern'), 'Yesterday');
+  const menu = el('div', { 'data-hestara-window': '' }, el('div', {}, 'Gestern'), el('span', { 'data-no-i18n': '' }, 'Aus'));
+  const host = el('div', { 'data-hestara-window': '' }); host.attachShadow().appendChild(el('span', {}, 'Aus'));
   const plain = el('div', {}, 'Gestern');
   body.appendChild(menu); body.appendChild(host); body.appendChild(plain);
   await tick();
@@ -135,16 +135,16 @@ await check('English: a marked window is translated, also later text and its sha
 
 await check('a window that went up before the language arrived is caught by the rescan', async () => {
   const { body, win, tick } = await runtime('en');
-  const early = el('div', { 'data-casora-window': '' }, 'Gestern');
+  const early = el('div', { 'data-hestara-window': '' }, 'Gestern');
   body.childNodes.push(early); early.parentNode = body;  // no mutation record: up before the watcher
-  win.casoraTrRescan();
+  win.hestaraTrRescan();
   await tick();
   assert.equal(texts(early)[0].data, 'Yesterday');
 });
 
 await check('German: the source language is not touched', async () => {
   const { body, tick } = await runtime('de');
-  const menu = el('div', { 'data-casora-window': '' }, 'Gestern');
+  const menu = el('div', { 'data-hestara-window': '' }, 'Gestern');
   body.appendChild(menu);
   await tick();
   assert.equal(texts(menu)[0].data, 'Gestern');

@@ -1,6 +1,6 @@
 // @zustand: arbeit
 // @parallel: allein
-// @deckt: custom_components/casora/scripts/local/00-finder.js#WX_KEYS,WX_ATTR,attrUnit,weatherSources,weatherOptions,weatherChart,weatherRows,casoraSvc,casoraSettings,casoraContacts
+// @deckt: custom_components/hestara/scripts/local/00-finder.js#WX_KEYS,WX_ATTR,attrUnit,weatherSources,weatherOptions,weatherChart,weatherRows,hestaraSvc,hestaraSettings,hestaraContacts
 // Owner (prod, 02.11.2026): weather popup "Details". The rows Regen, Wind, Taupunkt, Windböen and Bewölkung had no ›
 // (no detail page, no history), only Regen heute, Niederschlag and Sonneneinstrahlung had one, although the weather
 // entity's device has its own sensor for every one of these values. The rows took the weather entity's attribute
@@ -8,13 +8,13 @@
 // Expected: a value with an own sensor on the weather device is that sensor's row (its value, › onto it); the attribute
 // only fills in. Standard rows (Regen, Wind, humidity, pressure, UV, visibility) and the extra rows alike, desktop and
 // phone width. Wind: speed (+ direction) opens the speed sensor.
-// Test station weather.testwetter (dev/casora_mock/wetter.py, attributes + sensors by translation_key). Its missing
+// Test station weather.testwetter (dev/hestara_mock/wetter.py, attributes + sensors by translation_key). Its missing
 // sensors (wind speed and direction, humidity, pressure, visibility) are added in the browser only (registry copy +
 // fakeStates), and sensor values are faked apart from the attributes so the check sees which one is shown. Nothing saved.
-// R500_BILD=<prefix>: pictures of the details (<prefix>-desk.png, <prefix>-phone.png). CASORA_LOCAL=1: casora_weather
+// R500_BILD=<prefix>: pictures of the details (<prefix>-desk.png, <prefix>-phone.png). HESTARA_LOCAL=1: hestara_weather
 // from this checkout, in the browser only.
 import fs from 'node:fs';
-import { open, casoraDashboards, dashboard, check, need, finish, usePage, fakeStates } from './lib.mjs';
+import { open, hestaraDashboards, dashboard, check, need, finish, usePage, fakeStates } from './lib.mjs';
 
 const WX = 'weather.testwetter';
 const P = 'sensor.testwetter_';
@@ -44,15 +44,15 @@ const WANT = {
 };
 const LABELS = Object.keys(WANT).sort((a, b) => b.length - a.length);
 
-const all = await casoraDashboards();
+const all = await hestaraDashboards();
 const desk = all.find((d) => !d.mobile && d.url === 'qa-arbeit') || all.find((d) => !d.mobile);
-await need('ein Casora-Dashboard', desk, all.map((d) => d.url));
+await need('ein Hestara-Dashboard', desk, all.map((d) => d.url));
 
 for (const [tag, width, height] of [['desk', 1440, 900], ['phone', 390, 844]]) {
   const { page } = await open({ width, height, dark: true });
   usePage(page);
   const errs = [];
-  page.on('pageerror', (e) => { const t = String(e && e.stack || e); if (/casora|button-card/i.test(t)) errs.push('pageerror: ' + t.slice(0, 300)); });
+  page.on('pageerror', (e) => { const t = String(e && e.stack || e); if (/hestara|button-card/i.test(t)) errs.push('pageerror: ' + t.slice(0, 300)); });
   await dashboard(page, desk.url, 3);
   const dev = await page.evaluate((w) => { const h = document.querySelector('home-assistant').hass; return h.states[w] && h.entities[w] && h.entities[w].device_id; }, WX);
   await need(`[${tag}] Wetterstation mit Gerät`, dev, dev);
@@ -61,7 +61,7 @@ for (const [tag, width, height] of [['desk', 1440, 900], ['phone', 390, 844]]) {
   const regOk = await page.evaluate(([add, dev]) => {
     const ha = document.querySelector('home-assistant');
     if (typeof ha._updateHass !== 'function') return false;
-    const extra = Object.fromEntries(add.map(([id, key]) => [id, { entity_id: id, device_id: dev, translation_key: key, platform: 'casora_mock' }]));
+    const extra = Object.fromEntries(add.map(([id, key]) => [id, { entity_id: id, device_id: dev, translation_key: key, platform: 'hestara_mock' }]));
     ha._updateHass({ entities: Object.assign({}, ha.hass.entities, extra) });
     return true;
   }, [ADD, dev]);
@@ -70,46 +70,46 @@ for (const [tag, width, height] of [['desk', 1440, 900], ['phone', 390, 844]]) {
   Object.entries(FAKE).forEach(([id, v]) => { patch[id] = { state: v }; });
   await fakeStates(page, patch, { sticky: true });
   await page.waitForTimeout(300);
-  if (process.env.CASORA_LOCAL) {
-    const T = JSON.parse(fs.readFileSync(new URL('../../../custom_components/casora/panel/casora-templates.json', import.meta.url), 'utf8')).templates;
+  if (process.env.HESTARA_LOCAL) {
+    const T = JSON.parse(fs.readFileSync(new URL('../../../custom_components/hestara/panel/hestara-templates.json', import.meta.url), 'utf8')).templates;
     const done = await page.evaluate((t) => {
       // The dashboard config is frozen: hand hui-root a copy with the local template (button-card reads it there).
       const root = window.__pierce('hui-root')[0], ll = root && root.lovelace, cfg = ll && ll.config;
       if (!cfg || !cfg.button_card_templates) return false;
-      root.lovelace = Object.assign({}, ll, { config: Object.assign({}, cfg, { button_card_templates: Object.assign({}, cfg.button_card_templates, { casora_weather: t }) }) });
+      root.lovelace = Object.assign({}, ll, { config: Object.assign({}, cfg, { button_card_templates: Object.assign({}, cfg.button_card_templates, { hestara_weather: t }) }) });
       return true;
-    }, T.casora_weather);
-    await need('casora_weather aus dem Checkout eingesetzt', done);
+    }, T.hestara_weather);
+    await need('hestara_weather aus dem Checkout eingesetzt', done);
   }
 
   const opened = await page.evaluate(async (entity) => {
     const ha = document.querySelector('home-assistant');
     const old = window.__pierce('button-card').find((b) => { const x = b.getBoundingClientRect(); return x.width > 60 && x.height > 40 && x.top > 60; });
     const el = document.createElement('button-card');
-    el.setConfig({ type: 'custom:button-card', template: 'casora_weather', entity,
+    el.setConfig({ type: 'custom:button-card', template: 'hestara_weather', entity,
       variables: { weather_extras: ['dew_point', 'gust', 'cloud', 'rain_chance', 'rain_chance_today', 'precipitation', 'solar'] } });
     el.hass = ha.hass; old.parentNode.insertBefore(el, old); window.__r500 = el;
     await new Promise((res) => setTimeout(res, 800));
     el.addEventListener('hass-action', (ev) => { const act = ev.detail && ev.detail.config && ev.detail.config.tap_action;
-      if (act && act.casora_popup && window.casoraPopup) { ev.stopPropagation(); window.casoraPopup.open(Object.assign({}, act.casora_popup, { src: el })); } }, { capture: true, once: true });
+      if (act && act.hestara_popup && window.hestaraPopup) { ev.stopPropagation(); window.hestaraPopup.open(Object.assign({}, act.hestara_popup, { src: el })); } }, { capture: true, once: true });
     el._handleAction({ detail: { action: 'tap' } }, { isIcon: false });
     return 'ok';
   }, WX);
   await need(`[${tag}] Wetter-Popup geöffnet`, opened === 'ok', opened);
 
-  // The detail rows: label, value, the entity it opens (data-casora-mi) and whether it carries a ›.
+  // The detail rows: label, value, the entity it opens (data-hestara-mi) and whether it carries a ›.
   let rows = [];
   for (let i = 0; i < 40; i++) {
     rows = await page.evaluate((labels) => {
-      const S = window.casoraPopup && window.casoraPopup.surface;
+      const S = window.hestaraPopup && window.hestaraPopup.surface;
       if (!S) return [];
       return window.__pierce('.hui-inner', S).map((n) => {
         const txt = n.textContent.replace(/\s+/g, ' ').trim();
         const label = labels.find((l) => txt.startsWith(l));
         if (!label) return null;
-        const host = n.closest('[data-casora-mi]');
+        const host = n.closest('[data-hestara-mi]');
         const ends = [...n.querySelectorAll('.hui-end')].map((x) => x.textContent.replace(/\s+/g, ' ').trim()).filter(Boolean);
-        return { label, value: ends.join(' ') || txt.slice(label.length).trim(), mi: host ? host.getAttribute('data-casora-mi') : null, chev: !!n.querySelector('.hui-chev') };
+        return { label, value: ends.join(' ') || txt.slice(label.length).trim(), mi: host ? host.getAttribute('data-hestara-mi') : null, chev: !!n.querySelector('.hui-chev') };
       }).filter(Boolean);
     }, LABELS);
     if (rows.some((r) => r.label === 'Taupunkt')) break;
@@ -135,6 +135,6 @@ for (const [tag, width, height] of [['desk', 1440, 900], ['phone', 390, 844]]) {
     await plate.screenshot({ path: `${process.env.R500_BILD}-${tag}.png` }).catch((e) => console.log('Bild:', String(e).slice(0, 200)));
   }
   await check(`[${tag}] keine Seitenfehler`, !errs.length, errs);
-  await page.evaluate(() => { if (window.casoraPopup) window.casoraPopup.close(); if (window.__r500) window.__r500.remove(); });
+  await page.evaluate(() => { if (window.hestaraPopup) window.hestaraPopup.close(); if (window.__r500) window.__r500.remove(); });
 }
 await finish();

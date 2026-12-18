@@ -16,13 +16,13 @@ globalThis.window = globalThis;
 globalThis.document = { querySelector: () => null };
 const P = {};
 globalThis.customElements = { whenDefined: () => Promise.resolve(), get: () => ({ prototype: P }) };
-window.__casoraPanelInternals = { FINGERPRINT_KEY: 'casora_fp', fingerprintOf: (o) => o };
-const src = fs.readFileSync(new URL('../../custom_components/casora/panel/casora-panel-umzug.js', import.meta.url), 'utf8')
+window.__hestaraPanelInternals = { FINGERPRINT_KEY: 'hestara_fp', fingerprintOf: (o) => o };
+const src = fs.readFileSync(new URL('../../custom_components/hestara/panel/hestara-panel-umzug.js', import.meta.url), 'utf8')
   .replace('new URL("./hemma-originals.json", import.meta.url).href', '"x"');
 new Function(src)();
 await new Promise((r) => setTimeout(r, 0));
-const { halfLeft } = window.casoraUmzug;
-const KEY = 'casora.umzug.pending';
+const { halfLeft } = window.hestaraUmzug;
+const KEY = 'hestara.umzug.pending';
 
 // ── halfLeft: nur ohne gespeicherte Konfiguration oder ohne Seiten ──
 const pend = { src: 'hemma', target: 'mein-zuhause', title: 'Mein Zuhause' };
@@ -39,7 +39,7 @@ const hassWith = (cfgs) => ({ callWS: async (m) => {
   return c;
 } });
 const notFound = Object.assign(new Error('No config found.'), { code: 'config_not_found' });
-const full = { views: [{ path: 'home', cards: [{ template: 'casora_room' }] }] };
+const full = { views: [{ path: 'home', cards: [{ template: 'hestara_room' }] }] };
 const ids = async (cfgs) => (await halfLeft(hassWith(cfgs), pend, list)).map((d) => d.id);
 
 assert.deepEqual(await ids({ 'mein-zuhause': notFound, 'mein-zuhause-mobile': notFound }), ['a', 'b'], 'ohne Konfiguration → aufräumen');
@@ -53,7 +53,7 @@ const origDone = function () { throw new Error('Fertig darf hier nicht kommen');
 const panel = (importFn) => {
   const p = Object.create(P);
   Object.assign(p, {
-    _hass: { states: {}, callWS: async (m) => (m.type === 'casora/hemma/status' ? { installed: false } : {}) },
+    _hass: { states: {}, callWS: async (m) => (m.type === 'hestara/hemma/status' ? { installed: false } : {}) },
     _flowDone: origDone,
     _flowPath: () => 'mein-zuhause',
     _bundleOnce: async () => ({ templates: {} }),
@@ -65,13 +65,13 @@ const a = () => ({ c: { url_path: 'hemma', title: 'Hemma' }, newTitle: 'Mein Zuh
 
 let during = null;
 let p = panel(async function () { during = store[KEY]; /* Fehlerbildschirm, kein _flowDone */ });
-await p._casoraUmzugRun(a(), {});
+await p._hestaraUmzugRun(a(), {});
 assert.ok(during && JSON.parse(during).target === 'mein-zuhause', 'Merker steht während des Imports');
 assert.equal(store[KEY], undefined, 'Merker nach gescheitertem Import weg');
 assert.equal(p._flowDone, origDone);
 
 p = panel(async function () { throw new Error('kaputt'); });
-await assert.rejects(p._casoraUmzugRun(a(), {}));
+await assert.rejects(p._hestaraUmzugRun(a(), {}));
 assert.equal(store[KEY], undefined, 'Merker auch nach Ausnahme weg');
 assert.equal(p._flowDone, origDone);
 

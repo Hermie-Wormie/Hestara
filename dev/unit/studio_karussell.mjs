@@ -4,8 +4,8 @@
 import fs from 'node:fs';
 import assert from 'node:assert/strict';
 
-const dir = new URL('../../custom_components/casora/panel/', import.meta.url);
-const fix = (s) => s.replace(/import\.meta\.url/g, '"http://x/casora-panel.js?v=0"');
+const dir = new URL('../../custom_components/hestara/panel/', import.meta.url);
+const fix = (s) => s.replace(/import\.meta\.url/g, '"http://x/hestara-panel.js?v=0"');
 const noop = () => {};
 const stub = () => new Proxy(function () {}, { get: (t, k) => (k === Symbol.toPrimitive ? () => '' : stub()), apply: () => stub(), construct: () => stub() });
 globalThis.window = { addEventListener: noop, location: { pathname: '/' }, matchMedia: () => ({ matches: false, addEventListener: noop }) };
@@ -15,10 +15,10 @@ globalThis.document = stub();
 globalThis.localStorage = { getItem: () => null, setItem: noop };
 const log = console.info;
 console.info = noop;
-new Function(fix(fs.readFileSync(new URL('casora-panel-types.js', dir), 'utf8')))();
-new Function(fix(fs.readFileSync(new URL('casora-panel.js', dir), 'utf8')))();
+new Function(fix(fs.readFileSync(new URL('hestara-panel-types.js', dir), 'utf8')))();
+new Function(fix(fs.readFileSync(new URL('hestara-panel.js', dir), 'utf8')))();
 console.info = log;
-const I = window.__casoraPanelInternals;
+const I = window.__hestaraPanelInternals;
 assert.ok(I && I.condStates && I.syncPairTiles && I.markCarousel, 'Bausteine fehlen');
 
 // ── Zustände je Entität ───────────────────────────────────────────────────────
@@ -59,12 +59,12 @@ const pairOf = (desk, phone) => ({
   mobile: { compact: { rooms: [{ name: 'Wohnzimmer', tiles: phone }] } },
   link: { links: [{ room: 0, section: 0 }] },
 });
-assert.ok(I.isCarouselCard({ type: 'custom:casora-swipe-card', cards: [] }));
-assert.ok(!I.isPageTile({ type: 'custom:casora-swipe-card', cards: [] }) && I.isPageTile(tile('casora_light', 'light.a')));
+assert.ok(I.isCarouselCard({ type: 'custom:hestara-swipe-card', cards: [] }));
+assert.ok(!I.isPageTile({ type: 'custom:hestara-swipe-card', cards: [] }) && I.isPageTile(tile('hestara_light', 'light.a')));
 
 // 1) Neu im Studio: geht aufs Handy, die Seiten darin stehen dort nicht noch einmal einzeln.
 {
-  const car = I.markCarousel({ type: I.CAROUSEL_CARD, cards: [tile('casora_light', 'light.a'), tile('casora_cover', 'cover.b')] }, 'n');
+  const car = I.markCarousel({ type: I.CAROUSEL_CARD, cards: [tile('hestara_light', 'light.a'), tile('hestara_cover', 'cover.b')] }, 'n');
   const p = pairOf([car], []);
   I.syncPairTiles(p);
   const ph = p.mobile.compact.rooms[0].tiles;
@@ -72,7 +72,7 @@ assert.ok(!I.isPageTile({ type: 'custom:casora-swipe-card', cards: [] }) && I.is
   assert.equal(ph[0].cards.length, 2);
   assert.equal(I.carouselId(ph[0]), I.carouselId(car));
   // 2) Seite dazu und umsortiert → Handy folgt, ohne Doppel.
-  car.cards.unshift(tile('casora_media', 'media_player.c'));
+  car.cards.unshift(tile('hestara_media', 'media_player.c'));
   I.syncPairTiles(p);
   assert.equal(p.mobile.compact.rooms[0].tiles.length, 1);
   assert.deepEqual(p.mobile.compact.rooms[0].tiles[0].cards.map((c) => c.entity), ['media_player.c', 'light.a', 'cover.b']);
@@ -83,15 +83,15 @@ assert.ok(!I.isPageTile({ type: 'custom:casora-swipe-card', cards: [] }) && I.is
 }
 // 4) Importiert, nicht bearbeitet: Handy-Karussell mit eigenen Seiten bleibt genau so.
 {
-  const desk = { type: I.CAROUSEL_CARD, cards: [tile('casora_camera', 'camera.a'), tile('casora_camera', 'camera.b')] };
-  const phone = { type: I.CAROUSEL_CARD, cards: [tile('casora_camera', 'camera.b')] };
+  const desk = { type: I.CAROUSEL_CARD, cards: [tile('hestara_camera', 'camera.a'), tile('hestara_camera', 'camera.b')] };
+  const phone = { type: I.CAROUSEL_CARD, cards: [tile('hestara_camera', 'camera.b')] };
   const p = pairOf([desk], [phone]);
   I.syncPairTiles(p);
   assert.equal(p.mobile.compact.rooms[0].tiles.length, 1);
   assert.deepEqual(p.mobile.compact.rooms[0].tiles[0].cards.map((c) => c.entity), ['camera.b'], 'Handy unverändert');
   // 5) Im Studio bearbeitet („i…“): übernimmt das Gegenstück, kein zweites Karussell.
   I.markCarousel(desk, 'i');
-  desk.cards.push(tile('casora_camera', 'camera.c'));
+  desk.cards.push(tile('hestara_camera', 'camera.c'));
   I.syncPairTiles(p);
   const ph = p.mobile.compact.rooms[0].tiles;
   assert.equal(ph.length, 1, 'kein Doppel');
@@ -99,9 +99,9 @@ assert.ok(!I.isPageTile({ type: 'custom:casora-swipe-card', cards: [] }) && I.is
 }
 // 6) Ein neues Karussell vor einem importierten übernimmt dessen Handy-Gegenstück nicht.
 {
-  const imp = { type: I.CAROUSEL_CARD, cards: [tile('casora_camera', 'camera.a')] };
-  const fresh = I.markCarousel({ type: I.CAROUSEL_CARD, cards: [tile('casora_light', 'light.z')] }, 'n');
-  const phone = { type: I.CAROUSEL_CARD, cards: [tile('casora_camera', 'camera.a')] };
+  const imp = { type: I.CAROUSEL_CARD, cards: [tile('hestara_camera', 'camera.a')] };
+  const fresh = I.markCarousel({ type: I.CAROUSEL_CARD, cards: [tile('hestara_light', 'light.z')] }, 'n');
+  const phone = { type: I.CAROUSEL_CARD, cards: [tile('hestara_camera', 'camera.a')] };
   const p = pairOf([fresh, imp], [phone]);
   I.syncPairTiles(p);
   const ph = p.mobile.compact.rooms[0].tiles;

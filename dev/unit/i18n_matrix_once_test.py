@@ -20,7 +20,7 @@ sys.path.insert(0, os.path.join(ROOT, "tools"))
 
 import i18n_patterns  # noqa: E402
 
-PHRASES = os.path.join(ROOT, "custom_components/casora/translations/dashboard/phrases")
+PHRASES = os.path.join(ROOT, "custom_components/hestara/translations/dashboard/phrases")
 langs = [f for f in os.listdir(PHRASES) if f.endswith(".json")]
 
 spec = importlib.util.spec_from_file_location("build_i18n", os.path.join(ROOT, "tools/build-i18n.py"))
@@ -37,9 +37,9 @@ def counting(patterns):
 
 
 i18n_patterns.matrix = counting
-# Build into a temporary folder: the test must not rewrite the shipped casora-i18n.js and scripts/i18n/*.json.
+# Build into a temporary folder: the test must not rewrite the shipped hestara-i18n.js and scripts/i18n/*.json.
 _out = tempfile.TemporaryDirectory()
-build.OUT = os.path.join(_out.name, "casora-i18n.js")
+build.OUT = os.path.join(_out.name, "hestara-i18n.js")
 build.OUT_LANG = os.path.join(_out.name, "i18n")
 try:
     with redirect_stdout(io.StringIO()):

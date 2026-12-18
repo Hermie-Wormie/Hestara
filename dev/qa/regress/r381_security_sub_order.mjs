@@ -1,18 +1,18 @@
 // @zustand: arbeit
 // @parallel: allein
-// @deckt: custom_components/casora/scripts/local/00-finder.js
+// @deckt: custom_components/hestara/scripts/local/00-finder.js
 // Owner (01.11.2026): the entries inside the security badge (locks, doors, windows, cameras …) had a fixed order.
 // Studio › Security badge › "Order" lists the kinds the badge has; dragged (mouse) or moved with the arrow keys and
 // saved, the order holds for the badge's sub-line, its sub-badges on the desktop, the phone's sub-badges and the
 // phone's security popup. Without an order everything follows the sub-line's usual order (owner, 01.11.2026). The dashboard pair is restored at the end.
-//   CASORA_QA_SHOTS=<dir>: before/after pictures there as well.
+//   HESTARA_QA_SHOTS=<dir>: before/after pictures there as well.
 import fs from 'node:fs';
 import path from 'node:path';
-import { open, usePage, shot, studio, casoraDashboard, dashboard, check, need, finish, fakeStates } from './lib.mjs';
+import { open, usePage, shot, studio, hestaraDashboard, dashboard, check, need, finish, fakeStates } from './lib.mjs';
 
-const dash = await casoraDashboard((d) => (d.config.views || []).length > 1);
-await need('Casora dashboard with its phone counterpart', dash && dash.phone);
-const OUT = process.env.CASORA_QA_SHOTS || null;
+const dash = await hestaraDashboard((d) => (d.config.views || []).length > 1);
+await need('Hestara dashboard with its phone counterpart', dash && dash.phone);
+const OUT = process.env.HESTARA_QA_SHOTS || null;
 if (OUT) fs.mkdirSync(OUT, { recursive: true });
 const keep = async (pg, name, clip) => {
   if (!OUT) return;
@@ -53,13 +53,13 @@ if (facts.window) patch[facts.window] = { state: 'on' };
 // Desktop: the security badge's sub-line kinds and its sub-row (DOM order = the order on screen).
 const KIND = { 'Schl(o|ö)ss': 'locks', 'T(ü|ue)r': 'doors', Fenster: 'windows', Kamera: 'cameras', 'Tor(e)? ': 'gates', Jalousie: 'covers', Alarm: 'alarm' };
 const deskState = (pg) => pg.evaluate((KIND) => {
-  const g = window.__pierce('button-card').find((b) => [].concat((b._config || {}).template || []).includes('casora_badge_security_group')
+  const g = window.__pierce('button-card').find((b) => [].concat((b._config || {}).template || []).includes('hestara_badge_security_group')
     && b.getBoundingClientRect().width > 0);
   // Kind from the item's words (aria-label / text): „2 Fenster offen“, „Schloss offline“ …
   const items = g ? [...g.shadowRoot.querySelectorAll('.cs-sum-item')].map((x) => {
     const w = (x.getAttribute('aria-label') || x.textContent || '');
     const hit = Object.keys(KIND).find((re) => new RegExp(re, 'i').test(w));
-    // Rank of the finding as casoraSecLead has it: jammed, open, tilted, offline, „Alarm aus“ (2B, 14.11.2026).
+    // Rank of the finding as hestaraSecLead has it: jammed, open, tilted, offline, „Alarm aus“ (2B, 14.11.2026).
     const rank = /klemm/i.test(w) ? 0 : /Alarm aus/i.test(w) ? 4 : /offen/i.test(w) ? 1 : /gekippt/i.test(w) ? 2 : /offline/i.test(w) ? 3 : 5;
     return { kind: hit ? KIND[hit] : w, rank, lead: x.classList.contains('cs-sum-lead') };
   }) : [];
@@ -67,16 +67,16 @@ const deskState = (pg) => pg.evaluate((KIND) => {
   const field = window.__pierce('#badges_security')[0];
   const row = field ? window.__pierce('button-card', field).filter((b) => {
     const hc = b.shadowRoot && b.shadowRoot.querySelector('ha-card'); return hc && getComputedStyle(hc).display !== 'none';
-  }).map((b) => window.casoraSecSub.keyOfCard(b._config, document.querySelector('home-assistant').hass.states)) : [];
+  }).map((b) => window.hestaraSecSub.keyOfCard(b._config, document.querySelector('home-assistant').hass.states)) : [];
   return { sub: sub.filter((k, i, a) => a.indexOf(k) === i), row, items };
 }, KIND);
 const openRow = async (pg) => {
   await pg.evaluate(() => document.querySelector('home-assistant').hass.callService('input_select', 'select_option',
-    { entity_id: 'input_select.casora_expanded_row', option: 'security' }));
+    { entity_id: 'input_select.hestara_expanded_row', option: 'security' }));
   await pg.waitForTimeout(1800);
 };
 const headClip = async (pg) => pg.evaluate(() => {
-  const g = window.__pierce('button-card').find((b) => [].concat((b._config || {}).template || []).includes('casora_badge_security_group')
+  const g = window.__pierce('button-card').find((b) => [].concat((b._config || {}).template || []).includes('hestara_badge_security_group')
     && b.getBoundingClientRect().width > 0);
   if (!g) return null;
   const r = g.getBoundingClientRect();
@@ -92,21 +92,21 @@ await check('desktop: without an order the sub-row follows the usual order', JSO
 await keep(page, 'vorher_desktop_badge', await headClip(page));
 
 // Phone: Home's security sub-row and the hub popup's rows.
-const phone = await open({ width: 393, height: 852, mobile: true, scale: 2, dark: true, theme: 'Casora' });
+const phone = await open({ width: 393, height: 852, mobile: true, scale: 2, dark: true, theme: 'Hestara' });
 const P = (fn, arg) => phone.page.evaluate(fn, arg);
 const phoneState = async () => {
   await dashboard(phone.page, dash.phone.url + '/home', 2);
-  await P(() => window._casoraFilter && window._casoraFilter.set('all'));
+  await P(() => window._hestaraFilter && window._hestaraFilter.set('all'));
   await fakeStates(phone.page, patch, { sticky: true });
   const row = await P(() => {
-    const host = window.__pierce('button-card').find((b) => [].concat((b._config || {}).template || []).includes('casora_mobile_sensor_chips'));
+    const host = window.__pierce('button-card').find((b) => [].concat((b._config || {}).template || []).includes('hestara_mobile_sensor_chips'));
     const f = host && host.shadowRoot.querySelector('#security_row');
     return f ? window.__pierce('button-card', f).filter((b) => {
       const hc = b.shadowRoot && b.shadowRoot.querySelector('ha-card'); return hc && getComputedStyle(hc).display !== 'none';
-    }).map((b) => window.casoraSecSub.keyOfCard(b._config, document.querySelector('home-assistant').hass.states)) : [];
+    }).map((b) => window.hestaraSecSub.keyOfCard(b._config, document.querySelector('home-assistant').hass.states)) : [];
   });
   const at = await P(() => {
-    const b = window.__pierce('button-card').find((x) => [].concat((x._config || {}).template || []).includes('casora_badge_security_group') && x.getBoundingClientRect().width > 20);
+    const b = window.__pierce('button-card').find((x) => [].concat((x._config || {}).template || []).includes('hestara_badge_security_group') && x.getBoundingClientRect().width > 20);
     if (!b) return null;
     b.scrollIntoView({ block: 'center', inline: 'center' });
     const r = b.getBoundingClientRect();
@@ -117,7 +117,7 @@ const phoneState = async () => {
   await phone.page.touchscreen.tap(at.x, at.y);
   await phone.page.waitForTimeout(2800);
   const rows = await P(() => {
-    const s = window.casoraPopup && window.casoraPopup.surface;
+    const s = window.hestaraPopup && window.hestaraPopup.surface;
     return s ? window.__pierce('.hui-row', s).filter((n) => n.getBoundingClientRect().height > 0)
       .map((n) => n.textContent.replace(/\s+/g, ' ').trim()) : [];
   });
@@ -132,12 +132,12 @@ await check('phone: without an order the popup rows follow the usual order', key
   && JSON.stringify(keysOf(phoneBefore.rows)) === JSON.stringify(window_keys(keysOf(phoneBefore.rows))), phoneBefore.rows);
 await need('phone: security popup with rows', phoneBefore.rows.length >= 2, phoneBefore);
 await keep(phone.page, 'vorher_handy_popup');
-await P(() => window.casoraPopup && window.casoraPopup.close());
+await P(() => window.hestaraPopup && window.hestaraPopup.close());
 
 // ── Studio: the "Order" list in the security badge ───────────────────────────
 await studio(page, dash.url);
 const sel = () => H(async () => {
-  const p = window.__panel(), I = window.__casoraPanelInternals || {};
+  const p = window.__panel(), I = window.__hestaraPanelInternals || {};
   const rooms = p._state.compact.rooms;
   p._room = Math.max(0, rooms.findIndex((r) => I.isHomeRoom ? I.isHomeRoom(r, rooms) : r === rooms[0]));
   p._sel = null; p._renderTabs(); p._renderForm();
@@ -207,7 +207,7 @@ const sp = await open({ width: 393, height: 852, mobile: true, scale: 2, dark: t
 usePage(sp.page);
 await studio(sp.page, dash.url);
 await sp.page.evaluate(async () => {
-  const p = window.__panel(), I = window.__casoraPanelInternals || {};
+  const p = window.__panel(), I = window.__hestaraPanelInternals || {};
   const rooms = p._state.compact.rooms;
   p._room = Math.max(0, rooms.findIndex((r) => I.isHomeRoom ? I.isHomeRoom(r, rooms) : r === rooms[0]));
   p._sel = null; p._renderTabs(); p._renderForm();
@@ -256,10 +256,10 @@ usePage(phone.page);
 await shot('phone_popup_after');
 usePage(page);
 
-if (!process.env.CASORA_QA_KEEP) await restore();
+if (!process.env.HESTARA_QA_KEEP) await restore();
 await finish();
 
-// The Studio's usual order: casoraSecSub.KEYS filtered to what is there.
+// The Studio's usual order: hestaraSecSub.KEYS filtered to what is there.
 function window_keys(rows) {
   // #209: smoke, water and motion detectors between blinds and cameras.
   const K = ['alarm', 'doors', 'windows', 'gates', 'locks', 'covers', 'smoke', 'water', 'motion', 'cameras', 'other'];

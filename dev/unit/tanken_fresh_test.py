@@ -94,7 +94,7 @@ d = typ(range(20), days=3)
 check("during the learning days the curve is unchanged", d["learn_days_left"] > 0 and d["typical"][0] == 1.7)
 
 # Tankerkönig: where every station closes at night only the day hours fill in; that curve stays (14 of the 17 tip hours are enough).
-from custom_components.casora import tanken  # noqa: E402
+from custom_components.hestara import tanken  # noqa: E402
 
 d = tanken.typical_day(hist_with(range(6, 22)), dt_util.utcnow())
 check("Tankerkönig, stations closed 22 to 6: the curve stays", d["learn_days_left"] == 0 and d["typical"] is not None

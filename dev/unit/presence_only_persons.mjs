@@ -7,24 +7,24 @@ import fs from 'node:fs';
 import vm from 'node:vm';
 import assert from 'node:assert/strict';
 
-const src = fs.readFileSync(new URL('../../custom_components/casora/scripts/local/35-phone-hub.js', import.meta.url), 'utf8');
+const src = fs.readFileSync(new URL('../../custom_components/hestara/scripts/local/35-phone-hub.js', import.meta.url), 'utf8');
 
 // A tiny DOM: button-cards with templates and a state, found through children and shadow roots.
 const node = (localName, extra = {}) => Object.assign({ nodeType: 1, localName, children: [], shadowRoot: null,
   getBoundingClientRect: () => ({ width: 0, height: 0 }) }, extra);
 // A person's own trackers come from its device_trackers attribute, as HA reports them.
-const badge = (id, state, trackers) => node('button-card', { _config: { template: ['casora_badge_presence'] },
+const badge = (id, state, trackers) => node('button-card', { _config: { template: ['hestara_badge_presence'] },
   _stateObj: { entity_id: id, state, attributes: Object.assign({ friendly_name: 'Name ' + id.split('.')[1] },
     trackers ? { device_trackers: trackers } : {}) } });
 
 const run = (ids) => {
-  const row = node('button-card', { _config: { template: ['casora_mobile_filter_badges'] } });
+  const row = node('button-card', { _config: { template: ['hestara_mobile_filter_badges'] } });
   row.shadowRoot = node('#shadow', { children: ids.map(([id, st, tr]) => badge(id, st, tr)) });
   const ha = node('home-assistant', { shadowRoot: node('#shadow', { children: [row] }) });
   const window = {};
   const document = { querySelector: (q) => (q === 'home-assistant' ? ha : null) };
   vm.runInNewContext(src, { window, document, getComputedStyle: () => ({ display: 'block' }), setTimeout, clearTimeout, console });
-  return JSON.parse(JSON.stringify(window._casoraPhoneHub.scan('presence'), (k, v) => (k === 'el' ? undefined : v)));
+  return JSON.parse(JSON.stringify(window._hestaraPhoneHub.scan('presence'), (k, v) => (k === 'el' ? undefined : v)));
 };
 
 const s = run([['person.alex', 'home', ['device_tracker.alex_phone']], ['device_tracker.alex_phone', 'home'],

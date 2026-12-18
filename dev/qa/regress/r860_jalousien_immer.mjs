@@ -1,12 +1,12 @@
 // @zustand: arbeit
 // @parallel: allein
-// @deckt: custom_components/casora/scripts/local/34-security-covers.js#C.cfg,C.scan,C.show,C.badge custom_components/casora/panel/casora-panel-personal.js
+// @deckt: custom_components/hestara/scripts/local/34-security-covers.js#C.cfg,C.scan,C.show,C.badge custom_components/hestara/panel/hestara-panel-personal.js
 // Issue #199 (wish, owner OK 15.11.2026): "have that badge always on the screen". Settings › Home & Devices ›
 // Security › „Immer zeigen“ (off by default, stored as security.covers_always: true) keeps the sub badge „Jalousien“
 // on Home by day and with every picked cover closed („Alle geschlossen“, ok colour). Security counts as before:
 // by day the security badge stays secure. Without the switch: hidden by day and when all are closed (as r351).
-// Writes Casora's settings (test HA only) and restores them; cover and sun states are faked in the browser only.
-import { open, casoraDashboard, dashboard, studio, stable, check, need, finish, usePage, atFinish, fakeStates } from './lib.mjs';
+// Writes Hestara's settings (test HA only) and restores them; cover and sun states are faked in the browser only.
+import { open, hestaraDashboard, dashboard, studio, stable, check, need, finish, usePage, atFinish, fakeStates } from './lib.mjs';
 import { ws } from '../ws.mjs';
 
 const c = await ws();
@@ -15,26 +15,26 @@ const covers = S.filter((s) => s.entity_id.startsWith('cover.') && !['garage', '
   .sort((a, b) => a.entity_id.localeCompare(b.entity_id)).slice(0, 2);
 await need('two covers in the test house', covers.length === 2, covers.map((s) => s.entity_id));
 const IDS = covers.map((s) => s.entity_id);
-const dash = await casoraDashboard((d) => (d.config.views || []).length > 1);
-await need('Casora dashboard with its phone counterpart', dash && dash.phone);
+const dash = await hestaraDashboard((d) => (d.config.views || []).length > 1);
+await need('Hestara dashboard with its phone counterpart', dash && dash.phone);
 
-const r0 = await c.cmd({ type: 'casora/settings/get' });
+const r0 = await c.cmd({ type: 'hestara/settings/get' });
 const before = r0.stored ? r0.settings : null;
 let restored = false;
 atFinish(async () => {
   if (restored) return;
   restored = true;
   const c2 = await ws();
-  await c2.cmd({ type: 'casora/settings/set', settings: before || {} });
+  await c2.cmd({ type: 'hestara/settings/set', settings: before || {} });
   c2.close();
 });
 const put = async (sec) => {
   const k = await ws();
-  await k.cmd({ type: 'casora/settings/set', settings: { ...(before || {}), security: sec } });
+  await k.cmd({ type: 'hestara/settings/set', settings: { ...(before || {}), security: sec } });
   k.close();
 };
 await put({ covers: IDS, covers_always: true });
-const r1 = await c.cmd({ type: 'casora/settings/get' });
+const r1 = await c.cmd({ type: 'hestara/settings/get' });
 await check('integration stores security.covers_always', (r1.settings.security || {}).covers_always === true, r1.settings.security);
 c.close();
 
@@ -50,8 +50,8 @@ const look = (tpl) => {
   const title = ((b.shadowRoot && b.shadowRoot.querySelector('.badge-title')) || {}).textContent || '';
   const card = b.shadowRoot && b.shadowRoot.querySelector('ha-card');
   return { title: title.trim(), sub: sub ? sub.textContent.replace(/\s+/g, ' ').trim() : '',
-    color: card ? getComputedStyle(card).getPropertyValue('--casora-badge-icon-color').trim() : '',
-    ok: card ? getComputedStyle(card).getPropertyValue('--casora-security-ok-color').trim() : '',
+    color: card ? getComputedStyle(card).getPropertyValue('--hestara-badge-icon-color').trim() : '',
+    ok: card ? getComputedStyle(card).getPropertyValue('--hestara-security-ok-color').trim() : '',
     icon: sub ? sub.innerHTML.includes('cover_open') : false };
 };
 
@@ -59,20 +59,20 @@ const run = async (tag, page, mobile) => {
   let cur = {};
   const fake = (patch) => { cur = { ...cur, ...patch }; return fakeStates(page, cur, { sticky: true }); };
   await fake(DAY_CLOSED);
-  if (mobile) await page.evaluate(() => window._casoraFilter && window._casoraFilter.set && window._casoraFilter.set('security'));
-  else await fake({ 'input_select.casora_expanded_row': { state: 'security', attributes: {} } });
-  const b = await stable(page, look, 'casora_badge_security_covers', { max: 12000, until: (v) => v && v.sub === 'Alle geschlossen' });
+  if (mobile) await page.evaluate(() => window._hestaraFilter && window._hestaraFilter.set && window._hestaraFilter.set('security'));
+  else await fake({ 'input_select.hestara_expanded_row': { state: 'security', attributes: {} } });
+  const b = await stable(page, look, 'hestara_badge_security_covers', { max: 12000, until: (v) => v && v.sub === 'Alle geschlossen' });
   await check(tag + ': by day, all closed: „Jalousien · Alle geschlossen“ stays', b && b.title === 'Jalousien' && b.sub === 'Alle geschlossen', b);
   await check(tag + ': ok colour, no warning', b && !!b.color && (b.color === b.ok || /security-ok-color/.test(b.color)), b && { color: b.color, ok: b.ok });
   await fake(DAY_OPEN);
-  const b2 = await stable(page, look, 'casora_badge_security_covers', { max: 8000, until: (v) => v && v.sub === '1 geöffnet' });
+  const b2 = await stable(page, look, 'hestara_badge_security_covers', { max: 8000, until: (v) => v && v.sub === '1 geöffnet' });
   await check(tag + ': by day one open: „1 geöffnet“', b2 && b2.sub === '1 geöffnet', b2);
-  const g = await stable(page, look, 'casora_badge_security_group', { max: 8000 });
+  const g = await stable(page, look, 'hestara_badge_security_group', { max: 8000 });
   await check(tag + ': security badge does not count it by day', g && !g.icon && !/Jalousie/.test(g.sub), g);
   await fake(DAY_CLOSED);
 };
 
-const dk = await open({ width: 1440, height: 900, dark: true, theme: 'Casora' });
+const dk = await open({ width: 1440, height: 900, dark: true, theme: 'Hestara' });
 usePage(dk.page);
 await dashboard(dk.page, dash.url + '/home', 3);
 await run('Desktop', dk.page, false);
@@ -81,7 +81,7 @@ await run('Desktop', dk.page, false);
 await studio(dk.page, dash.url);
 // The "What's new" note of a new version can lie over the Studio: close it like a person would.
 for (let i = 0; i < 6; i++) {
-  const gone = await dk.page.evaluate(() => { const h = document.querySelector('[data-casora-welcome]'); const b = h && h.shadowRoot && h.shadowRoot.querySelector('.cw-go'); if (b) b.click(); return !h; });
+  const gone = await dk.page.evaluate(() => { const h = document.querySelector('[data-hestara-welcome]'); const b = h && h.shadowRoot && h.shadowRoot.querySelector('.cw-go'); if (b) b.click(); return !h; });
   if (gone) break;
   await dk.page.waitForTimeout(500);
 }
@@ -99,7 +99,7 @@ const sw = await dk.page.evaluate(() => {
 await check('Studio: „Immer zeigen“ under the covers, on', sw.found && sw.on === 'true', sw);
 await dk.browser.close();
 
-const ph = await open({ width: 393, height: 852, mobile: true, safari: true, scale: 2, dark: true, theme: 'Casora' });
+const ph = await open({ width: 393, height: 852, mobile: true, safari: true, scale: 2, dark: true, theme: 'Hestara' });
 usePage(ph.page);
 await dashboard(ph.page, dash.phone.url + '/home', 2);
 await run('Phone', ph.page, true);
@@ -109,8 +109,8 @@ await put({ covers: IDS });
 await ph.page.reload();
 await dashboard(ph.page, dash.phone.url + '/home', 2);
 await fakeStates(ph.page, DAY_CLOSED, { sticky: true });
-await ph.page.evaluate(() => window._casoraFilter && window._casoraFilter.set && window._casoraFilter.set('security'));
-const off = await stable(ph.page, look, 'casora_badge_security_covers', { max: 8000, until: (v) => v === null });
+await ph.page.evaluate(() => window._hestaraFilter && window._hestaraFilter.set && window._hestaraFilter.set('security'));
+const off = await stable(ph.page, look, 'hestara_badge_security_covers', { max: 8000, until: (v) => v === null });
 await check('Phone: switch off, by day: no „Jalousien“ badge', off === null, off);
 await ph.browser.close();
 await finish();

@@ -3,7 +3,7 @@
 // button-card runs every config string that is exactly "[[[ … ]]]" (after trim) as JavaScript: name, label, variables
 // (deeply), action configs and the strings of a nested card unless its custom field says do_not_eval. A media title,
 // friendly_name or template result of that shape ran in the viewer's session. Checks:
-//   1. the casora-noeval block (casoraNoEval) is the same in every file and guards only "[[[" texts,
+//   1. the hestara-noeval block (hestaraNoEval) is the same in every file and guards only "[[[" texts,
 //   2. tools/noeval-check.mjs: its rules on samples, then the whole codebase is clean and no allow entry is stale,
 //   3. the paths of the review with "[[[ window.__pwned = 1 ]]]" as media title / friendly_name / camera name / chart
 //      series name / template result: now playing (phone tap and the cards), the hidden card that opens a popup,
@@ -11,7 +11,7 @@
 //   4. every card template rendered like button-card 7 does (variables, fields, nested cards with and without
 //      do_not_eval, actions, popup content) against a house where every name, state, title and area is such a
 //      template: none of them runs, and no do_not_eval card holds a template it would have needed the parent for.
-// @deckt: casora-core.js#casoraNoEval,_casoraNPRef,_casoraNPRec, 09-weich-wiedergabe.js#open, 01-basis.js#openViaCard,casoraPopupTitle, 05-weich-mehr.js#own,layout, 02-devices.js#own, 23-frigate.js, 24-klingel.js, 28-free-tile.js, 29-eigene-badges.js#cardConfig, 30-fridge.js, casora-chart.js
+// @deckt: hestara-core.js#hestaraNoEval,_hestaraNPRef,_hestaraNPRec, 09-weich-wiedergabe.js#open, 01-basis.js#openViaCard,hestaraPopupTitle, 05-weich-mehr.js#own,layout, 02-devices.js#own, 23-frigate.js, 24-klingel.js, 28-free-tile.js, 29-eigene-badges.js#cardConfig, 30-fridge.js, hestara-chart.js
 import fs from 'node:fs';
 import assert from 'node:assert/strict';
 import * as CHK from '../../tools/noeval-check.mjs';
@@ -20,23 +20,23 @@ import { loadDashboardScripts } from './lib/dashboard_scripts.mjs';
 const ROOT = new URL('../../', import.meta.url);
 const read = (p) => fs.readFileSync(new URL(p, ROOT), 'utf8');
 
-// ── 1. casora-noeval block ────────────────────────────────────────────────────────────────────────────────────────
-const BLOCK_FILES = ['custom_components/casora/scripts/casora-core.js', 'custom_components/casora/scripts/casora-local.js',
-  'custom_components/casora/panel/casora-panel.js'];
+// ── 1. hestara-noeval block ────────────────────────────────────────────────────────────────────────────────────────
+const BLOCK_FILES = ['custom_components/hestara/scripts/hestara-core.js', 'custom_components/hestara/scripts/hestara-local.js',
+  'custom_components/hestara/panel/hestara-panel.js'];
 const blockOf = (src) => {
-  const a = src.indexOf('// casora-noeval:begin'), b = src.indexOf('// casora-noeval:end');
-  assert.ok(a >= 0 && b > a, 'casora-noeval block present');
+  const a = src.indexOf('// hestara-noeval:begin'), b = src.indexOf('// hestara-noeval:end');
+  assert.ok(a >= 0 && b > a, 'hestara-noeval block present');
   return src.slice(a, b);
 };
 const blocks = BLOCK_FILES.map((f) => blockOf(read(f)));
-blocks.forEach((b, i) => assert.equal(b, blocks[0], BLOCK_FILES[i] + ': casora-noeval block differs from casora-core.js'));
+blocks.forEach((b, i) => assert.equal(b, blocks[0], BLOCK_FILES[i] + ': hestara-noeval block differs from hestara-core.js'));
 // button-card 7.0.1, _getTemplateOrValue: the test of a string for a template.
 const BC_RE = /^(\[{3,})(.*?)(\]{3,})$/s;
 const bcIsTpl = (v) => { if (typeof v !== 'string') return false; const r = v.trim().match(BC_RE); return !!(r && r[1].length === 3 && r[3].length === 3); };
 {
   const w = {};
   new Function('window', blocks[0])(w);
-  const g = w.casoraNoEval;
+  const g = w.hestaraNoEval;
   assert.equal(typeof g, 'function');
   for (const bad of ['[[[ window.__pwned = 1 ]]]', '  [[[x]]]  ', '\n[[[return 1]]]']) {
     assert.ok(bcIsTpl(bad), 'sample is a template: ' + bad);
@@ -47,7 +47,7 @@ const bcIsTpl = (v) => { if (typeof v !== 'string') return false; const r = v.tr
   assert.equal(g(null), null); assert.equal(g(5), 5);
   const o = g({ a: '[[[x]]]', b: ['[[[y]]]', 'z'], c: { d: '[[[q]]]' }, n: 1 });
   assert.ok(!bcIsTpl(o.a) && !bcIsTpl(o.b[0]) && o.b[1] === 'z' && !bcIsTpl(o.c.d) && o.n === 1, 'objects guarded deeply');
-  // The local stand-ins (a module or template may run before casora-core): every noEval helper of the scripts and the
+  // The local stand-ins (a module or template may run before hestara-core): every noEval helper of the scripts and the
   // inline form of the templates guard the same way.
   const probe = (f, where) => {
     assert.ok(!bcIsTpl(f('[[[ window.__pwned = 1 ]]]')), where + ': guards');
@@ -57,12 +57,12 @@ const bcIsTpl = (v) => { if (typeof v !== 'string') return false; const r = v.tr
     const src = read(file);
     for (const m of src.matchAll(/(?:var|const|let)\s+noEval\s*=\s*([^\n]+);\n/g)) {
       probe(new Function('window', 'return (' + m[1] + ');')({}), file + ' noEval');
-      probe(new Function('window', 'return (' + m[1] + ');')({ casoraNoEval: g }), file + ' noEval (core loaded)');
+      probe(new Function('window', 'return (' + m[1] + ');')({ hestaraNoEval: g }), file + ' noEval (core loaded)');
     }
   }
-  const tplSrc = read('dashboards/casora/button_card_templates.json');
-  const INLINE = "(window.casoraNoEval || ((v) => (typeof v === 'string' && /^\\\\s*\\\\[\\\\[\\\\[/.test(v) ? '\\\\u200b' + v : v)))(";
-  const inl = tplSrc.split('(window.casoraNoEval ||').length - 1;
+  const tplSrc = read('dashboards/hestara/button_card_templates.json');
+  const INLINE = "(window.hestaraNoEval || ((v) => (typeof v === 'string' && /^\\\\s*\\\\[\\\\[\\\\[/.test(v) ? '\\\\u200b' + v : v)))(";
+  const inl = tplSrc.split('(window.hestaraNoEval ||').length - 1;
   assert.ok(inl > 5, 'templates use the inline guard');
   assert.equal(tplSrc.split(INLINE).length - 1, inl, 'every inline guard in the templates is the same text');
   probe(new Function('window', 'return ' + JSON.parse('"' + INLINE.slice(0, -1) + '"') + ';')({}), 'inline guard');
@@ -73,17 +73,17 @@ const bcIsTpl = (v) => { if (typeof v !== 'string') return false; const r = v.tr
   const flagged = (code) => { const out = []; CHK.checkSource('sample.js', code, [], out); return out.map((o) => o.expr); };
   assert.deepEqual(flagged("var c = { type: 'custom:button-card', name: st.attributes.friendly_name };"), ['name: st.attributes.friendly_name']);
   assert.deepEqual(flagged("var c = { type: 'custom:button-card', entity: id, name: '[[[ return entity.attributes.friendly_name ]]]' };"), []);
-  assert.deepEqual(flagged("var c = { type: 'custom:button-card', template: 'casora_x', variables: { src: rec } };"), ['src: rec']);
-  assert.deepEqual(flagged("var c = { template: 'casora_x', variables: { src_ref: window._casoraNPRef(rec), n: list.length } };"), []);
-  assert.deepEqual(flagged("var c = { type: 'custom:button-card', name: window.casoraNoEval(nm) };"), []);
+  assert.deepEqual(flagged("var c = { type: 'custom:button-card', template: 'hestara_x', variables: { src: rec } };"), ['src: rec']);
+  assert.deepEqual(flagged("var c = { template: 'hestara_x', variables: { src_ref: window._hestaraNPRef(rec), n: list.length } };"), []);
+  assert.deepEqual(flagged("var c = { type: 'custom:button-card', name: window.hestaraNoEval(nm) };"), []);
   assert.deepEqual(flagged("var c = { type: 'custom:button-card', label: 'Akku ' + name };"), [], 'fixed text in front: never a whole template');
   assert.deepEqual(flagged("var c = { type: 'custom:button-card', label: name + ' ' };"), ['label: name + \' \''], 'whitespace is trimmed away');
   assert.deepEqual(flagged("var c = { type: 'custom:button-card', custom_fields: { c: '[[[ return f(' + JSON.stringify(x) + ') ]]]' } };"), []);
   assert.deepEqual(flagged("var c = { type: 'custom:button-card', name: '[[[ return \"' + name + '\" ]]]' };"), ["name: '[[[ return \"' + name + '\" ]]]'"], 'data pasted into code');
-  assert.deepEqual(flagged("var f = { card: { type: 'custom:casora-chart', series: [{ entity: e }] } };"), ['custom field card custom:casora-chart without do_not_eval: true']);
-  assert.deepEqual(flagged("var f = { card: { type: 'custom:casora-chart', series: [{ entity: e }] }, do_not_eval: true };"), []);
-  assert.deepEqual(flagged("var f = { card: { type: 'custom:button-card', template: 'casora_x' } };"), [], 'a nested button-card evaluates itself');
-  assert.deepEqual(flagged("var c = { type: 'custom:casora-chart', series: list.map(function (z) { return { entity: z.id, name: z.label }; }) };"), ['name: z.label']);
+  assert.deepEqual(flagged("var f = { card: { type: 'custom:hestara-chart', series: [{ entity: e }] } };"), ['custom field card custom:hestara-chart without do_not_eval: true']);
+  assert.deepEqual(flagged("var f = { card: { type: 'custom:hestara-chart', series: [{ entity: e }] }, do_not_eval: true };"), []);
+  assert.deepEqual(flagged("var f = { card: { type: 'custom:button-card', template: 'hestara_x' } };"), [], 'a nested button-card evaluates itself');
+  assert.deepEqual(flagged("var c = { type: 'custom:hestara-chart', series: list.map(function (z) { return { entity: z.id, name: z.label }; }) };"), ['name: z.label']);
   assert.deepEqual(flagged("cfg.name = st.attributes.friendly_name;"), ['cfg.name: st.attributes.friendly_name']);
   assert.deepEqual(flagged("var x = { type: 'lovelace/config', url_path: p, name: n };"), [], 'not a card');
   assert.deepEqual(flagged("var c = { type: 'custom:button-card', name: rec.source, label: st.attributes.preset_mode };"), ['name: rec.source', 'label: st.attributes.preset_mode'], 'source and modes are text');
@@ -108,7 +108,7 @@ G.window = G;
 G.document = stub();
 G.customElements = { get: () => null, define: noop, whenDefined: () => new Promise(noop) };
 G.HTMLElement = class { attachShadow() { return stub(); } };
-G.location = { pathname: '/casora/home', search: '', hash: '', origin: 'http://ha.local' };
+G.location = { pathname: '/hestara/home', search: '', hash: '', origin: 'http://ha.local' };
 G.matchMedia = () => ({ matches: false, addEventListener: noop, addListener: noop });
 G.addEventListener = noop; G.removeEventListener = noop;
 G.setTimeout = () => 0; G.setInterval = () => 0; G.clearTimeout = noop; G.clearInterval = noop;
@@ -138,11 +138,11 @@ const quiet = (f) => {
 // Every hit of a hostile template lands here (the payloads call it); the named paths use the plain one below.
 const HITS = [];
 const TAGS = [];
-G.__casoraHit = (n) => { HITS.push({ tag: TAGS[n], where: CUR.join(' > ') }); return 'x'; };
+G.__hestaraHit = (n) => { HITS.push({ tag: TAGS[n], where: CUR.join(' > ') }); return 'x'; };
 const CUR = [];
 const PWN = '[[[ window.__pwned = 1 ]]]';
 // No quote or "&" in the payload: an HTML-escaped copy of a name is still the same template.
-const hostile = (tag) => '[[[ return globalThis.__casoraHit(' + (TAGS.push(tag) - 1) + '); ]]]';
+const hostile = (tag) => '[[[ return globalThis.__hestaraHit(' + (TAGS.push(tag) - 1) + '); ]]]';
 
 // ── The house ─────────────────────────────────────────────────────────────────────────────────────────────────────
 const states = {}, entities = {}, devices = {}, areas = {}, floors = {};
@@ -193,9 +193,9 @@ const house = (N) => {
   add('water_heater.x', 'eco', { temperature: 50, operation_mode: N('operation'), operation_list: [N('operation')] });
   add('select.x', N('state select'), { options: [N('select option')] });
   add('event.x', '2026-11-04T08:00:00Z', { event_type: N('event type') });
-  // Casora's own helpers, read by fixed id in the templates (states anyone with a service call can set).
-  for (const id of ['input_text.casora_now_playing_pinned', 'input_select.casora_expanded_row', 'input_boolean.casora_now_playing_minimized',
-    'sensor.casora_media_paused', 'sensor.casora_update_ki_analyse', 'input_select.casora_scene_menu']) add(id, N('state ' + id));
+  // Hestara's own helpers, read by fixed id in the templates (states anyone with a service call can set).
+  for (const id of ['input_text.hestara_now_playing_pinned', 'input_select.hestara_expanded_row', 'input_boolean.hestara_now_playing_minimized',
+    'sensor.hestara_media_paused', 'sensor.hestara_update_ki_analyse', 'input_select.hestara_scene_menu']) add(id, N('state ' + id));
 };
 const hass = {
   states, entities, devices, areas, floors, user: { id: 'u1', name: 'u', is_admin: true },
@@ -206,10 +206,10 @@ const hass = {
   formatEntityState: (st) => String(st && st.state), formatEntityAttributeValue: (st, a) => String(st && st.attributes && st.attributes[a]),
   formatEntityAttributeName: (st, a) => a, localize: (k) => k, hassUrl: (p) => p,
 };
-G.casoraHass = hass;
+G.hestaraHass = hass;
 
 // ── button-card 7.0.1, as far as evaluation goes ──────────────────────────────────────────────────────────────────
-const T = JSON.parse(read('custom_components/casora/panel/casora-templates.json')).templates;
+const T = JSON.parse(read('custom_components/hestara/panel/hestara-templates.json')).templates;
 const deepCopy = (v) => (v && typeof v === 'object' ? (Array.isArray(v) ? v.map(deepCopy) : Object.fromEntries(Object.entries(v).map(([k, x]) => [k, typeof x === 'function' ? x : deepCopy(x)]))) : v);
 const deepMerge = (a, b) => {
   if (Array.isArray(b) || typeof b !== 'object' || b === null) return b;
@@ -290,9 +290,9 @@ class Card {
     const act = this.tov(i && i.action);
     if (act && act !== 'none') {
       if (act === 'perform-action' || act === 'call-service') { this.objEval(i.data); this.objEval(i.service_data); this.objEval(i.target); }
-      else if (act === 'fire-dom-event' || act === 'javascript' || act === 'multi-actions' || act === 'toast' || i.casora_popup || i.browser_mod) {
+      else if (act === 'fire-dom-event' || act === 'javascript' || act === 'multi-actions' || act === 'toast' || i.hestara_popup || i.browser_mod) {
         const ev = this.objEval(i);
-        const p = ev && ev.casora_popup;
+        const p = ev && ev.hestara_popup;
         if (p && p.content && depth < 4) { STATS.popups++; CUR.push('popup'); mountCard(p.content, this.path + '.' + which + '.popup', depth + 1); CUR.pop(); }
         const bm = ev && ev.browser_mod && ev.browser_mod.data;
         if (bm && bm.content && typeof bm.content === 'object' && depth < 4) { STATS.popups++; mountCard(bm.content, this.path + '.' + which + '.browser_mod', depth + 1); }
@@ -324,9 +324,9 @@ function needParent(card, path) {
 }
 const capture = () => {
   const got = [];
-  const prevOpen = window.casoraPopup && window.casoraPopup.open;
-  window.casoraPopup.open = (d) => { got.push(d); };
-  return { got, done: () => { window.casoraPopup.open = prevOpen; } };
+  const prevOpen = window.hestaraPopup && window.hestaraPopup.open;
+  window.hestaraPopup.open = (d) => { got.push(d); };
+  return { got, done: () => { window.hestaraPopup.open = prevOpen; } };
 };
 
 // ── 3. The paths of the review with a plain payload ───────────────────────────────────────────────────────────────
@@ -341,17 +341,17 @@ const expectClean = (what, f) => {
 // Now playing: records from the house, the cards that show them (phone row + rail, desktop stack, chip, controls).
 const NPV = { pause_timeout_minutes: 10, show_media_player_1: true, media_player_1: 'media_player.x' };
 expectClean('now playing: records hold the hostile title', () => {
-  const list = window._casoraNP(states, NPV);
+  const list = window._hestaraNP(states, NPV);
   assert.ok(list.length && list[0].mtitle === PWN, 'record carries the title');
 });
-expectClean('now playing: phone row (casora_mobile_now_playing)', () => mountCard({ type: 'custom:button-card', template: 'casora_mobile_now_playing', variables: { media_player_1: 'media_player.x' } }, 'np-phone', 0));
-expectClean('now playing: desktop (casora_now_playing)', () => mountCard({ type: 'custom:button-card', template: 'casora_now_playing', variables: { media_player_1: 'media_player.x', show_media_player_1: true } }, 'np-desk', 0));
+expectClean('now playing: phone row (hestara_mobile_now_playing)', () => mountCard({ type: 'custom:button-card', template: 'hestara_mobile_now_playing', variables: { media_player_1: 'media_player.x' } }, 'np-phone', 0));
+expectClean('now playing: desktop (hestara_now_playing)', () => mountCard({ type: 'custom:button-card', template: 'hestara_now_playing', variables: { media_player_1: 'media_player.x', show_media_player_1: true } }, 'np-desk', 0));
 expectClean('now playing: phone tap on a row (09-weich-wiedergabe open)', () => {
-  const rec = window._casoraNP(states, NPV)[0];
+  const rec = window._hestaraNP(states, NPV)[0];
   let cfg = null;
-  const prev = window._casoraNotifyOpenViaCard;
-  window._casoraNotifyOpenViaCard = (id, done, c) => { cfg = c; };
-  try { window._casoraNPSoft._open({ kind: 'phone', list: [rec], card: null }, rec.key); } finally { window._casoraNotifyOpenViaCard = prev; }
+  const prev = window._hestaraNotifyOpenViaCard;
+  window._hestaraNotifyOpenViaCard = (id, done, c) => { cfg = c; };
+  try { window._hestaraNPSoft._open({ kind: 'phone', list: [rec], card: null }, rec.key); } finally { window._hestaraNotifyOpenViaCard = prev; }
   assert.ok(cfg, 'a card config was built');
   const cap = capture();
   try { mountCard(cfg, 'np-tap', 0); } finally { cap.done(); }
@@ -366,13 +366,13 @@ expectClean('hidden popup card (01-basis openViaCard)', () => {
     createElement: () => ({ setConfig(c) { made.push(c); }, addEventListener: noop, removeEventListener: noop, style: {}, remove: noop }),
     body: { appendChild: noop },
   });
-  const prevCfg = window._casoraCfgOnce, prevGuard = window.casoraUserGuard, prevTap = window._casoraTapTile;
-  window._casoraCfgOnce = () => ({ then: (f) => { f({ views: [], button_card_templates: { casora_light: {}, casora_media: {} } }); return { catch: noop }; } });
-  window.casoraUserGuard = null; window._casoraTapTile = null;
+  const prevCfg = window._hestaraCfgOnce, prevGuard = window.hestaraUserGuard, prevTap = window._hestaraTapTile;
+  window._hestaraCfgOnce = () => ({ then: (f) => { f({ views: [], button_card_templates: { hestara_light: {}, hestara_media: {} } }); return { catch: noop }; } });
+  window.hestaraUserGuard = null; window._hestaraTapTile = null;
   try {
-    window._casoraNotifyOpenViaCard('light.y', noop);
-    window._casoraNotifyOpenViaCard('media_player.x', noop);
-  } finally { G.document = prevDoc; window._casoraCfgOnce = prevCfg; window.casoraUserGuard = prevGuard; window._casoraTapTile = prevTap; }
+    window._hestaraNotifyOpenViaCard('light.y', noop);
+    window._hestaraNotifyOpenViaCard('media_player.x', noop);
+  } finally { G.document = prevDoc; window._hestaraCfgOnce = prevCfg; window.hestaraUserGuard = prevGuard; window._hestaraTapTile = prevTap; }
   assert.equal(made.length, 2, 'hidden cards built');
   for (const c of made) {
     assert.ok(!('name' in c), 'no name override on the hidden card: ' + JSON.stringify(c));
@@ -381,9 +381,9 @@ expectClean('hidden popup card (01-basis openViaCard)', () => {
 });
 // own(): every nested card of the soft kit's layout is left to itself.
 expectClean('soft kit layout (05-weich-mehr own)', () => {
-  const K = window._casoraSoftKit;
+  const K = window._hestaraSoftKit;
   const ui = K.layout({ fields: {
-    chart: { card: { type: 'custom:casora-chart', series: [{ entity: 'sensor.temperature', name: PWN }] } },
+    chart: { card: { type: 'custom:hestara-chart', series: [{ entity: 'sensor.temperature', name: PWN }] } },
     pic: { card: { type: 'picture-entity', entity: 'camera.x', name: PWN } },
     b: { card: { type: 'custom:button-card', entity: 'sensor.text' } },
   }, top: ['chart'], left: ['pic'], right: ['b'] });
@@ -396,11 +396,11 @@ expectClean('soft kit layout (05-weich-mehr own)', () => {
 });
 // Frigate clip and recordings, doorbell: no camera name in the config, the element looks it up.
 expectClean('frigate camera name (23-frigate)', () => {
-  const src = read('custom_components/casora/scripts/local/23-frigate.js');
+  const src = read('custom_components/hestara/scripts/local/23-frigate.js');
   assert.ok(!/camName:\s*nm\b/.test(src), 'no camName in the Frigate card configs');
 });
 expectClean('doorbell second camera name (24-klingel)', () => {
-  const KL = window._casoraKlingel;
+  const KL = window._hestaraKlingel;
   const cfg = KL.popup(states['camera.x'], states, hass, { camera2: 'camera.y' });
   const s = JSON.stringify(cfg);
   assert.ok(!/cam2Name/.test(s), 'no cam2Name in the doorbell config');
@@ -408,13 +408,13 @@ expectClean('doorbell second camera name (24-klingel)', () => {
 });
 // Charts: series names are no config text; free tile and fridge popups through the kit.
 expectClean('free tile chart series (28-free-tile)', () => {
-  const src = read('custom_components/casora/scripts/local/28-free-tile.js');
+  const src = read('custom_components/hestara/scripts/local/28-free-tile.js');
   assert.ok(!/name:\s*nameOf\(/.test(src), 'free tile: no series name from the entity in the config');
 });
 expectClean('fridge chart series (30-fridge)', () => {
-  const src = read('custom_components/casora/scripts/local/30-fridge.js');
+  const src = read('custom_components/hestara/scripts/local/30-fridge.js');
   assert.ok(/do_not_eval:\s*true/.test(src) || /own\(/.test(src), 'fridge chart is left to itself');
-  const FR = window._casoraFridge;
+  const FR = window._hestaraFridge;
   if (FR && FR.popup) {
     const cfg = FR.popup(states['sensor.temperature'], states, hass, { entity_zone1_temp: 'sensor.temperature' });
     mountCard(cfg, 'fridge', 0);
@@ -422,7 +422,7 @@ expectClean('fridge chart series (30-fridge)', () => {
 });
 // Own badges: the render_template result is looked up, not put into variables.
 expectClean('own badge value (29-eigene-badges)', () => {
-  const CB = window._casoraCustomBadge;
+  const CB = window._hestaraCustomBadge;
   assert.ok(CB && typeof CB.cardConfig === 'function', 'cardConfig exposed');
   const cfg = CB.cardConfig({ template: '{{ states("sensor.text") }}', name: 'x' }, 0, 'room', PWN);
   assert.ok(!JSON.stringify(cfg).includes('__pwned'), 'value not in the config: ' + JSON.stringify(cfg.variables));
@@ -454,10 +454,10 @@ NEED_PARENT.length = 0;
       const cap = capture();
       try { mountCard({ type: 'custom:button-card', template: name, entity: r.entity && !bcIsTpl(r.entity) ? r.entity : guess(name), variables }, name, 0); } finally { cap.done(); }
       // Popups opened by the scripts while rendering: their content as well.
-      for (const d of cap.got) if (d && d.content) mountCard(d.content, name + '.casoraPopup', 1);
+      for (const d of cap.got) if (d && d.content) mountCard(d.content, name + '.hestaraPopup', 1);
     }
     // Single devices next to the groups above (a lamp, not the light group; the hidden card of the bell).
-    for (const [tpl, ent] of [['casora_light', 'light.y'], ['casora_media', 'media_player.x'], ['casora_cover', 'cover.x'], ['casora_lock', 'lock.x']]) {
+    for (const [tpl, ent] of [['hestara_light', 'light.y'], ['hestara_media', 'media_player.x'], ['hestara_cover', 'cover.x'], ['hestara_lock', 'lock.x']]) {
       const cap = capture();
       try { mountCard({ type: 'custom:button-card', template: tpl, entity: ent, variables: { icon: 'light' } }, tpl + '(' + ent + ')', 0); } finally { cap.done(); }
     }

@@ -1,0 +1,428 @@
+{
+  "config": {
+    "step": {
+      "user": {
+        "title": "Hestara",
+        "description": "Dodaje Hestara Studio do paska bocznego."
+      }
+    },
+    "create_entry": {
+      "default": "Otwórz teraz **Hestara Studio** na pasku bocznym: tam skonfigurujesz swój pulpit."
+    },
+    "abort": {
+      "already_configured": "Hestara jest już skonfigurowana."
+    }
+  },
+  "options": {
+    "step": {
+      "init": {
+        "title": "Hestara – Ustawienia",
+        "description": "Puste pola Hestara wypełnia sama: domyślne AI z Ustawienia → Zadania AI oraz czujniki zewnętrzne po nazwie.",
+        "data": {
+          "ai_task_entity": "AI dla asystentów, kamer i roślin",
+          "ai_task_web_entity": "AI z wyszukiwaniem w sieci (analiza aktualizacji, przepis)",
+          "outdoor_temperature": "Temperatura zewnętrzna",
+          "outdoor_humidity": "Wilgotność zewnętrzna",
+          "price_kwh": "Cena prądu",
+          "ki_hinweise": "Wskazówki dla AI",
+          "rezept_liste": "Lista zakupów na składniki (przepis tygodnia)",
+          "ki_plan_energie": "Asystent energii automatycznie",
+          "ki_plan_heizung": "Asystent ogrzewania automatycznie",
+          "ki_plan_lueftung": "Asystent wietrzenia automatycznie",
+          "ki_plan_rezept": "Przepis tygodnia automatycznie",
+          "ki_plan_update": "Sprawdzanie aktualizacji",
+          "lueften_push": "Wysyłaj powiadomienia o wietrzeniu do",
+          "lueften_personen": "Powiadamiaj tylko, gdy ktoś jest w domu",
+          "update_push": "Powiadamiaj o nowych wersjach Hestara",
+          "gefahr_push": "Alarm dymu, gazu, CO i wody do",
+          "beta_updates": "Wersje beta"
+        },
+        "data_description": {
+          "ki_hinweise": "Dołączane do każdej analizy, np. „Okno w sypialni jest celowo uchylone.”",
+          "ki_plan_energie": "Automatycznie: w niedziele o 18:00. Własna pora np. „sun 18:00” (dzień tygodnia po angielsku, od mon do sun).",
+          "ki_plan_heizung": "Automatycznie: w poniedziałki o 7:00, tylko w sezonie grzewczym.",
+          "ki_plan_lueftung": "Automatycznie: w soboty o 10:00.",
+          "ki_plan_rezept": "Automatycznie: w poniedziałki o 6:00.",
+          "ki_plan_update": "Codziennie: raz dziennie. Wył.: bez oceny AI w oknie aktualizacji.",
+          "lueften_push": "„Przewietrz teraz” (7–22) i „Zamknij okno” (7–23) po 10 min, CO₂ powyżej 2500 ppm od razu. Puste = bez powiadomień push.",
+          "lueften_personen": "„Przewietrz teraz” tylko wtedy, gdy jedna z tych osób jest w domu. Puste = ktokolwiek.",
+          "update_push": "Jedno powiadomienie na każdą nową wersję na wybrane telefony. Dotknięcie otwiera aktualizacje Hestara. Puste = wył.",
+          "gefahr_push": "Od razu jako alert krytyczny, także w trybie Nie przeszkadzać, gdy zadziała czujnik dymu, gazu, CO lub wody albo włączy się alarm. Potem informacja o końcu alarmu. Puste = wył.",
+          "beta_updates": "Testuj nowe funkcje wcześniej. Bety mogą mieć błędy. Z Marketplace włącz bety zamiast tego w Marketplace."
+        }
+      }
+    },
+    "error": {
+      "invalid_plan": "Nieprawidłowa pora. Dozwolone: Wył., Automatycznie lub np. „sun 18:00”.",
+      "invalid": "Nieprawidłowy wpis."
+    }
+  },
+  "selector": {
+    "ki_plan": {
+      "options": {
+        "off": "Wył.",
+        "auto": "Automatycznie"
+      }
+    },
+    "ki_plan_update": {
+      "options": {
+        "off": "Wył.",
+        "daily": "Codziennie",
+        "manual": "Tylko na żądanie"
+      }
+    },
+    "ai_choice": {
+      "options": {
+        "mcp": "Własny asystent (MCP)"
+      }
+    }
+  },
+  "services": {
+    "energie_coach": {
+      "name": "Asystent energii",
+      "description": "Analizuje z pomocą AI dane z pulpitu energii z ostatniego tygodnia.",
+      "fields": {}
+    },
+    "heizungs_coach": {
+      "name": "Asystent ogrzewania",
+      "description": "Analizuje z pomocą AI czas grzania oraz temperatury w pokojach i na zewnątrz z ostatniego tygodnia.",
+      "fields": {
+        "nur_heizsaison": {
+          "name": "Tylko w sezonie grzewczym",
+          "description": "Tylko w sezonie grzewczym"
+        }
+      }
+    },
+    "lueftungs_coach": {
+      "name": "Asystent wietrzenia",
+      "description": "Analizuje z pomocą AI wilgotność, CO₂ i otwieranie okien z ostatniego tygodnia.",
+      "fields": {}
+    },
+    "kamera_beschreiben": {
+      "name": "Opisz obraz z kamery",
+      "description": "AI opisuje aktualny obraz z kamery.",
+      "fields": {
+        "entity_id": {
+          "name": "Encja",
+          "description": "Encja"
+        }
+      }
+    },
+    "pflanzen_doktor": {
+      "name": "Doktor roślin",
+      "description": "Porada pielęgnacyjna dla rośliny na podstawie 7 dni pomiarów.",
+      "fields": {
+        "plant": {
+          "name": "Roślina",
+          "description": "Roślina"
+        }
+      }
+    },
+    "aquarium_doktor": {
+      "name": "Doktor akwarium",
+      "description": "Ocena AI akwarium na podstawie 7 dni temperatury, wyposażenia, światła i czujnika wycieku.",
+      "fields": {
+        "temp": {
+          "name": "Czujnik temperatury",
+          "description": "Temperatura wody w akwarium"
+        },
+        "name": {
+          "name": "Nazwa",
+          "description": "Nazwa akwarium"
+        },
+        "devices": {
+          "name": "Wyposażenie",
+          "description": "Lista urządzeń: label, entity, power"
+        },
+        "light": {
+          "name": "Światło",
+          "description": "Oświetlenie akwarium"
+        },
+        "leak": {
+          "name": "Czujnik wycieku",
+          "description": "Czujnik wycieku przy akwarium"
+        }
+      }
+    },
+    "ebike_check": {
+      "name": "Przegląd roweru",
+      "description": "Ocena AI e-roweru: serwis, zużycie według przebiegu i dbanie o baterię.",
+      "fields": {
+        "entities": {
+          "name": "Encje",
+          "description": "Encje roweru"
+        },
+        "name": {
+          "name": "Nazwa",
+          "description": "Nazwa roweru"
+        }
+      }
+    },
+    "update_pruefen": {
+      "name": "Sprawdź aktualizację z AI",
+      "description": "Sprawdza informacje o wydaniu oczekujących aktualizacji pod kątem tego systemu.",
+      "fields": {
+        "entity_id": {
+          "name": "Encja",
+          "description": "Encja"
+        }
+      }
+    },
+    "update_bestaetigen": {
+      "name": "Potwierdź ocenę AI",
+      "description": "Odblokowuje „Aktualizuj” po przeczytaniu ostrzeżenia.",
+      "fields": {
+        "entity_id": {
+          "name": "Encja",
+          "description": "Encja"
+        }
+      }
+    },
+    "rezept_neu": {
+      "name": "Nowy pomysł na przepis",
+      "description": "AI proponuje przepis tygodnia.",
+      "fields": {}
+    },
+    "rezept_auf_liste": {
+      "name": "Składniki na listę zakupów",
+      "description": "Dodaje składniki przepisu do listy zakupów.",
+      "fields": {}
+    },
+    "umstellen": {
+      "name": "Przestaw na nazwy Hestara",
+      "description": "Przestawia starsze pulpity na nazwy Hestara (z kopią zapasową).",
+      "fields": {
+        "probelauf": {
+          "name": "Tylko policz, niczego nie zmieniaj",
+          "description": "Tylko policz, niczego nie zmieniaj"
+        }
+      }
+    },
+    "einrichten": {
+      "name": "Skonfiguruj",
+      "description": "Tworzy brakujące pomocniki i skrypty Hestara (dzieje się automatycznie przy starcie) i zgłasza, czego nie udało się utworzyć."
+    },
+    "setup_overview": {
+      "name": "Przegląd konfiguracji",
+      "description": "Tylko odczyt: pokoje, urządzenia bez obszaru i urządzenia, które nie są jeszcze na żadnym kafelku Hestara, każde z proponowanym typem kafelka. Dla własnego asystenta, na przykład przez serwer MCP."
+    },
+    "setup_plan": {
+      "name": "Zaproponuj układ",
+      "description": "Sprawdza zaproponowany układ (które urządzenie trafia na kafelek w którym obszarze, z nazwą i typem kafelka) i odpowiada podglądem. Nie zmienia żadnego pulpitu: Hestara Studio pokazuje propozycję, sprawdzasz ją, dodajesz kafelki i zapisujesz. Dla własnego asystenta, na przykład przez serwer MCP.",
+      "fields": {
+        "dashboard": {
+          "name": "Pulpit",
+          "description": "Adres (url_path) pulpitu Hestara. Puste: jedyny, w przeciwnym razie pierwszy."
+        },
+        "rooms": {
+          "name": "Pokoje",
+          "description": "Lista (area_id, devices: [(device_id, name?, tile?)]): name to nazwa kafelka, tile typ kafelka (puste: propozycja Hestary)."
+        }
+      }
+    },
+    "set_timer": {
+      "name": "Ustaw wyłącznik czasowy",
+      "description": "Wyłącza lub włącza encję po podanej liczbie minut. Zastępuje istniejący wyłącznik czasowy tej samej encji. Gdy wyłącznik czasowy się kończy, Hestara wysyła zdarzenie hestara_timer_finished (entity_id, action, reason: expired, manual lub cancelled). Na życzenie odpowiada z entity_id, at i start.",
+      "fields": {
+        "entity_id": {
+          "name": "Encja",
+          "description": "Encja, która ma być przełączona"
+        },
+        "minutes": {
+          "name": "Minuty",
+          "description": "Po ilu minutach (liczba całkowita, 1–1440)"
+        },
+        "action": {
+          "name": "Akcja",
+          "description": "turn_off (domyślnie) lub turn_on"
+        }
+      }
+    },
+    "cancel_timer": {
+      "name": "Anuluj wyłącznik czasowy",
+      "description": "Usuwa wyłącznik czasowy encji (zdarzenie hestara_timer_finished z reason cancelled).",
+      "fields": {
+        "entity_id": {
+          "name": "Encja",
+          "description": "Encja"
+        }
+      }
+    },
+    "ai_generate": {
+      "name": "Generuj z AI",
+      "description": "Jak zadanie AI: generuj dane, ale bez wybranej AI używa pierwszego zadania AI. Dla przepływów AI Hestary.",
+      "fields": {
+        "task_name": {
+          "name": "Nazwa zadania",
+          "description": "Nazwa zadania."
+        },
+        "instructions": {
+          "name": "Instrukcje",
+          "description": "Co ma zrobić AI."
+        },
+        "entity_id": {
+          "name": "Zadanie AI",
+          "description": "Puste: preferowane zadanie AI z Ustawień, w przeciwnym razie pierwsze."
+        },
+        "structure": {
+          "name": "Struktura",
+          "description": "Pola odpowiedzi."
+        },
+        "attachments": {
+          "name": "Załączniki",
+          "description": "Obrazy i inne media."
+        }
+      }
+    },
+    "light_smart_toggle": {
+      "name": "Inteligentne przełączanie światła",
+      "description": "Przełącza światło lub grupę świateł. Przy wyłączaniu Hestara zapamiętuje, które lampy były włączone, i włącza ponownie dokładnie te.",
+      "fields": {
+        "light_entity": {
+          "name": "Światło",
+          "description": "Światło lub grupa świateł"
+        }
+      }
+    },
+    "thermostat_overlay_toggle": {
+      "name": "Otwórz/zamknij regulację termostatu",
+      "description": "Otwiera regulację temperatury kafelka termostatu, zamyka ją po drugim dotknięciu lub przełącza na inny kafelek.",
+      "fields": {
+        "thermostat_entity_id": {
+          "name": "Kafelek",
+          "description": "Klucz dotkniętego kafelka termostatu"
+        }
+      }
+    },
+    "actions_overlay_toggle": {
+      "name": "Otwórz/zamknij akcje",
+      "description": "Otwiera akcje kafelka, zamyka je po drugim dotknięciu lub przełącza na inny kafelek.",
+      "fields": {
+        "actions_entity_id": {
+          "name": "Kafelek",
+          "description": "Klucz dotkniętego kafelka"
+        }
+      }
+    },
+    "restart_toggle": {
+      "name": "Restart z potwierdzeniem",
+      "description": "Pierwsze dotknięcie prosi o potwierdzenie, drugie restartuje urządzenie i pokazuje „Gotowe”; dotknięcie go ukrywa.",
+      "fields": {
+        "button_entity": {
+          "name": "Przycisk restartu",
+          "description": "Przycisk, który restartuje urządzenie"
+        },
+        "helper_entity": {
+          "name": "Pomocnik potwierdzenia",
+          "description": "Przełącznik pokazujący potwierdzenie"
+        },
+        "done_entity": {
+          "name": "Pomocnik „Gotowe”",
+          "description": "Przełącznik pokazujący „Gotowe”"
+        }
+      }
+    },
+    "ai_jobs": {
+      "name": "Otwarte zadania AI",
+      "description": "Tylko odczyt: zadania AI czekające na twojego asystenta (opcja AI „Własny asystent (MCP)”), z instrukcjami, polami odpowiedzi i załącznikami."
+    },
+    "ai_answer": {
+      "name": "Odpowiedz na zadanie AI",
+      "description": "Twój asystent odpowiada na otwarte zadanie AI. Sprawdza odpowiedź z polami zadania i zwraca ok albo błędy.",
+      "fields": {
+        "job_id": {
+          "name": "Zadanie",
+          "description": "job_id z hestara.ai_jobs."
+        },
+        "data": {
+          "name": "Odpowiedź",
+          "description": "Obiekt z kluczami pól zadania."
+        }
+      }
+    },
+    "ai_cancel": {
+      "name": "Anuluj zadanie AI",
+      "description": "Odrzuca otwarte zadanie AI; funkcja, która na nie czeka, zgłasza błąd.",
+      "fields": {
+        "job_id": {
+          "name": "Zadanie",
+          "description": "job_id z hestara.ai_jobs."
+        }
+      }
+    }
+  },
+  "entity": {
+    "sensor": {
+      "media_paused": {
+        "name": "Hestara Multimedia wstrzymane"
+      },
+      "vacuum_rooms": {
+        "name": "Hestara Sprzątanie pomieszczeń"
+      },
+      "lueften": {
+        "name": "Hestara Wietrzenie"
+      },
+      "energie": {
+        "name": "Hestara Asystent energii"
+      },
+      "heizung": {
+        "name": "Hestara Asystent ogrzewania"
+      },
+      "lueftung": {
+        "name": "Hestara Asystent wietrzenia"
+      },
+      "rezept": {
+        "name": "Hestara Przepis tygodnia"
+      },
+      "kamera": {
+        "name": "Hestara AI kamery"
+      },
+      "pflanzen": {
+        "name": "Hestara AI roślin"
+      },
+      "update": {
+        "name": "Hestara Analiza aktualizacji AI"
+      },
+      "aquarium": {
+        "name": "Hestara AI akwarium"
+      },
+      "ebike": {
+        "name": "Hestara AI e-roweru"
+      },
+      "timers": {
+        "name": "Hestara Wyłączniki czasowe"
+      }
+    },
+    "binary_sensor": {
+      "lueften_hinweis": {
+        "name": "Hestara Wskazówka wietrzenia"
+      },
+      "solar_tipp": {
+        "name": "Hestara Wskazówka solarna"
+      }
+    }
+  },
+  "exceptions": {
+    "timer_domain_blocked": {
+      "message": "Wyłącznik czasowy nie jest dozwolony dla {domain}: {entity_id}"
+    },
+    "timer_entity_not_found": {
+      "message": "Nie znaleziono encji: {entity_id}"
+    },
+    "timer_invalid_minutes": {
+      "message": "Nieprawidłowe minuty: {minutes}. Dozwolona jest liczba całkowita od 1 do {max}."
+    },
+    "setup_plan_no_dashboard": {
+      "message": "Nie ma jeszcze pulpitu Hestara. Najpierw utwórz go w Hestara Studio."
+    },
+    "setup_plan_not_hestara": {
+      "message": "{dashboard} nie jest pulpitem Hestara. Pulpity Hestara: {dashboards}"
+    }
+  },
+  "issues": {
+    "kept_scripts": {
+      "title": "Hestara zachowała kilka starych skryptów",
+      "description": "Wcześniejsze wersje Hestary dodały skrypty do scripts.yaml. Hestara je usunęła, ale zachowała te, ponieważ są nadal używane, zostały przez Ciebie zmienione lub nie znajdują się w scripts.yaml: {scripts}. Karty Hestary już ich nie potrzebują (korzystają z własnych akcji integracji, np. hestara.light_smart_toggle). Jeśli Ty też ich nie potrzebujesz, możesz je usunąć w Ustawienia › Automatyzacje i sceny › Skrypty."
+    }
+  }
+}

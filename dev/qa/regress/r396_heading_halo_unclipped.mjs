@@ -1,20 +1,20 @@
 // @zustand: arbeit
 // @parallel: ui
-// @deckt: custom_components/casora/theme_*.yaml custom_components/casora/scripts/filter-overlay.js
+// @deckt: custom_components/hestara/theme_*.yaml custom_components/hestara/scripts/filter-overlay.js
 // Reported (owner, iPhone, 26.11.1, 01.11.2026): behind „Favoriten“ (home) and „Szenen“ (room) sat a light
 // RECTANGULAR box, while „Licht“/„Klima“/„Jalousien“ looked soft. Cause: the readability halo (text-shadow
-// var(--casora-mobile-title-halo), up to 24 px blur, fam-16) was cut off by an ancestor with overflow:hidden –
-// for casora_mobile_header by button-card's #name (ellipsis) tight around the text and by its ha-card, for the
+// var(--hestara-mobile-title-halo), up to 24 px blur, fam-16) was cut off by an ancestor with overflow:hidden –
+// for hestara_mobile_header by button-card's #name (ellipsis) tight around the text and by its ha-card, for the
 // room group headings by the heading itself (10 px below). A clipped halo shows straight edges.
-// Expected (WebKit, iPhone 393x852, Casora light/dark, Glas, Nebel dark): every section heading with a halo has
+// Expected (WebKit, iPhone 393x852, Hestara light/dark, Glas, Nebel dark): every section heading with a halo has
 // at least as much room up to the nearest clipping ancestor as the halo reaches (largest blur), except at the
-// screen edge. Home (casora_mobile_header) and room (scenes head and group headings).
+// screen edge. Home (hestara_mobile_header) and room (scenes head and group headings).
 // Also (owner, 01.11.2026): without grouping by category a room with scenes shows a „Geräte“ heading before its
 // tiles (same heading style), a room without scenes none; with grouping the category headings as before.
-import { open, casoraDashboard, dashboard, check, need, finish, usePage, shot } from './lib.mjs';
+import { open, hestaraDashboard, dashboard, check, need, finish, usePage, shot } from './lib.mjs';
 
-const dash = await casoraDashboard();
-await need('Casora-Dashboard mit Handy-Gegenstück', dash && dash.phone);
+const dash = await hestaraDashboard();
+await need('Hestara-Dashboard mit Handy-Gegenstück', dash && dash.phone);
 const SHOTS = process.env.R396_SHOTS;
 let lateTried = false;
 
@@ -33,11 +33,11 @@ const measure = (page) => page.evaluate(() => {
   };
   const heads = [];
   for (const b of window.__pierce('button-card')) {
-    if (![].concat(b._config?.template || []).includes('casora_mobile_header')) continue;
+    if (![].concat(b._config?.template || []).includes('hestara_mobile_header')) continue;
     const n = b.shadowRoot && b.shadowRoot.querySelector('#name');
     if (n) heads.push(n);
   }
-  for (const w of window.__pierce('[data-casora-room-group]')) if (w.firstElementChild) heads.push(w.firstElementChild);
+  for (const w of window.__pierce('[data-hestara-room-group]')) if (w.firstElementChild) heads.push(w.firstElementChild);
   const vw = innerWidth, out = [];
   for (const h of heads) {
     const r = h.getBoundingClientRect();
@@ -77,31 +77,31 @@ const measure = (page) => page.evaluate(() => {
 // Headings of the shown room page in order (after the room head and its chips): scenes / devices heads, category
 // group heads, tiles.
 const roomPage = (page) => page.evaluate(() => {
-  const ov = window.__pierce('casora-filter-overlay').find((o) => o._showing);
+  const ov = window.__pierce('hestara-filter-overlay').find((o) => o._showing);
   if (!ov || !ov._contentEl) return null;
   const kids = [...ov._contentEl.children];
   const from = ov._subBadgesWrapper && kids.includes(ov._subBadgesWrapper) ? kids.indexOf(ov._subBadgesWrapper) + 1 : 2;
   const heads = [];
   for (const kid of kids.slice(from)) {
-    if (kid.hasAttribute('data-casora-room-group')) { heads.push('group:' + kid.getAttribute('data-casora-room-group')); continue; }
+    if (kid.hasAttribute('data-hestara-room-group')) { heads.push('group:' + kid.getAttribute('data-hestara-room-group')); continue; }
     const bc = kid.localName === 'button-card' ? kid : kid.querySelector && kid.querySelector(':scope > button-card');
     const t = [].concat(bc?._config?.template || []);
-    if (t.includes('casora_mobile_header')) heads.push(bc._config.name);
-    else if (t.includes('casora_scene_row')) heads.push('[scenes]');
+    if (t.includes('hestara_mobile_header')) heads.push(bc._config.name);
+    else if (t.includes('hestara_scene_row')) heads.push('[scenes]');
     else if (heads[heads.length - 1] !== '[tiles]') heads.push('[tiles]');
   }
   return heads;
 });
 
 // Rooms with tiles and scenes (from the overlays' own lists), in bar order.
-const rooms = (page) => page.evaluate(() => (window.__pierce('casora-mobile-nav')[0]?._items('rooms') || []).filter((x) => x.label).map((x) => x.label));
+const rooms = (page) => page.evaluate(() => (window.__pierce('hestara-mobile-nav')[0]?._items('rooms') || []).filter((x) => x.label).map((x) => x.label));
 // Before a room page is built: without scenes, or with the tiles of all rooms (several categories → groups).
 const prepare = (page, label, how) => page.evaluate(([label, how]) => {
-  const ov = window.__pierce('casora-filter-overlay').find((o) => o._config && o._config.room === label);
+  const ov = window.__pierce('hestara-filter-overlay').find((o) => o._config && o._config.room === label);
   if (!ov || ov._autoSectionsDone) return 'built';
   if (how === 'noscenes') {
     // This room's scene list comes back empty (the overlay config may be set again before the page is built).
-    const sc = window._casoraSC;
+    const sc = window._hestaraSC;
     if (!sc || sc._r396) return sc ? 'ok' : 'no scene list';
     const list = sc.list.bind(sc);
     sc.list = (st, h, vars) => (vars && vars.room === label ? [] : list(st, h, vars));
@@ -112,8 +112,8 @@ const prepare = (page, label, how) => page.evaluate(([label, how]) => {
   let pending = null;
   for (const kid of ov._container.children) {
     const bc = ov._getBC(kid);
-    if ([].concat(bc?._config?.template || []).includes('casora_mobile_header')) { pending = bc._config.name; continue; }
-    const hsr = kid.querySelector?.('casora-smart-row');
+    if ([].concat(bc?._config?.template || []).includes('hestara_mobile_header')) { pending = bc._config.name; continue; }
+    const hsr = kid.querySelector?.('hestara-smart-row');
     if (hsr && pending) { rows.push({ name: pending, hsr }); pending = null; }
   }
   const mine = rows.find((r) => r.name === label);
@@ -123,7 +123,7 @@ const prepare = (page, label, how) => page.evaluate(([label, how]) => {
   return 'ok';
 }, [label, how]);
 const openRoom = (page, label) => page.evaluate((label) => {
-  const k = (window.__pierce('casora-mobile-nav')[0]?._items('rooms') || []).find((x) => x.label === label);
+  const k = (window.__pierce('hestara-mobile-nav')[0]?._items('rooms') || []).find((x) => x.label === label);
   if (k) k.run();
   return !!k;
 }, label);
@@ -144,16 +144,16 @@ const haloChecks = async (tag, list) => {
   }
 };
 
-const runs = [['Casora', false], ['Casora', true], ['Casora Glas', false], ['Casora Nebel', true]];
+const runs = [['Hestara', false], ['Hestara', true], ['Hestara Glas', false], ['Hestara Nebel', true]];
 for (const [theme, dark] of runs) {
   for (const grouping of ['off', 'on']) {
     const tag = `${theme} ${dark ? 'dunkel' : 'hell'} Gruppen ${grouping}`;
     const { page, context } = await open({ width: 393, height: 852, mobile: true, safari: true, scale: 2, dark, theme });
     usePage(page);
-    await context.addInitScript((g) => { try { localStorage.setItem('casora-room-groups', g); } catch (_) {} }, grouping);
+    await context.addInitScript((g) => { try { localStorage.setItem('hestara-room-groups', g); } catch (_) {} }, grouping);
     await dashboard(page, dash.phone.url, 3);
     // The theme's halo reaches the headings shortly after the tiles.
-    await page.waitForFunction(() => window.__pierce('button-card').some((b) => [].concat(b._config?.template || []).includes('casora_mobile_header')
+    await page.waitForFunction(() => window.__pierce('button-card').some((b) => [].concat(b._config?.template || []).includes('hestara_mobile_header')
       && b.shadowRoot?.querySelector('#name') && getComputedStyle(b.shadowRoot.querySelector('#name')).textShadow !== 'none'), null, { timeout: 15000 }).catch(() => {});
 
     if (grouping === 'off') {
@@ -165,21 +165,21 @@ for (const [theme, dark] of runs) {
     }
 
     // Room pages: (off) a room with scenes and one made scene-less, (on) a room with tiles of several categories.
-    await page.waitForFunction(() => (window.__pierce('casora-mobile-nav')[0]?._items('rooms') || []).filter((x) => x.label).length >= 2,
+    await page.waitForFunction(() => (window.__pierce('hestara-mobile-nav')[0]?._items('rooms') || []).filter((x) => x.label).length >= 2,
       null, { timeout: 30000 }).catch(() => {});
     const all = await rooms(page);
     await need(`${tag}: zwei Räume in der Leiste`, all.length >= 2, all);
     const plan = grouping === 'off' ? [[all[0], null], [all[1], 'noscenes']] : [[all[all.length > 2 ? 2 : 0], 'many']];
     for (const [label, how] of plan) {
       if (how) await need(`${tag}: ${label} vorbereitet (${how})`, (await prepare(page, label, how)) === 'ok');
-      // The test house's settings file hides every room's "Ambiente" scene (CASORA_SETTINGS.scenes.exclude), and since
+      // The test house's settings file hides every room's "Ambiente" scene (HESTARA_SETTINGS.scenes.exclude), and since
       // 300886993 (u04-01) room pages honour that list too: this page only shows the room's scenes with it cleared.
-      if (!how) await page.evaluate(() => { const s = window.CASORA_SETTINGS; if (s && s.scenes) s.scenes = { ...s.scenes, exclude: [] }; });
-      // Once: the room page is built before the scene list (window._casoraSC, defined by the first scene card)
+      if (!how) await page.evaluate(() => { const s = window.HESTARA_SETTINGS; if (s && s.scenes) s.scenes = { ...s.scenes, exclude: [] }; });
+      // Once: the room page is built before the scene list (window._hestaraSC, defined by the first scene card)
       // exists, as on a busy phone (gate 01.11.2026: the room stayed without scenes). The scenes come afterwards.
       if (!how && !lateTried) {
         lateTried = true;
-        await page.evaluate(() => { const sc = window._casoraSC; delete window._casoraSC; setTimeout(() => { if (!window._casoraSC) window._casoraSC = sc; }, 1500); });
+        await page.evaluate(() => { const sc = window._hestaraSC; delete window._hestaraSC; setTimeout(() => { if (!window._hestaraSC) window._hestaraSC = sc; }, 1500); });
       }
       await openRoom(page, label);
       await settle(page);
@@ -193,7 +193,7 @@ for (const [theme, dark] of runs) {
       } else if (how === 'noscenes') {
         await check(`${tag}: ${label} – ohne Szenen keine Überschrift`, heads.length > 0 && heads.every((x) => x === '[tiles]'), heads);
       } else {
-        // The scene row comes after the tiles, once the scene list (window._casoraSC) is there – on a dashboard
+        // The scene row comes after the tiles, once the scene list (window._hestaraSC) is there – on a dashboard
         // without any scene card the room page builds a hidden one for it (gate 02.11.2026: qa-arbeit has none, the
         // room stayed without scenes). Later on a busy machine: wait up to 15 s, then read again.
         if (!heads.includes('[scenes]')) {
@@ -215,7 +215,7 @@ for (const [theme, dark] of runs) {
         if (SHOTS) {
           // For the comparison pictures only: a photo-like background with dark and light spots, as in the report.
           await page.evaluate(() => {
-            const ov = window.__pierce('casora-filter-overlay').find((o) => o._showing);
+            const ov = window.__pierce('hestara-filter-overlay').find((o) => o._showing);
             if (ov && ov._blurLayerEl) ov._blurLayerEl.style.background = 'linear-gradient(160deg, #e9d2b0 0%, #6b4a33 30%, #c9a27a 50%, #3b2a20 75%, #b98c66 100%)';
           });
           await page.waitForTimeout(300);

@@ -6,7 +6,7 @@
 
 @ha-venv: the gate runs this file with the Python of tools/ha-venv.sh (its standard HA version), not via uv.
 
-Every test names the Casora code that relies on the behaviour ("Casora:"). A red test means: HA changed
+Every test names the Hestara code that relies on the behaviour ("Hestara:"). A red test means: HA changed
 that behaviour, look at the named place before users do (issue #25: HA 2026.10 made every device_tracker
 diagnostic and the pet field stayed empty). The list with the reasoning is docs/ha-annahmen.md.
 Tests that need the frontend package (hass_frontend) are skipped without it; ha-annahmen.sh installs it.
@@ -131,8 +131,8 @@ class Categories(HATest):
     async def test_device_tracker_is_diagnostic(self):
         """Every device_tracker is diagnostic (BaseTrackerEntity; already so in 2026.9.4).
 
-        Casora: panel/casora-panel.js listCategory() ignores the category of device_trackers only, so pet
-        trackers stay in the device lists (issue #25); dev/casora_mock inherits it from TrackerEntity.
+        Hestara: panel/hestara-panel.js listCategory() ignores the category of device_trackers only, so pet
+        trackers stay in the device lists (issue #25); dev/hestara_mock inherits it from TrackerEntity.
         Red: HA changed the default - listCategory() and the test house may need adjusting."""
         T = tracker_cls()
         T._attr_device_info = self.on_device()
@@ -144,7 +144,7 @@ class Categories(HATest):
     async def test_sensor_has_no_default_category(self):
         """Sensors and binary sensors have no category of their own.
 
-        Casora: room/device lists (panel/casora-panel-basis.js, casora-panel-b-plus.js, scripts/casora-core.js
+        Hestara: room/device lists (panel/hestara-panel-basis.js, hestara-panel-b-plus.js, scripts/hestara-core.js
         power sensors, raumklima.py) drop every entity with a category. Red: HA now categorises plain sensors,
         those lists would empty out."""
         S = sensor_cls(_attr_name="Battery", _attr_device_info=self.on_device())
@@ -159,8 +159,8 @@ class Categories(HATest):
     async def test_update_default_category(self):
         """Update entities: config with INSTALL, else diagnostic, unless the integration sets one.
 
-        Casora: the Studio's room/device suggestions (casora-panel-basis.js) never offer update entities because
-        of this; dev/casora_mock's update entities inherit it from UpdateEntity. Red: check those lists."""
+        Hestara: the Studio's room/device suggestions (hestara-panel-basis.js) never offer update entities because
+        of this; dev/hestara_mock's update entities inherit it from UpdateEntity. Red: check those lists."""
         from homeassistant.components.update import UpdateEntity, UpdateEntityFeature
 
         class U(UpdateEntity):
@@ -177,13 +177,13 @@ class Categories(HATest):
 # ── hass.entities (entity registry display list) ───────────────────────────────────────────────────────────
 class RegistryDisplay(HATest):
     async def test_display_fields(self):
-        """config/entity_registry/list_for_display carries the fields Casora reads from hass.entities.
+        """config/entity_registry/list_for_display carries the fields Hestara reads from hass.entities.
 
         Wire keys: ei, pl, di, ai, tk, ec (index into entity_categories), hb, en, dp, lb, ic.
-        Casora: entity_category/hidden in casora-panel-basis.js (room lists), casora-panel.js listCategory(),
-        scripts/casora-core.js; translation_key/platform in scripts/local/00-finder.js (casoraDevice, byKey,
-        casoraLaundryFind), 26-haustier.js, 24-klingel.js; area_id/device_id everywhere (rooms);
-        display_precision in dashboards/casora/button_card_templates.json. Red: a key was renamed or dropped."""
+        Hestara: entity_category/hidden in hestara-panel-basis.js (room lists), hestara-panel.js listCategory(),
+        scripts/hestara-core.js; translation_key/platform in scripts/local/00-finder.js (hestaraDevice, byKey,
+        hestaraLaundryFind), 26-haustier.js, 24-klingel.js; area_id/device_id everywhere (rooms);
+        display_precision in dashboards/hestara/button_card_templates.json. Red: a key was renamed or dropped."""
         area = ar.async_get(self.hass).async_get_or_create("Kitchen")
         label = lr.async_get(self.hass).async_create("Test")
         S = sensor_cls(_attr_name="Battery", _attr_translation_key="battery_level", _attr_device_info=self.on_device(),
@@ -209,7 +209,7 @@ class RegistryDisplay(HATest):
     async def test_disabled_entities_not_listed(self):
         """Disabled entities are missing from hass.entities.
 
-        Casora: checks like `e.disabled_by` on hass.entities (casora-panel-basis.js) are only a safety net;
+        Hestara: checks like `e.disabled_by` on hass.entities (hestara-panel-basis.js) are only a safety net;
         Python code (tanken.py, raumklima.py) filters disabled_by on the registry itself. Red: disabled entities
         appear in hass.entities, check that they are filtered everywhere."""
         S = sensor_cls(_attr_name="Battery", _attr_device_info=self.on_device())
@@ -220,8 +220,8 @@ class RegistryDisplay(HATest):
     async def test_name_is_entity_part_only(self):
         """hass.entities[id].name is the entity's own name part: user name, else its name without the device.
 
-        Casora: "registry name first" in casora-panel-b-ux.js (device list), casora-panel-types.js,
-        casora-panel-b-plus.js (scene dialog), casora-panel-b-mehr.js (search). Red: names change in the Studio."""
+        Hestara: "registry name first" in hestara-panel-b-ux.js (device list), hestara-panel-types.js,
+        hestara-panel-b-plus.js (scene dialog), hestara-panel-b-mehr.js (search). Red: names change in the Studio."""
         S = sensor_cls(_attr_name="Battery", _attr_device_info=self.on_device())
         _, entry = await self.add("sensor", S())
         self.assertEqual(self.display()[entry.entity_id]["en"], "Battery")
@@ -231,7 +231,7 @@ class RegistryDisplay(HATest):
     async def test_unnamed_tracker_has_no_name(self):
         """A tracker named after its device (has_entity_name, name None) has no name in hass.entities.
 
-        Casora: panel/casora-panel.js petName() takes hass.entities[id].name as the user's own name for the
+        Hestara: panel/hestara-panel.js petName() takes hass.entities[id].name as the user's own name for the
         pet, else the pet device. Red: HA fills in a name, the pet field would show "Tracker <id>"."""
         T = tracker_cls()
         T._attr_device_info = self.on_device()
@@ -241,7 +241,7 @@ class RegistryDisplay(HATest):
     async def test_temperature_default_display_precision(self):
         """A temperature sensor in °C without a suggested precision gets display_precision 1 from HA.
 
-        Casora: number formatting in the card templates (display_precision in button_card_templates.json) and
+        Hestara: number formatting in the card templates (display_precision in button_card_templates.json) and
         the test house (it does not set native units, so no dp there). Red: values may show more/fewer digits."""
         S = sensor_cls(_attr_name="Temperature", _attr_device_class="temperature",
                        _attr_native_unit_of_measurement="°C", _attr_device_info=self.on_device())
@@ -271,7 +271,7 @@ class Floors(HATest):
         Areas); config/area_registry/list gives each area's floor_id (None without a floor). The frontend keys
         hass.floors by floor_id in that order and hass.areas by area_id.
 
-        Casora: scripts/local/04-navigation.js casoraRoomFloors (room list grouped by floor, #224: phone sheet and the
+        Hestara: scripts/local/04-navigation.js hestaraRoomFloors (room list grouped by floor, #224: phone sheet and the
         room bar's list on tablet/display). Red: a field was renamed or the order no longer follows the reorder."""
         from homeassistant.components.config.area_registry import websocket_list_areas
         from homeassistant.components.config.floor_registry import websocket_list_floors
@@ -294,7 +294,7 @@ class Floors(HATest):
     def test_frontend_keys_floors_by_id(self):
         """The frontend builds hass.floors as {floor_id: entry} from the floor list (same as hass.areas by area_id).
 
-        Casora: casoraRoomFloors reads hass.floors[floor_id].name and Object.keys(hass.floors) as HA's order."""
+        Hestara: hestaraRoomFloors reads hass.floors[floor_id].name and Object.keys(hass.floors) as HA's order."""
         try:
             import hass_frontend
         except ImportError:
@@ -314,7 +314,7 @@ class FriendlyName(HATest):
     async def test_device_name_in_front(self):
         """friendly_name = device name (name_by_user first) + " " + entity name; device name alone without one.
 
-        Casora: scripts/local/00-finder.js wasteLabel() strips the device name in front of bin sensors (issue #27,
+        Hestara: scripts/local/00-finder.js wasteLabel() strips the device name in front of bin sensors (issue #27,
         Waste Collection Schedule), many popups strip the device name from row labels. Red: labels double up
         or lose words."""
         S = sensor_cls(_attr_name="Battery", _attr_device_info=self.on_device())
@@ -335,7 +335,7 @@ class FriendlyName(HATest):
         (entity registry 1.24) the device name (name_by_user first) stands in front of it as well, also when
         the name already starts with the device. hass.entities name is the user's name alone on both.
 
-        Casora: wasteLabel() (00-finder.js) and the Studio picker (casora-panel.js _entMetaRaw) take the
+        Hestara: wasteLabel() (00-finder.js) and the Studio picker (hestara-panel.js _entMetaRaw) take the
         hass.entities name when the friendly_name is "[device ]name", then drop the device in front, so bin and
         picker names are the same on both versions (dev/unit/abfall_wcs.mjs, ha211). Red: the friendly_name
         or the hass.entities name of user-named entities changed again - look at both places."""
@@ -360,7 +360,7 @@ class FriendlyName(HATest):
         """Entities without has_entity_name on a device: friendly_name = device + own name, unless the name
         already starts with the device name (HA 2026.10 naming); hass.entities name is without the device.
 
-        Casora: same places as above, and dev/casora_mock (all its entities are legacy-named, the fixture's
+        Hestara: same places as above, and dev/hestara_mock (all its entities are legacy-named, the fixture's
         friendly names already start with the device name). Red: friendly names in the test house change."""
         S = sensor_cls(_attr_has_entity_name=False, _attr_name="Temp", _attr_device_info=self.on_device())
         st, entry = await self.add("sensor", S())
@@ -372,8 +372,8 @@ class FriendlyName(HATest):
         self.assertEqual(self.display()[entry2.entity_id]["en"], "Humidity")
 
 
-# ── Foreign core integrations: translation keys Casora looks for ────────────────────────────────────────────
-# (platform, domain or "*", keys, Casora place). Matched against strings.json "entity" of the integration,
+# ── Foreign core integrations: translation keys Hestara looks for ────────────────────────────────────────────
+# (platform, domain or "*", keys, Hestara place). Matched against strings.json "entity" of the integration,
 # else as a quoted string in its Python source (some keys have no translation, e.g. La Marzocco "main").
 KEYS = [
     ("tractive", "sensor", ["tracker_state", "activity_time", "rest_time", "daily_goal", "minutes_day_sleep",
@@ -383,9 +383,9 @@ KEYS = [
     ("systemmonitor", "sensor", ["disk_use_percent", "disk_free", "processor_use", "memory_use_percent"],
      "scripts/local/57-system.js S.monitor (System popup, section System)"),
     ("reolink", "camera", ["main", "sub", "snapshots_main", "snapshots_sub"],
-     "scripts/casora-core.js casoraCamStill, 24-klingel.js liveCam, casora-panel-b-ux.js bellCam"),
+     "scripts/hestara-core.js hestaraCamStill, 24-klingel.js liveCam, hestara-panel-b-ux.js bellCam"),
     ("reolink", "binary_sensor", ["visitor", "person", "vehicle", "pet", "animal", "package", "face"],
-     "24-klingel.js KL.find, casora-panel-types.js (visitor)"),
+     "24-klingel.js KL.find, hestara-panel-types.js (visitor)"),
     ("reolink", "select", ["play_quick_reply_message", "auto_quick_reply_message", "doorbell_led", "day_night_mode"],
      "24-klingel.js KL.find"),
     ("reolink", "number", ["volume", "volume_speak", "volume_doorbell", "auto_quick_reply_time"], "24-klingel.js KL.find"),
@@ -398,18 +398,18 @@ KEYS = [
                             "total_cleaning_time", "total_cleaning_area", "mop_drying_remaining_time",
                             "main_brush_time_left", "side_brush_time_left", "filter_time_left", "sensor_time_left",
                             "strainer_time_left"],
-     "00-finder.js casoraDevice.vacuumFields (02-devices.js V.resolve, casora-panel.js find.vac), live_finder.py VACUUM_FIELDS"),
+     "00-finder.js hestaraDevice.vacuumFields (02-devices.js V.resolve, hestara-panel.js find.vac), live_finder.py VACUUM_FIELDS"),
     ("roborock", "*", ["dnd_switch", "dnd_start_time", "dnd_end_time", "cleaning_mode", "mop_intensity", "mop_mode",
                        "dust_collection_mode", "selected_map", "volume", "water_shortage", "dirty_box_full",
                        "clean_box_empty", "mop_attached", "water_box_attached", "reset_main_brush_consumable",
                        "reset_side_brush_consumable", "reset_air_filter_consumable", "reset_sensor_consumable"],
      "00-finder.js vacuumFields/vacuumMap, 02-devices.js V.resolve"),
     ("ecovacs", "sensor", ["stats_area", "stats_time", "error", "total_stats_area", "total_stats_time", "total_stats_cleanings"],
-     "00-finder.js casoraDevice.vacuumFields (fallback keys), live_finder.py VACUUM_FIELDS"),
+     "00-finder.js hestaraDevice.vacuumFields (fallback keys), live_finder.py VACUUM_FIELDS"),
     ("home_connect", "*", ["operation_state", "program_progress", "program_finish_time", "door", "active_program",
                            "selected_program", "pause_program", "resume_program", "stop_program",
                            "bean_amount", "coffee_temperature", "fill_quantity"],
-     "00-finder.js casoraLaundryFind.SOURCES (fields + dish for _casoraDish), live_finder.py, 25-coffee.js"),
+     "00-finder.js hestaraLaundryFind.SOURCES (fields + dish for _hestaraDish), live_finder.py, 25-coffee.js"),
     ("home_connect", "select", ["active_program", "selected_program"], "00-finder.js SOURCES home_connect.dish"),
     ("home_connect", "button", ["stop_program"], "00-finder.js SOURCES home_connect.dish"),
     ("home_connect", "number", ["start_in_relative"], "00-finder.js SOURCES home_connect.dish startIn (issue #77)"),
@@ -418,7 +418,7 @@ KEYS = [
     ("home_connect", "binary_sensor", ["remote_start"], "00-finder.js SOURCES home_connect.dish remoteStart"),
     ("home_connect", "*", ["oven_current_cavity_temperature", "setpoint_temperature", "child_lock", "fast_pre_heat",
                            "pause_program", "resume_program"],
-     "00-finder.js casoraOvenFind.fields (oven tile, Studio, _casoraOven popup), live_finder.py OVEN_FIELDS"),
+     "00-finder.js hestaraOvenFind.fields (oven tile, Studio, _hestaraOven popup), live_finder.py OVEN_FIELDS"),
     ("home_connect", "sensor", ["salt_nearly_empty", "salt_lack", "program_blocked_salt_lack", "rinse_aid_nearly_empty",
                                 "rinse_aid_lack", "smart_filter_cleaning_reminder", "machine_care_reminder",
                                 "machine_care_and_filter_cleaning_reminder",
@@ -427,18 +427,18 @@ KEYS = [
     ("miele", "*", ["status", "program_id", "program_phase", "drying_step", "remaining_time", "finish", "elapsed_time",
                     "start", "energy_consumption", "spin_speed", "twin_dos_1_level", "pause", "stop",
                     "salt_level", "rinse_aid_level", "power_disk_level"],
-     "00-finder.js casoraLaundryFind.SOURCES (also dish), live_finder.py"),
-    ("miele", "button", ["start", "stop"], "00-finder.js casoraLaundryFind.SOURCES miele.dish (dishwasher start/stop)"),
+     "00-finder.js hestaraLaundryFind.SOURCES (also dish), live_finder.py"),
+    ("miele", "button", ["start", "stop"], "00-finder.js hestaraLaundryFind.SOURCES miele.dish (dishwasher start/stop)"),
     ("smartthings", "*", ["washer_machine_state", "dryer_machine_state", "washer_job_state", "dryer_job_state",
                           "washer_mode", "dryer_mode", "completion_time", "pause", "resume", "stop"],
-     "00-finder.js casoraLaundryFind.SOURCES, live_finder.py"),
+     "00-finder.js hestaraLaundryFind.SOURCES, live_finder.py"),
     ("lg_thinq", "*", ["current_state", "cycle_count", "remain", "total", "running"],
-     "00-finder.js casoraLaundryFind.SOURCES, live_finder.py"),
-    ("whirlpool", "*", ["washer_state", "dryer_state", "end_time"], "00-finder.js casoraLaundryFind.SOURCES, live_finder.py"),
-    ("cookidoo", "*", ["meal_plan", "ingredient_list", "additional_item_list"], "03-popups.js _casoraRecipe, ki.py"),
+     "00-finder.js hestaraLaundryFind.SOURCES, live_finder.py"),
+    ("whirlpool", "*", ["washer_state", "dryer_state", "end_time"], "00-finder.js hestaraLaundryFind.SOURCES, live_finder.py"),
+    ("cookidoo", "*", ["meal_plan", "ingredient_list", "additional_item_list"], "03-popups.js _hestaraRecipe, ki.py"),
     ("mealie", "calendar", ["breakfast", "lunch", "dinner", "side", "dessert", "snack", "drink"],
-     "03-popups.js _casoraRecipe R.mealieReg (issue #140)"),
-    ("mealie", "todo", ["shopping_list"], "03-popups.js _casoraRecipe R.mealieReg/R.todoIds (issue #140)"),
+     "03-popups.js _hestaraRecipe R.mealieReg (issue #140)"),
+    ("mealie", "todo", ["shopping_list"], "03-popups.js _hestaraRecipe R.mealieReg/R.todoIds (issue #140)"),
     ("backup", "sensor", ["last_successful_automatic_backup", "next_scheduled_automatic_backup",
                           "last_attempted_automatic_backup", "backup_manager_state"], "03-popups.js (backup row)"),
     ("proximity", "sensor", ["dist_to_zone", "dir_of_travel"], "15-person.js"),
@@ -469,9 +469,9 @@ def _component_keys(platform: str) -> tuple[dict, str]:
 
 class ForeignKeys(unittest.TestCase):
     def test_translation_keys_exist(self):
-        """Translation keys of core integrations that Casora finds entities by (never by entity_id or name).
+        """Translation keys of core integrations that Hestara finds entities by (never by entity_id or name).
 
-        Red: the integration renamed or dropped a key - the named Casora place no longer finds the entity."""
+        Red: the integration renamed or dropped a key - the named Hestara place no longer finds the entity."""
         missing = []
         for platform, domain, keys, where in KEYS:
             if not os.path.isdir(os.path.join(COMPONENTS, platform)):
@@ -485,10 +485,10 @@ class ForeignKeys(unittest.TestCase):
         self.assertEqual(missing, [], "translation keys missing:\n  " + "\n  ".join(missing))
 
     def test_home_connect_start_selected_program(self):
-        """Home Connect (HA core) has no start button for a dishwasher: Casora starts the selected program with the
+        """Home Connect (HA core) has no start button for a dishwasher: Hestara starts the selected program with the
         action home_connect.start_selected_program (device_id, optional b_s_h_common_option_start_in_relative in
         seconds); the program options stay those set on the selected program. The event sensors report
-        present / confirmed / off. Casora: 02-devices.js _casoraDish.startSvc/go (issue #77), D.fill/onEv.
+        present / confirmed / off. Hestara: 02-devices.js _hestaraDish.startSvc/go (issue #77), D.fill/onEv.
         Red: the action or its field was renamed (start falls back to the active_program select) or the event
         states changed (refill rows wrong)."""
         base = os.path.join(COMPONENTS, "home_connect")
@@ -507,8 +507,8 @@ class ForeignKeys(unittest.TestCase):
         """Mealie (HA core): the actions get_mealplan (config_entry_id, start_date, end_date) and get_recipe
         (config_entry_id, recipe_id) answer only with a response - {"mealplan": [asdict(...)]} and
         {"recipe": asdict(...)}; the config entry keeps Mealie's address as data[host] (+ verify_ssl).
-        Casora: mealie_plan.py async_fetch (week plan and featured recipe of the recipe tile, issue #140),
-        CasoraMealieImageView (recipe image through HA from <host>/api/media/recipes/<id>/images/…).
+        Hestara: mealie_plan.py async_fetch (week plan and featured recipe of the recipe tile, issue #140),
+        HestaraMealieImageView (recipe image through HA from <host>/api/media/recipes/<id>/images/…).
         Red: an action, a field or the response key was renamed (the tile says "Nicht verfügbar"), or the
         address moved out of the entry data (no image)."""
         base = os.path.join(COMPONENTS, "mealie")
@@ -535,7 +535,7 @@ class ForeignKeys(unittest.TestCase):
 
     def test_tractive_layout(self):
         """Tractive: hardware device "Tracker <id>" (device translation "tracker"), the pet device hangs on it via
-        via_device. Casora: casora-panel.js isPetTracker()/petName(), 26-haustier.js P.find (looks behind
+        via_device. Hestara: hestara-panel.js isPetTracker()/petName(), 26-haustier.js P.find (looks behind
         via_device_id). Red: Tractive rebuilt its devices, check where the pet name and the sensors sit."""
         with open(os.path.join(COMPONENTS, "tractive", "strings.json"), encoding="utf-8") as f:
             dev = json.load(f).get("device", {})
@@ -548,8 +548,8 @@ class ForeignKeys(unittest.TestCase):
         """Android TV Remote (HA core, community card "TV remote", #269): the remote entity supports ACTIVITY, lists the
         app names of the options in activity_list, reports the app's name (else the package) as current_activity and
         launches an app on turn_on with activity; its device carries the TV's MAC as a connection, as the Android Debug
-        Bridge device does (both land on one device, the ADB player Firemote drives is found there). Casora:
-        00-finder.js casoraTvRemoteFind, 53-tv-remote.js (tile text, apps list, Firemote config).
+        Bridge device does (both land on one device, the ADB player Firemote drives is found there). Hestara:
+        00-finder.js hestaraTvRemoteFind, 53-tv-remote.js (tile text, apps list, Firemote config).
         Red: the remote changed its attributes or the app launch (tile and app list wrong), or a device lost its MAC
         (the ADB player is no longer found: the popup shows the own remote, the Studio field still works)."""
         base = os.path.join(COMPONENTS, "androidtv_remote")
@@ -570,7 +570,7 @@ class ForeignKeys(unittest.TestCase):
         """The status LEDs of cameras and access points are lights with the config category: Reolink status_led,
         UniFi led_control.
 
-        Casora: panel/casora-panel-basis.js plan() leaves them out by the category (casoraAssist.suggest drops every
+        Hestara: panel/hestara-panel-basis.js plan() leaves them out by the category (hestaraAssist.suggest drops every
         categorised entity); the name rule isStatusLed only catches those without one. Red: they lost the category -
         "Start fresh" would put a camera's LED in the room unless its ID ends in status_led."""
         for platform, key in (("reolink", "status_led"), ("unifi", "led_control")):
@@ -585,9 +585,9 @@ class ForeignKeys(unittest.TestCase):
 # ── Frontend: how hass.entities is built from the display list ──────────────────────────────────────────────
 class Frontend(unittest.TestCase):
     def test_hass_entities_mapping(self):
-        """The frontend maps the display list onto hass.entities field names Casora uses.
+        """The frontend maps the display list onto hass.entities field names Hestara uses.
 
-        Casora: everything reading hass.entities (entity_category, hidden, name, translation_key, platform,
+        Hestara: everything reading hass.entities (entity_category, hidden, name, translation_key, platform,
         device_id, area_id, display_precision). Red: the frontend renamed a field."""
         try:
             import hass_frontend
@@ -613,7 +613,7 @@ class Frontend(unittest.TestCase):
         #config_entry=<entry_id> (HA links there itself, e.g. after a config flow); its subentries (AI tasks) are listed
         under that entry with their own settings.
 
-        Casora: Studio Settings › AI › AI models, "Change model" (casora-panel-settings.js aiTaskPath, entry from
+        Hestara: Studio Settings › AI › AI models, "Change model" (hestara-panel-settings.js aiTaskPath, entry from
         ki.py _config_entry). Red: the frontend reads the entry another way, adapt aiTaskPath."""
         try:
             import hass_frontend
@@ -638,7 +638,7 @@ class UpdateReleaseNotes(unittest.TestCase):
         entity, RELEASE_NOTES (16) says it has notes, async_release_notes() returns them - exactly what the
         websocket command update/release_notes does.
 
-        Casora: update_notes.py entity_notes() collects them for the AI update check (ki/update.yaml) before
+        Hestara: update_notes.py entity_notes() collects them for the AI update check (ki/update.yaml) before
         GitHub and the release page. Red: notes come another way now, adapt entity_notes()."""
         from homeassistant.components import update as ha_update
         from homeassistant.components.update import DATA_COMPONENT, UpdateEntity, UpdateEntityFeature
@@ -657,7 +657,7 @@ class RepairIssues(unittest.TestCase):
         """The issue registry lists every issue in .issues {(domain, issue_id): IssueEntry} with .active and fires
         EVENT_REPAIRS_ISSUE_REGISTRY_UPDATED on every change (what HA's own repairs/list_issues reads).
 
-        Casora: updates.py restart_pending_entities() / casora/updates/restarts (restart owed after an install by
+        Hestara: updates.py restart_pending_entities() / hestara/updates/restarts (restart owed after an install by
         HA's Marketplace). Red: read the issues another way."""
         from homeassistant.helpers import issue_registry as ir
 
@@ -670,8 +670,8 @@ class RepairIssues(unittest.TestCase):
         translation_key + translation_placeholders (title = component.<domain>.issues.<key>.title), issue_domain (icon),
         created, learn_more_url; dismissed_version set = ignored (HA's own list hides it).
 
-        Casora: updates.py open_repairs() / casora/updates/repairs, the System popup's "Probleme" (#379, 57-system.js). Red:
-        adapt open_repairs() and the frontend (scripts/casora-core.js casoraRepairs)."""
+        Hestara: updates.py open_repairs() / hestara/updates/repairs, the System popup's "Probleme" (#379, 57-system.js). Red:
+        adapt open_repairs() and the frontend (scripts/hestara-core.js hestaraRepairs)."""
         from homeassistant.helpers import issue_registry as ir
 
         params = inspect.signature(ir.IssueEntry).parameters
@@ -687,8 +687,8 @@ class RepairIssues(unittest.TestCase):
         """HA's alerts (the orjson notice of #379) are issues of homeassistant_alerts with severity warning, translation
         key "alert" whose title is just {title}, and issue_domain = the affected integration.
 
-        Casora: the System popup and the bell list them as warnings (not red; only critical and error are). Red:
-        check the severity rule in scripts/casora-core.js casoraRepairs.urgent."""
+        Hestara: the System popup and the bell list them as warnings (not red; only critical and error are). Red:
+        check the severity rule in scripts/hestara-core.js hestaraRepairs.urgent."""
         # Read, not imported: the component needs the Supervisor client, which a plain venv does not have.
         import homeassistant.components as comps
 
@@ -704,7 +704,7 @@ class RepairIssues(unittest.TestCase):
 class Marketplace(unittest.TestCase):
     """HA 2026.11+: HACS built into HA as the Marketplace (domain marketplace). Skipped on older versions.
 
-    Casora: update.py store_of/casora_update_entity/store_url, updates.py restart_pending_entities,
+    Hestara: update.py store_of/hestara_update_entity/store_url, updates.py restart_pending_entities,
     hemma_cleanup.py hacs_repo/call_ws, scripts/local/03-popups.js update search. docs/ha-annahmen.md."""
 
     def setUp(self):
@@ -720,7 +720,7 @@ class Marketplace(unittest.TestCase):
 
     def test_registry_keys(self):
         """Device ("marketplace", <GitHub id>), update entity platform marketplace with unique_id = GitHub id; the
-        migration rewrites HACS' ("hacs", <id>) entries to that. Red: Casora no longer finds the store's entries."""
+        migration rewrites HACS' ("hacs", <id>) entries to that. Red: Hestara no longer finds the store's entries."""
         from homeassistant.components.marketplace import const, migration
 
         self.assertEqual(const.DOMAIN, "marketplace")
@@ -735,7 +735,7 @@ class Marketplace(unittest.TestCase):
     def test_restart_issue(self):
         """A finished install that waits for a restart: repair issue restart_required_<GitHub id>_<ref> under the
         domain marketplace; the update entity says nothing (no release notes while pending, no summary).
-        Red: casoraNeedsRestart misses the restart (bell, Updates tile/popup)."""
+        Red: hestaraNeedsRestart misses the restart (bell, Updates tile/popup)."""
         from homeassistant.components.marketplace import const
 
         self.assertEqual(const.RESTART_ISSUE_PREFIX, "restart_required_")
@@ -745,7 +745,7 @@ class Marketplace(unittest.TestCase):
         self.assertIn("if self.repository.pending_restart:\n            return None", upd)
 
     def test_websocket_commands(self):
-        """Commands Casora calls: marketplace/info (github_connected), repositories/list (id, installed),
+        """Commands Hestara calls: marketplace/info (github_connected), repositories/list (id, installed),
         repository/refresh, repository/uninstall (refuses while config entries of the domain exist). Handlers take
         the Marketplace as a fourth argument from marketplace_command (functools.wraps). Red: update search or
         "remove Hemma" use the wrong command or call shape."""
@@ -760,7 +760,7 @@ class Marketplace(unittest.TestCase):
         self.assertIn('"id": repository.data.id', src)
         self.assertIn("repository_in_use", self._src("websocket.repository"))
         sys.path.insert(0, os.path.dirname(os.path.dirname(os.path.dirname(os.path.abspath(__file__)))))
-        from custom_components.casora.hemma_cleanup import _takes_more_than_msg
+        from custom_components.hestara.hemma_cleanup import _takes_more_than_msg
 
         for h in (repository.marketplace_repository_uninstall, repositories.marketplace_repositories_list):
             raw = inspect.unwrap(h, stop=_takes_more_than_msg)
@@ -778,9 +778,9 @@ class Marketplace(unittest.TestCase):
 
 
 class WeatherAttributes(unittest.TestCase):
-    """Weather popup (#56). Casora: scripts/local/00-finder.js casoraDevice.weatherSources reads the felt temperature
+    """Weather popup (#56). Hestara: scripts/local/00-finder.js hestaraDevice.weatherSources reads the felt temperature
     and the extra values from the weather entity's state attributes by these names, with the units in
-    temperature_unit/wind_speed_unit; the felt curve is the attribute's history (casora-chart, attribute series)."""
+    temperature_unit/wind_speed_unit; the felt curve is the attribute's history (hestara-chart, attribute series)."""
 
     def test_attribute_names(self):
         from homeassistant.components.weather import const
@@ -797,7 +797,7 @@ class WeatherAttributes(unittest.TestCase):
 
 
 class HazardPushStates(unittest.TestCase):
-    """Alarm push for hazard detectors (#377). Casora: hazard_push.py CLASSES/is_active watches binary_sensor with
+    """Alarm push for hazard detectors (#377). Hestara: hazard_push.py CLASSES/is_active watches binary_sensor with
     these device classes ("on" = detected) and alarm_control_panel going to "triggered"."""
 
     def test_device_classes_and_triggered(self):
@@ -809,7 +809,7 @@ class HazardPushStates(unittest.TestCase):
 
 
 class EnergyPrefs(unittest.TestCase):
-    """Energy settings (#44). Casora: scripts/local/00-finder.js casoraEnergyHouse takes the house from
+    """Energy settings (#44). Hestara: scripts/local/00-finder.js hestaraEnergyHouse takes the house from
     energy/get_prefs: grid, solar and battery sources carry their power sensor in stat_rate (power_config for grid
     and battery), and HA writes the sensor to use into stat_rate (also its own template sensor for an inverted or a
     two sensor power_config). Legacy grid format power: [{ stat_rate }] is still read."""
@@ -848,8 +848,8 @@ class EnergyPrefs(unittest.TestCase):
 
     def test_battery_soc_and_capacity(self):
         """#308: a battery source names its charge level sensor (stat_soc, unit %) and optionally its usable capacity
-        in kWh (capacity, a float > 0); Casora (00-finder.js casoraEnergyBatterySoc/casoraEnergyUnits/
-        casoraEnergySocMix) takes the level from there and weights several batteries by capacity."""
+        in kWh (capacity, a float > 0); Hestara (00-finder.js hestaraEnergyBatterySoc/hestaraEnergyUnits/
+        hestaraEnergySocMix) takes the level from there and weights several batteries by capacity."""
         import typing
         from homeassistant.components.energy import data
         self.assertLessEqual({"stat_soc", "capacity", "name"}, set(typing.get_type_hints(data.BatterySourceType)))
@@ -863,9 +863,9 @@ class EnergyPrefs(unittest.TestCase):
 
 
 class VacuumCleanArea(unittest.TestCase):
-    """Clean one room (owner 08.12.2026). Casora: vacuum_rooms.py reads the mapping from the entity registry options
+    """Clean one room (owner 08.12.2026). Hestara: vacuum_rooms.py reads the mapping from the entity registry options
     options["vacuum"]["area_mapping"] ({area_id: [segment ids]}), watches vacuum.clean_area calls on the call_service
-    event (target merged into service_data) and entity_registry_updated; 02-devices.js casoraVacRooms calls
+    event (target merged into service_data) and entity_registry_updated; 02-devices.js hestaraVacRooms calls
     vacuum.clean_area with cleaning_area_id and checks the feature bit CLEAN_AREA (16384). Since HA 2026.3."""
 
     def test_feature_service_and_field(self):

@@ -1,13 +1,13 @@
 // @zustand: arbeit
 // @parallel: ui
-// @deckt: custom_components/casora/scripts/local/03-popups.js#deep,brandSweep,P.open custom_components/casora/scripts/local/05-standard-medien.js#deep,measure,P.open
+// @deckt: custom_components/hestara/scripts/local/03-popups.js#deep,brandSweep,P.open custom_components/hestara/scripts/local/05-standard-medien.js#deep,measure,P.open
 // Opening or closing a popup must not walk the page outside the popup: no querySelectorAll('*') on a root (the
 // document or a shadow root) that is neither the popup host nor inside it. Before: every open walked document.body
 // and the whole HA tree about ten times (media split-height `measure` at 1.2/3/6 s, `brandSweep` at 0.3/1/2.5/5 s,
 // each 3-6 whole walks). Searches for something inside the popup start at the popup, like core's alignCols/deepAll.
 //
 // What counts, no list of function names:
-//  - BY CAUSE: a call counts only in "popup context": synchronously inside casoraPopup.open/close, or inside a
+//  - BY CAUSE: a call counts only in "popup context": synchronously inside hestaraPopup.open/close, or inside a
 //    setTimeout callback that was set in popup context (a timer set by such a timer is in context too). Idle timers
 //    the popup did not start (clock guard, drawer ticker, idle-return poll) are never in context.
 //  - ON ROOTS: a call counts only when `this` is a Document or a ShadowRoot outside the open popup. A call on one
@@ -22,20 +22,20 @@
 // Timing: the popup's delayed timers run up to 6 s after open. Instead of sleeping that long, the test notes
 // every setTimeout set in popup context and waits until each of them has fired; then the call counter must stay
 // unchanged for a short quiet time (stable()).
-import { open, casoraDashboard, dashboard, check, need, stable, finish } from './lib.mjs';
+import { open, hestaraDashboard, dashboard, check, need, stable, finish } from './lib.mjs';
 
-const d = await casoraDashboard((x) => /casora_badge_energy_group|casora_room/.test(JSON.stringify(x.config.views || [])));
-await need('Casora-Dashboard', d, null);
+const d = await hestaraDashboard((x) => /hestara_badge_energy_group|hestara_room/.test(JSON.stringify(x.config.views || [])));
+await need('Hestara-Dashboard', d, null);
 const views = (d.config.views || []).map((v, i) => v.path || String(i));
 const view = views.includes('woonkamer') ? 'woonkamer' : views[1];
 await need('Dashboard mit Raum-Ansicht', view, views);
 
-const { page, context } = await open({ width: 1440, height: 900, theme: 'Casora' });
+const { page, context } = await open({ width: 1440, height: 900, theme: 'Hestara' });
 await context.addInitScript(() => {
   const Q = window.__qa = { ctx: 0, phase: 'idle', log: [], t: { set: 0, done: 0 } };
   Error.stackTraceLimit = 40;
   const inside = (n) => {
-    const p = window.casoraPopup; const hosts = [p && p.element, p && p.shown].filter(Boolean);
+    const p = window.hestaraPopup; const hosts = [p && p.element, p && p.shown].filter(Boolean);
     for (let k = 0; n && k < 200; k++) { if (hosts.includes(n)) return true; n = n.parentNode || n.host; }
     return false;
   };
@@ -70,9 +70,9 @@ await context.addInitScript(() => {
 await dashboard(page, d.url + '/' + view);
 await page.waitForTimeout(4000); // start-up timers after loading are over
 
-// casoraPopup.open/close entered: popup context (ctx), in which calls count and timers are noted.
+// hestaraPopup.open/close entered: popup context (ctx), in which calls count and timers are noted.
 await page.evaluate(() => {
-  const P = window.casoraPopup, Q = window.__qa;
+  const P = window.hestaraPopup, Q = window.__qa;
   for (const [name, phase] of [['open', 'open'], ['close', 'close']]) {
     const o = P[name];
     P[name] = function () {
@@ -83,7 +83,7 @@ await page.evaluate(() => {
 });
 
 const roots = await page.evaluate(() => { let n = 1; (function w(r) { r.querySelectorAll('*').forEach((e) => { if (e.shadowRoot) { n++; w(e.shadowRoot); } }); })(document); return n; });
-const TRIG = { energy: 'casora_badge_energy_group', light: 'casora_light', climate: 'casora_thermostat' };
+const TRIG = { energy: 'hestara_badge_energy_group', light: 'hestara_light', climate: 'hestara_thermostat' };
 
 // Waits until every timer set in popup context has fired and the call counter is quiet. Open always sets
 // timers (the media and brand wrappers); none noted means the recorder missed open, and the check fails.
@@ -106,13 +106,13 @@ for (const kind of Object.keys(TRIG)) {
   await page.evaluate(() => { const Q = window.__qa; Q.log.length = 0; Q.t.set = Q.t.done = 0; });
   await page.waitForTimeout(300);
   await page.mouse.click(at.x, at.y);
-  const shown = await page.waitForFunction(() => !!(window.casoraPopup && window.casoraPopup.surface), null, { timeout: 8000 }).then(() => true, () => false);
+  const shown = await page.waitForFunction(() => !!(window.hestaraPopup && window.hestaraPopup.surface), null, { timeout: 8000 }).then(() => true, () => false);
   await need(`${kind}: popup opens`, shown, null);
   await settle(`${kind} open`, true);
   const o = await outside('open');
   await check(label(`${kind} open`, o), o.length === 0, [...new Set(o)].slice(0, 6));
 
-  await page.evaluate(() => { const Q = window.__qa; Q.t.set = Q.t.done = 0; window.casoraPopup.close(); });
+  await page.evaluate(() => { const Q = window.__qa; Q.t.set = Q.t.done = 0; window.hestaraPopup.close(); });
   await settle(`${kind} close`, false);
   const c = await outside('close');
   await check(label(`${kind} close`, c), c.length === 0, [...new Set(c)].slice(0, 6));

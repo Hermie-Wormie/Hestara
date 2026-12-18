@@ -11,13 +11,13 @@
 #   dev/qa/gate.sh --patch --kette  für Betas: Bezug ist das letzte grüne Gate, auch ein Patch-Gate; prüft nur das seither Neue
 #   dev/qa/gate.sh --nachholen[=C] nur die im Vorlauf (bzw. Gate von C) roten und seitdem geänderten Tests;
 #                                  zusammen mit dem Vorlauf gilt das Ergebnis als vollständig
-#   dev/qa/gate.sh --seriell       Zustände nacheinander auf casora-test (:8124, dev/haus.sh)
+#   dev/qa/gate.sh --seriell       Zustände nacheinander auf hestara-test (:8124, dev/haus.sh)
 #   dev/qa/gate.sh --has N         höchstens N Wegwerf-HAs gleichzeitig (2–6; Standard: nach Speicher, höchstens 5)
 #   dev/qa/gate.sh --jobs N        Tests gleichzeitig je Test-HA (Standard 1 = kein geteilter Zustand im HA)
 #   dev/qa/gate.sh --keine-gegenprobe   rote Tests nicht einzeln nachlaufen lassen
 #   dev/qa/gate.sh --quick         ohne Stress-Zustand und ohne vollen Klick-Durchlauf (keine Freigabe)
 #   dev/qa/gate.sh --only STEP     nur ein Schritt: static|unit|e2e|regress|crawler (keine Freigabe)
-#   dev/qa/gate.sh --no-switch     Test-HA casora-test nicht umschalten: nur Tests des aktiven Zustands
+#   dev/qa/gate.sh --no-switch     Test-HA hestara-test nicht umschalten: nur Tests des aktiven Zustands
 #   dev/qa/gate.sh --dry-run       nur den Plan zeigen (mit Zuordnung, Parallel-Plan und Zeitschätzung)
 #
 # Je Zustand laufen E2E, Regressionstests und Klick-Durchlauf (je Viewport/Teil) über
@@ -74,7 +74,7 @@ done
 case "$ONLY" in ""|static|unit|e2e|regress|crawler) ;; *) echo "--only: static|unit|e2e|regress|crawler" >&2; exit 2 ;; esac
 case "$UMFANG" in auto|voll|patch) ;; *) echo "--umfang: auto | voll | patch" >&2; exit 2 ;; esac
 # Parallel: 1 Test je HA (09.10.2026) – mehrere HAs statt mehrerer Browser auf einem HA, so teilt kein
-# Test den HA-Zustand mit einem anderen. Seriell auf casora-test wie bisher 2 gleichzeitig.
+# Test den HA-Zustand mit einem anderen. Seriell auf hestara-test wie bisher 2 gleichzeitig.
 [ -n "$JOBS" ] || { [ $PAR = 1 ] && JOBS=1 || JOBS=2; }
 case "$JOBS" in ''|*[!0-9]*|0) echo "--jobs: Zahl ≥ 1" >&2; exit 2 ;; esac
 case "$HAS" in ''|2|3|4|5|6) ;; *) echo "--has: 2 bis 6" >&2; exit 2 ;; esac
@@ -90,13 +90,13 @@ COMMIT="$(git rev-parse HEAD)"
 DIRTY=0; [ -n "$(git status --porcelain --untracked-files=no)" ] && DIRTY=1
 LOGS="$REPO/.qa/logs/${COMMIT:0:12}"
 RES="$REPO/.qa/gate-$COMMIT.json"
-STEPS="$(mktemp -t casora-gate)"
+STEPS="$(mktemp -t hestara-gate)"
 START=$(date +%s)
-BGOUT="$(mktemp -t casora-gate-bg)"
-SYNCFLAG="$(mktemp -u -t casora-gate-sync)"
-ESTF="$(mktemp -t casora-gate-est)"
-TESTS="$(mktemp -t casora-gate-tests)"   # je Test eine Zeile (pool.mjs --tests)
-AUSWAHL="$(mktemp -t casora-gate-auswahl)"
+BGOUT="$(mktemp -t hestara-gate-bg)"
+SYNCFLAG="$(mktemp -u -t hestara-gate-sync)"
+ESTF="$(mktemp -t hestara-gate-est)"
+TESTS="$(mktemp -t hestara-gate-tests)"   # je Test eine Zeile (pool.mjs --tests)
+AUSWAHL="$(mktemp -t hestara-gate-auswahl)"
 BGPID=""
 trap 'rm -f "$SYNCFLAG"' EXIT
 [ $DRY = 1 ] || mkdir -p "$LOGS"
@@ -124,7 +124,7 @@ step() {
 syntax_js() {
   # One "node --check" per file (~1000 files), several at a time; a file's errors are printed together.
   local f
-  for f in custom_components/casora/panel/*.js custom_components/casora/scripts/*.js custom_components/casora/scripts/local/*.js \
+  for f in custom_components/hestara/panel/*.js custom_components/hestara/scripts/*.js custom_components/hestara/scripts/local/*.js \
            dev/e2e/t*.mjs dev/e2e/harness.mjs dev/qa/*.mjs dev/qa/regress/*.mjs dev/unit/*.mjs; do
     [ -f "$f" ] && printf '%s\0' "$f"
   done | xargs -0 -n 1 -P "${UNIT_JOBS:-6}" sh -c 'o="$("$NODE" --check "$1" 2>&1)" || { printf "%s\nFEHLER %s\n" "$o" "$1"; exit 1; }' _
@@ -133,7 +133,7 @@ syntax_py() {
   $PY python - <<'PY'
 import glob, sys
 bad = 0
-files = sorted(glob.glob("custom_components/casora/**/*.py", recursive=True)) + sorted(glob.glob("tools/*.py"))
+files = sorted(glob.glob("custom_components/hestara/**/*.py", recursive=True)) + sorted(glob.glob("tools/*.py"))
 for f in files:
     try:
         compile(open(f, encoding="utf-8").read(), f, "exec")  # wie py_compile, ohne .pyc
@@ -148,9 +148,9 @@ json_valid() {
   python3 - <<'PY'
 import glob, json, sys
 bad = 0
-files = sorted(glob.glob("custom_components/casora/translations/**/*.json", recursive=True)) + [
-    "custom_components/casora/manifest.json", "dashboards/casora/button_card_templates.json",
-    "custom_components/casora/panel/casora-templates.json"]
+files = sorted(glob.glob("custom_components/hestara/translations/**/*.json", recursive=True)) + [
+    "custom_components/hestara/manifest.json", "dashboards/hestara/button_card_templates.json",
+    "custom_components/hestara/panel/hestara-templates.json"]
 for f in files:
     try:
         json.load(open(f, encoding="utf-8"))
@@ -167,13 +167,13 @@ unit_tests() {
   bash dev/qa/unit-tests.sh
 }
 # Anmeldung: einmal je Zustand (jeder Zustand hat seine eigene HA-Benutzerdatenbank). Nach
-# jedem Umschalten setzt set_tokens CASORA_TOKENS im Haupt-Shell neu; alle Schritte erben es.
+# jedem Umschalten setzt set_tokens HESTARA_TOKENS im Haupt-Shell neu; alle Schritte erben es.
 tokens() {
-  [ -n "${CASORA_TOKENS:-}" ] && return 0
-  CASORA_TOKENS="$("$NODE" dev/qa/token.mjs)" || { echo "Anmeldung am Test-HA fehlgeschlagen" >&2; return 1; }
-  export CASORA_TOKENS
+  [ -n "${HESTARA_TOKENS:-}" ] && return 0
+  HESTARA_TOKENS="$("$NODE" dev/qa/token.mjs)" || { echo "Anmeldung am Test-HA fehlgeschlagen" >&2; return 1; }
+  export HESTARA_TOKENS
 }
-set_tokens() { [ $DRY = 1 ] && return 0; unset CASORA_TOKENS; tokens >/dev/null 2>&1 || true; }
+set_tokens() { [ $DRY = 1 ] && return 0; unset HESTARA_TOKENS; tokens >/dev/null 2>&1 || true; }
 # Zustand eines Regressionstests aus „// @zustand: …“ in den ersten Zeilen; ohne Angabe frisch.
 test_state() { local z; z="$(head -n 5 "$1" | sed -n 's|^// @zustand: *\([a-z]*\).*|\1|p' | head -n1)"; echo "${z:-frisch}"; }
 regress_names() { local f; for f in dev/qa/regress/*.mjs; do [ "$(basename "$f")" = lib.mjs ] && continue; [ "$(test_state "$f")" = "$1" ] && printf '%s ' "$(basename "$f" .mjs)"; done; }
@@ -194,7 +194,7 @@ switch_to() {
   touch "$SYNCFLAG"
   [ $rc = 0 ] || return 1
   sh dev/haus.sh wait || return 1
-  [ "$(cat "$HOME/casora-haus/aktiv" 2>/dev/null)" = "$1" ] || { echo "Zustand ist nicht $1"; return 1; }
+  [ "$(cat "$HOME/hestara-haus/aktiv" 2>/dev/null)" = "$1" ] || { echo "Zustand ist nicht $1"; return 1; }
 }
 export -f syntax_js syntax_py json_valid unit_tests tokens test_state stress_setup switch_to
 export NODE PY SYNCFLAG
@@ -221,7 +221,7 @@ static_steps() {
   [ $DRY = 1 ] && echo "1) Statische Prüfungen"
   step syntax-js        static  syntax_js
   step syntax-py        static  syntax_py
-  step vorlagen-js      static  "\"\$NODE\" dev/qa/check-templates.mjs dashboards/casora/button_card_templates.json custom_components/casora/panel/casora-templates.json"
+  step vorlagen-js      static  "\"\$NODE\" dev/qa/check-templates.mjs dashboards/hestara/button_card_templates.json custom_components/hestara/panel/hestara-templates.json"
   step update-logos     static  "\"\$NODE\" dev/qa/check-logos.mjs"
   step json             static  json_valid
   [ -f tools/privacy-check.py ] && step privacy static "python3 tools/privacy-check.py"
@@ -273,9 +273,9 @@ par_cleanup() {
   weg_all
   rm -rf "$PARDIR" "$SYNCFLAG"
 }
-HAV="$REPO/tools/ha-${CASORA_HA_BACKEND:-docker}.sh"
+HAV="$REPO/tools/ha-${HESTARA_HA_BACKEND:-docker}.sh"
 # Verfügbarer Speicher in MB. Docker (Standard): Speicher der Docker-VM minus laufende Container minus 400 MB.
-# venv (CASORA_HA_BACKEND=venv): frei + inaktiv + spekulativ + entleerbar laut vm_stat − GATE_RESERVE_MB,
+# venv (HESTARA_HA_BACKEND=venv): frei + inaktiv + spekulativ + entleerbar laut vm_stat − GATE_RESERVE_MB,
 # die HAs teilen sich dann den Mac mit den Browsern.
 docker_free_mb() {
   local total used
@@ -286,7 +286,7 @@ docker_free_mb() {
   echo $(( total / 1048576 - used - 400 ))
 }
 free_mb() {
-  [ "${CASORA_HA_BACKEND:-docker}" = docker ] && { docker_free_mb; return; }
+  [ "${HESTARA_HA_BACKEND:-docker}" = docker ] && { docker_free_mb; return; }
   local s
   s=$(vm_stat 2>/dev/null) || return 1
   echo "$s" | awk -v r="${GATE_RESERVE_MB:-2000}" '
@@ -309,13 +309,13 @@ ha_up() {
   return $rc
 }
 # setup_on <port> <zustand> [args…]: Einrichtung auf einem weiteren HA (eigene Anmeldung).
-setup_on() { ( export CASORA_URL CASORA_ZUSTAND="$2"; CASORA_URL="$(url "$1")"; unset CASORA_TOKENS; shift 2; stress_setup "$@" ); }
+setup_on() { ( export HESTARA_URL HESTARA_ZUSTAND="$2"; HESTARA_URL="$(url "$1")"; unset HESTARA_TOKENS; shift 2; stress_setup "$@" ); }
 
-# Zustand in eigener Umgebung: CASORA_URL/CASORA_ZUSTAND/CASORA_OUT gelten für alle Schritte darin.
+# Zustand in eigener Umgebung: HESTARA_URL/HESTARA_ZUSTAND/HESTARA_OUT gelten für alle Schritte darin.
 enter_state() {
-  export CASORA_URL; CASORA_URL="$(url "$2")"
-  export CASORA_ZUSTAND="$1" CASORA_OUT="/tmp/casora-qa/$1"
-  mkdir -p "$CASORA_OUT"
+  export HESTARA_URL; HESTARA_URL="$(url "$2")"
+  export HESTARA_ZUSTAND="$1" HESTARA_OUT="/tmp/hestara-qa/$1"
+  mkdir -p "$HESTARA_OUT"
 }
 want_regcrawl() { want regress || want crawler; }
 # Was läuft je Zustand (aus Umfang/Auswahl)?
@@ -434,8 +434,8 @@ PY
 # Was die Tests brauchen, aber nicht im Repo liegt, vorher prüfen – sonst erscheint es mitten im Lauf
 # als Testfehler (09.10.2026: fehlende dev/e2e/testhaus.json im Worktree machte t01/t11 rot).
 # In einem Worktree werden fehlende private Dateien aus dem Haupt-Checkout kopiert (alle gitignored).
-PRIVAT_NOETIG="dev/casora_mock/fixture.json dev/casora_mock/scenarios.json dev/e2e/testhaus.json dev/privat-woerter.txt"
-PRIVAT_KANN="dev/casora_mock/skip.txt dev/casora_mock/einstellungen.privat.js"
+PRIVAT_NOETIG="dev/hestara_mock/fixture.json dev/hestara_mock/scenarios.json dev/e2e/testhaus.json dev/privat-woerter.txt"
+PRIVAT_KANN="dev/hestara_mock/skip.txt dev/hestara_mock/einstellungen.privat.js"
 vorab() {
   local need_ha="$1" f main bad=0 copied="" p z
   main="$(cd "$(git rev-parse --git-common-dir)/.." 2>/dev/null && pwd)"
@@ -449,14 +449,14 @@ vorab() {
   done
   [ -n "$copied" ] && echo "▸ Vorab: private Testdateien aus dem Haupt-Checkout kopiert:$copied"
   if [ "$need_ha" = 1 ]; then
-    if [ "${CASORA_HA_BACKEND:-docker}" = docker ]; then
+    if [ "${HESTARA_HA_BACKEND:-docker}" = docker ]; then
       docker info >/dev/null 2>&1 || { echo "✗ Vorab: Docker antwortet nicht (Docker Desktop starten)"; bad=1; }
     else
       command -v uv >/dev/null 2>&1 || { echo "✗ Vorab: uv fehlt (tools/ha-venv.sh braucht es für die Test-HAs)"; bad=1; }
     fi
-    { [ -n "${CASORA_USER:-}" ] && [ -n "${CASORA_PASS:-}" ]; } || [ -f "$HOME/casora-haus/ZUGANG.txt" ] \
-      || { echo "✗ Vorab: kein Test-Zugang (CASORA_USER/CASORA_PASS oder ~/casora-haus/ZUGANG.txt)"; bad=1; }
-    for z in arbeit frisch; do [ -f "$HOME/casora-haus/zustaende/$z.tgz" ] || { echo "✗ Vorab: ~/casora-haus/zustaende/$z.tgz fehlt"; bad=1; }; done
+    { [ -n "${HESTARA_USER:-}" ] && [ -n "${HESTARA_PASS:-}" ]; } || [ -f "$HOME/hestara-haus/ZUGANG.txt" ] \
+      || { echo "✗ Vorab: kein Test-Zugang (HESTARA_USER/HESTARA_PASS oder ~/hestara-haus/ZUGANG.txt)"; bad=1; }
+    for z in arbeit frisch; do [ -f "$HOME/hestara-haus/zustaende/$z.tgz" ] || { echo "✗ Vorab: ~/hestara-haus/zustaende/$z.tgz fehlt"; bad=1; }; done
     if [ $PAR = 1 ]; then
       for p in $PORT_ARBEIT $PORT_STRESS $PORT_FRISCH $PORT_ARBEIT2 $PORT_SPAET $PORT_STRESS2 $PORT_ARBEIT3; do
         curl -s -o /dev/null --max-time 1 "http://localhost:$p/" && { echo "✗ Vorab: Port $p ist belegt (anderes Gate oder Wegwerf-HA?)"; bad=1; }
@@ -471,12 +471,12 @@ vorab() {
 ha_needed=0
 for g in e2e regress crawler; do want $g && ha_needed=1; done
 stat_needed=0; { want static || want unit; } && stat_needed=1
-CUR="$(cat "$HOME/casora-haus/aktiv" 2>/dev/null || echo '?')"
+CUR="$(cat "$HOME/hestara-haus/aktiv" 2>/dev/null || echo '?')"
 
 if [ $PAR = 1 ]; then
   [ $DRY = 1 ] || mkdir -p "$LOGS"
   # Umfang auto: Kalender-Version YY.M.N (Hauptteil ≥ 24) = voll, alte X.Y.Z mit Z>0 = Patch, sonst voll.
-  VER="$(python3 -c 'import json;print(json.load(open("custom_components/casora/manifest.json"))["version"])' 2>/dev/null)"
+  VER="$(python3 -c 'import json;print(json.load(open("custom_components/hestara/manifest.json"))["version"])' 2>/dev/null)"
   if [ "$UMFANG" = auto ]; then
     case "$VER" in *.0|"") UMFANG=voll; echo "Umfang: voll (Version ${VER:-?})" ;;
       2[4-9].*|[3-9][0-9].*) UMFANG=voll; echo "Umfang: voll (Kalender-Version $VER – Release braucht das volle Gate)" ;;
@@ -504,7 +504,7 @@ if [ $PAR = 1 ]; then
   { a_e2e || a_reg || a_crawl; } || RUN_ARBEIT=0
   [ $ha_needed = 1 ] || { RUN_ARBEIT=0; RUN_STRESS=0; RUN_FRISCH=0; }
   [ $((RUN_ARBEIT + RUN_STRESS + RUN_FRISCH)) = 0 ] && ha_needed=0
-  PARDIR="$(mktemp -d -t casora-gate-par)"; LATEFLAG="$PARDIR/spaet-bereit"
+  PARDIR="$(mktemp -d -t hestara-gate-par)"; LATEFLAG="$PARDIR/spaet-bereit"
   if [ $ha_needed = 1 ]; then
     NHAS="$(plan_has)"
     # HAs verteilen: erst je laufendem Zustand eins, dann arbeit (längster Zustand) bis 3, stress bis 2 –
@@ -531,8 +531,8 @@ if [ $PAR = 1 ]; then
     fi
     if [ $DRY = 0 ]; then
       # Nur die eigenen Namen zählen: Wegwerf-HAs von Agenten (andere Namen/Ports) dürfen weiterlaufen (08.10.2026).
-      if for n in arbeit arbeit2 arbeit3 stress stress2 frisch spaet; do "$HAV" laeuft "$HOME/casora-agents/gate/$n/config" && break; done; then
-        echo "Es laufen schon Gate-Test-HAs (casora-gate-arbeit/stress/frisch …) – läuft ein anderes Gate? Sonst: for n in arbeit arbeit2 arbeit3 stress stress2 frisch spaet; do dev/qa/wegwerf-ha.sh weg \$n; done" >&2
+      if for n in arbeit arbeit2 arbeit3 stress stress2 frisch spaet; do "$HAV" laeuft "$HOME/hestara-agents/gate/$n/config" && break; done; then
+        echo "Es laufen schon Gate-Test-HAs (hestara-gate-arbeit/stress/frisch …) – läuft ein anderes Gate? Sonst: for n in arbeit arbeit2 arbeit3 stress stress2 frisch spaet; do dev/qa/wegwerf-ha.sh weg \$n; done" >&2
         rm -rf "$PARDIR"; exit 2
       fi
     fi
@@ -569,7 +569,7 @@ fi
 if [ $ha_needed = 1 ]; then
   if [ $PAR = 1 ]; then
     if [ $DRY = 1 ]; then
-      echo "3) Zustände gleichzeitig auf Wegwerf-HAs (casora-test bleibt unberührt):"
+      echo "3) Zustände gleichzeitig auf Wegwerf-HAs (hestara-test bleibt unberührt):"
       if [ $RUN_ARBEIT = 1 ]; then
         echo "   arbeit  :$PORT_ARBEIT$([ $A_N -ge 2 ] && echo " + :$PORT_ARBEIT2")$([ $A_N -ge 3 ] && echo " + :$PORT_ARBEIT3")$([ "$LATE" = arbeit ] && echo " (+ :$PORT_SPAET nach frisch)") – $([ $A_KOMPLETT = 1 ] && echo "E2E + Regress: $(regress_names arbeit)+ schneller Klick-Durchlauf" || echo "${A_E2E:+E2E $A_E2E }${A_REG:+Regress $A_REG }${A_TEILE:+Klick-Durchlauf $A_TEILE}")"
         POOL_EST="$PARDIR/est-arbeit" run_arbeit
@@ -588,7 +588,7 @@ if [ $ha_needed = 1 ]; then
       if [ $RUN_FRISCH = 1 ]; then ( run_frisch ) 2>&1 | prefix frisch & PIDS="$PIDS $!"; else touch "$PARDIR/frisch-fertig"; fi
       if [ $RUN_STRESS = 1 ]; then ( run_stress; sh dev/qa/wegwerf-ha.sh weg stress; sh dev/qa/wegwerf-ha.sh weg stress2; [ "$LATE" = stress ] && sh dev/qa/wegwerf-ha.sh weg spaet ) 2>&1 | prefix stress & PIDS="$PIDS $!"; fi
       # Speicher-Protokoll alle 15 s (Container und Belegung), bis alle Zustände fertig sind.
-      ( while [ ! -e "$PARDIR/alle-fertig" ]; do printf '%s ' "$(date +%H:%M:%S)"; for n in arbeit arbeit2 arbeit3 stress stress2 frisch spaet; do c="$HOME/casora-agents/gate/$n/config"; "$HAV" laeuft "$c" 2>/dev/null && printf 'casora-gate-%s=%sMiB ' "$n" "$("$HAV" mb "$c")"; done; echo; i=0; while [ $i -lt 15 ] && [ ! -e "$PARDIR/alle-fertig" ]; do sleep 1; i=$((i+1)); done; done ) >"$LOGS/speicher.log" 2>&1 &
+      ( while [ ! -e "$PARDIR/alle-fertig" ]; do printf '%s ' "$(date +%H:%M:%S)"; for n in arbeit arbeit2 arbeit3 stress stress2 frisch spaet; do c="$HOME/hestara-agents/gate/$n/config"; "$HAV" laeuft "$c" 2>/dev/null && printf 'hestara-gate-%s=%sMiB ' "$n" "$("$HAV" mb "$c")"; done; echo; i=0; while [ $i -lt 15 ] && [ ! -e "$PARDIR/alle-fertig" ]; do sleep 1; i=$((i+1)); done; done ) >"$LOGS/speicher.log" 2>&1 &
       MEMPID=$!
       # shellcheck disable=SC2086
       wait $PIDS

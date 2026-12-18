@@ -4,7 +4,7 @@
 import fs from 'node:fs';
 import assert from 'node:assert/strict';
 
-const pl = JSON.parse(fs.readFileSync(new URL('../../custom_components/casora/translations/dashboard/phrases/pl.json', import.meta.url), 'utf8'));
+const pl = JSON.parse(fs.readFileSync(new URL('../../custom_components/hestara/translations/dashboard/phrases/pl.json', import.meta.url), 'utf8'));
 const ex = pl.exact || pl;
 const moon = ex['Saugen & wischen'];
 assert.ok(moon && moon.length <= 'Saugen & wischen'.length, 'pl moon word fits like the German one: ' + moon);
@@ -14,6 +14,6 @@ assert.equal(ex['Saugen und Wischen'], 'Odkurzanie i mopowanie', 'section head: 
 for (const [de, t] of Object.entries(ex)) {
   if (/wisch/i.test(de)) assert.ok(!/myc|myj/i.test(t), de + ' → ' + t);
 }
-const built = JSON.parse(fs.readFileSync(new URL('../../custom_components/casora/scripts/i18n/pl.json', import.meta.url), 'utf8'));
+const built = JSON.parse(fs.readFileSync(new URL('../../custom_components/hestara/scripts/i18n/pl.json', import.meta.url), 'utf8'));
 assert.equal(built.exact['Saugen & wischen'], moon, 'built table up to date');
 console.log('i18n_pl_vacuum_moon: ok');

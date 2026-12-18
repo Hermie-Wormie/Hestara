@@ -2,16 +2,16 @@
 // Reported (31.10.2026): "we load a lot we no longer need … an old media player in the background … at the top of the
 // phone view sometimes a menu we no longer have".
 //  1. Ghost menu: the header capsule (bell, assist, ⋯) stood top right while the modules loaded, until the bottom bar
-//     (casora-mobile-nav) docked it. Expected (Casora design): never visible at the top, visible in the bottom bar.
-//  2. Old media player: casora_mobile_now_playing drew its former carousel (9 slots, ~85 hidden button-cards that
-//     re-rendered on every state change) under the Casora list. Expected: none of those cards exist, and a tap on a
+//     (hestara-mobile-nav) docked it. Expected (Hestara design): never visible at the top, visible in the bottom bar.
+//  2. Old media player: hestara_mobile_now_playing drew its former carousel (9 slots, ~85 hidden button-cards that
+//     re-rendered on every state change) under the Hestara list. Expected: none of those cards exist, and a tap on a
 //     row of the list still opens the media popup.
 // Phone, WebKit 393 × 852.
-import { open, casoraDashboards, check, need, finish, PIERCE, fakeStates } from './lib.mjs';
+import { open, hestaraDashboards, check, need, finish, PIERCE, fakeStates } from './lib.mjs';
 
-const all = await casoraDashboards();
+const all = await hestaraDashboards();
 const pair = all.find((d) => !d.mobile && all.some((p) => p.url === d.url + '-mobile'));
-await need('Casora dashboard with a phone layout', pair);
+await need('Hestara dashboard with a phone layout', pair);
 const ph = all.find((p) => p.url === pair.url + '-mobile');
 const { page, context } = await open({ width: 393, height: 852, mobile: true, safari: true });
 await context.addInitScript(PIERCE);
@@ -23,7 +23,7 @@ await context.addInitScript(() => {
     if (performance.now() - t0 > 20000) { clearInterval(iv); return; }
     try {
       window.__pierce('button-card').forEach((b) => {
-        if (![].concat((b._config || {}).template || []).includes('casora_mobile_chrome')) return;
+        if (![].concat((b._config || {}).template || []).includes('hestara_mobile_chrome')) return;
         const r = b.getBoundingClientRect();
         const card = b.shadowRoot && b.shadowRoot.querySelector('ha-card');
         const vis = card ? getComputedStyle(card).visibility : 'hidden';
@@ -32,12 +32,12 @@ await context.addInitScript(() => {
     } catch (e) { /* page still building */ }
   }, 30);
 });
-await page.goto(process.env.CASORA_URL.replace(/\/$/, '') + '/' + ph.url + '/' + (ph.config.views[0].path || '0'));
-await page.waitForFunction(() => !!window._casoraLocalLoaded, null, { timeout: 60000 }).catch(() => {});
+await page.goto(process.env.HESTARA_URL.replace(/\/$/, '') + '/' + ph.url + '/' + (ph.config.views[0].path || '0'));
+await page.waitForFunction(() => !!window._hestaraLocalLoaded, null, { timeout: 60000 }).catch(() => {});
 await page.waitForTimeout(4000);
 
-const soft = await page.evaluate(() => getComputedStyle(document.documentElement).getPropertyValue('--casora-popup-layout').trim() === 'soft');
-await need('Casora design active (soft layout)', soft);
+const soft = await page.evaluate(() => getComputedStyle(document.documentElement).getPropertyValue('--hestara-popup-layout').trim() === 'soft');
+await need('Hestara design active (soft layout)', soft);
 
 // 1. Ghost menu
 const top = await page.evaluate(() => window.__qaTop);
@@ -52,12 +52,12 @@ await check('Capsule docked and visible in the bottom bar', docked && docked.vis
 
 // 2. Old media player
 const old = await page.evaluate(() => window.__pierce('button-card').filter((b) => [].concat((b._config || {}).template || [])
-  .some((t) => /^casora_now_playing_(primary|controls|button)$/.test(t))).length);
+  .some((t) => /^hestara_now_playing_(primary|controls|button)$/.test(t))).length);
 await check('No hidden carousel cards of the former phone player', old === 0, old);
 
-// A player that plays, so the Casora list has a row to tap.
+// A player that plays, so the Hestara list has a row to tap.
 const np = await page.evaluate(() => {
-  const b = window.__pierce('button-card').find((x) => [].concat((x._config || {}).template || []).includes('casora_mobile_now_playing'));
+  const b = window.__pierce('button-card').find((x) => [].concat((x._config || {}).template || []).includes('hestara_mobile_now_playing'));
   const v = (b && b._config && b._config.variables) || {};
   const id = Object.keys(v).filter((k) => /^media_player_\d+$/.test(k)).map((k) => v[k]).find((x) => typeof x === 'string' && x.startsWith('media_player.'));
   const any = id || Object.keys(document.querySelector('home-assistant').hass.states).find((k) => k.startsWith('media_player.'));
@@ -75,14 +75,14 @@ const row = await page.evaluate(() => {
   const b = r.getBoundingClientRect();
   return { x: b.x + 40, y: b.y + b.height / 2 };
 });
-await need('A row in the Casora list', row, row);
+await need('A row in the Hestara list', row, row);
 await page.mouse.click(row.x, row.y);
-const opened = await page.waitForFunction(() => window.__pierce('casora-popup').some((p) => p.hasAttribute('open')), null, { timeout: 8000 })
+const opened = await page.waitForFunction(() => window.__pierce('hestara-popup').some((p) => p.hasAttribute('open')), null, { timeout: 8000 })
   .then(() => true, () => false);
 // The media popup of that player (its title), not a device page.
 if (opened) await page.waitForTimeout(1500);
 const txt = opened ? await page.evaluate(() => {
-  const p = window.__pierce('casora-popup').find((x) => x.hasAttribute('open'));
+  const p = window.__pierce('hestara-popup').find((x) => x.hasAttribute('open'));
   const out = [];
   (function walk(r) { r.querySelectorAll('*').forEach((e) => { if (e.shadowRoot) walk(e.shadowRoot);
     if (!e.children.length && e.textContent && !/^(STYLE|SCRIPT)$/.test(e.tagName)) out.push(e.textContent.trim()); }); })(p.shadowRoot || p);

@@ -1,4 +1,4 @@
-// @deckt: custom_components/casora/scripts/local/00-finder.js#casoraSecLead,casoraSecuritySummary, dashboards/casora/button_card_templates.json#casora_badge_security_group
+// @deckt: custom_components/hestara/scripts/local/00-finder.js#hestaraSecLead,hestaraSecuritySummary, dashboards/hestara/button_card_templates.json#hestara_badge_security_group
 // „Alarm aus“ behind the real findings (owner, 14.11.2026, „2B“): since V11 „Neu beginnen“ puts the alarm panel into
 // Home's security group, and an alarm that is off (normal by day) pushed „2 Fenster offen“ out of the lead. Open or
 // tilted windows, doors, gates, locks, blinds and offline devices go first; „Alarm aus“ is the last icon (shield_off,
@@ -13,8 +13,8 @@ globalThis.document = { querySelector: () => null, documentElement: {} };
 globalThis.customElements = { whenDefined: () => new Promise(() => {}), get: () => null };
 globalThis.getComputedStyle = () => ({ getPropertyValue: () => '' });
 const read = (p) => fs.readFileSync(new URL('../../' + p, import.meta.url), 'utf8');
-new Function(read('custom_components/casora/scripts/local/00-finder.js'))();
-window.casoraIconUrl = (k) => '/i/' + k + '.svg';
+new Function(read('custom_components/hestara/scripts/local/00-finder.js'))();
+window.hestaraIconUrl = (k) => '/i/' + k + '.svg';
 
 const sec = (o = {}) => {
   const r = { triggered: false, disarmed: false, locks: 0, lockJammed: 0, lockDead: 0, doors: 0, windows: 0, doorsTilted: 0,
@@ -23,7 +23,7 @@ const sec = (o = {}) => {
   r.problem = !!(r.camDead || r.lockDead);
   return r;
 };
-const sum = (o, opt = {}) => window.casoraSecuritySummary(sec(o), opt);
+const sum = (o, opt = {}) => window.hestaraSecuritySummary(sec(o), opt);
 const lead = (html) => (html.match(/class="cs-sum-item cs-sum-lead"[^>]*>([^<]*)</) || [])[1];
 const icons = (html) => [...html.matchAll(/;mask:url\('\/i\/([\w-]+)\.svg'\)/g)].map((m) => m[1]);
 
@@ -55,12 +55,12 @@ assert.equal(sum({ disarmed: true, windows: 2, camDead: 1 }, { summary: 'detaile
 assert.equal(sum({ disarmed: true, windows: 2 }, { summary: 'detailed', order: ['alarm', 'windows'] }).text, 'Alarm aus · 2 Fenster offen');
 
 // Classic template line (without Soft/Fog): long list and short form put the alarm last too.
-const T = JSON.parse(read('dashboards/casora/button_card_templates.json')).casora_badge_security_group;
+const T = JSON.parse(read('dashboards/hestara/button_card_templates.json')).hestara_badge_security_group;
 const body = String(T.name).replace(/^\s*\[\[\[/, '').replace(/\]\]\]\s*$/, '');
 const run = (states, variables) => new Function('entity', 'states', 'variables', 'hass', 'user', body)
   .call({}, null, states, { place: 'room', ...variables }, { states }, null);
-const saved = { opens: window.casoraOpenings, soft: window._casoraSoft };
-window.casoraOpenings = undefined; window._casoraSoft = undefined;
+const saved = { opens: window.hestaraOpenings, soft: window._hestaraSoft };
+window.hestaraOpenings = undefined; window._hestaraSoft = undefined;
 globalThis.requestAnimationFrame = () => 0;
 const st = { 'alarm_control_panel.a': { state: 'disarmed', attributes: {} },
   'binary_sensor.w1': { state: 'on', attributes: { device_class: 'window' } }, 'binary_sensor.w2': { state: 'on', attributes: { device_class: 'window' } },
@@ -71,5 +71,5 @@ assert.ok(out.includes('<span class="sec-lang">2 Fenster offen · Kamera offline
 assert.ok(out.includes('<span class="sec-kurz">2 offen · 1 offline · Alarm aus</span>'), out);
 out = run(st, { ...vars, sub_order: ['alarm', 'windows'] });
 assert.ok(out.includes('<span class="sec-lang">Alarm deaktiviert · 2 Fenster offen · Kamera offline</span>'), out);
-Object.assign(window, { casoraOpenings: saved.opens, _casoraSoft: saved.soft });
+Object.assign(window, { hestaraOpenings: saved.opens, _hestaraSoft: saved.soft });
 console.log('ok security_alarm_off_last');

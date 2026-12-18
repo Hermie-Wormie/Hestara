@@ -7,10 +7,10 @@
 // UX-02 Der Titel ist auch am Tablet der Dashboard-Name (nicht noch einmal der Raum).
 // UX-05 Räume → „Räume ordnen …“: Liste im Inspektor, Alt+↑ verschiebt, „Alphabetisch sortieren“
 //   sortiert (Zuhause bleibt vorn). Es wird nichts gespeichert.
-import { open, studio, casoraDashboard, check, need, finish } from './lib.mjs';
+import { open, studio, hestaraDashboard, check, need, finish } from './lib.mjs';
 
-const dash = await casoraDashboard();
-await need('Casora-Dashboard', dash);
+const dash = await hestaraDashboard();
+await need('Hestara-Dashboard', dash);
 const o = await open({ width: 1024, height: 1366, dark: false, studio: 'b', touch: true,
   userAgent: 'Mozilla/5.0 (iPad; CPU OS 18_0 like Mac OS X) AppleWebKit/605.1.15 (KHTML, like Gecko) Version/18.0 Safari/605.1.15' });
 await o.context.addInitScript(() => localStorage.setItem('dockedSidebar', '"docked"'));

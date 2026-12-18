@@ -23,7 +23,7 @@ jobs:
       - uses: actions/checkout@v4
       - run: python3 tools/sync-changelog.py --check
 
-  # HACS/Marketplace check on every run (Casora is in the default list since 05.11.2026).
+  # HACS/Marketplace check on every run.
   hacs:
     runs-on: ubuntu-latest
     steps:

@@ -1,13 +1,13 @@
 // A literal variables.icon in a button-card template (a plain name, not a [[[ ]]] expression) is looked up by
-// window.casoraIconUrl(name) -> /casora_assets/icons/<name>.svg. A name without a file shows no icon (mdi:gas-station did).
-// @deckt: dashboards/casora/button_card_templates.json custom_components/casora/scripts/casora-icons.js#casoraIconUrl
+// window.hestaraIconUrl(name) -> /hestara_assets/icons/<name>.svg. A name without a file shows no icon (mdi:gas-station did).
+// @deckt: dashboards/hestara/button_card_templates.json custom_components/hestara/scripts/hestara-icons.js#hestaraIconUrl
 // node dev/unit/template_icons_exist.mjs
 import fs from 'node:fs';
 import assert from 'node:assert/strict';
 
 const root = new URL('../../', import.meta.url);
-const templates = JSON.parse(fs.readFileSync(new URL('dashboards/casora/button_card_templates.json', root), 'utf8'));
-const iconDir = new URL('custom_components/casora/assets/icons/', root);
+const templates = JSON.parse(fs.readFileSync(new URL('dashboards/hestara/button_card_templates.json', root), 'utf8'));
+const iconDir = new URL('custom_components/hestara/assets/icons/', root);
 
 const missing = [];
 for (const [name, tpl] of Object.entries(templates)) {

@@ -10,7 +10,7 @@ const sb = {
   customElements: { define: (x, c) => { Cls = c; }, get: () => null, whenDefined: () => Promise.resolve() },
   setInterval: (fn) => { timers.set(++n, fn); return n; }, clearInterval: (id) => timers.delete(id),
 };
-const src = fs.readFileSync(new URL('../../custom_components/casora/scripts/casora-swipe-card.js', import.meta.url), 'utf8');
+const src = fs.readFileSync(new URL('../../custom_components/hestara/scripts/hestara-swipe-card.js', import.meta.url), 'utf8');
 new Function(...Object.keys(sb), src)(...Object.values(sb));
 const card = Object.create(Cls.prototype);
 Object.assign(card, { _config: { auto_swipe_interval: 5000 }, _cards: [1, 2], _index: 0, _goTo() {} });

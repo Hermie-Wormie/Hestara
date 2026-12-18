@@ -1,10 +1,10 @@
 #!/usr/bin/env python3
-"""Baut custom_components/casora/theme_nebel.yaml – „Casora Nebel“.
+"""Baut custom_components/hestara/theme_nebel.yaml – „Hestara Nebel“.
 
-Nebel ist Casora (Weich) in kühl: gleicher Aufbau, aber kühles Hellgrau mit leichtem
+Nebel ist Hestara (Weich) in kühl: gleicher Aufbau, aber kühles Hellgrau mit leichtem
 Blaustich statt Leinen/Sand und Petrol-Blau statt Ton als Akzent. Die Datei enthält
 nur, was sich gegenüber theme_weich.yaml ändert; helfer.py legt sie beim Laden über
-das fertige Casora-Theme (casora-theme-base). Ändert sich Weich, hier neu bauen:
+das fertige Hestara-Theme (hestara-theme-base). Ändert sich Weich, hier neu bauen:
 
     python3 tools/build-nebel-theme.py          # schreibt die Datei
     python3 tools/build-nebel-theme.py --check  # nur prüfen, ob sie aktuell ist
@@ -21,57 +21,57 @@ import sys
 import yaml
 
 ROOT = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
-CC = os.path.join(ROOT, "custom_components/casora")
+CC = os.path.join(ROOT, "custom_components/hestara")
 SRC = os.path.join(CC, "theme_weich.yaml")
 OUT = os.path.join(CC, "theme_nebel.yaml")
-NAME, BASE = "Casora Nebel", "Casora"
+NAME, BASE = "Hestara Nebel", "Hestara"
 
 NEUTRAL_HUE, NEUTRAL_SAT = 212, 0.55   # Grau mit Blaustich: Sättigung × 0,55
 ACCENT_HUE, ACCENT_SAT = 205, 0.42     # Petrol
 
 # Licht-Popup: Helligkeitsregler und Farbtemperatur-Punkte zeigen das Licht selbst –
 # die bleiben warm wie in Weich (auch wenn ihre hellen Gelbtöne als „gedämpft“ gelten).
-KEEP = {"casora-lps-fill", "casora-lps-fill-ink", "casora-lps-dot-warm", "casora-lps-dot-neutral",
-        "casora-lps-ring-halo", "casora-lps-ring-shadow", "casora-soft-slider-ink",
-        "state-light-on-color", "casora-temp-gradient"}
+KEEP = {"hestara-lps-fill", "hestara-lps-fill-ink", "hestara-lps-dot-warm", "hestara-lps-dot-neutral",
+        "hestara-lps-ring-halo", "hestara-lps-ring-shadow", "hestara-soft-slider-ink",
+        "state-light-on-color", "hestara-temp-gradient"}
 
 # Von Hand: Akzent sichtbar machen (aktive Navigation, eingeschaltete Kacheln, Schalter,
-# Hauptknöpfe). Alles andere folgt der Umfärbung. Ecken wie Casora (ab 1.3):
+# Hauptknöpfe). Alles andere folgt der Umfärbung. Ecken wie Hestara (ab 1.3):
 # Kacheln 32, Handy- und Szenen-Kacheln ebenso – keine eigenen Nebel-Radien mehr.
 PETROL = "#3F7491"
 FIX = {
     "top": {
         "primary-color": PETROL,
-        "casora-color-neutral": "#B9C2CB",
-        "casora-hero-title-weight": 700,
+        "hestara-color-neutral": "#B9C2CB",
+        "hestara-hero-title-weight": 700,
         "hero-title-letter-spacing-desktop": "-2px",
-        "casora-np-progress": f"var(--casora-soft-media-play, {PETROL})",
+        "hestara-np-progress": f"var(--hestara-soft-media-play, {PETROL})",
     },
     "light": {
-        "casora-ton-ink": "#2F6584",
-        "casora-lps-switch-on": PETROL,
-        "casora-entity-state-active": "rgba(46,98,128,0.96)",
-        "casora-entity-state-active-color": "rgba(46,98,128,0.96)",
+        "hestara-ton-ink": "#2F6584",
+        "hestara-lps-switch-on": PETROL,
+        "hestara-entity-state-active": "rgba(46,98,128,0.96)",
+        "hestara-entity-state-active-color": "rgba(46,98,128,0.96)",
         # Aktiver Raum (Raumleiste, Handy-Navbar) und gewählte Chips: Petrol-Hauch statt Grau
-        "casora-nav-active-fill": "rgba(63,116,145,0.22)",
-        "casora-mnav-pill-ink": "var(--casora-ton-ink)",
-        "casora-mnav-press-fill": "rgba(63,116,145,0.24)",
-        "casora-lps-chip-on": "rgba(63,116,145,0.16)",
+        "hestara-nav-active-fill": "rgba(63,116,145,0.22)",
+        "hestara-mnav-pill-ink": "var(--hestara-ton-ink)",
+        "hestara-mnav-press-fill": "rgba(63,116,145,0.24)",
+        "hestara-lps-chip-on": "rgba(63,116,145,0.16)",
         # Eingeschaltete Kacheln: kühles Weiß mit leichtem Petrol-Schein
         "button-card-box-shadow-active": "0 2px 4px rgba(40,60,80,0.06), 0 18px 40px -14px rgba(46,98,128,0.38)",
         "button-card-box-shadow-active-mobile": "0 10px 24px -12px rgba(46,98,128,0.36)",
-        "casora-soft-media-play-shadow": "0 14px 30px -12px rgba(46,98,128,0.50)",
+        "hestara-soft-media-play-shadow": "0 14px 30px -12px rgba(46,98,128,0.50)",
     },
     "dark": {
         "primary-color": "#5E97B8",
-        "casora-ton-ink": "#8DBAD3",
-        "casora-lps-switch-on": "#4E89AA",
-        "casora-entity-state-active": "rgba(36,86,114,0.96)",
-        "casora-entity-state-active-color": "rgba(36,86,114,0.96)",
-        "casora-nav-active-fill": "rgba(94,151,184,0.32)",
-        "casora-mnav-pill-ink": "var(--casora-ton-ink)",
-        "casora-mnav-press-fill": "rgba(94,151,184,0.36)",
-        "casora-lps-chip-on": "rgba(94,151,184,0.28)",
+        "hestara-ton-ink": "#8DBAD3",
+        "hestara-lps-switch-on": "#4E89AA",
+        "hestara-entity-state-active": "rgba(36,86,114,0.96)",
+        "hestara-entity-state-active-color": "rgba(36,86,114,0.96)",
+        "hestara-nav-active-fill": "rgba(94,151,184,0.32)",
+        "hestara-mnav-pill-ink": "var(--hestara-ton-ink)",
+        "hestara-mnav-press-fill": "rgba(94,151,184,0.36)",
+        "hestara-lps-chip-on": "rgba(94,151,184,0.28)",
     },
 }
 
@@ -130,12 +130,12 @@ def build():
             if vals.get(k) != v:
                 res[k] = v
         out[sect] = res
-    doc = {"casora-theme-base": BASE}
+    doc = {"hestara-theme-base": BASE}
     doc.update(out.pop("top"))
     doc["modes"] = {m: v for m, v in out.items() if v}
-    head = ("# Casora Nebel – erzeugt von tools/build-nebel-theme.py, nicht von Hand bearbeiten.\n"
-            "# Kühles Hellgrau mit Blaustich, Petrol als Akzent. Nur die Abweichungen von Casora\n"
-            "# (theme_weich.yaml); helfer.py legt sie beim Laden über das fertige Casora-Theme.\n")
+    head = ("# Hestara Nebel – erzeugt von tools/build-nebel-theme.py, nicht von Hand bearbeiten.\n"
+            "# Kühles Hellgrau mit Blaustich, Petrol als Akzent. Nur die Abweichungen von Hestara\n"
+            "# (theme_weich.yaml); helfer.py legt sie beim Laden über das fertige Hestara-Theme.\n")
     return head + yaml.safe_dump({NAME: doc}, allow_unicode=True, sort_keys=False, width=1000)
 
 

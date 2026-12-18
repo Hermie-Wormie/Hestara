@@ -2,11 +2,11 @@
 // afstand" means remote service, "gekanteld" a window that fell over, "Kamer" for the 3D printer reads as a room.
 // Checks every Dutch translation file (sources and built files) for the old literal forms.
 //   LC_ALL=en_US.UTF-8 TZ=UTC node dev/unit/nl_literal_terms.mjs
-// @deckt: custom_components/casora/translations/**/nl.json
+// @deckt: custom_components/hestara/translations/**/nl.json
 import fs from 'node:fs';
 import assert from 'node:assert/strict';
 
-const root = new URL('../../custom_components/casora/', import.meta.url);
+const root = new URL('../../custom_components/hestara/', import.meta.url);
 const FILES = ['translations/dashboard/phrases/nl.json', 'translations/panel/nl.json', 'translations/nl.json',
   'scripts/i18n/nl.json', 'panel/i18n/nl.json'];
 

@@ -1,4 +1,4 @@
-// @deckt: custom_components/casora/panel/casora-panel-b-mehr.js#changeItems,settingText,dashSetting
+// @deckt: custom_components/hestara/panel/hestara-panel-b-mehr.js#changeItems,settingText,dashSetting
 // The change list names a dashboard setting that sits in one room only (Prüfrunde u04-05): switching the bell off
 // (show_notifications, on Home only) read „Badges changed: Home“ because of its show_ prefix. Badges stay grouped,
 // the line still takes back only its own change.
@@ -6,10 +6,10 @@
 import fs from 'node:fs';
 import assert from 'node:assert/strict';
 
-const src = (f) => fs.readFileSync(new URL('../../custom_components/casora/panel/' + f, import.meta.url), 'utf8');
+const src = (f) => fs.readFileSync(new URL('../../custom_components/hestara/panel/' + f, import.meta.url), 'utf8');
 const win = {};
-new Function('window', src('casora-panel-b-mehr.js'))(win);
-const { changeLines, revertLine } = win.__casoraStudioMehr;
+new Function('window', src('hestara-panel-b-mehr.js'))(win);
+const { changeLines, revertLine } = win.__hestaraStudioMehr;
 const J = JSON.stringify;
 const room = (path, variables) => ({ path, name: path, tiles: [], variables: variables || {} });
 const st = (rooms) => [{ rooms }, {}, {}, null, null];
@@ -21,7 +21,7 @@ const sections = [
     fields: [{ key: 'notify_battery', label: 'Low battery', type: 'bool', boolDefault: true }] },
   { label: 'Climate', bid: 'climate', toggle: 'show_climate', fields: [] },
 ];
-const panel = src('casora-panel.js');
+const panel = src('hestara-panel.js');
 assert.match(panel, /scope: "dashboard", toggle: "show_notifications",/);
 assert.match(panel, /toggleRow: "Show the bell on this dashboard"/);
 

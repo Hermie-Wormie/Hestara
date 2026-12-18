@@ -1,4 +1,4 @@
-// Kettle card (#87, casoraKettleFind in 00-finder.js, 37-kettle.js): the finder takes a Xiaomi-BLE-like kettle
+// Kettle card (#87, hestaraKettleFind in 00-finder.js, 37-kettle.js): the finder takes a Xiaomi-BLE-like kettle
 // (model YM-K1501, temperature + power) and a kettle named as such with target and keep warm, never a plain thermometer;
 // tile word, and the popup's rows only for the entities the kettle has; popup v3 (37-kettle.js K.sec): S2 with a target,
 // S7 without, the water_heater's modes as moons, the start switch (not keep warm) for the head.
@@ -6,13 +6,13 @@ import assert from 'node:assert/strict';
 import fs from 'node:fs';
 import vm from 'node:vm';
 
-const LOCAL = new URL('../../custom_components/casora/scripts/local/', import.meta.url).pathname;
+const LOCAL = new URL('../../custom_components/hestara/scripts/local/', import.meta.url).pathname;
 const stub = () => new Proxy(function () {}, { get: (t, k) => (k === Symbol.toPrimitive ? () => '' : stub()), apply: () => stub() });
 const win = {};
 const box = { window: win, document: stub(), setTimeout, console, getComputedStyle: () => ({}) };
 vm.createContext(box);
 for (const f of ['00-finder.js', '37-kettle.js']) vm.runInContext(fs.readFileSync(LOCAL + f, 'utf8'), box);
-const K = win._casoraKettle, F = win.casoraKettleFind;
+const K = win._hestaraKettle, F = win.hestaraKettleFind;
 
 const st = (state, a) => ({ state, attributes: a || {}, last_changed: new Date(Date.now() - 120000).toISOString() });
 const hass = {
@@ -60,7 +60,7 @@ assert.equal(K.word(K.model(hass, 'sensor.ble_temperature', {})), 'Heiß', '190 
 
 // Popup v3: the stage and the rows through a recording UI stub.
 const calls = [];
-win._casoraUI = { stage: (t, o) => { calls.push([t, JSON.parse(JSON.stringify(o))]); return 'S:' + t; }, line: (w) => 'L:' + w, group: (rows, l) => ({ rows, l }),
+win._hestaraUI = { stage: (t, o) => { calls.push([t, JSON.parse(JSON.stringify(o))]); return 'S:' + t; }, line: (w) => 'L:' + w, group: (rows, l) => ({ rows, l }),
   row: { entity: (st, o) => ({ label: o.label, on: st.state === 'on' }) } };
 hass.states['sensor.ble_temperature'] = st('92', { device_class: 'temperature', unit_of_measurement: '°C' });
 hass.states['binary_sensor.ble_power'] = st('on', { device_class: 'power' });

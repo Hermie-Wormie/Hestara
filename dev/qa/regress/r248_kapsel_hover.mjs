@@ -3,14 +3,14 @@
 // Mouse-over mehr, nur ⋯. Ursache: ohne eigene Tipp-Aktion setzt button-card ha-card.disabled
 // (pointer-events:none) – :hover griff nie. Erwartet: alle drei Kreise hellen beim Darüberfahren auf,
 // die Glocke öffnet weiter per Klick.
-import { open, casoraDashboard, dashboard, check, need, finish } from './lib.mjs';
+import { open, hestaraDashboard, dashboard, check, need, finish } from './lib.mjs';
 
-const T = ['casora_notifications_button', 'casora_assist_button', 'casora_settings_button'];
-const dash = await casoraDashboard();
-await need('Casora-Dashboard', dash);
+const T = ['hestara_notifications_button', 'hestara_assist_button', 'hestara_settings_button'];
+const dash = await hestaraDashboard();
+await need('Hestara-Dashboard', dash);
 
 for (const [label, size] of [['Desktop', { width: 1440, height: 900 }], ['Tablet', { width: 1024, height: 768 }]]) {
-  const { page, browser } = await open({ ...size, theme: 'Casora', dark: false });
+  const { page, browser } = await open({ ...size, theme: 'Hestara', dark: false });
   await dashboard(page, dash.url);
   const info = () => page.evaluate((T) => window.__pierce('button-card').filter((b) => T.some((t) => [].concat(b._config?.template || []).includes(t)))
     .map((b) => { const r = b.getBoundingClientRect(), c = b.shadowRoot && b.shadowRoot.querySelector('ha-card');
@@ -29,7 +29,7 @@ for (const [label, size] of [['Desktop', { width: 1440, height: 900 }], ['Tablet
   const bell = base.find((b) => b.t === T[0]);
   await page.mouse.click(bell.x, bell.y);
   await page.waitForTimeout(1300);
-  const menu = await page.evaluate(() => window.__pierce('.casora-notify-menu').some((m) => m.getBoundingClientRect().height > 0));
+  const menu = await page.evaluate(() => window.__pierce('.hestara-notify-menu').some((m) => m.getBoundingClientRect().height > 0));
   await check(`${label}: Klick auf die Glocke öffnet sie`, menu);
   await browser.close();
 }

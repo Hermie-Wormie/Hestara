@@ -1,4 +1,4 @@
-// @deckt: custom_components/casora/scripts/local/00-finder.js#casoraLaundryFind, custom_components/casora/scripts/local/02-devices.js#_casoraLaundry
+// @deckt: custom_components/hestara/scripts/local/00-finder.js#hestaraLaundryFind, custom_components/hestara/scripts/local/02-devices.js#_hestaraLaundry
 // Issue 162: an LG ThinQ washer (HA core lg_thinq) showed no progress. HA gives washers and dryers no "running"
 // sensor (sensor.py WASHER_SENSORS: cycle_count, current_state, total, relative_to_start_wm, relative_to_stop_wm,
 // remain), so run time over run time plus time left never had a value. The cycle's total time (minutes) and the
@@ -7,8 +7,8 @@
 import fs from 'node:fs';
 import assert from 'node:assert/strict';
 
-const src = fs.readFileSync(new URL('../../custom_components/casora/scripts/local/02-devices.js', import.meta.url), 'utf8');
-const finder = fs.readFileSync(new URL('../../custom_components/casora/scripts/local/00-finder.js', import.meta.url), 'utf8');
+const src = fs.readFileSync(new URL('../../custom_components/hestara/scripts/local/02-devices.js', import.meta.url), 'utf8');
+const finder = fs.readFileSync(new URL('../../custom_components/hestara/scripts/local/00-finder.js', import.meta.url), 'utf8');
 globalThis.window = globalThis;
 globalThis.document = { querySelector: () => null, addEventListener() {}, head: { appendChild() {} }, createElement: () => ({ style: {} }) };
 globalThis.addEventListener = () => {};
@@ -19,13 +19,13 @@ const block = (start, from = src) => {
   assert.ok(a > 0 && b > a, 'block found: ' + start);
   new Function(from.slice(a, b + 6))();
 };
-block('(function () {\n  if (window.casoraLaundryFind) return;', finder);
-block('(function () {\n  if (window._casoraLaundry) return;');
-const LF = window.casoraLaundryFind;
-const L = window._casoraLaundry;
+block('(function () {\n  if (window.hestaraLaundryFind) return;', finder);
+block('(function () {\n  if (window._hestaraLaundry) return;');
+const LF = window.hestaraLaundryFind;
+const L = window._hestaraLaundry;
 
 // UI stub: the stage hands back what it was given.
-window._casoraUI = { stage: (kind, o) => o, hero: (o) => o, esc: (t) => String(t) };
+window._hestaraUI = { stage: (kind, o) => o, hero: (o) => o, esc: (t) => String(t) };
 
 const hass = { entities: {}, devices: { lg: { id: 'lg', name: 'x', model: 'F4', area_id: null, config_entries: ['e'] } }, states: {}, areas: {} };
 const ent = (eid, key, state, attributes = {}) => {

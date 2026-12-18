@@ -4,18 +4,18 @@
 // _paintSoft keeps off title and ring, and with status: true _mirrorHead/_headFallback keep off the status line.
 // Leaving (_releaseHead) paints the popup's own head again, in its current state.
 //   node dev/unit/sub_page_head.mjs
-// @deckt: casora-core.js#CasoraPopup,_paintSoft,_mirrorHead,_headFallback,_dedupeHead,_claimHead,_releaseHead custom_components/casora/scripts/local/12-tanken.js#K.open,K.leave custom_components/casora/scripts/local/13-schloss.js#L.open,L.leave
+// @deckt: hestara-core.js#HestaraPopup,_paintSoft,_mirrorHead,_headFallback,_dedupeHead,_claimHead,_releaseHead custom_components/hestara/scripts/local/12-tanken.js#K.open,K.leave custom_components/hestara/scripts/local/13-schloss.js#L.open,L.leave
 import fs from 'node:fs';
 import assert from 'node:assert/strict';
 
-const read = (p) => fs.readFileSync(new URL('../../custom_components/casora/scripts/' + p, import.meta.url), 'utf8');
-const core = read('casora-core.js');
+const read = (p) => fs.readFileSync(new URL('../../custom_components/hestara/scripts/' + p, import.meta.url), 'utf8');
+const core = read('hestara-core.js');
 
 // The popup's head methods, from _paintSoft up to _syncHeadLine, as a class with stand-ins for their helpers.
 const m0 = core.indexOf('    _paintSoft(fresh) {');
 const m1 = core.indexOf('    _syncHeadLine() {', m0);
 assert.ok(m0 > 0 && m1 > m0, 'head methods found');
-const win = { _casoraSoft: () => true, casoraEsc: (s) => String(s) };
+const win = { _hestaraSoft: () => true, hestaraEsc: (s) => String(s) };
 const doc = { querySelector: () => ({ hass: { states: {} } }) };
 const Head = new Function('window', 'document', 'ringFor', 'ringOff', 'roomLabelOf', 'stripRoom', 'inkOn', 'inkContrast', 'headFit',
   'return class {\n' + core.slice(m0, m1) + '\n};')(win, doc, () => null, () => false, () => '', (t) => t, () => '#000', () => '#000', () => {});

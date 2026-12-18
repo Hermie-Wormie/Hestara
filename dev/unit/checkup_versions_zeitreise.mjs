@@ -9,7 +9,7 @@ import assert from 'node:assert/strict';
 let resolveDef;
 const P = {};
 const window = {
-  __casoraPanelInternals: { extractAny: (cfg) => JSON.parse(JSON.stringify(cfg)) },
+  __hestaraPanelInternals: { extractAny: (cfg) => JSON.parse(JSON.stringify(cfg)) },
   addEventListener: (type) => { window.direct.push(type); },
   direct: [],
 };
@@ -17,7 +17,7 @@ const customElements = {
   whenDefined: () => new Promise((r) => { resolveDef = r; }),
   get: () => ({ prototype: P }),
 };
-const vsrc = fs.readFileSync(new URL('../../custom_components/casora/panel/casora-panel-versions.js', import.meta.url), 'utf8');
+const vsrc = fs.readFileSync(new URL('../../custom_components/hestara/panel/hestara-panel-versions.js', import.meta.url), 'utf8');
 new Function('window', 'customElements', vsrc)(window, customElements);
 resolveDef();
 await new Promise((r) => setTimeout(r, 0));

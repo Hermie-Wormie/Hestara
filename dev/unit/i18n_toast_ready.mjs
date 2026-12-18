@@ -1,15 +1,15 @@
-// @deckt: custom_components/casora/panel/casora-panel-i18n.js#ready, custom_components/casora/panel/casora-panel-versions.js#hass
-// Template-update toast in Studio: waits for the language table (window.casoraI18n.ready) before it
+// @deckt: custom_components/hestara/panel/hestara-panel-i18n.js#ready, custom_components/hestara/panel/hestara-panel-versions.js#hass
+// Template-update toast in Studio: waits for the language table (window.hestaraI18n.ready) before it
 // builds the toast text and the log line, so a Dutch user gets Dutch even when nl.json arrives after
-// the WebSocket reply. Loads the real Studio modules against a fake casora-panel.
+// the WebSocket reply. Loads the real Studio modules against a fake hestara-panel.
 // Node 22, no HA:  node dev/unit/i18n_toast_ready.mjs
 import fs from 'node:fs';
 import assert from 'node:assert/strict';
 
-const PANEL = new URL('../../custom_components/casora/panel/', import.meta.url);
+const PANEL = new URL('../../custom_components/hestara/panel/', import.meta.url);
 const read = (p) => fs.readFileSync(new URL(p, PANEL), 'utf8');
-const I18N = read('casora-panel-i18n.js').replace('import.meta.url', JSON.stringify('http://ha.local/casora_panel/casora-panel-i18n.js?v=1'));
-const VERS = read('casora-panel-versions.js');
+const I18N = read('hestara-panel-i18n.js').replace('import.meta.url', JSON.stringify('http://ha.local/hestara_panel/hestara-panel-i18n.js?v=1'));
+const VERS = read('hestara-panel-versions.js');
 const NL = JSON.parse(read('i18n/nl.json'));
 const DUTCH1 = '1 dashboard naar de nieuwe sjablonen gebracht – ongedaan maken via Tijdreis';
 const DUTCH2 = '2 dashboards naar de nieuwe sjablonen gebracht – ongedaan maken via Tijdreis';
@@ -46,7 +46,7 @@ function studio(nl) {
   class CE { constructor(type, init) { this.type = type; this.detail = init && init.detail; } }
   const args = ['window', 'document', 'customElements', 'fetch', 'localStorage', 'navigator', 'location',
     'queueMicrotask', 'MutationObserver', 'CustomEvent'];
-  const vals = [win, doc, ce, fetchStub, ls, { language: 'en-US' }, { href: 'http://ha.local/casora-studio' },
+  const vals = [win, doc, ce, fetchStub, ls, { language: 'en-US' }, { href: 'http://ha.local/hestara-studio' },
     queueMicrotask, class { observe() {} }, CE];
   // Same order as STUDIO_MODULES: i18n first, versions later.
   new Function(...args, I18N)(...vals);
@@ -78,8 +78,8 @@ async function toastOf(p, deadlineMs = 4000) {
 
 // ready() must resolve within 50 ms (no waiting for a fetch).
 async function assertReadyAtOnce(env, why) {
-  assert.equal(typeof env.win.casoraI18n.ready, 'function', 'casoraI18n.ready exists');
-  const r = await Promise.race([env.win.casoraI18n.ready().then(() => 'resolved'), sleep(50).then(() => 'late')]);
+  assert.equal(typeof env.win.hestaraI18n.ready, 'function', 'hestaraI18n.ready exists');
+  const r = await Promise.race([env.win.hestaraI18n.ready().then(() => 'resolved'), sleep(50).then(() => 'late')]);
   assert.equal(r, 'resolved', why);
 }
 
@@ -126,7 +126,7 @@ await check('table already loaded: a second ready() resolves at once, no second 
   const env = studio(30);
   await tick(); await tick();
   panelFor(env, 'nl');
-  await env.win.casoraI18n.ready();
+  await env.win.hestaraI18n.ready();
   assert.equal(nlFetches(env), 1, 'first load fetched nl.json once');
   panelFor(env, 'nl');
   await assertReadyAtOnce(env, 'ready() resolves at once when the table is loaded');
@@ -153,7 +153,7 @@ await check('nl.json network error: toast English at once, ready() never rejects
   assert.equal(await toastOf(p), ENGLISH1);
   assert.ok(Date.now() - t0 < 1000, 'failed load does not wait for the 3 s window');
   assert.equal(p.logs[0], ENGLISH1_LOG);
-  await env.win.casoraI18n.ready();
+  await env.win.hestaraI18n.ready();
 });
 
 for (const [s, n] of results) console.log(s, n);

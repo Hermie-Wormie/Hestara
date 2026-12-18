@@ -1,5 +1,5 @@
 // @zustand: frisch
-// @deckt: custom_components/casora/panel/casora-panel-updates.js
+// @deckt: custom_components/hestara/panel/hestara-panel-updates.js
 // Gemeldet: Die Updates-Seite bat dreimal darum, den Update-Zugang einzurichten
 // (Kopfkarte, Karten-Updates, Abschnitt „Update-Zugang“). Seit Updates anonym aus dem
 // öffentlichen Repo kommen, gibt es keinen Update-Zugang mehr. Erwartet: keine Aufforderung,
@@ -18,7 +18,7 @@ const opened = await page.evaluate(() => {
 });
 await check('Seitenleiste hat „Updates“', opened);
 await page.waitForTimeout(3500);
-const ZUGANG = /Update-Zugang|Update Access|Casora-Schlüssel|Casora key/i;
+const ZUGANG = /Update-Zugang|Update Access|Hestara-Schlüssel|Hestara key/i;
 const r = await page.evaluate((src) => {
   const re = new RegExp(src, 'i');
   const vis = (e) => !!(e.offsetParent || e.getClientRects().length);

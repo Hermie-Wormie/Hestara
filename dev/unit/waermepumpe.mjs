@@ -1,4 +1,4 @@
-// Heat pump tile and popup (#132, scripts/local/44-waermepumpe.js, casoraHeatPumpFind in 00-finder.js): the Studio's
+// Heat pump tile and popup (#132, scripts/local/44-waermepumpe.js, hestaraHeatPumpFind in 00-finder.js): the Studio's
 // fields found on the climate's device by translation_key or the entity's own words (never the entity id), the tile
 // text (the heating's target and whether the pump runs), the circle and highlight, the climate with current_temperature null, the
 // popup parts (presets as moons with climate.set_preset_mode, water_heater.set_temperature, button.press) and the
@@ -13,8 +13,8 @@ const read = (p) => fs.readFileSync(new URL(p, ROOT), 'utf8');
 const win = { innerWidth: 1440 };
 const box = { window: win, document: { querySelector: () => null }, setTimeout, console, localStorage: { getItem: () => null } };
 vm.createContext(box);
-for (const f of ['00-finder.js', '44-waermepumpe.js']) vm.runInContext(read('custom_components/casora/scripts/local/' + f), box);
-const H = win._casoraHeatPump, F = win.casoraHeatPumpFind;
+for (const f of ['00-finder.js', '44-waermepumpe.js']) vm.runInContext(read('custom_components/hestara/scripts/local/' + f), box);
+const H = win._hestaraHeatPump, F = win.hestaraHeatPumpFind;
 const eq = (a, b, msg) => assert.deepEqual(JSON.parse(JSON.stringify(a)), b, msg);
 
 const DEV = 'dev1';
@@ -54,7 +54,7 @@ const ID = 'climate.demo_waermepumpe';
 
 // ── Finder: keys, then the entity's own words; never the id, and never „deactivate“ for the charge button ─────────
 const h0 = hass();
-win.casoraDeviceEntities = undefined;
+win.hestaraDeviceEntities = undefined;
 eq(F.find(h0, ID), { water: 'water_heater.demo_warmwasser', charge: 'button.demo_laden_an', charging: 'binary_sensor.demo_laden',
   outdoor: 'sensor.demo_a', supply: 'sensor.demo_c', return: 'sensor.demo_b', cop: 'sensor.demo_d', power: 'sensor.demo_f', compressor: 'binary_sensor.demo_kompressor',
   pump: 'binary_sensor.demo_hk', circulation: 'binary_sensor.demo_zirk', frost: 'binary_sensor.demo_frost' });
@@ -128,7 +128,7 @@ assert.equal(H.model(withSensor, ID, { temp_sensor: 'sensor.raum' }).current, 20
 
 // ── Popup parts ────────────────────────────────────────────────────────────────────────────────────────────
 const captured = [];
-win._casoraUI = {
+win._hestaraUI = {
   esc: (x) => String(x), line: (a, b) => a + '|' + (b || []).join(','), group: (rows, label) => JSON.stringify({ label, rows }),
   quick: (items) => JSON.stringify(items),
   stage: (type, o) => { captured.push({ type, o }); return ''; }, soft: () => true,
@@ -172,8 +172,8 @@ eq(Object.fromEntries(v.rows.map((r) => [r.label, r.value])), { 'Außen': '9,8 �
 const v2 = JSON.parse(H.sec('values', { id: ID, vars: { cop_entity: 'sensor.demo_d', power_entity: 'sensor.demo_f' } }, h1.states, h1));
 eq(Object.fromEntries(v2.rows.map((r) => [r.label, r.value])), { 'Außen': '9,8 °C', Vorlauf: '25,6 °C', 'Rücklauf': '25,5 °C', Leistungszahl: '3', Verdichterleistung: '6 kW' });
 // The Verlauf says which temperature it is.
-win._casoraSoftKit = { secCard: (w2, code) => ({ code }), layout: (o) => o };
-win._casoraUI.soft = () => true;
+win._hestaraSoftKit = { secCard: (w2, code) => ({ code }), layout: (o) => o };
+win._hestaraUI.soft = () => true;
 const pop = H.popup(h1.states[ID], h1, {});
 assert.equal(pop.fields.chart.card.title, 'Vorlauftemperatur · 24 Std.');
 eq(pop.right, ['water', 'status', 'values']);
@@ -181,20 +181,20 @@ const noSupply = hass(); delete noSupply.states['sensor.demo_c']; delete noSuppl
 assert.equal(H.popup(noSupply.states[ID], noSupply, {}).fields.chart.card.title, 'Außentemperatur · 24 Std.');
 
 // ── Wiring ─────────────────────────────────────────────────────────────────────────────────────────────────
-assert.ok(read('custom_components/casora/scripts/casora-local.js').includes("'44-waermepumpe'"));
-const tpl = JSON.parse(read('dashboards/casora/button_card_templates.json'));
-assert.deepEqual(tpl.casora_heat_pump.template, ['casora_thermostat', 'casora_popup_heat_pump']);
-assert.equal(tpl.casora_popup_heat_pump.tap_action.casora_popup.variant, 'v3');
-assert.equal(tpl.casora_thermostat.template[0], 'casora_entity');
-assert.ok(!/heat_pump|_casoraHeatPump/.test(JSON.stringify(tpl.casora_thermostat)), 'a plain thermostat knows nothing of the heat pump');
-const built = JSON.parse(read('custom_components/casora/panel/casora-templates.json')).templates;
-assert.ok(built.casora_heat_pump && built.casora_popup_heat_pump, 'templates built');
-const types = read('custom_components/casora/panel/casora-panel-types.js');
-assert.match(types, /id: "casora_heat_pump", like: "thermostat"/);
+assert.ok(read('custom_components/hestara/scripts/hestara-local.js').includes("'44-waermepumpe'"));
+const tpl = JSON.parse(read('dashboards/hestara/button_card_templates.json'));
+assert.deepEqual(tpl.hestara_heat_pump.template, ['hestara_thermostat', 'hestara_popup_heat_pump']);
+assert.equal(tpl.hestara_popup_heat_pump.tap_action.hestara_popup.variant, 'v3');
+assert.equal(tpl.hestara_thermostat.template[0], 'hestara_entity');
+assert.ok(!/heat_pump|_hestaraHeatPump/.test(JSON.stringify(tpl.hestara_thermostat)), 'a plain thermostat knows nothing of the heat pump');
+const built = JSON.parse(read('custom_components/hestara/panel/hestara-templates.json')).templates;
+assert.ok(built.hestara_heat_pump && built.hestara_popup_heat_pump, 'templates built');
+const types = read('custom_components/hestara/panel/hestara-panel-types.js');
+assert.match(types, /id: "hestara_heat_pump", like: "thermostat"/);
 for (const k of ['water_heater_entity', 'charge_button', 'compressor_entity', 'outdoor_entity', 'supply_entity', 'return_entity', 'cop_entity', 'power_entity', 'temp_sensor', 'pump_entity', 'circulation_entity', 'frost_entity'])
   assert.ok(types.includes(`key: "${k}"`), 'Studio field ' + k);
-assert.ok(!/warmepumpe/.test(read('custom_components/casora/scripts/local/44-waermepumpe.js')), 'no reporter entity names');
-const en = JSON.parse(read('custom_components/casora/translations/dashboard/phrases/en.json')).exact;
+assert.ok(!/warmepumpe/.test(read('custom_components/hestara/scripts/local/44-waermepumpe.js')), 'no reporter entity names');
+const en = JSON.parse(read('custom_components/hestara/translations/dashboard/phrases/en.json')).exact;
 for (const k of ['Wärmepumpe', 'Warmwasser', 'Vorlauf', 'Rücklauf', 'Verdichter läuft', 'Einmal aufheizen', 'Leistungszahl', 'Soll', 'Ist', 'Solltemperatur', 'Heizkreispumpe',
   'Zirkulationspumpe', 'Frostschutz', 'Vorlauftemperatur · 24 Std.', 'Außentemperatur · 24 Std.']) assert.ok(en[k], 'en: ' + k);
 

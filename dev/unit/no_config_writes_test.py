@@ -2,14 +2,14 @@
 
   uv run --python 3.14 --with homeassistant python dev/unit/no_config_writes_test.py
 
-HACS review (hacs/default#12143): Casora appended scripts to scripts.yaml and wrote themes/casora-themes.yaml
+HACS review (hacs/default#12143): Hestara appended scripts to scripts.yaml and wrote themes/hestara-themes.yaml
 on every start. Now the setup of designs, helpers and automatic behaviour runs with open/replace/remove
 watched: nothing may be opened for writing, replaced or removed in the config folder, even when
 configuration.yaml loads scripts.yaml and a themes folder. The setup notice names missing helpers and goes away
 once all exist.
 
-Leftovers of earlier versions (legacy_cleanup.py): the one allowed change is removing Casora's own former theme
-file (ALLOWED_WRITES), once and only with Casora's marker line; the four scripts are never touched from Python
+Leftovers of earlier versions (legacy_cleanup.py): the one allowed change is removing Hestara's own former theme
+file (ALLOWED_WRITES), once and only with Hestara's marker line; the four scripts are never touched from Python
 (an admin's browser deletes them through HA's script config API), and the old repair notices are gone.
 
 Also (next review round): nothing is written into the integration folder at run time - the Studio loader
@@ -31,7 +31,7 @@ sys.path.insert(0, ROOT)
 
 from homeassistant.core import CoreState  # noqa: E402
 
-from custom_components.casora import helfer, legacy_cleanup, theme  # noqa: E402
+from custom_components.hestara import helfer, legacy_cleanup, theme  # noqa: E402
 
 FAILS: list[str] = []
 
@@ -65,7 +65,7 @@ legacy_cleanup.persistent_notification = SimpleNamespace(
 # The only write allowed in the config folder, with its reason.
 ALLOWED_WRITES = {
     ("remove", os.path.join("themes", theme.OLD_THEME_FILE)):
-        "legacy_cleanup.py: one-time, marker-guarded removal of Casora's own former theme file",
+        "legacy_cleanup.py: one-time, marker-guarded removal of Hestara's own former theme file",
 }
 theme.add_extra_js_url = lambda hass, url: None
 theme.websocket_api.async_register_command = lambda hass, cmd: None
@@ -85,7 +85,7 @@ async def no_hemma(_h):
     return False
 
 
-import custom_components.casora.hemma_cleanup as hc  # noqa: E402
+import custom_components.hestara.hemma_cleanup as hc  # noqa: E402
 
 hc.async_hemma_present = no_hemma
 
@@ -183,14 +183,14 @@ with tempfile.TemporaryDirectory() as d:
     created = [c for c in calls if c[0] == "persistent_notification" and c[1] == "create"]
     check(created and "Helfer" in created[0][2]["message"] and "scripts.yaml" not in created[0][2]["message"],
           "notice names the missing helpers only")
-    check(FakeStore.saved.get("casora.theme") == {"design": None, "migrated": True}, "design not chosen yet")
+    check(FakeStore.saved.get("hestara.theme") == {"design": None, "migrated": True}, "design not chosen yet")
 
     # 2. Update from a version that wrote both: the theme file goes once (allowed), scripts.yaml stays as it is
     with open(os.path.join(d, "themes", theme.OLD_THEME_FILE), "w", encoding="utf-8") as f:
-        f.write(theme.OLD_THEME_MARKER + " und bei jedem Start aktualisiert – nicht bearbeiten.\nCasora: {}\n")
+        f.write(theme.OLD_THEME_MARKER + " und bei jedem Start aktualisiert – nicht bearbeiten.\nHestara: {}\n")
     loaded = SimpleNamespace(state="off", attributes={})
-    states = {"script.casora_light_smart_toggle": loaded, "script.casora_restart_toggle": loaded}
-    FakeStore.saved = {"frontend_theme": {"frontend_default_theme": "Casora"}}
+    states = {"script.hestara_light_smart_toggle": loaded, "script.hestara_restart_toggle": loaded}
+    FakeStore.saved = {"frontend_theme": {"frontend_default_theme": "Hestara"}}
     issues.update({"leftover_scripts": {}, "leftover_theme_file": {}})
     hass, calls, tasks = make_hass(d, states)
     writes, real = watched(d)
@@ -201,9 +201,9 @@ with tempfile.TemporaryDirectory() as d:
     check(all(w in ALLOWED_WRITES for w in writes) and len(writes) == 1, f"update: only the allowed removal ({writes})")
     check(open(os.path.join(d, "scripts.yaml"), encoding="utf-8").read() == before["scripts.yaml"], "scripts.yaml untouched")
     check(not issues, f"old repair notices gone ({issues})")
-    check(legacy_cleanup._rt(hass).pending == ["casora_light_smart_toggle", "casora_restart_toggle"],
+    check(legacy_cleanup._rt(hass).pending == ["hestara_light_smart_toggle", "hestara_restart_toggle"],
           "scripts wait for an admin browser")
-    check(FakeStore.saved["casora.theme"]["design"] == "Casora", "design taken over from HA's default theme")
+    check(FakeStore.saved["hestara.theme"]["design"] == "Hestara", "design taken over from HA's default theme")
 
     # 3. Next start: nothing written again (the removal is stored, even if the file came back)
     os.rename(os.path.join(d, "themes"), os.path.join(d, "themes-x"))
@@ -238,28 +238,28 @@ async def einrichten(result):
 
 
 res, calls = asyncio.run(einrichten(([], [])))
-check(calls == [("persistent_notification", "dismiss", {"notification_id": "casora_einrichten"})], f"dismissed: {calls}")
-res, calls = asyncio.run(einrichten(([], ["input_text.casora_x"])))
-check(calls[0][1] == "create" and "input_text.casora_x" in calls[0][2]["message"], f"named: {calls}")
-check(res == {"angelegt": [], "fehlt": ["input_text.casora_x"]}, "service response")
+check(calls == [("persistent_notification", "dismiss", {"notification_id": "hestara_einrichten"})], f"dismissed: {calls}")
+res, calls = asyncio.run(einrichten(([], ["input_text.hestara_x"])))
+check(calls[0][1] == "create" and "input_text.hestara_x" in calls[0][2]["message"], f"named: {calls}")
+check(res == {"angelegt": [], "fehlt": ["input_text.hestara_x"]}, "service response")
 
 # 5. No code path left that writes scripts.yaml or a theme file
-src = open(os.path.join(ROOT, "custom_components/casora/helfer.py"), encoding="utf-8").read()
+src = open(os.path.join(ROOT, "custom_components/hestara/helfer.py"), encoding="utf-8").read()
 check("scripts.yaml\")" not in src and "_append_scripts" not in src and "script.reload" not in src
       and '"script", "reload"' not in src, "helfer.py has no scripts.yaml writer")
-tsrc = open(os.path.join(ROOT, "custom_components/casora/theme.py"), encoding="utf-8").read()
+tsrc = open(os.path.join(ROOT, "custom_components/hestara/theme.py"), encoding="utf-8").read()
 check('"frontend_themes"' not in tsrc and "themes_updated" not in tsrc and "set_theme" not in tsrc,
       "theme.py neither touches HA's theme registry nor its default theme")
 
 # 6. Nothing written into the integration folder (Studio loader, template bundle)
-from custom_components.casora import scripts_view, templates  # noqa: E402
+from custom_components.hestara import scripts_view, templates  # noqa: E402
 
 with tempfile.TemporaryDirectory() as d:
-    pkg = os.path.join(d, "custom_components", "casora")
+    pkg = os.path.join(d, "custom_components", "hestara")
     os.makedirs(os.path.join(pkg, "panel"))
-    with open(os.path.join(ROOT, "custom_components/casora/panel/casora-templates.json"), encoding="utf-8") as f:
+    with open(os.path.join(ROOT, "custom_components/hestara/panel/hestara-templates.json"), encoding="utf-8") as f:
         shipped = f.read()
-    with open(os.path.join(pkg, "panel", "casora-templates.json"), "w", encoding="utf-8") as f:
+    with open(os.path.join(pkg, "panel", "hestara-templates.json"), "w", encoding="utf-8") as f:
         f.write(shipped)
     for name in scripts_view.STUDIO_MODULES:
         open(os.path.join(pkg, "panel", name), "w").close()
@@ -271,14 +271,14 @@ with tempfile.TemporaryDirectory() as d:
         restore(real)
     check(not writes, f"integration folder: no writes ({writes})")
     check(built == shipped, "template bundle: the shipped one as it is")
-    check(not os.path.exists(os.path.join(pkg, "panel", "casora-studio.js")) and "casora-panel.js?v=1.0." in loader,
+    check(not os.path.exists(os.path.join(pkg, "panel", "hestara-studio.js")) and "hestara-panel.js?v=1.0." in loader,
           "Studio loader only in memory")
 
-# 7. No module writes under its own folder (open(..., "w") etc. next to __file__ / custom_components/casora)
+# 7. No module writes under its own folder (open(..., "w") etc. next to __file__ / custom_components/hestara)
 import re  # noqa: E402
 
-pkg_dir = os.path.join(ROOT, "custom_components", "casora")
-own = re.compile(r"(__file__|_DIR\b|panel_dir|custom_components/\{DOMAIN\}|custom_components/casora|BUNDLE)")
+pkg_dir = os.path.join(ROOT, "custom_components", "hestara")
+own = re.compile(r"(__file__|_DIR\b|panel_dir|custom_components/\{DOMAIN\}|custom_components/hestara|BUNDLE)")
 writer = re.compile(r"open\([^)]*[\"'][wax]b?\+?[\"']|write_text\(|write_bytes\(|os\.replace\(|shutil\.(copy|move)")
 hits = []
 for name in sorted(os.listdir(pkg_dir)):
@@ -290,10 +290,10 @@ for name in sorted(os.listdir(pkg_dir)):
 check(not hits, f"no writer next to the integration's own paths: {hits}")
 
 # 5. No code path left that writes scripts.yaml or a theme file
-src = open(os.path.join(ROOT, "custom_components/casora/helfer.py"), encoding="utf-8").read()
+src = open(os.path.join(ROOT, "custom_components/hestara/helfer.py"), encoding="utf-8").read()
 check("scripts.yaml\")" not in src and "_append_scripts" not in src and "script.reload" not in src
       and '"script", "reload"' not in src, "helfer.py has no scripts.yaml writer")
-tsrc = open(os.path.join(ROOT, "custom_components/casora/theme.py"), encoding="utf-8").read()
+tsrc = open(os.path.join(ROOT, "custom_components/hestara/theme.py"), encoding="utf-8").read()
 check('"frontend_themes"' not in tsrc and "themes_updated" not in tsrc and "set_theme" not in tsrc,
       "theme.py neither touches HA's theme registry nor its default theme")
 

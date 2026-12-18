@@ -1,8 +1,8 @@
 // @zustand: arbeit
 // @parallel: ui
-// @deckt: custom_components/casora/panel/casora-panel-b.js custom_components/casora/panel/casora-panel.js custom_components/casora/panel/casora-panel-settings.js custom_components/casora/panel/casora-panel-versions.js custom_components/casora/panel/casora-panel-b-mehr.js custom_components/casora/scripts/casora-core.js
+// @deckt: custom_components/hestara/panel/hestara-panel-b.js custom_components/hestara/panel/hestara-panel.js custom_components/hestara/panel/hestara-panel-settings.js custom_components/hestara/panel/hestara-panel-versions.js custom_components/hestara/panel/hestara-panel-b-mehr.js custom_components/hestara/scripts/hestara-core.js
 // Studio-Feinschliff 1.3 (Wahl nach dem Studio-Audit und den Persona-Tests):
-//   P-V4  Studio startet im zuletzt angesehenen Casora-Dashboard (casora-core merkt es beim Ansehen).
+//   P-V4  Studio startet im zuletzt angesehenen Hestara-Dashboard (hestara-core merkt es beim Ansehen).
 //   P-V3  Raumaktionen als eigenes ⋯ neben dem Raumnamen; das Raummenü zeigt nur noch die Räume.
 //   ds-13 Einstellungsseiten fluchten: Kopf, Hinweis, Abschnittsköpfe und Karteninhalt auf einer Linie.
 //   ds-15 Handy-Leiste: vier gleich breite Spalten um das „+“ in der Mitte.
@@ -12,20 +12,20 @@
 import { open, ready, check, need, finish, studioDashboard } from './lib.mjs';
 
 const dash = await studioDashboard();
-await need('Casora-Dashboard fürs Studio', dash);
+await need('Hestara-Dashboard fürs Studio', dash);
 const isPanel = () => { const p = window.__panel && window.__panel(); return !!(p && p._hass && p._state && p._state.compact); };
 
 // ── Desktop ────────────────────────────────────────────────────────────────
 {
-  const { page, context } = await open({ width: 1440, height: 900, theme: 'Casora', dark: false, studio: 'b' });
+  const { page, context } = await open({ width: 1440, height: 900, theme: 'Hestara', dark: false, studio: 'b' });
   // Zuletzt im Studio bearbeitet: ein anderes Dashboard – angesehen wird danach `dash`.
-  await context.addInitScript(() => { if (!sessionStorage.getItem('qa-r232')) { sessionStorage.setItem('qa-r232', '1'); localStorage.setItem('casora_panel_last_dashboard', 'gibt-es-nicht'); } });
+  await context.addInitScript(() => { if (!sessionStorage.getItem('qa-r232')) { sessionStorage.setItem('qa-r232', '1'); localStorage.setItem('hestara_panel_last_dashboard', 'gibt-es-nicht'); } });
   await ready(page, '/' + dash, () => window.__pierce && window.__pierce('button-card').length > 3);
   await page.waitForTimeout(2500);
-  const seen = await page.evaluate(() => localStorage.getItem('casora_last_viewed_dashboard'));
+  const seen = await page.evaluate(() => localStorage.getItem('hestara_last_viewed_dashboard'));
   await check('P-V4 Dashboard merkt sich als zuletzt angesehen', seen === dash, seen);
-  await page.evaluate(() => localStorage.setItem('casora_panel_last_dashboard', 'gibt-es-nicht'));
-  await ready(page, '/casora-studio', isPanel);
+  await page.evaluate(() => localStorage.setItem('hestara_panel_last_dashboard', 'gibt-es-nicht'));
+  await ready(page, '/hestara-studio', isPanel);
   const open1 = await page.evaluate(() => window.__panel()._dashUrl);
   await check('P-V4 Studio öffnet das zuletzt angesehene Dashboard', open1 === dash, open1);
 
@@ -60,8 +60,8 @@ const isPanel = () => { const p = window.__panel && window.__panel(); return !!(
 
 // ── Handy ──────────────────────────────────────────────────────────────────
 {
-  const { page } = await open({ width: 393, height: 852, mobile: true, safari: true, theme: 'Casora', dark: false, studio: 'b' });
-  await ready(page, '/casora-studio', isPanel);
+  const { page } = await open({ width: 393, height: 852, mobile: true, safari: true, theme: 'Hestara', dark: false, studio: 'b' });
+  await ready(page, '/hestara-studio', isPanel);
   await page.evaluate((d) => { const p = window.__panel(); p._setDash(d); p._remember(d); return p._load(); }, dash);
   await page.waitForTimeout(3000);
   const bar = await page.evaluate(() => { const p = window.__panel(); const b = p.shadowRoot.querySelector('.bbar'); if (!b) return null; const q = b.getBoundingClientRect();
@@ -78,8 +78,8 @@ const isPanel = () => { const p = window.__panel && window.__panel(); return !!(
 
 // ── Tablet (Touch) ─────────────────────────────────────────────────────────
 {
-  const { page } = await open({ width: 1024, height: 768, touch: true, theme: 'Casora', dark: false, studio: 'b' });
-  await ready(page, '/casora-studio', isPanel);
+  const { page } = await open({ width: 1024, height: 768, touch: true, theme: 'Hestara', dark: false, studio: 'b' });
+  await ready(page, '/hestara-studio', isPanel);
   await page.evaluate((d) => { const p = window.__panel(); p._setDash(d); p._remember(d); return p._load(); }, dash);
   await page.waitForTimeout(3000);
   const small = await page.evaluate(() => { const r = window.__panel().shadowRoot; const out = [];

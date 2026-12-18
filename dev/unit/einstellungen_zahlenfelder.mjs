@@ -1,4 +1,4 @@
-// @deckt: custom_components/casora/panel/casora-panel-settings.js#_csSave,_csFocusBad,numBad,radiusOf
+// @deckt: custom_components/hestara/panel/hestara-panel-settings.js#_csSave,_csFocusBad,numBad,radiusOf
 // Number fields in the settings (Prüfrunde u04-04, u04-06): the electricity price took „5“ without a word and its
 // error stood at the top of the page, out of sight; the fuel radius cut 100 to 25 and dropped 0 silently. Now both say
 // so at the field, saving refuses the value and brings the field into view.
@@ -8,9 +8,9 @@ import assert from 'node:assert/strict';
 import { loadPanel } from './lib/testhaus.mjs';
 
 const ROOT = new URL('../../', import.meta.url).pathname;
-const src = fs.readFileSync(ROOT + 'custom_components/casora/panel/casora-panel-settings.js', 'utf8');
+const src = fs.readFileSync(ROOT + 'custom_components/hestara/panel/hestara-panel-settings.js', 'utf8');
 const { P } = await loadPanel();
-const fix = (s) => s.replace(/import\.meta\.url/g, '"http://x/casora-panel.js?v=0"').replace(/\bimport\((["'])/g, 'Promise.reject($1');
+const fix = (s) => s.replace(/import\.meta\.url/g, '"http://x/hestara-panel.js?v=0"').replace(/\bimport\((["'])/g, 'Promise.reject($1');
 new Function(fix(src))();
 await new Promise((r) => setImmediate(r));
 assert.equal(typeof P._csSave, 'function', 'settings module loaded');

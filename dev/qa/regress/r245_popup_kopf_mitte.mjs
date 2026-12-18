@@ -1,7 +1,7 @@
 // @zustand: arbeit
 // @parallel: ui
-// @deckt: custom_components/casora/scripts/casora-core.js custom_components/casora/scripts/local/12-tanken.js
-// Kopfmitte (Casora 1.3, Rückmeldung 11.10.2026): In Kopfzeile A (Theme „Casora“) steht die Symbol-Kachel
+// @deckt: custom_components/hestara/scripts/hestara-core.js custom_components/hestara/scripts/local/12-tanken.js
+// Kopfmitte (Hestara 1.3, Rückmeldung 11.10.2026): In Kopfzeile A (Theme „Hestara“) steht die Symbol-Kachel
 // senkrecht mittig zum ganzen Textblock links daneben (Raum-Etikett, Titel, Statuszeile) – egal, welche
 // Teile da sind. Vorher hing die Kachel an drei festen Rasterzeilen: ohne Etikett (Sammel-Popups wie
 // Batterien, Raum im Titel) blieb die erste Zeile trotzdem ~16 px hoch, die Kachel stand ~8 px zu hoch.
@@ -13,11 +13,11 @@
 // Popup v3 (Bühne, richtlinien §3): no symbol tile – X and main switch on the middle of the text block, label above
 // title above status line, in every combination. Since 05.11.2026 the v3 head keeps the label and status line even when
 // empty (same height everywhere), so X and switch sit on the middle of the whole text column.
-import { open, casoraDashboard, dashboard, check, need, finish } from './lib.mjs';
+import { open, hestaraDashboard, dashboard, check, need, finish } from './lib.mjs';
 
-process.env.CASORA_THEME = 'Casora';
-const dash = await casoraDashboard();
-await need('ein Casora-Dashboard', dash);
+process.env.HESTARA_THEME = 'Hestara';
+const dash = await hestaraDashboard();
+await need('ein Hestara-Dashboard', dash);
 
 const VIEWS = [
   { name: 'Desktop', url: dash.url, view: (dash.config.views[0] || {}).path || '0', o: { width: 1440, height: 900 } },
@@ -26,18 +26,18 @@ const VIEWS = [
 const LONG = 'Wohnzimmer/​Küche Fußbodenheizung';
 
 const openPop = (page, id, cfg) => page.evaluate(([id, cfg]) => new Promise((res) => {
-  if (window.casoraPopup) window.casoraPopup.close();
-  setTimeout(() => window._casoraNotifyOpenViaCard(id, res, cfg), 400);
+  if (window.hestaraPopup) window.hestaraPopup.close();
+  setTimeout(() => window._hestaraNotifyOpenViaCard(id, res, cfg), 400);
 }), [id, cfg]).catch(() => false);
 const settle = async (page) => {
-  await page.waitForFunction(() => { const s = window.casoraPopup && window.casoraPopup.surface; const r = s && s.getBoundingClientRect(); return r && r.height > 100; }, null, { timeout: 8000 }).catch(() => {});
+  await page.waitForFunction(() => { const s = window.hestaraPopup && window.hestaraPopup.surface; const r = s && s.getBoundingClientRect(); return r && r.height > 100; }, null, { timeout: 8000 }).catch(() => {});
   await page.waitForTimeout(2200);
 };
 
 // Misst den Kopf; mit `v` werden Etikett/Titel/Statuszeile vorher gesetzt (alles in einem Schritt,
 // danach zurück – der Statuszeilen-Spiegel kommt so nicht dazwischen).
 const MESS = (v) => {
-  const el = window.casoraPopup && window.casoraPopup.element; if (!el) return null;
+  const el = window.hestaraPopup && window.hestaraPopup.element; if (!el) return null;
   const sr = el.shadowRoot;
   const eb = sr.querySelector('.header-eyebrow'), ti = sr.querySelector('.header-title'), st = sr.querySelector('.header-status');
   const keep = [eb.textContent, ti.textContent, st.innerHTML, st.hidden];
@@ -50,7 +50,7 @@ const MESS = (v) => {
   const R = (n) => n.getBoundingClientRect();
   const parts = [eb, ti, st].filter(vis).map(R);
   const ring = sr.querySelector('.header-ring');
-  const out = { soft: el.hasAttribute('soft'), v3: el.getAttribute('data-casora-pv') === 'v3' };
+  const out = { soft: el.hasAttribute('soft'), v3: el.getAttribute('data-hestara-pv') === 'v3' };
   const ringOn = !!(ring && R(ring).height);
   // Popup v3 (richtlinien §3): no symbol tile; X and main switch sit on the middle of the text block instead,
   // and the label stays above the title above the status line.
@@ -74,13 +74,13 @@ const COMBOS = [];
 for (const e of [true, false]) for (const t of ['Licht', LONG]) for (const s of [true, false]) COMBOS.push({ e, t, s });
 
 for (const V of VIEWS) {
-  const { page } = await open({ ...V.o, dark: false, theme: 'Casora' });
+  const { page } = await open({ ...V.o, dark: false, theme: 'Hestara' });
   await dashboard(page, V.url + '/' + V.view, 3);
   const light = await page.evaluate(() => { const st = document.querySelector('home-assistant').hass.states;
-    return Object.keys(st).find((i) => /^light\./.test(i) && window._casoraRoomOf && window._casoraRoomOf(i)); });
+    return Object.keys(st).find((i) => /^light\./.test(i) && window._hestaraRoomOf && window._hestaraRoomOf(i)); });
   const cases = [
     { name: 'Licht', id: light, cfg: null },
-    { name: 'Batterien (ohne Raum)', id: null, cfg: { type: 'custom:button-card', template: ['casora_battery'], name: 'Batterien' } },
+    { name: 'Batterien (ohne Raum)', id: null, cfg: { type: 'custom:button-card', template: ['hestara_battery'], name: 'Batterien' } },
   ];
   for (const c of cases) {
     if (!c.id && !c.cfg) { console.log('  info   ' + V.name + ' ' + c.name + ': nicht im Haus'); continue; }
@@ -103,7 +103,7 @@ for (const V of VIEWS) {
       // Alte Kopf-Regel einiger Vorlagen (Auto, E-Bike, Gerät …: nowrap !important): langer Titel bricht trotzdem um
       // bzw. endet mit „…“, statt hart abgeschnitten zu werden (Handy, 11.10.2026).
       if (V.name === 'Handy') {
-        const t = await page.evaluate((long) => { const sr = window.casoraPopup.element.shadowRoot; const st = document.createElement('style');
+        const t = await page.evaluate((long) => { const sr = window.hestaraPopup.element.shadowRoot; const st = document.createElement('style');
           st.textContent = '.header-title { max-width: calc(100% + 56px) !important; overflow: hidden !important; text-overflow: ellipsis !important; white-space: nowrap !important; }';
           sr.appendChild(st); const ti = sr.querySelector('.header-title'), keep = ti.textContent; ti.textContent = 'Tiguan R-Line 2,0 l TDI SCR 4MOTION ' + long;
           const cs = getComputedStyle(ti), lines = Math.round(ti.getBoundingClientRect().height / (parseFloat(cs.lineHeight) || 30));
@@ -112,6 +112,6 @@ for (const V of VIEWS) {
       }
     }
   }
-  await page.evaluate(() => window.casoraPopup && window.casoraPopup.close());
+  await page.evaluate(() => window.hestaraPopup && window.hestaraPopup.close());
 }
 await finish();

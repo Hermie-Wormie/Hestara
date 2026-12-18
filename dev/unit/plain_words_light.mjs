@@ -1,26 +1,26 @@
 // Plain words in the light popup (Ria, 75, wall tablet): white tones are the
 // word of the nearest preset (Warm / Neutral / Kalt) in the dial label and in the lamp row, and no Kelvin number
-// is drawn by Casora's popup.
+// is drawn by Hestara's popup.
 //   node dev/unit/plain_words_light.mjs
-// @deckt: custom_components/casora/scripts/local/03-popups.js#v3Stage,lampRow,ctNearest,whiteWord
+// @deckt: custom_components/hestara/scripts/local/03-popups.js#v3Stage,lampRow,ctNearest,whiteWord
 import fs from 'node:fs';
 import assert from 'node:assert/strict';
 import { loadLightCount } from './lib/light_popup_env.mjs';
 
-const src = fs.readFileSync(new URL('../../custom_components/casora/scripts/local/03-popups.js', import.meta.url), 'utf8');
-const a = src.lastIndexOf('(function () {', src.indexOf('if (window._casoraLightSoft) return;'));
+const src = fs.readFileSync(new URL('../../custom_components/hestara/scripts/local/03-popups.js', import.meta.url), 'utf8');
+const a = src.lastIndexOf('(function () {', src.indexOf('if (window._hestaraLightSoft) return;'));
 const b = src.indexOf('\n})();', a) + 6;
 const stages = [];
 const UI = { stage: (t, o) => { stages.push(o); return ''; }, quick: () => '', settings: () => '', esc: (x) => String(x), page: () => {} };
-const pop = { getAttribute: (k) => (k === 'data-casora-pv' ? 'v3' : null) };
+const pop = { getAttribute: (k) => (k === 'data-hestara-pv' ? 'v3' : null) };
 const states = {};
 const hass = { states, entities: {}, devices: {}, areas: {}, callService() {} };
-globalThis.window = { addEventListener() {}, _casoraUI: UI, casoraPopup: { element: pop, shown: pop } };
+globalThis.window = { addEventListener() {}, _hestaraUI: UI, hestaraPopup: { element: pop, shown: pop } };
 globalThis.document = { querySelector: () => ({ hass }), documentElement: {}, addEventListener() {} };
 globalThis.getComputedStyle = () => ({ getPropertyValue: () => 'soft' });
 new Function('window', 'document', src.slice(a, b))(window, document);
 loadLightCount(window);
-const S = window._casoraLightSoft;
+const S = window._hestaraLightSoft;
 
 const lamp = (id, bri, k) => {
   states[id] = { entity_id: id, state: 'on', last_updated: new Date().toISOString(),

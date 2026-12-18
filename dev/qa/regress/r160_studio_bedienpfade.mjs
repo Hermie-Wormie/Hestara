@@ -1,6 +1,6 @@
 // @zustand: arbeit
 // @parallel: ui
-// @deckt: custom_components/casora/panel/casora-panel.js custom_components/casora/panel/casora-panel-b.js custom_components/casora/panel/casora-panel-b-plus.js custom_components/casora/panel/casora-panel-b-mehr.js custom_components/casora/panel/casora-panel-kachelart.js custom_components/casora/panel/casora-panel-updates.js
+// @deckt: custom_components/hestara/panel/hestara-panel.js custom_components/hestara/panel/hestara-panel-b.js custom_components/hestara/panel/hestara-panel-b-plus.js custom_components/hestara/panel/hestara-panel-b-mehr.js custom_components/hestara/panel/hestara-panel-kachelart.js custom_components/hestara/panel/hestara-panel-updates.js
 // Gefunden beim Durchspielen der Studio-Bedienpfade (d-studio, 10.10.2026), Desktop 1440 – gespeichert wird nichts:
 //   ds-01 Dashboard erneut geladen (Zeitreise, gleiches Dashboard): Vorschau behielt alte Kachel-Schlüssel,
 //         ein Klick auf eine Kachel wählte nichts. Erwartet: Schlüssel der Vorschau = Schlüssel im Stand, Klick wählt.
@@ -16,7 +16,7 @@
 import { open, usePage, studio, studioDashboard, check, need, finish } from './lib.mjs';
 
 const dash = await studioDashboard();
-await need('Casora-Dashboard fürs Studio', dash);
+await need('Hestara-Dashboard fürs Studio', dash);
 const { page } = await open({ width: 1440, height: 900, dark: false });
 usePage(page);
 await studio(page, dash);

@@ -5,10 +5,10 @@
 // rückt zur Seite; Schließen und Esc machen ihn zu. Tastatur: Tab erreicht die Vorschau,
 // Enter öffnet (Fokus im Inspektor), Esc schließt und setzt den Fokus zurück auf das Element.
 // Es wird nichts gespeichert.
-import { open, studio, casoraDashboard, check, need, finish } from './lib.mjs';
+import { open, studio, hestaraDashboard, check, need, finish } from './lib.mjs';
 
-const dash = await casoraDashboard();
-await need('Casora-Dashboard', dash);
+const dash = await hestaraDashboard();
+await need('Hestara-Dashboard', dash);
 const { page } = await open({ width: 1440, height: 900, dark: false, studio: 'b' });
 await studio(page, dash.url);
 const H = (fn, a) => page.evaluate(fn, a);

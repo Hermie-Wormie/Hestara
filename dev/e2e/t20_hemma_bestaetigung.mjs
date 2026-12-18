@@ -1,9 +1,9 @@
-// „Hemma entfernen“ → Neustart → Bestätigung beim ersten Öffnen des Studios (casora/hemma/verify).
+// „Hemma entfernen“ → Neustart → Bestätigung beim ersten Öffnen des Studios (hestara/hemma/verify).
 // Startet das Test-HA bis zu dreimal neu – nur gegen ein Wegwerf-HA laufen lassen.
 //
-//   CASORA_URL=http://localhost:8150 CASORA_TOKENS=… [CASORA_CONFIG_DIR=<config des Test-HA>] node dev/e2e/t20_hemma_bestaetigung.mjs
+//   HESTARA_URL=http://localhost:8150 HESTARA_TOKENS=… [HESTARA_CONFIG_DIR=<config des Test-HA>] node dev/e2e/t20_hemma_bestaetigung.mjs
 //
-// Mit CASORA_CONFIG_DIR legt der Test nach dem Entfernen einen Rest an (custom_components/hemma)
+// Mit HESTARA_CONFIG_DIR legt der Test nach dem Entfernen einen Rest an (custom_components/hemma)
 // und prüft erst „Hemma ist fast entfernt“ → „Rest entfernen“, nach dem nächsten Neustart den Erfolg.
 // Ohne: nur der Erfolg. Jeweils: im selben HA-Lauf noch nichts, danach nur einmal.
 import fs from 'node:fs';
@@ -12,7 +12,7 @@ import { spawnSync } from 'node:child_process';
 import { open, ready, BASE, OUT } from './harness.mjs';
 import { ws, tokens } from '../qa/ws.mjs';
 
-const CFG = process.env.CASORA_CONFIG_DIR || '';
+const CFG = process.env.HESTARA_CONFIG_DIR || '';
 const fails = [];
 const check = (name, cond, extra) => { console.log((cond ? 'ok   ' : 'FAIL ') + name + (extra ? ' – ' + extra : '')); if (!cond) fails.push(name); };
 const sleep = (ms) => new Promise((r) => setTimeout(r, ms));
@@ -30,7 +30,7 @@ async function restart() {
 // Studio öffnen und auf das Bestätigungsfenster warten (oder feststellen, dass keins kommt).
 async function studio(name, expect) {
   const { browser, page, errors } = await open({ width: 1440, height: 900 });
-  await ready(page, '/casora-studio', () => { const p = window.__panel && window.__panel(); return p && p._hass && Array.isArray(p._dashList); });
+  await ready(page, '/hestara-studio', () => { const p = window.__panel && window.__panel(); return p && p._hass && Array.isArray(p._dashList); });
   const sel = () => { const p = window.__panel(); const c = p && p.shadowRoot.querySelector('.askcard.chv'); if (!c) return null;
     return { title: c.querySelector('h3').textContent, text: [...c.querySelectorAll('p')].map((x) => x.textContent.replace(/​/g, '')).join(' '),
       items: [...c.querySelectorAll('.chr-item b')].map((b) => b.textContent), ok: !!c.querySelector('.chv-mark.ok'),
@@ -47,9 +47,9 @@ const click = (page, which) => page.evaluate((which) => {
 }, which);
 
 // 1) Entfernen (ohne Dashboards, Dateien bleiben) → im selben Lauf nichts.
-const r = await cmd({ type: 'casora/hemma/remove', remove_dashboards: [], keep_files: true });
+const r = await cmd({ type: 'hestara/hemma/remove', remove_dashboards: [], keep_files: true });
 check('Entfernen meldet Neustart', r.restart_required, r.backup);
-const v0 = await cmd({ type: 'casora/hemma/verify' });
+const v0 = await cmd({ type: 'hestara/hemma/verify' });
 check('vor dem Neustart nicht fällig', v0.due === false && v0.restart_pending === true);
 
 if (CFG) {
@@ -74,7 +74,7 @@ if (CFG) {
 await restart();
 const s = await studio('erfolg', true);
 check('Erfolg: Fenster „vollständig entfernt“', s.got && s.got.ok && /vollständig entfernt/.test(s.got.title), s.got && s.got.title);
-check('Erfolg: Sicherung genannt', s.got && /casora_sicherungen\/hemma_entfernt_/.test(s.got.text), s.got && s.got.text);
+check('Erfolg: Sicherung genannt', s.got && /hestara_sicherungen\/hemma_entfernt_/.test(s.got.text), s.got && s.got.text);
 check('Erfolg: nur „Fertig“', s.got && s.got.buttons.join('|') === 'Fertig', s.got && s.got.buttons.join('|'));
 await click(s.page, 'ok');
 await s.browser.close();

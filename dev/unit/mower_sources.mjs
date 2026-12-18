@@ -1,8 +1,8 @@
 // Robot lawn mower source table (16-maeher.js SOURCES) without HA: for each supported integration a made-up entity
 // set as the integration creates it (translation_key, device_class, unit, platform) → the fields the card maps, the
 // status values and which popup rows appear. Battery and connection must work for every source; an unknown
-// integration falls back to device classes. Also the test house (dev/casora_mock/maeher.py): all three mock mowers
-// run under casora_mock and are recognised by their keys. Names made up.
+// integration falls back to device classes. Also the test house (dev/hestara_mock/maeher.py): all three mock mowers
+// run under hestara_mock and are recognised by their keys. Names made up.
 //   node dev/unit/mower_sources.mjs
 import fs from 'node:fs';
 import assert from 'node:assert/strict';
@@ -10,10 +10,10 @@ import { testhaus } from './lib/testhaus.mjs';
 
 globalThis.window = globalThis;
 globalThis.document = { querySelector: () => null };
-const src = (p) => fs.readFileSync(new URL('../../custom_components/casora/scripts/local/' + p, import.meta.url), 'utf8');
+const src = (p) => fs.readFileSync(new URL('../../custom_components/hestara/scripts/local/' + p, import.meta.url), 'utf8');
 new Function(src('00-finder.js'))();
 new Function(src('16-maeher.js'))();
-const M = window._casoraMower;
+const M = window._hestaraMower;
 assert.ok(M && M.SOURCES, 'module loaded');
 
 const NOW = Date.parse('2026-10-24T10:00:00');
@@ -147,7 +147,7 @@ const CASES = {
 };
 
 // Popup kit stub: rows as "label=value"; segments as their labels.
-window._casoraUI = {
+window._hestaraUI = {
   esc: (t) => String(t), tokens: { ink: '#fff', ink3: '#aaa', font: 'x' },
   hero: (o) => '<hero>' + o.value + '|' + (o.sub || '') + '</hero>',
   group: (rows, label) => '<group ' + label + '>' + rows.map((r) => r.label + '=' + (r.value || '')).join(';') + '</group>',
@@ -201,11 +201,11 @@ for (const [platform, cs] of Object.entries(CASES)) {
   h.states['sensor.rasenpilot_error'].state = 'trapped';
   const s2 = M.status(c, h.states, NOW);
   assert.equal(s2.label, 'Steckt fest'); assert.equal(s2.level, 3);
-  window._casoraUI.group = (rows, label) => JSON.stringify(rows);
+  window._hestaraUI.group = (rows, label) => JSON.stringify(rows);
   const rows = JSON.parse(M.sec('info', c, h.states, h));
   assert.equal(rows[0].label, 'Steckt fest'); assert.equal(rows[0].action, 'Bestätigen');
   assert.equal(rows[0].svc.target.entity_id, 'button.rasenpilot_confirm_error');
-  window._casoraUI.group = (rows, label) => '<group ' + label + '>' + rows.map((r) => r.label + '=' + (r.value || '')).join(';') + '</group>';
+  window._hestaraUI.group = (rows, label) => '<group ' + label + '>' + rows.map((r) => r.label + '=' + (r.value || '')).join(';') + '</group>';
 }
 // Ecovacs: error code with description → the description.
 {
@@ -252,7 +252,7 @@ assert.equal(M.errorText('wire_missing'), 'Kein Signal vom Begrenzungsdraht');
 assert.equal(M.whenText('2026-10-24T08:00:00', NOW), null, 'past start: nothing');
 assert.equal(M.hoursOf({ state: '7200', attributes: { unit_of_measurement: 's' } }), 2);
 
-// Test house: the three mock mowers, each recognised as its source (all under casora_mock).
+// Test house: the three mock mowers, each recognised as its source (all under hestara_mock).
 {
   const h = testhaus({ publicOnly: true });
   const want = { 'lawn_mower.testmaeher_lawn_mower': 'gardena_smart_system', 'lawn_mower.rasenpilot': 'husqvarna_automower', 'lawn_mower.grasfuchs': 'landroid_cloud' };

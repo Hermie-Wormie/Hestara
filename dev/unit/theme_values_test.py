@@ -40,7 +40,7 @@ def walk(path, node, where):
             FAILS.append(f"{os.path.relpath(path, ROOT)}: {'/'.join(where)} = {node!r}")
 
 
-files = sorted(glob.glob(os.path.join(ROOT, "custom_components", "casora", "theme*.yaml")))
+files = sorted(glob.glob(os.path.join(ROOT, "custom_components", "hestara", "theme*.yaml")))
 if not files:
     FAILS.append("no theme files found")
 for path in files:

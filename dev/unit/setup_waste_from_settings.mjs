@@ -1,12 +1,12 @@
-// Auto-setup's waste check also counts the waste source picked in Casora's settings (waste.calendar, waste.sensors as
+// Auto-setup's waste check also counts the waste source picked in Hestara's settings (waste.calendar, waste.sensors as
 // map or list), if HA has that entity. Table: house shape + waste settings -> waste tile on Home yes/no. Made-up ids.
 //   node dev/unit/setup_waste_from_settings.mjs
-// @deckt: custom_components/casora/panel/casora-panel-basis.js#hasWaste,rules,plan custom_components/casora/scripts/local/00-finder.js#casoraWasteSource
+// @deckt: custom_components/hestara/panel/hestara-panel-basis.js#hasWaste,rules,plan custom_components/hestara/scripts/local/00-finder.js#hestaraWasteSource
 import assert from 'node:assert/strict';
 import { loadPanel } from './lib/testhaus.mjs';
 
 await loadPanel();
-const B = window.casoraBasis;
+const B = window.hestaraBasis;
 
 const st = (id, state) => ({ entity_id: id, state, attributes: { friendly_name: id } });
 const house = (ids) => {
@@ -25,12 +25,12 @@ const cases = [
 ];
 for (const [name, ids, waste, want] of cases) {
   const p = B.plan(house(ids), ['Kitchen'], Object.assign({}, B.DEFAULTS, { waste }));
-  assert.equal(p.rooms[0].items.some((x) => x.type === 'casora_trash'), want, name);
+  assert.equal(p.rooms[0].items.some((x) => x.type === 'hestara_trash'), want, name);
 }
 // Without any waste key on the rules the answer is as before.
-assert.ok(!B.plan(house(['sensor.bin_paper_days']), ['Kitchen'], Object.assign({}, B.DEFAULTS)).rooms[0].items.some((x) => x.type === 'casora_trash'));
+assert.ok(!B.plan(house(['sensor.bin_paper_days']), ['Kitchen'], Object.assign({}, B.DEFAULTS)).rooms[0].items.some((x) => x.type === 'hestara_trash'));
 // rules() also tries to load the finder script (not available here).
-window.casoraImportScript = () => Promise.reject(new Error('offline'));
+window.hestaraImportScript = () => Promise.reject(new Error('offline'));
 // rules() carries the waste section of the one settings call.
 const r = await B.rules({ callWS: async () => ({ settings: { waste: { calendar: 'calendar.pickup_schedule' } } }) });
 assert.deepEqual(r.waste, { calendar: 'calendar.pickup_schedule' }, 'rules carries waste');

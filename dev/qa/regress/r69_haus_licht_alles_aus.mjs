@@ -1,16 +1,16 @@
 // @zustand: arbeit
 // @parallel: ui
 // Gewünscht (07.10.2026): „Alles aus“ auch im Licht-Popup für das ganze Haus (Startseite ›
-// Beleuchtung), aber mit Rückfrage. Erwartet im Casora-Look (Tablet 1024×768, hell): der Knopf steht
+// Beleuchtung), aber mit Rückfrage. Erwartet im Hestara-Look (Tablet 1024×768, hell): der Knopf steht
 // wie im Raum-Popup unter der Zustandszeile; Tippen fragt „Alle N Lichter im Haus ausschalten?“
 // (Fokus auf „Abbrechen“). Abbrechen schaltet nichts, „Ausschalten“ ruft light.turn_off genau für die
 // eingeschalteten, sichtbaren Lichter auf. Dienstaufrufe werden im Browser abgefangen.
-import { open, casoraDashboard, dashboard, fakeStates, check, need, finish } from './lib.mjs';
+import { open, hestaraDashboard, dashboard, fakeStates, check, need, finish } from './lib.mjs';
 
 // Home's light badge: the house group, or (setup since 26.11.9 when the house group holds more than the rooms) the rooms.
-const dash = await casoraDashboard((d) => /casora_badge_light_group|light_group_entity|light_rooms_auto/.test(JSON.stringify((d.config.views || [])[0] || {})));
-await need('Casora-Dashboard mit Beleuchtungs-Badge auf der Startseite', dash);
-const { page } = await open({ width: 1024, height: 768, dark: false, theme: 'Casora' });
+const dash = await hestaraDashboard((d) => /hestara_badge_light_group|light_group_entity|light_rooms_auto/.test(JSON.stringify((d.config.views || [])[0] || {})));
+await need('Hestara-Dashboard mit Beleuchtungs-Badge auf der Startseite', dash);
+const { page } = await open({ width: 1024, height: 768, dark: false, theme: 'Hestara' });
 const home = dash.config.views[0];
 await dashboard(page, dash.url + '/' + (home.path || '0'), 3);
 const lights = await page.evaluate(() => Object.keys(document.querySelector('home-assistant').hass.states).filter((id) => id.startsWith('light.')));
@@ -21,7 +21,7 @@ await page.evaluate(() => {
   document.querySelector('home-assistant').hass.callService = (d, s, data, target) => { window.__qaCalls.push([d, s, target && target.entity_id]); return Promise.resolve(); };
 });
 const at = await page.evaluate(() => {
-  const b = window.__pierce('button-card').find((x) => [].concat((x._config || {}).template || []).includes('casora_badge_light_group')
+  const b = window.__pierce('button-card').find((x) => [].concat((x._config || {}).template || []).includes('hestara_badge_light_group')
     && x.getBoundingClientRect().width > 0);
   if (!b) return null;
   const r = b.getBoundingClientRect();
@@ -32,7 +32,7 @@ await page.mouse.move(at.x, at.y); await page.mouse.down(); await page.waitForTi
 await page.waitForTimeout(2500);
 const hit = await page.evaluate(async () => {
   // 1.3 Kopfzeile A: „Alles aus“ = Hauptschalter rechts im Kopf (Haus: nur aus, mit Rückfrage).
-  const pop = window.casoraPopup && window.casoraPopup.element;
+  const pop = window.hestaraPopup && window.hestaraPopup.element;
   const b = pop && pop.shadowRoot.querySelector('.header-switch');
   if (!b || b.hidden) return { btn: false };
   const ids = pop._hsIds || [];
@@ -46,13 +46,13 @@ await check('Hauptschalter rechts im Kopf, an und bedienbar', hit.right && hit.c
 await check('nur Lichter am Schalter', hit.ids.every((id) => id.startsWith('light.')) && hit.on.length > 1, hit.ids);
 
 const dialog = () => page.evaluate(() => {
-  const host = document.querySelector('.casora-askfirst');
+  const host = document.querySelector('.hestara-askfirst');
   if (!host) return null;
   const r = host.shadowRoot;
   return { title: r.querySelector('h2').textContent, no: r.querySelector('.no').textContent, yes: r.querySelector('.yes').textContent,
     focus: r.activeElement && r.activeElement.className, p: !!r.querySelector('p') };
 });
-const press = (cls) => page.evaluate((c) => document.querySelector('.casora-askfirst').shadowRoot.querySelector(c).click(), cls);
+const press = (cls) => page.evaluate((c) => document.querySelector('.hestara-askfirst').shadowRoot.querySelector(c).click(), cls);
 
 // 1) Abbrechen: Rückfrage erscheint, nichts wird geschaltet.
 await page.mouse.click(hit.at.x, hit.at.y);

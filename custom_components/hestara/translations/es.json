@@ -1,0 +1,428 @@
+{
+  "config": {
+    "step": {
+      "user": {
+        "title": "Hestara",
+        "description": "Añade el panel de configuración de Hestara a la barra lateral."
+      }
+    },
+    "create_entry": {
+      "default": "Abre ahora **Hestara Studio** en la barra lateral: ahí configuras tu panel."
+    },
+    "abort": {
+      "already_configured": "Hestara ya está configurado."
+    }
+  },
+  "options": {
+    "step": {
+      "init": {
+        "title": "Hestara – Ajustes",
+        "description": "Deja los campos vacíos para que Hestara elija: la IA predeterminada de Ajustes → Tareas de IA y los sensores exteriores por su nombre.",
+        "data": {
+          "ai_task_entity": "IA para asistentes, cámaras y plantas",
+          "ai_task_web_entity": "IA con búsqueda web (revisión de actualizaciones, receta)",
+          "outdoor_temperature": "Temperatura exterior",
+          "outdoor_humidity": "Humedad exterior",
+          "price_kwh": "Precio de la electricidad",
+          "ki_hinweise": "Indicaciones para la IA",
+          "rezept_liste": "Lista de la compra para los ingredientes (receta de la semana)",
+          "ki_plan_energie": "Asistente de energía automático",
+          "ki_plan_heizung": "Asistente de calefacción automático",
+          "ki_plan_lueftung": "Asistente de ventilación automático",
+          "ki_plan_rezept": "Receta de la semana automática",
+          "ki_plan_update": "Revisión de actualizaciones",
+          "lueften_push": "Enviar avisos de ventilación a",
+          "lueften_personen": "Avisar solo cuando estén en casa",
+          "update_push": "Avisar de nuevas versiones de Hestara",
+          "gefahr_push": "Alarma por humo, gas, CO y agua a",
+          "beta_updates": "Versiones beta"
+        },
+        "data_description": {
+          "ki_hinweise": "Se incluye en cada análisis, p. ej. “La ventana del dormitorio está inclinada a propósito.”",
+          "ki_plan_energie": "Automático: los domingos a las 18:00. Hora personalizada p. ej. “sun 18:00” (día en inglés, de mon a sun).",
+          "ki_plan_heizung": "Automático: los lunes a las 07:00, solo en temporada de calefacción.",
+          "ki_plan_lueftung": "Automático: los sábados a las 10:00.",
+          "ki_plan_rezept": "Automático: los lunes a las 06:00.",
+          "ki_plan_update": "Diario: una vez al día. Apagado: sin evaluación de IA en la ventana de actualizaciones.",
+          "lueften_push": "“Ventila ahora” (7–22 h) y “Cierra la ventana” (7–23 h) tras 10 min, CO₂ por encima de 2500 ppm al instante. Vacío = sin notificaciones push.",
+          "lueften_personen": "“Ventila ahora” solo cuando una de estas personas está en casa. Vacío = cualquiera.",
+          "update_push": "Una notificación por cada versión nueva a los móviles seleccionados. Al tocarla se abren las actualizaciones de Hestara. Vacío = desactivado.",
+          "gefahr_push": "Al instante como aviso crítico, incluso en No molestar, cuando salta un detector de humo, gas, CO o agua o se dispara una alarma. Después, un aviso de fin. Vacío = desactivado.",
+          "beta_updates": "Prueba las funciones nuevas antes. Las betas pueden tener errores. Con Marketplace, activa las betas en Marketplace."
+        }
+      }
+    },
+    "error": {
+      "invalid_plan": "Hora no válida. Se permite: Apagado, Automático o p. ej. “sun 18:00”.",
+      "invalid": "Entrada no válida."
+    }
+  },
+  "selector": {
+    "ki_plan": {
+      "options": {
+        "off": "Apagado",
+        "auto": "Automático"
+      }
+    },
+    "ki_plan_update": {
+      "options": {
+        "off": "Apagado",
+        "daily": "Diario",
+        "manual": "Solo al pulsar un botón"
+      }
+    },
+    "ai_choice": {
+      "options": {
+        "mcp": "Tu propio asistente (MCP)"
+      }
+    }
+  },
+  "services": {
+    "energie_coach": {
+      "name": "Asistente de energía",
+      "description": "Analiza con IA los datos del panel de energía de la semana pasada.",
+      "fields": {}
+    },
+    "heizungs_coach": {
+      "name": "Asistente de calefacción",
+      "description": "Analiza con IA el tiempo de calefacción y las temperaturas de la semana pasada.",
+      "fields": {
+        "nur_heizsaison": {
+          "name": "Solo en temporada de calefacción",
+          "description": "Solo en temporada de calefacción"
+        }
+      }
+    },
+    "lueftungs_coach": {
+      "name": "Asistente de ventilación",
+      "description": "Analiza con IA la humedad, el CO₂ y las aperturas de ventanas de la semana pasada.",
+      "fields": {}
+    },
+    "kamera_beschreiben": {
+      "name": "Describir imagen de cámara",
+      "description": "Deja que la IA describa la imagen actual de la cámara.",
+      "fields": {
+        "entity_id": {
+          "name": "Entidad",
+          "description": "Entidad"
+        }
+      }
+    },
+    "pflanzen_doktor": {
+      "name": "Doctor de plantas",
+      "description": "Consejo de cuidado para una planta a partir de 7 días de mediciones.",
+      "fields": {
+        "plant": {
+          "name": "Planta",
+          "description": "Planta"
+        }
+      }
+    },
+    "aquarium_doktor": {
+      "name": "Doctor de acuarios",
+      "description": "Evaluación con IA de un acuario a partir de 7 días de temperatura, equipamiento, luz y sensor de fugas.",
+      "fields": {
+        "temp": {
+          "name": "Sensor de temperatura",
+          "description": "Temperatura del agua del acuario"
+        },
+        "name": {
+          "name": "Nombre",
+          "description": "Nombre del acuario"
+        },
+        "devices": {
+          "name": "Equipamiento",
+          "description": "Lista de dispositivos: etiqueta, entidad, potencia"
+        },
+        "light": {
+          "name": "Luz",
+          "description": "Luz del acuario"
+        },
+        "leak": {
+          "name": "Sensor de fugas",
+          "description": "Sensor de fugas del acuario"
+        }
+      }
+    },
+    "ebike_check": {
+      "name": "Revisión de la bici",
+      "description": "Evaluación con IA de la e-bike: mantenimiento, desgaste según el kilometraje y cuidado de la batería.",
+      "fields": {
+        "entities": {
+          "name": "Entidades",
+          "description": "Entidades de la bici"
+        },
+        "name": {
+          "name": "Nombre",
+          "description": "Nombre de la bici"
+        }
+      }
+    },
+    "update_pruefen": {
+      "name": "Revisar actualización con IA",
+      "description": "Revisa las notas de versión de las actualizaciones pendientes frente a este sistema.",
+      "fields": {
+        "entity_id": {
+          "name": "Entidad",
+          "description": "Entidad"
+        }
+      }
+    },
+    "update_bestaetigen": {
+      "name": "Confirmar revisión de IA",
+      "description": "Desbloquea “Actualizar” tras leer el aviso.",
+      "fields": {
+        "entity_id": {
+          "name": "Entidad",
+          "description": "Entidad"
+        }
+      }
+    },
+    "rezept_neu": {
+      "name": "Nueva idea de receta",
+      "description": "Deja que la IA sugiera una receta de la semana.",
+      "fields": {}
+    },
+    "rezept_auf_liste": {
+      "name": "Ingredientes a la lista de la compra",
+      "description": "Añade los ingredientes de la receta a la lista de la compra.",
+      "fields": {}
+    },
+    "umstellen": {
+      "name": "Cambiar a nombres de Hestara",
+      "description": "Convierte paneles antiguos a nombres de Hestara (con copia de seguridad).",
+      "fields": {
+        "probelauf": {
+          "name": "Solo contar, no cambiar nada",
+          "description": "Solo contar, no cambiar nada"
+        }
+      }
+    },
+    "einrichten": {
+      "name": "Configurar",
+      "description": "Crea los ayudantes y scripts de Hestara que falten (se ejecuta automáticamente al iniciar) e informa de lo que no pudo crear."
+    },
+    "setup_overview": {
+      "name": "Resumen de configuración",
+      "description": "Solo lectura: habitaciones, dispositivos sin área y dispositivos que aún no están en ningún mosaico de Hestara, cada uno con un tipo de mosaico sugerido. Para tu propio asistente, por ejemplo a través de un servidor MCP."
+    },
+    "setup_plan": {
+      "name": "Proponer una distribución",
+      "description": "Comprueba una distribución propuesta (qué dispositivo va en una tarjeta de qué área, con nombre y tipo de tarjeta) y responde con una vista previa. No cambia ningún panel: el Hestara Studio muestra la propuesta, la revisas, añades las tarjetas y guardas. Para tu propio asistente, por ejemplo a través de un servidor MCP.",
+      "fields": {
+        "dashboard": {
+          "name": "Panel",
+          "description": "Dirección (url_path) de un panel de Hestara. Vacío: el único o, si no, el primero."
+        },
+        "rooms": {
+          "name": "Habitaciones",
+          "description": "Lista de (area_id, devices: [(device_id, name?, tile?)]): name es el nombre de la tarjeta, tile el tipo de tarjeta (vacío: la propuesta de Hestara)."
+        }
+      }
+    },
+    "set_timer": {
+      "name": "Programar temporizador",
+      "description": "Apaga o enciende una entidad tras un número de minutos. Reemplaza un temporizador existente para la misma entidad. Cuando termina el temporizador, Hestara lanza el evento hestara_timer_finished (entity_id, action, reason: expired, manual o cancelled). Puede responder con entity_id, at y start.",
+      "fields": {
+        "entity_id": {
+          "name": "Entidad",
+          "description": "Entidad que se va a cambiar"
+        },
+        "minutes": {
+          "name": "Minutos",
+          "description": "Tras cuántos minutos (número entero, 1–1440)"
+        },
+        "action": {
+          "name": "Acción",
+          "description": "turn_off (predeterminado) o turn_on"
+        }
+      }
+    },
+    "cancel_timer": {
+      "name": "Cancelar temporizador",
+      "description": "Quita el temporizador de una entidad (evento hestara_timer_finished con reason cancelled).",
+      "fields": {
+        "entity_id": {
+          "name": "Entidad",
+          "description": "Entidad"
+        }
+      }
+    },
+    "ai_generate": {
+      "name": "Generar con IA",
+      "description": "Como tarea de IA: generar datos, pero sin IA elegida usa la primera tarea de IA. Para los flujos de IA de Hestara.",
+      "fields": {
+        "task_name": {
+          "name": "Nombre de la tarea",
+          "description": "Nombre de la tarea."
+        },
+        "instructions": {
+          "name": "Instrucciones",
+          "description": "Lo que debe hacer la IA."
+        },
+        "entity_id": {
+          "name": "Tarea de IA",
+          "description": "Vacío: la tarea de IA preferida de Ajustes; si no, la primera."
+        },
+        "structure": {
+          "name": "Estructura",
+          "description": "Campos de la respuesta."
+        },
+        "attachments": {
+          "name": "Adjuntos",
+          "description": "Imágenes y otros medios."
+        }
+      }
+    },
+    "light_smart_toggle": {
+      "name": "Interruptor de luz inteligente",
+      "description": "Alterna una luz o un grupo de luces. Al apagar, Hestara recuerda qué lámparas estaban encendidas y vuelve a encender exactamente esas.",
+      "fields": {
+        "light_entity": {
+          "name": "Luz",
+          "description": "Luz o grupo de luces"
+        }
+      }
+    },
+    "thermostat_overlay_toggle": {
+      "name": "Abrir/cerrar controles del termostato",
+      "description": "Abre los controles de temperatura de una tarjeta de termostato, los cierra con un segundo toque o cambia a otra tarjeta.",
+      "fields": {
+        "thermostat_entity_id": {
+          "name": "Tarjeta",
+          "description": "Clave de la tarjeta de termostato tocada"
+        }
+      }
+    },
+    "actions_overlay_toggle": {
+      "name": "Abrir/cerrar acciones",
+      "description": "Abre las acciones de una tarjeta, las cierra con un segundo toque o cambia a otra tarjeta.",
+      "fields": {
+        "actions_entity_id": {
+          "name": "Tarjeta",
+          "description": "Clave de la tarjeta tocada"
+        }
+      }
+    },
+    "restart_toggle": {
+      "name": "Reinicio con confirmación",
+      "description": "El primer toque pide confirmación, el segundo reinicia el dispositivo y muestra «Hecho»; un toque ahí lo oculta.",
+      "fields": {
+        "button_entity": {
+          "name": "Botón de reinicio",
+          "description": "Botón que reinicia el dispositivo"
+        },
+        "helper_entity": {
+          "name": "Ayudante de confirmación",
+          "description": "Interruptor que muestra la confirmación"
+        },
+        "done_entity": {
+          "name": "Ayudante de hecho",
+          "description": "Interruptor que muestra «Hecho»"
+        }
+      }
+    },
+    "ai_jobs": {
+      "name": "Trabajos de IA pendientes",
+      "description": "Solo lectura: los trabajos de IA que esperan a tu propio asistente (opción de IA “Tu propio asistente (MCP)”), con instrucciones, campos de respuesta y adjuntos."
+    },
+    "ai_answer": {
+      "name": "Responder un trabajo de IA",
+      "description": "Tu propio asistente responde un trabajo de IA pendiente. Comprueba la respuesta con los campos del trabajo y devuelve ok o los errores.",
+      "fields": {
+        "job_id": {
+          "name": "Trabajo",
+          "description": "job_id de hestara.ai_jobs."
+        },
+        "data": {
+          "name": "Respuesta",
+          "description": "Un objeto con las claves de los campos del trabajo."
+        }
+      }
+    },
+    "ai_cancel": {
+      "name": "Cancelar un trabajo de IA",
+      "description": "Descarta un trabajo de IA pendiente; la función que lo espera informa de un error.",
+      "fields": {
+        "job_id": {
+          "name": "Trabajo",
+          "description": "job_id de hestara.ai_jobs."
+        }
+      }
+    }
+  },
+  "entity": {
+    "sensor": {
+      "media_paused": {
+        "name": "Hestara Multimedia en pausa"
+      },
+      "vacuum_rooms": {
+        "name": "Hestara Limpieza por habitación"
+      },
+      "lueften": {
+        "name": "Hestara Ventilación"
+      },
+      "energie": {
+        "name": "Hestara Asistente de energía"
+      },
+      "heizung": {
+        "name": "Hestara Asistente de calefacción"
+      },
+      "lueftung": {
+        "name": "Hestara Asistente de ventilación"
+      },
+      "rezept": {
+        "name": "Hestara Receta de la semana"
+      },
+      "kamera": {
+        "name": "Hestara IA de cámara"
+      },
+      "pflanzen": {
+        "name": "Hestara IA de plantas"
+      },
+      "update": {
+        "name": "Hestara Análisis de actualizaciones con IA"
+      },
+      "aquarium": {
+        "name": "Hestara IA de acuario"
+      },
+      "ebike": {
+        "name": "Hestara IA de e-bike"
+      },
+      "timers": {
+        "name": "Hestara Temporizadores"
+      }
+    },
+    "binary_sensor": {
+      "lueften_hinweis": {
+        "name": "Hestara Aviso de ventilación"
+      },
+      "solar_tipp": {
+        "name": "Hestara Consejo solar"
+      }
+    }
+  },
+  "exceptions": {
+    "timer_domain_blocked": {
+      "message": "No se permiten temporizadores para {domain}: {entity_id}"
+    },
+    "timer_entity_not_found": {
+      "message": "Entidad no encontrada: {entity_id}"
+    },
+    "timer_invalid_minutes": {
+      "message": "Minutos no válidos: {minutes}. Usa un número entero de 1 a {max}."
+    },
+    "setup_plan_no_dashboard": {
+      "message": "Todavía no hay ningún panel de Hestara. Crea uno primero en el Hestara Studio."
+    },
+    "setup_plan_not_hestara": {
+      "message": "{dashboard} no es un panel de Hestara. Paneles de Hestara: {dashboards}"
+    }
+  },
+  "issues": {
+    "kept_scripts": {
+      "title": "Hestara ha conservado algunos scripts antiguos",
+      "description": "Versiones anteriores de Hestara añadieron scripts a scripts.yaml. Hestara los ha eliminado, pero ha conservado estos porque aún se usan, los has modificado tú o no están en scripts.yaml: {scripts}. Las tarjetas de Hestara ya no los necesitan (usan acciones propias de la integración como hestara.light_smart_toggle). Si tú tampoco los necesitas, puedes eliminarlos en Ajustes › Automatizaciones y escenas › Scripts."
+    }
+  }
+}

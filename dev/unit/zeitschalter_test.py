@@ -5,7 +5,7 @@
 Reine Logik (Ablauf, Zielzustand, Neustart-Entscheid) und der Tracker mit nachgebautem
 HA: Timer setzen/ersetzen/löschen, Ablauf schaltet, Schalten von Hand verwirft den Timer,
 Neustart legt offene Timer wieder an und holt kurz verpasste nach. Dazu: Minuten nur ganzzahlig,
-übersetzte Fehlermeldungen, Ereignis casora_timer_finished und Antwort von set_timer.
+übersetzte Fehlermeldungen, Ereignis hestara_timer_finished und Antwort von set_timer.
 """
 
 from __future__ import annotations
@@ -23,7 +23,7 @@ from homeassistant.core import CoreState, SupportsResponse  # noqa: E402
 from homeassistant.exceptions import ServiceValidationError  # noqa: E402
 from homeassistant.util import dt as dt_util  # noqa: E402
 
-from custom_components.casora import zeitschalter as z  # noqa: E402
+from custom_components.hestara import zeitschalter as z  # noqa: E402
 
 FAILS: list[str] = []
 
@@ -209,7 +209,7 @@ async def main():
         return await h.services.handlers[name](Call(h.services.schemas[name](data)))
 
     def finished():
-        return [d for ev, d in h.bus.fired if ev == "casora_timer_finished"]
+        return [d for ev, d in h.bus.fired if ev == "hestara_timer_finished"]
 
     # Ungültige Minuten: übersetzter Fehler statt still abgerundet, kein Timer.
     for bad in (1.5, "1.5", 0, 1441, "x"):
@@ -217,7 +217,7 @@ async def main():
             await svc("set_timer", entity_id=L, minutes=bad)
             check(False, f"Minuten {bad!r} angenommen")
         except ServiceValidationError as err:
-            check(err.translation_domain == "casora" and err.translation_key == "timer_invalid_minutes"
+            check(err.translation_domain == "hestara" and err.translation_key == "timer_invalid_minutes"
                   and err.translation_placeholders.get("minutes") == str(bad),
                   f"Minuten {bad!r}: Übersetzungsschlüssel")
     check(not tr.timers, "ungültige Minuten setzen keinen Timer")
@@ -280,7 +280,7 @@ async def main():
             await svc("set_timer", entity_id=eid, minutes=5)
             check(False, f"{eid} angenommen")
         except ServiceValidationError as err:
-            check(err.translation_domain == "casora" and err.translation_key == key
+            check(err.translation_domain == "hestara" and err.translation_key == key
                   and err.translation_placeholders.get("entity_id") == eid, f"{eid}: Schlüssel {key}")
     check(K not in tr.timers, "kein Timer fürs Schloss")
 
@@ -305,7 +305,7 @@ async def main():
     h2.bus.once[0](None)
     await asyncio.gather(*h2.tasks)
     check(h2.services.calls == [("cover", "close_cover", C)], "verpasster Timer nach Start nachgeholt")
-    check(h2.bus.fired == [("casora_timer_finished", {"entity_id": C, "action": "turn_off", "reason": "expired"})],
+    check(h2.bus.fired == [("hestara_timer_finished", {"entity_id": C, "action": "turn_off", "reason": "expired"})],
           "nachgeholter Timer feuert expired")
     fire_due(L)
     await asyncio.gather(*h2.tasks)
@@ -368,11 +368,11 @@ asyncio.run(reload_right_after_set())
 import json  # noqa: E402
 import re  # noqa: E402
 
-src = open(os.path.join(ROOT, "custom_components/casora/zeitschalter.py"), encoding="utf-8").read()
+src = open(os.path.join(ROOT, "custom_components/hestara/zeitschalter.py"), encoding="utf-8").read()
 keys = set(re.findall(r'translation_key="([a-z_]+)"', src))
 check(keys == {"timer_domain_blocked", "timer_entity_not_found", "timer_invalid_minutes"}, f"Schlüssel {keys}")
 for lang in ("de", "en"):
-    tr_json = json.load(open(os.path.join(ROOT, f"custom_components/casora/translations/{lang}.json"),
+    tr_json = json.load(open(os.path.join(ROOT, f"custom_components/hestara/translations/{lang}.json"),
                              encoding="utf-8"))
     for key in keys:
         msg = tr_json.get("exceptions", {}).get(key, {}).get("message", "")

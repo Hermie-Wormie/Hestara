@@ -139,8 +139,8 @@
     "friendly_name": "Klimasensor Küche Batterie"
    }
   },
-  "sensor.casora_lueften": {
-   "entity_id": "sensor.casora_lueften",
+  "sensor.hestara_lueften": {
+   "entity_id": "sensor.hestara_lueften",
    "state": "jetzt",
    "attributes": {
     "rooms": [
@@ -183,7 +183,7 @@
      "ah": 7.6,
      "pm25": null
     },
-    "friendly_name": "Casora Lüften"
+    "friendly_name": "Hestara Lüften"
    }
   }
  },
@@ -195,8 +195,8 @@
    "Keller": { "mode": "empty", "rooms": [], "tile": "Keine Sensoren" }
   },
   "popup_hide": {
-   "casora_vent": { "hide": ["kuche"], "rooms": ["Wohnzimmer"], "tile": "Luft gut", "studio": ["kuche", "wohnzimmer"] },
-   "casora_battery": { "hide": ["sensor.wetterstation_batterie"], "rows": ["sensor.klimasensor_kuche_batterie"], "studio": ["sensor.wetterstation_batterie", "sensor.klimasensor_kuche_batterie"] }
+   "hestara_vent": { "hide": ["kuche"], "rooms": ["Wohnzimmer"], "tile": "Luft gut", "studio": ["kuche", "wohnzimmer"] },
+   "hestara_battery": { "hide": ["sensor.wetterstation_batterie"], "rows": ["sensor.klimasensor_kuche_batterie"], "studio": ["sensor.wetterstation_batterie", "sensor.klimasensor_kuche_batterie"] }
   }
  }
 }

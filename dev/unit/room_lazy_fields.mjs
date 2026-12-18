@@ -1,16 +1,16 @@
 // Desktop room cards build hidden fields only when needed (w02-03).  node dev/unit/room_lazy_fields.mjs
-// @deckt: custom_components/casora/scripts/casora-core.js#__casoraLazyFields
-// Found in the 26.11.26 review: every casora_room carried its own hidden "Now playing" and all collapsed sub-badge rows;
+// @deckt: custom_components/hestara/scripts/hestara-core.js#__hestaraLazyFields
+// Found in the 26.11.26 review: every hestara_room carried its own hidden "Now playing" and all collapsed sub-badge rows;
 // with Home Assistant keeping visited views, 31 rooms held 640,000 nodes and 230 MB. Expected: a lazy field gets a
 // stand-in card until its display is not "none" and (sub-badge rows) its row is the expanded one; once built it stays.
 // Checked on a stand-in for button-card's prototype (_buildCustomFields reads _config.custom_fields).
 import fs from 'node:fs';
 import assert from 'node:assert/strict';
 
-const core = fs.readFileSync(new URL('../../custom_components/casora/scripts/casora-core.js', import.meta.url), 'utf8');
+const core = fs.readFileSync(new URL('../../custom_components/hestara/scripts/hestara-core.js', import.meta.url), 'utf8');
 const a = core.indexOf('// Room card lazy fields (w02-03)');
 const b = core.indexOf('\n})();\n', a) + 6;
-assert.ok(a > 0 && b > a, 'lazy fields block in casora-core.js');
+assert.ok(a > 0 && b > a, 'lazy fields block in hestara-core.js');
 
 let ready;
 class Card {
@@ -32,7 +32,7 @@ ready();
 
 const field = (type) => ({ card: { type } });
 const cfg = (more = {}) => ({
-  template: ['casora_room'],
+  template: ['hestara_room'],
   custom_fields: { badges: field('custom:layout-card'), now_playing: field('custom:button-card'),
     badges_lights: field('custom:layout-card'), badges_climate: field('custom:layout-card') },
   styles: { custom_fields: {
@@ -42,8 +42,8 @@ const cfg = (more = {}) => ({
   } },
   ...more,
 });
-const ex = (v) => ({ 'input_select.casora_expanded_row': { state: v } });
-const STUB = 'custom:casora-lazy-field';
+const ex = (v) => ({ 'input_select.hestara_expanded_row': { state: v } });
+const STUB = 'custom:hestara-lazy-field';
 
 // Nothing expanded, now playing off: only the visible badge row is real.
 const c = new Card(cfg(), ex('none'));
@@ -71,6 +71,6 @@ c.npOn = true;
 assert.equal(c._buildCustomFields({}).now_playing, 'custom:button-card');
 
 // Other cards are not touched.
-const other = new Card({ ...cfg(), template: ['casora_light'] }, ex('none'));
-assert.equal(other._buildCustomFields({}).now_playing, 'custom:button-card', 'only casora_room is lazy');
+const other = new Card({ ...cfg(), template: ['hestara_light'] }, ex('none'));
+assert.equal(other._buildCustomFields({}).now_playing, 'custom:button-card', 'only hestara_room is lazy');
 console.log('room_lazy_fields: ok');

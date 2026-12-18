@@ -1,7 +1,7 @@
-// @deckt: dashboards/casora/button_card_templates.json#casora_camera,custom_components/casora/scripts/casora-core.js#casoraCameraAlert
+// @deckt: dashboards/hestara/button_card_templates.json#hestara_camera,custom_components/hestara/scripts/hestara-core.js#hestaraCameraAlert
 // The plain camera tile of a camera without listed triggers shows "Hat geklingelt" after a doorbell press of its
 // own device: a Ring-style event (device class doorbell or the name rule) or a binary sensor that the shared
-// window.casoraIsDoorbell rule accepts (Reolink visitor sensor, mock platform included, or an occupancy sensor
+// window.hestaraIsDoorbell rule accepts (Reolink visitor sensor, mock platform included, or an occupancy sensor
 // with a doorbell-like name; a binary sensor with only device class doorbell does not ring). The sensor going
 // off is no new ring. Offline, Aus and Zeichnet auf are not replaced, "Kein Bild" is. Motion, unrelated
 // entities and other cameras show nothing.
@@ -10,13 +10,13 @@ import assert from 'node:assert/strict';
 import { loadCameraAlert } from './_detection_rule.mjs';
 import fs from 'node:fs';
 
-const templates = JSON.parse(fs.readFileSync(new URL('../../dashboards/casora/button_card_templates.json', import.meta.url)));
+const templates = JSON.parse(fs.readFileSync(new URL('../../dashboards/hestara/button_card_templates.json', import.meta.url)));
 globalThis.window = globalThis;
 globalThis.document = { documentElement: {} };
-globalThis.getComputedStyle = () => ({ getPropertyValue: (name) => (name === '--casora-tile-fallback-name' ? '1' : '') });
-// The shared doorbell rule of the bell rows and the Studio list: the real 00-finder.js (window.casoraIsDoorbell).
-new Function(fs.readFileSync(new URL('../../custom_components/casora/scripts/local/00-finder.js', import.meta.url), 'utf8'))();
-assert.equal(typeof window.casoraIsDoorbell, 'function', 'the finder exposes the shared doorbell rule');
+globalThis.getComputedStyle = () => ({ getPropertyValue: (name) => (name === '--hestara-tile-fallback-name' ? '1' : '') });
+// The shared doorbell rule of the bell rows and the Studio list: the real 00-finder.js (window.hestaraIsDoorbell).
+new Function(fs.readFileSync(new URL('../../custom_components/hestara/scripts/local/00-finder.js', import.meta.url), 'utf8'))();
+assert.equal(typeof window.hestaraIsDoorbell, 'function', 'the finder exposes the shared doorbell rule');
 const realNow = Date.now;
 let now = Date.parse('2026-01-01T12:00:00Z');
 Date.now = () => now;
@@ -24,7 +24,7 @@ const pending = [];
 globalThis.setTimeout = (fn, delay) => pending.push({ fn, at: now + delay });
 globalThis.clearTimeout = () => {};
 
-const render = new Function('hass', 'states', 'entity', 'variables', templates.casora_camera.state_display.trim().slice(3, -3));
+const render = new Function('hass', 'states', 'entity', 'variables', templates.hestara_camera.state_display.trim().slice(3, -3));
 
 const camera = 'camera.testgarten_view';
 const idle = { entity_id: camera, state: 'idle' };
@@ -34,10 +34,10 @@ const RING = 'Hat geklingelt';
 
 // One tile on a fresh house: the helper's per-sensor memory and the settings start empty.
 const tile = (entities, states, cameras = []) => {
-  delete window.casoraCameraAlert;
-  delete window._casoraListedCameraAlerts;
+  delete window.hestaraCameraAlert;
+  delete window._hestaraListedCameraAlerts;
   loadCameraAlert();
-  window.CASORA_SETTINGS = { cameras };
+  window.HESTARA_SETTINGS = { cameras };
   const hass = { states, entities: { [camera]: { device_id: 'dev_cam' }, ...entities } };
   const card = { _hcPic: true, _hcAt: now, isConnected: true, addController() {}, requestUpdate() {} };
   return (entity = idle) => render.call(card, hass, states, entity, { alert_window_minutes: 5 });
@@ -64,7 +64,7 @@ for (const [name, id, attributes] of [
 // Reolink style: a binary sensor on the camera's device that the shared doorbell rule accepts.
 for (const [name, entry, attributes] of [
   ['visitor rule (Reolink)', { platform: 'reolink', translation_key: 'visitor' }, {}],
-  ['visitor rule (mock platform)', { platform: 'casora_mock', translation_key: 'visitor' }, {}],
+  ['visitor rule (mock platform)', { platform: 'hestara_mock', translation_key: 'visitor' }, {}],
   ['occupancy with a doorbell name', {}, { device_class: 'occupancy' }],
 ]) {
   const id = 'binary_sensor.testbinklingel_ding';
@@ -144,9 +144,9 @@ for (const [name, entry, attributes] of [
   let scans = 0;
   const entities = new Proxy({ [camera]: { device_id: 'dev_cam' }, [id]: { device_id: 'dev_cam', platform: 'reolink', translation_key: 'visitor' } },
     { ownKeys(target) { scans += 1; return Reflect.ownKeys(target); } });
-  delete window.casoraCameraAlert;
+  delete window.hestaraCameraAlert;
   loadCameraAlert();
-  window.CASORA_SETTINGS = { cameras: [] };
+  window.HESTARA_SETTINGS = { cameras: [] };
   const card = { _hcPic: true, _hcAt: now, isConnected: true, addController() {}, requestUpdate() {} };
   render.call(card, { states, entities }, states, idle, { alert_window_minutes: 5 });
   assert.equal(scans, 1, 'the unlisted tile scans the registry once per update');
@@ -157,9 +157,9 @@ for (const [name, entry, attributes] of [
   const id = 'event.testgarten_klingel', attributes = { device_class: 'doorbell' };
   const timers = new Map();
   let next = 1;
-  // The real unusable-clock rule of casora-core.js.
-  const core = fs.readFileSync(new URL('../../custom_components/casora/scripts/casora-core.js', import.meta.url), 'utf8');
-  const from = core.indexOf('window.casoraTimeUnusable = function');
+  // The real unusable-clock rule of hestara-core.js.
+  const core = fs.readFileSync(new URL('../../custom_components/hestara/scripts/hestara-core.js', import.meta.url), 'utf8');
+  const from = core.indexOf('window.hestaraTimeUnusable = function');
   new Function(core.slice(from, core.indexOf('\n    };', from) + 7))();
   globalThis.setTimeout = (fn, delay) => { timers.set(next, { fn, delay }); return next++; };
   globalThis.clearTimeout = (n) => timers.delete(n);
@@ -167,9 +167,9 @@ for (const [name, entry, attributes] of [
     timers.clear();
     const states = { [id]: { state: iso(now - 2 * MIN), attributes }, 'sensor.time': clock };
     const hass = { states, entities: { [camera]: { device_id: 'dev_cam' }, [id]: { device_id: 'dev_cam' } } };
-    delete window.casoraCameraAlert;
+    delete window.hestaraCameraAlert;
     loadCameraAlert();
-    window.CASORA_SETTINGS = { cameras: [] };
+    window.HESTARA_SETTINGS = { cameras: [] };
     const card = { _hcPic: true, _hcAt: now, isConnected: true, addController() {}, requestUpdate() {} };
     assert.equal(render.call(card, hass, states, idle, { alert_window_minutes: 5 }), RING);
     render.call(card, hass, states, idle, { alert_window_minutes: 5 });

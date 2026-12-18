@@ -1,12 +1,12 @@
-// "Start empty" (Prüfrunde u01-03): the phone dashboard of a new, empty Casora dashboard showed "Home" on a German
+// "Start empty" (Prüfrunde u01-03): the phone dashboard of a new, empty Hestara dashboard showed "Home" on a German
 // HA instead of "Zuhause". _createMobileSibling wrote the overview's name marker (home_auto) only when a room had
 // tiles. Now it is written whenever the desktop rooms are known, tiles or not.
 //   node dev/unit/handy_leer_zuhause.mjs
-// @deckt: custom_components/casora/panel/casora-panel.js#_createMobileSibling,markPhoneManaged
+// @deckt: custom_components/hestara/panel/hestara-panel.js#_createMobileSibling,markPhoneManaged
 import fs from 'node:fs';
 import assert from 'node:assert/strict';
 
-const src = fs.readFileSync(new URL('../../custom_components/casora/panel/casora-panel.js', import.meta.url), 'utf8');
+const src = fs.readFileSync(new URL('../../custom_components/hestara/panel/hestara-panel.js', import.meta.url), 'utf8');
 const grabFn = (re) => {
   const m = re.exec(src); assert.ok(m, 'not found: ' + re);
   return src.slice(m.index, src.indexOf('\n}', m.index) + 2);
@@ -31,7 +31,7 @@ const code = [
   'const MOBILE_FAVORITES = "Favorites"; const FINGERPRINT_KEY = "fp"; const fingerprintOf = () => "x";',
   'const st0 = () => ({ chrome: { extraCards: [] } });',
   'const mobileFromRooms = () => st0(); const blankMobileState = () => st0();',
-  'const expandAny = () => ({ views: [{ cards: [{ type: MOBILE_NAV }, { type: "custom:button-card", template: "casora_mobile_weather", variables: {} }] }] });',
+  'const expandAny = () => ({ views: [{ cards: [{ type: MOBILE_NAV }, { type: "custom:button-card", template: "hestara_mobile_weather", variables: {} }] }] });',
   'const applyScenePick = () => {}; const applyMotion = () => {}; const applyKiosk = () => {}; const dropRetiredVars = () => {};',
   method,
   'return _createMobileSibling;',
@@ -44,12 +44,12 @@ const self = {
   _hass: { callWS: async (m) => { if (m.type === 'lovelace/config/save') saved.push(m.config); return {}; } },
 };
 const rooms = [
-  { path: 'home', name: 'Home', tiles: [], variables: { casora_auto_name: 'home' } },
+  { path: 'home', name: 'Home', tiles: [], variables: { hestara_auto_name: 'home' } },
   { path: 'kueche', name: 'Küche', tiles: [], variables: {} },
 ];
-const ok = await fn.call(self, 'casora-x', 'Casora', ['Küche'], { mobile: {}, templates: {} }, rooms);
+const ok = await fn.call(self, 'hestara-x', 'Hestara', ['Küche'], { mobile: {}, templates: {} }, rooms);
 assert.equal(ok, true, 'phone layout created');
 const [nav, head] = saved[0].views[0].cards;
-assert.equal(head.variables.home_auto, true, 'phone title is Casora\'s own overview name (translated: "Zuhause")');
+assert.equal(head.variables.home_auto, true, 'phone title is Hestara\'s own overview name (translated: "Zuhause")');
 assert.equal(nav.home_auto, true, 'phone bar too');
 console.log('ok handy_leer_zuhause');

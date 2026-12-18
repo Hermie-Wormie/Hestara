@@ -2,11 +2,11 @@
 // and the fixed buttons cut it in half at 1440x1000. It now stands above the preview. Runs _flowDone with a small
 // stand-in DOM and checks the order of the screen's parts.
 //   node dev/unit/fertig_standard_dashboard.mjs
-// @deckt: custom_components/casora/panel/casora-panel.js#_flowDone
+// @deckt: custom_components/hestara/panel/hestara-panel.js#_flowDone
 import fs from 'node:fs';
 import assert from 'node:assert/strict';
 
-const src = fs.readFileSync(new URL('../../custom_components/casora/panel/casora-panel.js', import.meta.url), 'utf8');
+const src = fs.readFileSync(new URL('../../custom_components/hestara/panel/hestara-panel.js', import.meta.url), 'utf8');
 const a = src.indexOf('  _flowDone(opts) {');
 assert.ok(a > 0, '_flowDone');
 const method = src.slice(a, src.indexOf('\n  }\n', a) + 4).replace('_flowDone(opts) {', 'function _flowDone(opts) {');
@@ -21,7 +21,7 @@ class El {
   set innerHTML(v) { this._html = v; } set textContent(v) { this._text = v; }
 }
 const document = { createElement: (t) => new El(t) };
-const fn = new Function('document', 'setupClear', 'mobilePathOf', 'FLOW_GLYPH', 'FLOW_TINT', 'CASORA_THEMES', 'iconUrl', 'roomGlyph',
+const fn = new Function('document', 'setupClear', 'mobilePathOf', 'FLOW_GLYPH', 'FLOW_TINT', 'HESTARA_THEMES', 'iconUrl', 'roomGlyph',
   method + '\nreturn _flowDone;')(document, () => {}, (p) => p + '-mobile', {}, {}, [{ label: 'x' }], () => '', () => '');
 
 const body = new El('div');
@@ -33,7 +33,7 @@ const self = {
   _flowRow(list, o) { const row = new El('div'); row.title = o.title; list.appendChild(row); return { row }; },
   _flowButton() {}, _flowLeave() {}, _log() {},
 };
-fn.call(self, { url_path: 'casora-x', title: 'Casora', rooms: [{ path: 'home' }], paired: true });
+fn.call(self, { url_path: 'hestara-x', title: 'Hestara', rooms: [{ path: 'home' }], paired: true });
 const order = body.children.map((c) => (c.className.includes('dn-stage') ? 'preview'
   : c.footer && /Opens first/.test(c.footer) ? 'default' : c.className.trim()));
 assert.ok(order.indexOf('default') > -1, 'default dashboard row shown: ' + order);

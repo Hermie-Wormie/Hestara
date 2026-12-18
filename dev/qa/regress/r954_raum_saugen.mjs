@@ -1,22 +1,22 @@
 // @zustand: arbeit
 // @parallel: allein
-// @deckt: custom_components/casora/scripts/local/02-devices.js#casoraVacRooms,goLabel,startedRooms custom_components/casora/scripts/casora-core.js#vacuumRuns dashboards/casora/button_card_templates.json#casora_vacuum,casora_room custom_components/casora/vacuum_rooms.py
+// @deckt: custom_components/hestara/scripts/local/02-devices.js#hestaraVacRooms,goLabel,startedRooms custom_components/hestara/scripts/hestara-core.js#vacuumRuns dashboards/hestara/button_card_templates.json#hestara_vacuum,hestara_room custom_components/hestara/vacuum_rooms.py
 // Owner decision 08.12.2026 („Diesen Raum saugen“): HA (2026.3+) cleans single areas (vacuum.clean_area) once the
 // robot's rooms are assigned to areas. Rooms are picked in the vacuum popup; the room head has no vacuum badge (the
-// owner dropped it the same day). Expected (Casora, desktop 1440 and phone 390, light and dark):
+// owner dropped it the same day). Expected (Hestara, desktop 1440 and phone 390, light and dark):
 //   - the room shows no „Saugen“ badge;
 //   - in the vacuum popup several rooms can be picked: „Küche + Flur saugen“; one room → „Wohnzimmer saugen“ starts
 //     vacuum.clean_area for that area;
 //   - while it cleans: the popup's pill „Stopp“, the vacuum tile „Wohnzimmer · läuft“ (phone: „Wohnzimmer“);
 //   - when it is done the bell says „Wohnzimmer gesaugt“.
 // The robot is the test house's vacuum with CLEAN_AREA; its mapping is written into the registry options like HA's own
-// dialog does, and put back at the end. CASORA_SHOTS=<dir>: one picture per step and variant.
+// dialog does, and put back at the end. HESTARA_SHOTS=<dir>: one picture per step and variant.
 import fs from 'node:fs';
-import { open, usePage, casoraDashboard, dashboard, cards, check, need, finish, atFinish, BASE } from './lib.mjs';
+import { open, usePage, hestaraDashboard, dashboard, cards, check, need, finish, atFinish, BASE } from './lib.mjs';
 import { ws, tokens } from '../ws.mjs';
 
 const URL_PATH = 'qa-raum-saugen';
-const SHOTS = process.env.CASORA_SHOTS || '';
+const SHOTS = process.env.HESTARA_SHOTS || '';
 if (SHOTS) fs.mkdirSync(SHOTS, { recursive: true });
 const pic = async (pg, name) => { if (SHOTS) await pg.screenshot({ path: `${SHOTS}/${name}.png` }); };
 
@@ -43,22 +43,22 @@ const put = async (state, extra = {}) => {
 };
 const vac0 = await stateOf(VAC);
 const until = async (fn, ms = 15000) => { for (const t0 = Date.now(); Date.now() - t0 < ms;) { if (await fn()) return true; await new Promise((r) => setTimeout(r, 400)); } return false; };
-const sensorAreas = async () => ((await stateOf('sensor.casora_vacuum_rooms'))?.attributes?.areas || {})[VAC] || [];
-await need('sensor.casora_vacuum_rooms knows the mapping', await until(async () => (await sensorAreas()).includes(LIVING)), await sensorAreas());
+const sensorAreas = async () => ((await stateOf('sensor.hestara_vacuum_rooms'))?.attributes?.areas || {})[VAC] || [];
+await need('sensor.hestara_vacuum_rooms knows the mapping', await until(async () => (await sensorAreas()).includes(LIVING)), await sensorAreas());
 
-// The Casora dashboard's living room view with the vacuum tile.
-const src = await casoraDashboard();
-await need('Casora dashboard', src);
-const roomView = src.config.views.find((v, i) => i > 0 && ((v.cards || [])[0] || {}).template === 'casora_room'
+// The Hestara dashboard's living room view with the vacuum tile.
+const src = await hestaraDashboard();
+await need('Hestara dashboard', src);
+const roomView = src.config.views.find((v, i) => i > 0 && ((v.cards || [])[0] || {}).template === 'hestara_room'
   && /wohnzimmer/i.test(String(v.path) + String(v.title) + String(v.cards[0].name)));
 await need('living room view', roomView);
 const cfg = JSON.parse(JSON.stringify(src.config));
 const view = JSON.parse(JSON.stringify(roomView));
-view.cards[2].cards = [{ type: 'custom:button-card', template: 'casora_vacuum', entity: VAC, name: 'Saugroboter' }];
+view.cards[2].cards = [{ type: 'custom:button-card', template: 'hestara_vacuum', entity: VAC, name: 'Saugroboter' }];
 view.path = 'wohnzimmer';
 cfg.views = [view];
 Object.assign(cfg.button_card_templates || (cfg.button_card_templates = {}),
-  JSON.parse(fs.readFileSync(new URL('../../../custom_components/casora/panel/casora-templates.json', import.meta.url), 'utf8')).templates);
+  JSON.parse(fs.readFileSync(new URL('../../../custom_components/hestara/panel/hestara-templates.json', import.meta.url), 'utf8')).templates);
 const dropDash = async () => { for (const d of await c0.cmd({ type: 'lovelace/dashboards/list' })) if (d.url_path === URL_PATH) await c0.cmd({ type: 'lovelace/dashboards/delete', dashboard_id: d.id }); };
 await dropDash();
 await c0.cmd({ type: 'lovelace/dashboards/create', url_path: URL_PATH, title: 'QA Raum saugen', mode: 'storage', require_admin: false, show_in_sidebar: false });
@@ -70,7 +70,7 @@ atFinish(async () => {
   c0.close();
 });
 
-const tileText = async (page) => ((await cards(page, 'casora_vacuum'))[0] || {}).text || '';
+const tileText = async (page) => ((await cards(page, 'hestara_vacuum'))[0] || {}).text || '';
 const tapAt = async (page, p, touch) => { if (touch) await page.touchscreen.tap(p.x, p.y); else await page.mouse.click(p.x, p.y); };
 const noBadge = (page) => page.evaluate(() => !window.__pierce('button-card').some((x) => /vacuum_room/.test([].concat((x._config || {}).template || []).join(','))
   || (/^Saug(en|t gerade)$/.test(((x.shadowRoot && x.shadowRoot.querySelector('.badge-title')) || {}).textContent || ''))));
@@ -89,11 +89,11 @@ for (const [vn, o] of [['desktop-hell', { dark: false }], ['desktop-dunkel', { d
 
   // The vacuum popup: pick Küche and Flur.
   const openPopup = async () => {
-    const tile = (await cards(page, 'casora_vacuum'))[0];
+    const tile = (await cards(page, 'hestara_vacuum'))[0];
     await need(vn + ': vacuum tile', tile);
     await page.evaluate((y) => window.scrollBy(0, y - 200), tile.y);
     await page.waitForTimeout(400);
-    const t = (await cards(page, 'casora_vacuum'))[0];
+    const t = (await cards(page, 'hestara_vacuum'))[0];
     await tapAt(page, { x: t.x + t.w / 2, y: t.y + t.h / 2 }, touch);
     await page.waitForFunction(() => (window.__pierce('.hv-room') || []).some((e) => e.getBoundingClientRect().width > 0), null, { timeout: 15000 }).catch(() => {});
     await page.waitForTimeout(1200);
@@ -123,14 +123,14 @@ for (const [vn, o] of [['desktop-hell', { dark: false }], ['desktop-dunkel', { d
   await page.waitForTimeout(300);
   await tapAt(page, go, touch);
   const busy = await until(async () => (await stateOf(VAC)).state === 'cleaning');
-  const act = (((await stateOf('sensor.casora_vacuum_rooms'))?.attributes?.active || {})[VAC] || {}).areas || [];
+  const act = (((await stateOf('sensor.hestara_vacuum_rooms'))?.attributes?.active || {})[VAC] || {}).areas || [];
   await check(vn + ': „Wohnzimmer saugen“ → vacuum.clean_area for the living room, robot cleaning', busy && act.length === 1 && act[0] === LIVING, act);
 
   // Running: the popup's pill says Stopp.
-  await page.waitForFunction(() => (window.__pierce('.hui-st-act, .hui-pill, [data-casora-svc]') || []).some((e) => /Stopp/.test(e.textContent)), null, { timeout: 15000 }).catch(() => {});
-  const pill = await page.evaluate(() => (window.__pierce('.hui-st-act, .hui-pill, [data-casora-svc]') || []).map((e) => e.textContent.trim()).filter(Boolean));
+  await page.waitForFunction(() => (window.__pierce('.hui-st-act, .hui-pill, [data-hestara-svc]') || []).some((e) => /Stopp/.test(e.textContent)), null, { timeout: 15000 }).catch(() => {});
+  const pill = await page.evaluate(() => (window.__pierce('.hui-st-act, .hui-pill, [data-hestara-svc]') || []).map((e) => e.textContent.trim()).filter(Boolean));
   await check(vn + ': popup pill Stopp while the room is cleaned', pill.some((t) => /Stopp/.test(t)), pill.slice(0, 12));
-  await page.evaluate(() => { const e = (window.__pierce('.hui-st-act, .hui-pill, [data-casora-svc]') || []).find((x) => /Stopp/.test(x.textContent)); if (e) e.scrollIntoView({ block: 'center' }); });
+  await page.evaluate(() => { const e = (window.__pierce('.hui-st-act, .hui-pill, [data-hestara-svc]') || []).find((x) => /Stopp/.test(x.textContent)); if (e) e.scrollIntoView({ block: 'center' }); });
   await page.waitForTimeout(400);
   await pic(page, vn + '-3-popup-laeuft');
 
@@ -138,7 +138,7 @@ for (const [vn, o] of [['desktop-hell', { dark: false }], ['desktop-dunkel', { d
   await page.keyboard.press('Escape');
   await page.waitForTimeout(600);
   // The phone sheet does not close on Escape.
-  await page.evaluate(() => { const p = window.casoraPopup; if (p && p.element && p.element.hasAttribute('open')) p.close(); });
+  await page.evaluate(() => { const p = window.hestaraPopup; if (p && p.element && p.element.hasAttribute('open')) p.close(); });
   await page.waitForTimeout(1200);
   const tt = await tileText(page);
   // Phone (owner 08.12.2026): only the room, „Wohnzimmer“; desktop „Wohnzimmer · läuft“.
@@ -148,20 +148,20 @@ for (const [vn, o] of [['desktop-hell', { dark: false }], ['desktop-dunkel', { d
 
   // Done: back at the dock with a finished status → the bell names the room.
   await put('docked', { status: 'completed' });
-  await page.waitForFunction(() => !!window._casoraNotify, null, { timeout: 30000 }).catch(() => {});
+  await page.waitForFunction(() => !!window._hestaraNotify, null, { timeout: 30000 }).catch(() => {});
   let row = null;
   for (const s0 = Date.now(); Date.now() - s0 < 25000 && !row;) {
-    await page.evaluate(() => window._casoraNotify.refresh());
+    await page.evaluate(() => window._hestaraNotify.refresh());
     await page.waitForTimeout(1200);
-    row = await page.evaluate(() => (window._casoraNotify.rows || []).find((r) => /gesaugt/.test(r.label)) || null);
+    row = await page.evaluate(() => (window._hestaraNotify.rows || []).find((r) => /gesaugt/.test(r.label)) || null);
   }
   await check(vn + ': bell „Wohnzimmer gesaugt“', row && row.label === 'Wohnzimmer gesaugt', row && row.label);
   if (SHOTS) {
     const at = await page.evaluate(() => {
-      window._casoraNotify.close();
-      if (window.casoraPopup && window.casoraPopup.element && window.casoraPopup.element.hasAttribute('open')) window.casoraPopup.close();
-      const r = window.__pierce('button-card').filter((x) => [].concat((x._config || {}).template || []).includes('casora_notifications_button'))
-        .concat(window.__pierce('.casora-bell')).map((e) => e.getBoundingClientRect()).find((q) => q.width > 0 && q.top >= 0 && q.bottom <= innerHeight);
+      window._hestaraNotify.close();
+      if (window.hestaraPopup && window.hestaraPopup.element && window.hestaraPopup.element.hasAttribute('open')) window.hestaraPopup.close();
+      const r = window.__pierce('button-card').filter((x) => [].concat((x._config || {}).template || []).includes('hestara_notifications_button'))
+        .concat(window.__pierce('.hestara-bell')).map((e) => e.getBoundingClientRect()).find((q) => q.width > 0 && q.top >= 0 && q.bottom <= innerHeight);
       return r ? { x: r.x + r.width / 2, y: r.y + r.height / 2 } : null;
     });
     await page.waitForTimeout(800);

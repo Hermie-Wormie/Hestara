@@ -6,10 +6,10 @@ import fs from 'node:fs';
 import assert from 'node:assert/strict';
 
 const win = {};
-new Function('window', fs.readFileSync(new URL('../../custom_components/casora/panel/casora-panel-b-mehr.js', import.meta.url), 'utf8'))(win);
-const { changeLines, changeItems, revertLine } = win.__casoraStudioMehr;
+new Function('window', fs.readFileSync(new URL('../../custom_components/hestara/panel/hestara-panel-b-mehr.js', import.meta.url), 'utf8'))(win);
+const { changeLines, changeItems, revertLine } = win.__hestaraStudioMehr;
 const J = JSON.stringify;
-const tile = (name, entity, extra) => ({ type: 'custom:button-card', template: 'casora_light', name, entity, ...(extra || {}) });
+const tile = (name, entity, extra) => ({ type: 'custom:button-card', template: 'hestara_light', name, entity, ...(extra || {}) });
 const room = (path, name, tiles, variables) => ({ path, name, tiles: tiles || [], variables: variables || {} });
 const st = (rooms, dash) => [{ rooms }, dash || {}, {}, null, null];
 const clone = (x) => JSON.parse(J(x));
@@ -81,14 +81,14 @@ assert.equal(J(rd.state[0]), J(base[0]));
   assert.ok(r.state, 'nicht „verknüpft“');
   assert.equal(J(r.state), J(b), 'Desktop und Handy zurück'); }
 // Was sich nicht sauber trennen lässt, wird ehrlich abgelehnt (Fingerabdruck stimmt nicht)
-const W2 = {}; new Function('window', fs.readFileSync(new URL('../../custom_components/casora/panel/casora-panel-b-mehr.js', import.meta.url), 'utf8')
+const W2 = {}; new Function('window', fs.readFileSync(new URL('../../custom_components/hestara/panel/hestara-panel-b-mehr.js', import.meta.url), 'utf8')
   .replace('const want = others.map((y) => y.f).sort();', 'const want = ["x"].concat(others.map((y) => y.f)).sort();'))(W2);
-assert.equal(W2.__casoraStudioMehr.revertLine(base, now, 0, {}).why, 'linked');
+assert.equal(W2.__hestaraStudioMehr.revertLine(base, now, 0, {}).why, 'linked');
 
 // Panel: Zurückbenennen räumt die Nebenwerte weg (kein Geistereintrag „Raumeinstellungen geändert“)
-const src = fs.readFileSync(new URL('../../custom_components/casora/panel/casora-panel.js', import.meta.url), 'utf8');
+const src = fs.readFileSync(new URL('../../custom_components/hestara/panel/hestara-panel.js', import.meta.url), 'utf8');
 assert.ok(/const saved = this\._savedRoom \? this\._savedRoom\(room\) : null;/.test(src) && src.includes('room.variables.room_icon === autoRoomGlyph(nv)'), 'Zurückbenennen räumt auf');
-const mehr = fs.readFileSync(new URL('../../custom_components/casora/panel/casora-panel-b-mehr.js', import.meta.url), 'utf8');
+const mehr = fs.readFileSync(new URL('../../custom_components/hestara/panel/hestara-panel-b-mehr.js', import.meta.url), 'utf8');
 assert.ok(mehr.includes('mlab(b, tr("Take back"), tr("Taken back"));') && mehr.includes('tr("Tied to another change – use Undo.")'), 'Zeilen mit „Zurücknehmen“ bzw. Grund');
 assert.ok(/:host\(\.bmode\.bdirty\.phone:not\(\.flow\)\) \.toprow > \.bedited\.mlink/.test(mehr), 'am Handy sichtbar unter dem Titel');
 console.log('aenderungsliste_zuruecknehmen: ok');

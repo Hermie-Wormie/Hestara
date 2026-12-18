@@ -2,7 +2,7 @@
 // while the bins list said „Restmüll · Heute“. The tile counted from the sensors' countdown (state / daysTo), the list
 // from their date attributes; a countdown that already moved on (pickup day) or a stale one lost the pickup today.
 // Expected: the pickup date wins (as in the list), the countdown only when a bin has no date from today on.
-// Loads the real finder (00-finder.js) and the casora_trash tile and popup expressions. Made-up entities only.
+// Loads the real finder (00-finder.js) and the hestara_trash tile and popup expressions. Made-up entities only.
 //   LC_ALL=en_US.UTF-8 TZ=UTC node dev/unit/waste_date_first.mjs
 import fs from 'node:fs';
 import assert from 'node:assert/strict';
@@ -15,21 +15,21 @@ globalThis.addEventListener = noop;
 globalThis.setTimeout = () => 0;
 globalThis.requestAnimationFrame = () => 0;
 globalThis.fetch = () => Promise.reject(new Error('offline'));
-window.casoraStateFit = (t, _w, short) => short || t;
-window.CASORA_SETTINGS = {};
+window.hestaraStateFit = (t, _w, short) => short || t;
+window.HESTARA_SETTINGS = {};
 
-new Function(read('custom_components/casora/scripts/local/00-finder.js'))();
-const D = window.casoraDevice;
-const T = JSON.parse(read('dashboards/casora/button_card_templates.json'));
+new Function(read('custom_components/hestara/scripts/local/00-finder.js'))();
+const D = window.hestaraDevice;
+const T = JSON.parse(read('dashboards/hestara/button_card_templates.json'));
 const body = (s) => s.trim().replace(/^\[\[\[/, '').replace(/\]\]\]$/, '');
-const tile = new Function('states', 'entity', 'user', 'hass', 'variables', 'html', body(T.casora_trash.state_display));
+const tile = new Function('states', 'entity', 'user', 'hass', 'variables', 'html', body(T.hestara_trash.state_display));
 const tileOf = (hass, vars) => tile(hass.states, null, {}, hass, vars || {}, null);
-const popup = new Function('states', 'entity', 'user', 'hass', 'variables', 'html', body(T.casora_trash.tap_action.casora_popup.content));
+const popup = new Function('states', 'entity', 'user', 'hass', 'variables', 'html', body(T.hestara_trash.tap_action.hestara_popup.content));
 function popOf(hass, vars) {
   const seen = { hero: null, rows: [] };
-  window._casoraUI = { tokens: {}, esc: String, hero: (o) => { seen.hero = o; return ''; },
+  window._hestaraUI = { tokens: {}, esc: String, hero: (o) => { seen.hero = o; return ''; },
     group: (r, t) => { if (t === 'Tonnen') seen.rows = r.map((x) => [x.label, x.value]); return ''; } };
-  try { popup(hass.states, null, {}, hass, vars || {}, null); } finally { delete window._casoraUI; }
+  try { popup(hass.states, null, {}, hass, vars || {}, null); } finally { delete window._hestaraUI; }
   return seen;
 }
 

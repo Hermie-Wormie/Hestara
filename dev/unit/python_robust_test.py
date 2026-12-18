@@ -5,15 +5,15 @@
 B-PY-04: zwei gleichzeitige Auffrisch-Läufe (Start + Karten-Update) laufen nacheinander.
 B-PY-05: Konfigurieren-Dialog: „Ungültige Zeit“ nur unter Zeitplan-Feldern.
 B-PY-06: unpassende KI-Änderung beim Umzug („Vorlage anpassen“) → verständliche Meldung statt Absturz.
-SEC-02:  casora.umstellen und casora.einrichten nur für Admins.
-B-PY-07: beim Entladen/Entfernen verschwinden casora.einrichten und casora.umstellen.
+SEC-02:  hestara.umstellen und hestara.einrichten nur für Admins.
+B-PY-07: beim Entladen/Entfernen verschwinden hestara.einrichten und hestara.umstellen.
 B-PY-08: Neustart-Schalter: die Liste der Abmelder wächst nicht mit jedem Einschalten.
 B-PY-13: ein gelöschter Karten-Update-Anhang blockiert die übrigen Karten-Updates nicht.
 B-PY-14: Kamera-/Pflanzen-KI ohne eingerichtete KI → Fehler mit Grund, kein Aufruf mit „None“.
 B-PY-15: Heizungs-Coach nennt die Temperatur-Einheit von HA (°F), nicht fest °C.
 B-PY-17: zwei gleichzeitige Vorlagen-Abrufe liefern ein heiles Bundle, gebaut nur im Speicher.
 B-PY-18: Hemma in HACS wird über die Registry erkannt (keine HACS-Objekte, keine HACS-Datei).
-SEC-05:  casora/phone_room_badges liefert Nicht-Admins nichts aus Admin-Dashboards.
+SEC-05:  hestara/phone_room_badges liefert Nicht-Admins nichts aus Admin-Dashboards.
 """
 
 from __future__ import annotations
@@ -26,7 +26,7 @@ from types import SimpleNamespace
 ROOT = os.path.dirname(os.path.dirname(os.path.dirname(os.path.abspath(__file__))))
 sys.path.insert(0, ROOT)
 
-from custom_components.casora import config_flow, options, template_refresh  # noqa: E402
+from custom_components.hestara import config_flow, options, template_refresh  # noqa: E402
 
 fails: list[str] = []
 
@@ -59,7 +59,7 @@ async def t_py04():
 
 async def t_py05():
     got = {}
-    flow = object.__new__(config_flow.CasoraOptionsFlow)
+    flow = object.__new__(config_flow.HestaraOptionsFlow)
     flow.hass = None
     type(flow).config_entry = property(lambda self: SimpleNamespace(options={}))
     flow.async_show_form = lambda **k: got.update(k["errors"]) or k
@@ -77,7 +77,7 @@ async def t_py05():
 
 
 async def t_py06():
-    from custom_components.casora import ki, settings
+    from custom_components.hestara import ki, settings
 
     sent = {}
     conn = SimpleNamespace(user=SimpleNamespace(is_admin=True), send_error=lambda i, code, text: sent.update(code=code, text=text),
@@ -95,7 +95,7 @@ async def t_py06():
     ki.ask_ai = ask
     try:
         settings.ws_merge_template(hass, conn, {
-            "id": 1, "name": "t", "mine": {}, "casora": {"variables": {"liste": ["text"]}}})
+            "id": 1, "name": "t", "mine": {}, "hestara": {"variables": {"liste": ["text"]}}})
         for j in jobs:
             try:
                 await j
@@ -109,7 +109,7 @@ async def t_py06():
 async def t_sec02():
     import inspect
 
-    from custom_components.casora import helfer, umstellen
+    from custom_components.hestara import helfer, umstellen
 
     got = []
     real = umstellen.async_register_admin_service
@@ -126,14 +126,14 @@ async def t_sec02():
 
 
 async def t_py07():
-    import custom_components.casora as integ
+    import custom_components.hestara as integ
 
     removed = []
 
     async def _unload_platforms(entry, platforms):
         return True
 
-    hass = SimpleNamespace(data={"casora": {}}, services=SimpleNamespace(async_remove=lambda d, n: removed.append(n)),
+    hass = SimpleNamespace(data={"hestara": {}}, services=SimpleNamespace(async_remove=lambda d, n: removed.append(n)),
                            config_entries=SimpleNamespace(async_unload_platforms=_unload_platforms))
     real = integ.async_remove_panel
     integ.async_remove_panel = lambda *a, **k: None
@@ -145,7 +145,7 @@ async def t_py07():
 
 
 async def t_py08():
-    from custom_components.casora import helfer
+    from custom_components.hestara import helfer
 
     handlers, cancelled, scheduled = [], [], []
     hass = SimpleNamespace(bus=SimpleNamespace(async_listen=lambda ev, cb, event_filter=None: handlers.append(cb) or (lambda: None)))
@@ -175,7 +175,7 @@ async def t_py08():
 
 
 async def t_py14():
-    from custom_components.casora import ki
+    from custom_components.hestara import ki
 
     fired, ran = [], []
     runner = object.__new__(ki.KiRunner)
@@ -191,14 +191,14 @@ async def t_py14():
     finally:
         ki.ai_entity = real
     check("B-PY-14: kein KI-Ablauf gestartet", not ran)
-    check("B-PY-14: Kamera-Fehler mit Grund", fired and fired[0] == ("casora_cam_ai_result", {
+    check("B-PY-14: Kamera-Fehler mit Grund", fired and fired[0] == ("hestara_cam_ai_result", {
         "entity_id": "camera.x", "status": "error", "error": ki.NO_AI}), repr(fired[:1]))
     check("B-PY-14: Pflanzen-Fehler mit Grund", len(fired) == 2 and fired[1][1].get("error") == ki.NO_AI
           and fired[1][1].get("plant") == "plant.y", repr(fired[1:]))
 
 
 async def t_py15():
-    from custom_components.casora import ki
+    from custom_components.hestara import ki
 
     clim = SimpleNamespace(state="heat", attributes={"temperature": 70, "current_temperature": 68})
     hass = SimpleNamespace(config=SimpleNamespace(units=SimpleNamespace(temperature_unit="°F")),
@@ -223,7 +223,7 @@ def t_py17():
     import tempfile
     import threading
 
-    from custom_components.casora import templates
+    from custom_components.hestara import templates
 
     # The bundle is only read from the package now (no build from a template tree in the config
     # folder); two concurrent reads still return it whole and write nothing.
@@ -248,16 +248,16 @@ def t_py17():
     ok = len(got) == 2 and all(len(json.loads(g)["templates"]) == 3000 for g in got)
     written = os.listdir(os.path.dirname(os.path.join(cfg, templates.BUNDLE)))
     check("B-PY-17: Bundle nach zwei gleichzeitigen Abrufen heil, nichts geschrieben",
-          ok and not errs and written == ["casora-templates.json"], repr((errs, written)))
+          ok and not errs and written == ["hestara-templates.json"], repr((errs, written)))
 
 
 async def t_py18():
-    from custom_components.casora import hemma_cleanup
+    from custom_components.hestara import hemma_cleanup
 
     # HACS keys a repository's device and update entity by its GitHub id: Hemma is found in the registry,
     # without HACS' objects in hass.data and without reading HACS' storage file.
     devs = {("hacs", hemma_cleanup.HEMMA_REPO_ID)}
-    from custom_components.casora import update
+    from custom_components.hestara import update
 
     real = update.dr, update.er
     update.dr = SimpleNamespace(async_get=lambda h: SimpleNamespace(
@@ -281,14 +281,14 @@ async def t_py18():
 async def t_sec05():
     from homeassistant.components.lovelace.const import LOVELACE_DATA
 
-    from custom_components.casora import phone_badges as pb
+    from custom_components.hestara import phone_badges as pb
 
     def dash(cfg, admin):
         async def load(force):
             return cfg
         return SimpleNamespace(async_load=load, config={"require_admin": admin})
 
-    mobile = {"views": [{"path": "home", "type": "custom:x"}], "casora_mobile": True}
+    mobile = {"views": [{"path": "home", "type": "custom:x"}], "hestara_mobile": True}
     desk = {"views": [{"path": "wohnen", "title": "Wohnen"}]}
     calls = []
     real = pb.is_mobile, pb.room_badges

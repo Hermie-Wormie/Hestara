@@ -5,11 +5,11 @@
 // anmeldet (langsam ladend), bekommt nie den Ersatz (kein Flackern) und zeichnet sein echtes Symbol;
 // einer, der sich erst danach anmeldet, ersetzt den Ersatz wieder.
 // Die Symbole legt der Test selbst an (eigene Satz-Namen „qa-…“), unabhängig vom Haus.
-import { open, casoraDashboard, dashboard, check, need, finish } from './lib.mjs';
+import { open, hestaraDashboard, dashboard, check, need, finish } from './lib.mjs';
 
-const dash = await casoraDashboard();
-await need('ein Casora-Dashboard', dash);
-const m = await open({ width: 1280, height: 900, dark: false, theme: 'Casora' });
+const dash = await hestaraDashboard();
+await need('ein Hestara-Dashboard', dash);
+const m = await open({ width: 1280, height: 900, dark: false, theme: 'Hestara' });
 const REAL = 'M2,2H22V22H2Z';
 await m.context.addInitScript((REAL) => {
   window.__qaFake = {};

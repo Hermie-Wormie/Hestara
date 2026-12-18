@@ -1,4 +1,4 @@
-// @deckt: custom_components/casora/scripts/local/48-energie-verlauf.js#sources,flows,flowRows,load,sec custom_components/casora/scripts/local/05-weich-mehr.js#build
+// @deckt: custom_components/hestara/scripts/local/48-energie-verlauf.js#sources,flows,flowRows,load,sec custom_components/hestara/scripts/local/05-weich-mehr.js#build
 // Issue #210: the house's energy popup shows, beside the power now, the kWh of the house, grid import, export and
 // solar production over today / this week / this month, with the same range switch and the same statistics request
 // as „Verbrauch je Gerät“. Only the rows the energy settings have; nothing without statistics.
@@ -8,9 +8,9 @@ import assert from 'node:assert/strict';
 process.env.TZ = 'Europe/Berlin';
 const read = (p) => fs.readFileSync(new URL('../../' + p, import.meta.url), 'utf8');
 globalThis.window = globalThis;
-const src = read('custom_components/casora/scripts/local/48-energie-verlauf.js');
+const src = read('custom_components/hestara/scripts/local/48-energie-verlauf.js');
 new Function(src)();
-const EV = window._casoraEnergyHistory;
+const EV = window._hestaraEnergyHistory;
 const tick = async () => { await new Promise((r) => setTimeout(r, 0)); await new Promise((r) => setImmediate(r)); };
 
 // ── Meters from the settings ─────────────────────────────────────────────
@@ -62,7 +62,7 @@ assert.equal(EV.flows(rows, S, month, null).imp, 10.5 + 99, 'month: from the fir
 const R = EV.flowRows(F, S);
 assert.deepEqual(R.map((r) => r.label), ['Hausverbrauch', 'Netzbezug', 'Einspeisung', 'Solarerzeugung']);
 assert.deepEqual(R.map((r) => r.value.replace(/\u00a0/g, ' ')), ['18,0 kWh', '10,5 kWh', '2,0 kWh', '9,5 kWh'], 'values with a protected space');
-assert.ok(R.every((r) => /^var\(--casora-/.test(r.iconTone) && /^mdi:/.test(r.icon)), 'tones from theme variables');
+assert.ok(R.every((r) => /^var\(--hestara-/.test(r.iconTone) && /^mdi:/.test(r.icon)), 'tones from theme variables');
 assert.deepEqual(EV.flowRows(null, S).map((r) => r.value), ['…', '…', '…', '…'], 'loading: the rows keep their place');
 assert.deepEqual(EV.flowRows({ house: 0.4, imp: null }, { house: {}, imp: ['x'], exp: [], solar: [] }).map((r) => r.label + ' ' + r.value.replace(/\u00a0/g, ' ')),
   ['Hausverbrauch 400 Wh', 'Netzbezug —'], 'under 1 kWh in Wh; a meter without values „—“; no export or solar meter: no row');
@@ -72,13 +72,13 @@ assert.deepEqual(EV.flowRows({ solar: 3 }, solarOnly).map((r) => r.label), ['Sol
 // The module asks the clock for „this week“: pinned to the fixture's week (the test went red on Monday 23 Nov 2026,
 // when the fixed rows of 16–18 Nov were last week's).
 Date.now = () => now;
-window.casoraChart = { nf: (v, dd) => v.toFixed(dd).replace('.', ','), hm: () => '15:00', uhr: (x) => x + ' Uhr', monLong: () => 'November' };
-window.casoraEnergyPrefs = () => full;
+window.hestaraChart = { nf: (v, dd) => v.toFixed(dd).replace('.', ','), hm: () => '15:00', uhr: (x) => x + ' Uhr', monLong: () => 'November' };
+window.hestaraEnergyPrefs = () => full;
 const calls = [];
 const hass = { states: {}, entities: {}, locale: { language: 'de', first_weekday: 'monday' },
   callWS: (m) => { calls.push(m); return Promise.resolve(rows); } };
 const groups = [];
-window._casoraUI = {
+window._hestaraUI = {
   esc: (x) => String(x),
   group: (list, label) => { groups.push({ list, label }); return '[' + label + ':' + list.map((r) => r.label + '=' + (r.value || '')).join(',') + ']'; },
   segments: (items) => items.map((i) => '<div class="hui-sg' + (i.active ? ' on' : '') + '">' + i.label + '</div>').join(''),
@@ -93,8 +93,8 @@ await tick();
 html = EV.sec('flows', null, {}, hass, null);
 assert.ok(html.indexOf('[Energie · Diese Woche · Stand 15:00 Uhr:') === 0, 'heading names the range and the hour it reads: ' + html);
 assert.ok(html.indexOf('Netzbezug=') > -1 && html.indexOf('Solarerzeugung=') > -1 && html.indexOf('Einspeisung=') > -1);
-assert.ok(/data-casora-evr="day" class="hui-sg"/.test(html) && /data-casora-evr="week" class="hui-sg on"/.test(html)
-  && /data-casora-evr="month"/.test(html), 'segment Tag / Woche / Monat on the shared range');
+assert.ok(/data-hestara-evr="day" class="hui-sg"/.test(html) && /data-hestara-evr="week" class="hui-sg on"/.test(html)
+  && /data-hestara-evr="month"/.test(html), 'segment Tag / Woche / Monat on the shared range');
 assert.equal(calls.length, 1, 'cached, not on every state');
 // Switching the range asks for that range once; the device page reads the same answer.
 EV.setRange('month');
@@ -105,27 +105,27 @@ await tick();
 assert.ok(EV.sec('flows', null, {}, hass, null).indexOf('Energie · November') > -1, 'month heading');
 // No statistics at all: no section; no grid and no solar: none either.
 const empty = { states: {}, entities: {}, locale: hass.locale, callWS: () => Promise.resolve({}) };
-window.casoraEnergyPrefs = () => ({ energy_sources: [{ type: 'grid', stat_energy_from: 'sensor.other_in' }] });
+window.hestaraEnergyPrefs = () => ({ energy_sources: [{ type: 'grid', stat_energy_from: 'sensor.other_in' }] });
 EV.sec('flows', null, {}, empty, null);
 await tick();
 assert.equal(EV.sec('flows', null, {}, empty, null), '', 'no statistics: no section');
-window.casoraEnergyPrefs = () => ({ energy_sources: [] });
+window.hestaraEnergyPrefs = () => ({ energy_sources: [] });
 assert.equal(EV.sec('flows', null, {}, empty, null), '', 'no sources: no section');
 // An error shows once instead of the rows.
 const bad = { states: {}, entities: {}, locale: hass.locale, callWS: () => Promise.reject(new Error('x')) };
-window.casoraEnergyPrefs = () => ({ energy_sources: [{ type: 'solar', stat_energy_from: 'sensor.pv_err' }] });
+window.hestaraEnergyPrefs = () => ({ energy_sources: [{ type: 'solar', stat_energy_from: 'sensor.pv_err' }] });
 EV.sec('flows', null, {}, bad, null);
 await tick();
 assert.ok(EV.sec('flows', null, {}, bad, null).indexOf('Statistik nicht abrufbar') > -1, 'error row');
 // The device page still needs devices: the sources alone give no „Verbrauch je Gerät“ row.
-window.casoraEnergyPrefs = () => full;
+window.hestaraEnergyPrefs = () => full;
 assert.equal(EV.sec('entry', null, {}, hass, null), '', 'no devices: no device row');
 
 // ── Wiring ───────────────────────────────────────────────────────────────
-const mehr = read('custom_components/casora/scripts/local/05-weich-mehr.js');
-assert.ok(/_casoraEnergyHistory\.sec\("flows"/.test(mehr), 'section in the house energy popup');
+const mehr = read('custom_components/hestara/scripts/local/05-weich-mehr.js');
+assert.ok(/_hestaraEnergyHistory\.sec\("flows"/.test(mehr), 'section in the house energy popup');
 assert.ok(/right: \['hist', 'use', 'top', 'flows'\]/.test(mehr) && /narrowOrder: \['stage', 'quick', 'top', 'use', 'flows', 'hist'\]/.test(mehr),
   'right column after „Verlauf“ (balance moves it under the stage, r457); on the phone before it');
-const en = JSON.parse(read('custom_components/casora/translations/dashboard/phrases/en.json')).exact;
+const en = JSON.parse(read('custom_components/hestara/translations/dashboard/phrases/en.json')).exact;
 ['Hausverbrauch', 'Netzbezug', 'Einspeisung', 'Solarerzeugung', 'Energie', 'Statistik nicht abrufbar', 'Diese Woche', 'Stand'].forEach((k) => assert.ok(en[k], 'en: ' + k));
 console.log('energy_flows: ok');

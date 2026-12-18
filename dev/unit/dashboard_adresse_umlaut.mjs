@@ -4,7 +4,7 @@
 import fs from 'node:fs';
 import assert from 'node:assert/strict';
 
-const src = fs.readFileSync(new URL('../../custom_components/casora/panel/casora-panel.js', import.meta.url), 'utf8');
+const src = fs.readFileSync(new URL('../../custom_components/hestara/panel/hestara-panel.js', import.meta.url), 'utf8');
 const one = (re) => { const m = re.exec(src); assert.ok(m, 'nicht gefunden: ' + re); return m[0]; };
 const translitSrc = one(/^const translit = [\s\S]*?;\n/m);
 const slugSrc = one(/^const slug = .*$/m);
@@ -13,12 +13,12 @@ const { translit, slug, flowPath } = new Function(translitSrc + slugSrc +
   '\nconst o = { _freePath: (p) => p,' + flow.replace(/^  _flowPath/, ' _flowPath') + '};' +
   '\nreturn { translit, slug, flowPath: (t, f, s) => o._flowPath(t, f, s) };')();
 
-assert.equal(flowPath('Sonderfälle', 'casora', 'casora'), 'sonderfaelle-casora');
-assert.equal(flowPath('Mein Zuhause (Hemma 2)', 'casora', 'casora'), 'mein-zuhause-hemma-2');
-assert.equal(flowPath('Größe Übersicht', 'casora', 'casora'), 'groesse-uebersicht');
+assert.equal(flowPath('Sonderfälle', 'hestara', 'hestara'), 'sonderfaelle-hestara');
+assert.equal(flowPath('Mein Zuhause (Hemma 2)', 'hestara', 'hestara'), 'mein-zuhause-hemma-2');
+assert.equal(flowPath('Größe Übersicht', 'hestara', 'hestara'), 'groesse-uebersicht');
 assert.equal(flowPath('Café', 'x', 'y'), 'cafe-y');
-assert.equal(flowPath('', 'casora-imported', 'imported'), 'casora-imported');
-assert.equal(flowPath('???', 'casora-imported', 'imported'), 'casora-imported');
+assert.equal(flowPath('', 'hestara-imported', 'imported'), 'hestara-imported');
+assert.equal(flowPath('???', 'hestara-imported', 'imported'), 'hestara-imported');
 // Raum-Adressen unverändert
 assert.equal(slug('Küche'), 'kueche');
 assert.equal(slug(''), 'room');

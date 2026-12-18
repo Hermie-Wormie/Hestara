@@ -1,4 +1,4 @@
-// @deckt: custom_components/casora/scripts/local/01-basis.js#_casoraColumn custom_components/casora/scripts/local/02-devices.js#H.col custom_components/casora/scripts/local/03-popups.js custom_components/casora/scripts/local/05-standard-medien.js custom_components/casora/scripts/local/06-kalender.js#colCard custom_components/casora/scripts/local/11-fussball.js#colCard
+// @deckt: custom_components/hestara/scripts/local/01-basis.js#_hestaraColumn custom_components/hestara/scripts/local/02-devices.js#H.col custom_components/hestara/scripts/local/03-popups.js custom_components/hestara/scripts/local/05-standard-medien.js custom_components/hestara/scripts/local/06-kalender.js#colCard custom_components/hestara/scripts/local/11-fussball.js#colCard
 // Every popup column site builds the same card as before the column builder (t759, t760): each site's own makeCol
 // (or H.col, col, colCard) is cut out of its file twice, from its base release (the old copies, read with `git show`) and from this
 // tree (the builder calls), run with invented fields, and the cards are compared deep-equal. No recorded fixture.
@@ -9,7 +9,7 @@ import { execFileSync } from 'node:child_process';
 import assert from 'node:assert/strict';
 import { loadLocal } from './lib/local_env.mjs';
 
-const DIR = new URL('../../custom_components/casora/scripts/local/', import.meta.url);
+const DIR = new URL('../../custom_components/hestara/scripts/local/', import.meta.url);
 const BASE = 'v26.12.9'; // Stable release before the builder: its files still hold the old copies (a row's 4th entry overrides it)
 const SITES = [['02-devices.js', 1, 'makeCol'], ['02-devices.js', 2, 'makeCol'], ['02-devices.js', 3, 'makeCol'], ['02-devices.js', 4, 'makeCol'],
   ['02-devices.js', 5, 'makeCol'], ['02-devices.js', 1, 'H.col'], ['03-popups.js', 1, 'makeCol'], ['03-popups.js', 2, 'makeCol'],
@@ -80,7 +80,7 @@ function run(text, file, nth, what) {
 let base = {};
 try {
   for (const [file, , , rel = BASE] of SITES) {
-    if (!base[rel + ':' + file]) base[rel + ':' + file] = execFileSync('git', ['show', rel + ':custom_components/casora/scripts/local/' + file],
+    if (!base[rel + ':' + file]) base[rel + ':' + file] = execFileSync('git', ['show', rel + ':custom_components/hestara/scripts/local/' + file],
       { cwd: new URL('../../', import.meta.url), encoding: 'utf8', maxBuffer: 1 << 26, stdio: ['ignore', 'pipe', 'ignore'] });
   }
 } catch { base = null; }

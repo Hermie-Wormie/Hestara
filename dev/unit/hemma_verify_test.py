@@ -1,4 +1,4 @@
-"""casora/hemma/verify ohne laufendes HA: Bestätigung nach dem Neustart.
+"""hestara/hemma/verify ohne laufendes HA: Bestätigung nach dem Neustart.
 
   uv run --python 3.14 --with homeassistant python dev/unit/hemma_verify_test.py
 
@@ -19,12 +19,12 @@ from types import SimpleNamespace
 ROOT = os.path.dirname(os.path.dirname(os.path.dirname(os.path.abspath(__file__))))
 sys.path.insert(0, ROOT)
 
-from custom_components.casora import hemma_cleanup as hc  # noqa: E402
-from custom_components.casora import update as casora_update  # noqa: E402
+from custom_components.hestara import hemma_cleanup as hc  # noqa: E402
+from custom_components.hestara import update as hestara_update  # noqa: E402
 
 # No HACS device for Hemma in the registry.
-casora_update.dr = SimpleNamespace(async_get=lambda h: SimpleNamespace(devices={}))
-casora_update.er = SimpleNamespace(async_get=lambda h: SimpleNamespace(async_get_entity_id=lambda *a: None))
+hestara_update.dr = SimpleNamespace(async_get=lambda h: SimpleNamespace(devices={}))
+hestara_update.er = SimpleNamespace(async_get=lambda h: SimpleNamespace(async_get_entity_id=lambda *a: None))
 
 fails = []
 
@@ -90,7 +90,7 @@ class Entries:
         self.entries = [e for e in self.entries if e.entry_id != entry_id]
 
 
-SETTINGS = {"umzug": {"done": [{"src": "hemma-home", "target": "casora-home"}]}}
+SETTINGS = {"umzug": {"done": [{"src": "hemma-home", "target": "hestara-home"}]}}
 HEMMA_CFG = {"views": [{"cards": [{"template": "hemma_room"}]}]}
 STORE = Store()
 
@@ -155,13 +155,13 @@ async def main():
         write(os.path.join(tmp, "custom_components/hemma/__init__.py"))
         res = Resources(["/hemma_scripts/hemma-notify-local.js", "/local/eigenes.js"])
         dashes = {"hemma-home": Dash("hemma-home", HEMMA_CFG), "hemma-alt": Dash("hemma-alt", HEMMA_CFG),
-                  "casora-home": Dash("casora-home", {"views": []})}
-        hass = make_hass(tmp, res, dashes, [entry("e1")], components={"hemma", "casora"})
+                  "hestara-home": Dash("hestara-home", {"views": []})}
+        hass = make_hass(tmp, res, dashes, [entry("e1")], components={"hemma", "hestara"})
         out = await hc.async_remove(hass, ["hemma-home"], keep_files=True)
         rec = STORE.data or {}
         check("Entfernen schreibt Merker", bool(rec.get("removed_at")) and rec.get("boot") == hc.BOOT
               and rec.get("verified") is False and rec.get("remove_dashboards") == ["hemma-home"]
-              and rec.get("keep_files") is True and rec.get("backup", "").startswith("casora_sicherungen/hemma_entfernt_"))
+              and rec.get("keep_files") is True and rec.get("backup", "").startswith("hestara_sicherungen/hemma_entfernt_"))
         check("Entfernen ok", out["ok"])
         v = await hc.async_verify(hass)
         check("selber HA-Lauf → noch nicht fällig", v == {"due": False, "restart_pending": True} and STORE.data["verified"] is False)
@@ -177,12 +177,12 @@ async def main():
     # ── Reste ────────────────────────────────────────────────────────────────
     with tempfile.TemporaryDirectory() as tmp:
         write(os.path.join(tmp, "www/hemma/rooms/kueche.jpg"))
-        write(os.path.join(tmp, "casora_photos/kueche.jpg"))
+        write(os.path.join(tmp, "hestara_photos/kueche.jpg"))
         res = Resources([])
         dashes = {"hemma-home": Dash("hemma-home", HEMMA_CFG), "hemma-alt": Dash("hemma-alt", HEMMA_CFG),
-                  "casora-home": Dash("casora-home", {"views": []})}
+                  "hestara-home": Dash("hestara-home", {"views": []})}
         hass = make_hass(tmp, res, dashes, [])
-        STORE.data = {"removed_at": "2026-10-03T10:00:00+02:00", "boot": "alt", "backup": "casora_sicherungen/x.zip",
+        STORE.data = {"removed_at": "2026-10-03T10:00:00+02:00", "boot": "alt", "backup": "hestara_sicherungen/x.zip",
                       "remove_dashboards": [], "keep_files": False, "verified": False}
         # Nach dem Neustart wieder da: Ordner, Ressource, Eintrag, noch geladen, Theme.
         write(os.path.join(tmp, "custom_components/hemma/manifest.json"), "{}")
@@ -212,7 +212,7 @@ async def main():
     # ── www/hemma behalten gewollt → kein Rest ───────────────────────────────
     with tempfile.TemporaryDirectory() as tmp:
         write(os.path.join(tmp, "www/hemma/rooms/kueche.jpg"))
-        write(os.path.join(tmp, "casora_photos/kueche.jpg"))
+        write(os.path.join(tmp, "hestara_photos/kueche.jpg"))
         hass = make_hass(tmp, Resources([]), {}, [])
         STORE.data = {"removed_at": "x", "boot": "alt", "keep_files": True, "verified": False}
         v = await hc.async_verify(hass)

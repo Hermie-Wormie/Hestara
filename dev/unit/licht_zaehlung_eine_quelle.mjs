@@ -1,30 +1,30 @@
 // One lamp count for every light surface: the popup headings and the house popup's room rows used the popup's own
 // count (an unreachable lamp in the total, no word about it) next to the badge's "1 an · 1 offline". They now ask the
-// shared count (casoraLightTally) and say the same: "X von Y" stays (Y = every lamp the popup lists), " · N offline"
+// shared count (hestaraLightTally) and say the same: "X von Y" stays (Y = every lamp the popup lists), " · N offline"
 // is added, all offline reads "Alle offline" / "Offline". Also pins the shared count itself: a lamp counts in the room
 // that names it wherever Home Assistant places it, and an unavailable lamp is in the total, never on, named offline.
 //   node dev/unit/licht_zaehlung_eine_quelle.mjs
-// @deckt: custom_components/casora/scripts/local/03-popups.js#S.render,stat,allDead,offNote,headingCount,subline,houseBody,roomBody
-// @deckt: custom_components/casora/scripts/local/01-basis.js#casoraLightTally,casoraLightTallyText,_casoraLightScope
+// @deckt: custom_components/hestara/scripts/local/03-popups.js#S.render,stat,allDead,offNote,headingCount,subline,houseBody,roomBody
+// @deckt: custom_components/hestara/scripts/local/01-basis.js#hestaraLightTally,hestaraLightTallyText,_hestaraLightScope
 import fs from 'node:fs';
 import assert from 'node:assert/strict';
 import { loadLightCount } from './lib/light_popup_env.mjs';
 import { phraseTable } from './lib/i18n_phrases.mjs';
 
 const read = (p) => fs.readFileSync(new URL('../../' + p, import.meta.url), 'utf8');
-const src = read('custom_components/casora/scripts/local/03-popups.js');
-const a = src.lastIndexOf('(function () {', src.indexOf('if (window._casoraLightSoft) return;'));
+const src = read('custom_components/hestara/scripts/local/03-popups.js');
+const a = src.lastIndexOf('(function () {', src.indexOf('if (window._hestaraLightSoft) return;'));
 const b = src.indexOf('\n})();', a) + 6;
-const pop = { variant: 'v3', getAttribute(k) { return k === 'data-casora-pv' ? this.variant : null; } };
+const pop = { variant: 'v3', getAttribute(k) { return k === 'data-hestara-pv' ? this.variant : null; } };
 const states = {};
 const hass = { states, entities: {}, devices: {}, areas: { living: { area_id: 'living', name: 'Living' }, hall: { area_id: 'hall', name: 'Hall' } } };
-globalThis.window = { addEventListener: () => {}, _casoraUI: { stage: () => '', quick: () => '', settings: () => '', esc: String, page: () => {} },
-  casoraPopup: { element: pop, shown: pop } };
+globalThis.window = { addEventListener: () => {}, _hestaraUI: { stage: () => '', quick: () => '', settings: () => '', esc: String, page: () => {} },
+  hestaraPopup: { element: pop, shown: pop } };
 globalThis.document = { querySelector: () => ({ hass }), documentElement: {}, addEventListener: () => {} };
 globalThis.getComputedStyle = () => ({ getPropertyValue: () => 'soft' });
 loadLightCount(window);
 new Function('window', 'document', src.slice(a, b))(window, document);
-const S = window._casoraLightSoft;
+const S = window._hestaraLightSoft;
 
 const lamp = (id, state, area) => { states[id] = { entity_id: id, state, attributes: { friendly_name: id } }; if (area) hass.entities[id] = { area_id: area }; };
 lamp('light.sofa', 'on', 'living'); lamp('light.shelf', 'off', 'living'); lamp('light.gone', 'unavailable', 'living');
@@ -34,12 +34,12 @@ states['light.living'] = { entity_id: 'light.living', state: 'on', attributes: {
 hass.entities['light.living'] = { area_id: 'living' };
 
 // The shared count: the lamp counts in the room that names it, wherever HA places it.
-const tallyOf = (id) => window.casoraLightTally(states[id], states, hass, {});
+const tallyOf = (id) => window.hestaraLightTally(states[id], states, hass, {});
 assert.deepEqual(tallyOf('light.living'), { kind: 'lamps', tot: 2, on: 1 }, 'a member placed in another room counts here');
 // An unavailable lamp: in the total, never on, named offline.
 states['light.living'].attributes.entity_id = ['light.sofa', 'light.shelf', 'light.gone'];
 assert.deepEqual(tallyOf('light.living'), { kind: 'lamps', tot: 3, on: 1, dead: 1 }, 'unavailable: in the total, not on, counted dead');
-assert.equal(window.casoraLightTallyText(tallyOf('light.living')), '1 an · 1 offline');
+assert.equal(window.hestaraLightTallyText(tallyOf('light.living')), '1 an · 1 offline');
 
 // Popup headings and rows. Y stays every lamp listed; offline is added.
 const head = (html) => (/<div class="lps-lbl">([^<]*)<\/div>/.exec(html) || [])[1];

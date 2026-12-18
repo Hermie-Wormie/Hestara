@@ -1,6 +1,6 @@
-// @deckt: custom_components/casora/scripts/local/46-screensaver.js#cameras,cameraChoices,pickNext,has custom_components/casora/scripts/local/00-finder.js#notSurveillance
+// @deckt: custom_components/hestara/scripts/local/46-screensaver.js#cameras,cameraChoices,pickNext,has custom_components/hestara/scripts/local/00-finder.js#notSurveillance
 // Screensaver „Cameras“ (owner 13.11.2026): by default („Automatic“) only cameras with a real picture take part;
-// robot vacuum maps and 3D printer cameras stay out, by the Cameras tile's rule (casoraDevice.notSurveillance), no
+// robot vacuum maps and 3D printer cameras stay out, by the Cameras tile's rule (hestaraDevice.notSurveillance), no
 // list of its own. The Studio's list offers every camera; picking one by hand (a printer too) keeps it. Without a
 // real camera the kind has nothing to show (sky; skipped in the alternation). All entities invented.
 //   node dev/unit/screensaver_cameras.mjs
@@ -8,7 +8,7 @@ import fs from 'node:fs';
 import assert from 'node:assert/strict';
 import { loadSaverClock } from './lib/core_clock.mjs';
 
-const read = (p) => fs.readFileSync(new URL('../../custom_components/casora/' + p, import.meta.url), 'utf8');
+const read = (p) => fs.readFileSync(new URL('../../custom_components/hestara/' + p, import.meta.url), 'utf8');
 globalThis.window = globalThis;
 loadSaverClock(window);
 globalThis.document = { querySelector: () => null, createElement: () => ({ style: {} }), addEventListener() {}, head: { appendChild() {} } };
@@ -16,7 +16,7 @@ globalThis.matchMedia = () => ({ matches: false });
 globalThis.location = { search: '', pathname: '/' };
 new Function(read('scripts/local/00-finder.js'))();
 new Function(read('scripts/local/46-screensaver.js'))();
-const S = window._casoraSaver;
+const S = window._hestaraSaver;
 const J = (x) => JSON.parse(JSON.stringify(x));
 
 const hass = { devices: {}, entities: {}, states: {} };
@@ -73,7 +73,7 @@ Object.assign(only.devices, hass.devices);
 });
 assert.equal(S.cameras(only).length, 0, 'no real camera: none');
 assert.equal(S.has('kameras', { hass: only, vars: {} }), false, 'no real camera: nothing to show');
-assert.equal(S.has('kameras', { hass: only, vars: { casora_screensaver_cameras: [printerCam] } }), true, 'the printer picked by hand: shown');
+assert.equal(S.has('kameras', { hass: only, vars: { hestara_screensaver_cameras: [printerCam] } }), true, 'the printer picked by hand: shown');
 assert.ok(!J(S.pool({}, (id) => S.has(id, { hass: only, vars: {} }))).includes('kameras'), 'alternation skips it');
 const now = new Date(2026, 10, 13, 12, 0);
 const h = S.html('kameras', S.context({ hass: only, now, vars: {}, kind: 'kameras', sun: { rise: new Date(2026, 10, 13, 7, 30), set: new Date(2026, 10, 13, 16, 40) }, rooms: [] }));

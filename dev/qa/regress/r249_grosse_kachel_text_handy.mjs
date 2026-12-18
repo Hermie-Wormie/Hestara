@@ -2,19 +2,19 @@
 // @parallel: allein   (speichert das Handy-Dashboard und stellt es am Ende wieder her)
 // Gemeldet (11.10.2026): Am Handy saßen Name und Zustand einer großen Kachel 2 bis 4 px tiefer als in der
 // kleinen Kachel daneben (beide enden unten bündig). Erwartet: Name oben und Zustand unten fluchten (±1 px).
-import { open, casoraDashboard, dashboard, check, need, finish, atFinish } from './lib.mjs';
+import { open, hestaraDashboard, dashboard, check, need, finish, atFinish } from './lib.mjs';
 import { ws } from '../ws.mjs';
-const dash = await casoraDashboard();
+const dash = await hestaraDashboard();
 const c0 = await ws(); const LIGHT = ((await c0.cmd({ type: 'get_states' })).find((x) => /^light\./.test(x.entity_id) && x.state !== 'unavailable') || {}).entity_id;
 const orig = await c0.cmd({ type: 'lovelace/config', url_path: dash.phone.url }); c0.close();
 atFinish(async () => { const c = await ws(); try { await c.cmd({ type: 'lovelace/config/save', url_path: dash.phone.url, config: orig }); } finally { c.close(); } });
 { const cfg = JSON.parse(JSON.stringify(orig)); let done = false;
   (function w(o) { if (done || !o || typeof o !== 'object') return; if (Array.isArray(o)) return o.forEach(w);
-    if (o.type === 'custom:casora-smart-row' && Array.isArray(o.cards) && o.cards.filter((c) => c && c.type === 'custom:button-card' && [].concat(c.template || []).some((t) => /^casora_/.test(t) && !/^casora_(mobile|badge|room|section)/.test(t))).length >= 3) { const big = { type: 'custom:button-card', template: 'casora_light', entity: LIGHT };
+    if (o.type === 'custom:hestara-smart-row' && Array.isArray(o.cards) && o.cards.filter((c) => c && c.type === 'custom:button-card' && [].concat(c.template || []).some((t) => /^hestara_/.test(t) && !/^hestara_(mobile|badge|room|section)/.test(t))).length >= 3) { const big = { type: 'custom:button-card', template: 'hestara_light', entity: LIGHT };
       big.variables = { ...(big.variables || {}), size: 'large' }; o.cards.unshift(big); done = true; return; } Object.values(o).forEach(w); })(cfg);
   await need('große Kachel in die Favoriten gesetzt', done);
   const c = await ws(); try { await c.cmd({ type: 'lovelace/config/save', url_path: dash.phone.url, config: cfg }); } finally { c.close(); } }
-const { page } = await open({ width: 393, height: 852, mobile: true, theme: 'Casora', dark: false });
+const { page } = await open({ width: 393, height: 852, mobile: true, theme: 'Hestara', dark: false });
 await dashboard(page, dash.phone.url);
 const r = await page.evaluate(() => window.__pierce('button-card').map((b) => {
   const sr = b.shadowRoot, c = sr && sr.querySelector('ha-card'); if (!c) return null;

@@ -1,6 +1,6 @@
 // @zustand: arbeit
 // @parallel: ui
-// @deckt: custom_components/casora/panel/casora-panel-b.js
+// @deckt: custom_components/hestara/panel/hestara-panel-b.js
 // Keyboard and screen reader round (14.11.2026): in the Studio preview every clickable part is a keyboard stop with
 // role button, named from its visible text – the room photo (mini-fill) and a tile's switch (mtgl) have no text, so a
 // screen reader announced just „button“ for them. Expected: every button of the preview has a name in the shown
@@ -8,7 +8,7 @@
 import { open, studio, studioDashboard, check, need, finish } from './lib.mjs';
 
 const dash = await studioDashboard();
-await need('a Casora dashboard for the Studio', dash);
+await need('a Hestara dashboard for the Studio', dash);
 const { page } = await open({ width: 1440, height: 900, locale: 'en-US', lang: 'en' });
 await studio(page, dash);
 // The preview names its buttons when it draws; wait until there are some.

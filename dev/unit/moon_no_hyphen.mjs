@@ -3,7 +3,7 @@
 import fs from 'node:fs';
 import assert from 'node:assert/strict';
 
-const core = fs.readFileSync(new URL('../../custom_components/casora/scripts/casora-core.js', import.meta.url), 'utf8');
+const core = fs.readFileSync(new URL('../../custom_components/hestara/scripts/hestara-core.js', import.meta.url), 'utf8');
 // Every CSS rule for the moon's word: no automatic hyphenation, no break inside words.
 const rules = core.match(/'\.hui-moon[^']*span\{[^']*'/g) || [];
 assert.ok(rules.length >= 1, 'moon word rule found');

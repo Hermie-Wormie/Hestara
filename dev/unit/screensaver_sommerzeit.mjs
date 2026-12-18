@@ -1,4 +1,4 @@
-// @deckt: custom_components/casora/scripts/local/46-screensaver.js#events,html
+// @deckt: custom_components/hestara/scripts/local/46-screensaver.js#events,html
 // Screensavers across a clock change (46-screensaver.js): the week, the day line and the calendar request count days
 // by the calendar, not in 24-hour steps. Before, the week of 25.10. showed the 25th twice and lost the last day's
 // appointments. The day line (a travelling window since #233) keeps the wall clock's hours across the change.
@@ -17,8 +17,8 @@ loadDayWord(win);
 const box = { window: win, console, Intl, Date, Math, parseFloat, isFinite, isNaN, parseInt, String, Number, JSON, Object, Array, Promise,
   setInterval: () => 0, clearInterval() {}, location: { search: '', pathname: '/' } };
 vm.createContext(box);
-vm.runInContext(read('custom_components/casora/scripts/local/46-screensaver.js'), box);
-const S = win._casoraSaver;
+vm.runInContext(read('custom_components/hestara/scripts/local/46-screensaver.js'), box);
+const S = win._hestaraSaver;
 const ctx = (now, o) => S.context({ hass: { states: {} }, now, vars: {}, sun: null, rooms: [], cals: [], events: [], bins: [], daily: [], hourly: [], media: null, energy: null, bell: [], people: [], cams: [], wx: null, ...o });
 
 // The week before the clocks go back (Sunday 25.10.2026): seven different days, the 26th has its appointment.

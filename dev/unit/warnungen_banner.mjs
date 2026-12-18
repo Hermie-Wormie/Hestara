@@ -3,23 +3,23 @@
 // Austria; NINA's copy of a DWD warning is merged into one entry with both sources; pollen shows only for picked types
 // from „mittel“ up; nothing due = no banner.
 //   node dev/unit/warnungen_banner.mjs
-// @deckt: custom_components/casora/scripts/local/55-alerts.js custom_components/casora/scripts/local/01-basis.js#casoraWarnings
+// @deckt: custom_components/hestara/scripts/local/55-alerts.js custom_components/hestara/scripts/local/01-basis.js#hestaraWarnings
 import fs from 'node:fs';
 import assert from 'node:assert/strict';
 
 const R = (p) => fs.readFileSync(new URL(p, import.meta.url), 'utf8');
-const basis = R('../../custom_components/casora/scripts/local/01-basis.js');
-const block = basis.match(/  window\.casoraWarnings = \(function \(\) \{[\s\S]*?\n  \}\)\(\);\n/);
-assert.ok(block, 'casoraWarnings block in 01-basis.js');
-globalThis.window = { CASORA_SETTINGS: {} };
-// The Display zone helpers as UTC stand-ins (casora-time.js, 01-basis.js hhmm).
-window.casoraHHMM = (v) => new Date(v).toISOString().slice(11, 16);
-window.casoraDayStart = (v, h, n) => { const d = new Date(typeof v === 'number' ? v : Date.parse(v)); return Date.UTC(d.getUTCFullYear(), d.getUTCMonth(), d.getUTCDate() + (n || 0)); };
-window.casoraSettings = (k) => (k ? window.CASORA_SETTINGS[k] || {} : window.CASORA_SETTINGS);
+const basis = R('../../custom_components/hestara/scripts/local/01-basis.js');
+const block = basis.match(/  window\.hestaraWarnings = \(function \(\) \{[\s\S]*?\n  \}\)\(\);\n/);
+assert.ok(block, 'hestaraWarnings block in 01-basis.js');
+globalThis.window = { HESTARA_SETTINGS: {} };
+// The Display zone helpers as UTC stand-ins (hestara-time.js, 01-basis.js hhmm).
+window.hestaraHHMM = (v) => new Date(v).toISOString().slice(11, 16);
+window.hestaraDayStart = (v, h, n) => { const d = new Date(typeof v === 'number' ? v : Date.parse(v)); return Date.UTC(d.getUTCFullYear(), d.getUTCMonth(), d.getUTCDate() + (n || 0)); };
+window.hestaraSettings = (k) => (k ? window.HESTARA_SETTINGS[k] || {} : window.HESTARA_SETTINGS);
 new Function('window', block[0])(window);
-new Function('window', R('../../custom_components/casora/scripts/local/55-alerts.js'))(window);
-const A = window.casoraAlerts;
-assert.ok(A, 'casoraAlerts');
+new Function('window', R('../../custom_components/hestara/scripts/local/55-alerts.js'))(window);
+const A = window.hestaraAlerts;
+assert.ok(A, 'hestaraAlerts');
 
 const NOW = Date.parse('2026-12-08T10:00:00+01:00');
 const iso = (h) => new Date(NOW + h * 3600000).toISOString();
@@ -185,16 +185,16 @@ const house = () => {
   const quiet = house();
   quiet.states['sensor.testland_current_warning_level'] = { entity_id: 'sensor.testland_current_warning_level', state: '0', attributes: { warning_count: 0 } };
   ['1', '2'].forEach((n) => { quiet.states['binary_sensor.teststadt_warnung_' + n].state = 'off'; });
-  window.CASORA_SETTINGS = {};
+  window.HESTARA_SETTINGS = {};
   assert.equal(A.state(quiet, NOW), null, 'nothing due: no banner (pollen not picked)');
   assert.equal(A.banner(quiet, {}), '');
-  window.CASORA_SETTINGS = { alerts: { pollen: ['birch'] } };
+  window.HESTARA_SETTINGS = { alerts: { pollen: ['birch'] } };
   const s0 = A.state(quiet, NOW);
   assert.equal(s0.warn, null);
   assert.equal(s0.pollen.text, 'Birke stark');
-  window.CASORA_SETTINGS = { alerts: { banner: false, pollen: ['birch'] } };
+  window.HESTARA_SETTINGS = { alerts: { banner: false, pollen: ['birch'] } };
   assert.equal(A.state(house(), NOW), null, 'switched off');
-  window.CASORA_SETTINGS = { alerts: { pollen: ['birch', 'grasses'] } };
+  window.HESTARA_SETTINGS = { alerts: { pollen: ['birch', 'grasses'] } };
   const s = A.state(house(), NOW);
   assert.equal(s.warn.text, 'Sturmböen · bis 17:00 · +1 weitere');
   assert.equal(A.until(null, iso(20), NOW), 'bis morgen 05:00', 'an end tomorrow names the day');
@@ -203,7 +203,7 @@ const house = () => {
   assert.equal(s.pollen.text, 'Birke stark · Gräser mittel');
   assert.deepEqual(s.ids.slice().sort(), ['binary_sensor.teststadt_warnung_1', 'binary_sensor.teststadt_warnung_2', 'sensor.testland_current_warning_level']);
   const html = A.banner(house(), { place: 'home' });
-  assert.match(html, /data-casora-alerts/);
+  assert.match(html, /data-hestara-alerts/);
   assert.match(html, /role="button"/);
   assert.match(html, /mdi:flower-pollen/);
   // Texts are escaped.
@@ -212,13 +212,13 @@ const house = () => {
   h.states['sensor.testland_current_warning_level'].attributes.warning_1_headline = '<b>x</b>';
   const bad = A.banner(h, { place: 'phone' });
   assert.ok(!/<img/.test(bad) && /&lt;img/.test(bad), 'escaped');
-  window.CASORA_SETTINGS = {};
+  window.HESTARA_SETTINGS = {};
 }
 
 // ── 8. Redraw: a card that drew no banner is drawn again once a warning comes (button-card alone would not) ──
 {
   const kicks = [];
-  window.casoraKickAll = (reason, f) => kicks.push([reason, f]);
+  window.hestaraKickAll = (reason, f) => kicks.push([reason, f]);
   const quiet = house();
   quiet.states['sensor.testland_current_warning_level'] = { entity_id: 'sensor.testland_current_warning_level', state: '0', attributes: { warning_count: 0 } };
   ['1', '2'].forEach((n) => { quiet.states['binary_sensor.teststadt_warnung_' + n].state = 'off'; });
@@ -230,17 +230,17 @@ const house = () => {
   cur = house();
   A.recheck();
   assert.equal(kicks.length, 1, 'a new warning redraws');
-  assert.equal(kicks[0][1]({ _config: { name: "[[[ window.casoraAlerts.banner(hass) ]]]" } }), true, 'the banner cards');
+  assert.equal(kicks[0][1]({ _config: { name: "[[[ window.hestaraAlerts.banner(hass) ]]]" } }), true, 'the banner cards');
   assert.equal(kicks[0][1]({ _config: { name: 'x', custom_fields: { a: 'y' } } }), false, 'not the others');
   A.recheck();
   assert.equal(kicks.length, 1, 'once per change');
   delete globalThis.document;
-  delete window.casoraKickAll;
+  delete window.hestaraKickAll;
 }
 
-// ── 9. The weather warning tile and the bell read NINA's 2026.11 slot the same way (casoraWarnings.of with hass) ──
+// ── 9. The weather warning tile and the bell read NINA's 2026.11 slot the same way (hestaraWarnings.of with hass) ──
 {
-  const WR = window.casoraWarnings, h = house(), id = 'binary_sensor.teststadt_warnung_1';
+  const WR = window.hestaraWarnings, h = house(), id = 'binary_sensor.teststadt_warnung_1';
   h.states[id].attributes.id = 'mow.9';  // a warning section 5 did not ask get_details for (its answer said Minor)
   assert.equal(WR.isNina(h.entities[id]), true, 'a NINA slot by the registry');
   assert.equal(WR.isNina(h.entities['sensor.teststadt_headline_1']), false, 'its diagnostics are no slot');

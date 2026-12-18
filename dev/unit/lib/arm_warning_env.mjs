@@ -4,7 +4,7 @@
 // All devices and names are invented.
 import fs from 'node:fs';
 
-const read = (p) => fs.readFileSync(new URL('../../../custom_components/casora/' + p, import.meta.url), 'utf8');
+const read = (p) => fs.readFileSync(new URL('../../../custom_components/hestara/' + p, import.meta.url), 'utf8');
 
 export function armEnv() {
   globalThis.window = globalThis;
@@ -12,7 +12,7 @@ export function armEnv() {
   globalThis.customElements = { whenDefined: () => new Promise(() => {}), get: () => null };
   new Function(read('scripts/local/00-finder.js'))();
 
-  const core = read('scripts/casora-core.js');
+  const core = read('scripts/hestara-core.js');
   const block = (start, end) => { const i = core.indexOf(start); return core.slice(i, core.indexOf(end, i) + end.length); };
 
   const env = { states: {}, host: null, shown: {} };
@@ -32,13 +32,13 @@ export function armEnv() {
     },
   };
   // One shared window in the browser: the core finds the finder's globals there.
-  const w = { addEventListener() {}, casoraHaptic() {} };
-  Object.keys(globalThis).filter((k) => k.startsWith('casora')).forEach((k) => { w[k] = globalThis[k]; });
+  const w = { addEventListener() {}, hestaraHaptic() {} };
+  Object.keys(globalThis).filter((k) => k.startsWith('hestara')).forEach((k) => { w[k] = globalThis[k]; });
   new Function('window', 'document', 'WeakSet', 'CustomEvent', 'setTimeout',
-    block('(function () {\n  var hassUser', '})();\n') + block('(function () {\n  if (window.__casoraAskFirst)', '})();\n'))(
+    block('(function () {\n  var hassUser', '})();\n') + block('(function () {\n  if (window.__hestaraAskFirst)', '})();\n'))(
     w, doc, WeakSet, class {}, () => {});
   // The finder's badge functions ask the core's "Who sees this?" through the global window.
-  globalThis.casoraSeesEntity = w.casoraSeesEntity;
+  globalThis.hestaraSeesEntity = w.hestaraSeesEntity;
   env.w = w;
   return env;
 }

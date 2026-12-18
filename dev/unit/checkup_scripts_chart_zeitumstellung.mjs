@@ -1,4 +1,4 @@
-// Checkup 10/2026: casora-chart – Ticks ab 2 h liefen über die Zeitumstellung in festen ms weiter
+// Checkup 10/2026: hestara-chart – Ticks ab 2 h liefen über die Zeitumstellung in festen ms weiter
 // und standen danach um eine Stunde versetzt (1/7/13/19 Uhr statt 0/6/12/18). Erwartet: lokal gezählt,
 // eine im Frühjahr fehlende Uhrzeit (2 Uhr) entfällt.
 //   node dev/unit/checkup_scripts_chart_zeitumstellung.mjs
@@ -6,10 +6,10 @@ process.env.TZ = 'Europe/Berlin';
 import fs from 'node:fs';
 import assert from 'node:assert/strict';
 
-const src = fs.readFileSync(new URL('../../custom_components/casora/scripts/casora-chart.js', import.meta.url), 'utf8');
-const win = { casoraLocale: () => 'de', casoraTr: (s) => s };
+const src = fs.readFileSync(new URL('../../custom_components/hestara/scripts/hestara-chart.js', import.meta.url), 'utf8');
+const win = { hestaraLocale: () => 'de', hestaraTr: (s) => s };
 new Function('window', 'customElements', src)(win, undefined);
-const C = win.casoraChart;
+const C = win.hestaraChart;
 const hours = (ticks) => ticks.map((x) => new Date(x.t).getHours());
 const seen = new Set();
 

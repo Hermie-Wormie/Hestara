@@ -1,24 +1,24 @@
 // Now-playing progress (25.10.2026): reported "⏮ restarts the same song, the bar keeps the old position".
 //   node dev/unit/np_progress.mjs
-// Checks without a browser: (1) window._casoraNPPos (casora-core.js, block casora-np-progress) derives the
+// Checks without a browser: (1) window._hestaraNPPos (hestara-core.js, block hestara-np-progress) derives the
 // position from the latest media_position + media_position_updated_at - forward, restart of the same
-// title, seek backwards, paused, no duration; (2) after ⏮/⏭ (_casoraNPSkipMark) the bar restarts from 0
+// title, seek backwards, paused, no duration; (2) after ⏮/⏭ (_hestaraNPSkipMark) the bar restarts from 0
 // until HA reports a new position or timestamp, at most 5 s; (3) the soft list (09-weich-wiedergabe.js)
-// draws its bars from that helper; (4) the _casoraNP memo signature includes position and duration;
-// (5) ⏮/⏭ glyphs (09 paths, casora-icons.js, 05 override) have their drawn shape centred in the 24-unit box.
+// draws its bars from that helper; (4) the _hestaraNP memo signature includes position and duration;
+// (5) ⏮/⏭ glyphs (09 paths, hestara-icons.js, 05 override) have their drawn shape centred in the 24-unit box.
 import fs from 'node:fs';
 import vm from 'node:vm';
 import assert from 'node:assert/strict';
 
-const root = new URL('../../custom_components/casora/scripts/', import.meta.url);
-const core = fs.readFileSync(new URL('casora-core.js', root), 'utf8');
-const a = core.indexOf('// casora-np-progress:start'), b = core.indexOf('// casora-np-progress:end');
-assert.ok(a > 0 && b > a, 'block casora-np-progress missing');
+const root = new URL('../../custom_components/hestara/scripts/', import.meta.url);
+const core = fs.readFileSync(new URL('hestara-core.js', root), 'utf8');
+const a = core.indexOf('// hestara-np-progress:start'), b = core.indexOf('// hestara-np-progress:end');
+assert.ok(a > 0 && b > a, 'block hestara-np-progress missing');
 const events = [];
 const w = { dispatchEvent: (e) => events.push(e) };
 w.window = w;
 new Function('window', 'CustomEvent', core.slice(a, b))(w, class { constructor(t, o) { this.type = t; this.detail = o && o.detail; } });
-const P = w._casoraNPPos;
+const P = w._hestaraNPPos;
 assert.equal(typeof P, 'function');
 const near = (x, y, msg) => assert.ok(Math.abs(x - y) < 0.01, msg + ': ' + x + ' vs ' + y);
 
@@ -54,8 +54,8 @@ const realNow = Date.now;
 let fake = T0;
 Date.now = () => fake;
 const states = { [E]: { attributes: { media_position: 180, media_position_updated_at: new Date(T0 - 2000).toISOString() } } };
-w._casoraNPSkipMark(E, states);
-assert.equal(events.at(-1).type, 'casora-np-skip');
+w._hestaraNPSkipMark(E, states);
+assert.equal(events.at(-1).type, 'hestara-np-skip');
 const stale = { entity: E, pos: 180, dur: 300, posAt: states[E].attributes.media_position_updated_at, playing: true };
 r = P(stale, T0 + 1500);
 assert.ok(r.skip, 'skip active'); near(r.pos, 1.5, 'optimistic restart runs from 0');
@@ -64,12 +64,12 @@ near(P({ entity: 'media_player.other', pos: 100, dur: 300, posAt: T0, playing: f
 // HA reports (new position, possibly with the same timestamp - players that send only on change) → HA wins.
 r = P({ ...stale, pos: 2 }, T0 + 2500);
 assert.ok(!r.skip, 'reported → no skip'); near(r.pos, 2 + 4.5, 'HA value after report');
-assert.ok(!(E in w._casoraNPSkips), 'skip dropped after report');
+assert.ok(!(E in w._hestaraNPSkips), 'skip dropped after report');
 // New timestamp alone also counts as a report.
-w._casoraNPSkipMark(E, states);
+w._hestaraNPSkipMark(E, states);
 assert.ok(!P({ ...stale, posAt: T0 + 100 }, T0 + 200).skip, 'new timestamp → reported');
 // HA silent: after 5 s the bar falls back to HA's value.
-w._casoraNPSkipMark(E, states);
+w._hestaraNPSkipMark(E, states);
 assert.ok(P(stale, T0 + 4900).skip, 'still optimistic at 4.9 s');
 r = P(stale, T0 + 5200);
 assert.ok(!r.skip, 'expired after 5 s'); near(r.pos, 180 + 7.2, 'HA value after expiry');
@@ -82,13 +82,13 @@ const ctx = vm.createContext({ window: win, document: {}, setTimeout: () => 0, s
 win.window = win;
 const soft = fs.readFileSync(new URL('local/09-weich-wiedergabe.js', root), 'utf8');
 vm.runInContext(soft, ctx);
-assert.ok(/function pct\(r\)[\s\S]{0,400}_casoraNPPos/.test(soft), '09 pct() uses _casoraNPPos');
+assert.ok(/function pct\(r\)[\s\S]{0,400}_hestaraNPPos/.test(soft), '09 pct() uses _hestaraNPPos');
 assert.ok(/if \(r\.bar && bar\) bar\.style\.width = pct\(r\)/.test(soft), '09 progress() also updates paused bars');
-assert.ok(/_casoraNPSkipMark\(r\.live/.test(soft), '09 skip() marks the optimistic restart');
+assert.ok(/_hestaraNPSkipMark\(r\.live/.test(soft), '09 skip() marks the optimistic restart');
 
-// (4) Memo signature of _casoraNP carries position and duration (restart without a new timestamp).
-const memo = core.slice(core.indexOf('window._casoraNP = function (states, V)'), core.indexOf('window._casoraNP._casoraCore = true'));
-assert.ok(/a\.media_position \?\? ''/.test(memo) && /a\.media_duration \?\? ''/.test(memo), '_casoraNP signature lacks position/duration');
+// (4) Memo signature of _hestaraNP carries position and duration (restart without a new timestamp).
+const memo = core.slice(core.indexOf('window._hestaraNP = function (states, V)'), core.indexOf('window._hestaraNP._hestaraCore = true'));
+assert.ok(/a\.media_position \?\? ''/.test(memo) && /a\.media_duration \?\? ''/.test(memo), '_hestaraNP signature lacks position/duration');
 
 // (5) Glyph ink centred: sample every segment (M/L/Q, absolute) and compare the ink box centre with 12.
 function inkBox(d, sx = 1, tx = 0) {
@@ -113,7 +113,7 @@ for (const [n, d] of [['09 next', NPsoft], ['09 prev', PPsoft]]) {
   const c = inkBox(d);
   assert.ok(Math.abs(c.cx - 12) < 0.02 && Math.abs(c.cy - 12) < 0.05, n + ' ink centre ' + JSON.stringify(c));
 }
-const icons = fs.readFileSync(new URL('casora-icons.js', root), 'utf8');
+const icons = fs.readFileSync(new URL('hestara-icons.js', root), 'utf8');
 const fromUri = (src, re) => {
   const svg = decodeURIComponent(src.match(re)[1]);
   const [, s, tx, ty] = svg.match(/scale\(([\d.]+)\) translate\((-?[\d.]+) (-?[\d.]+)\)/).map(Number);

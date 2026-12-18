@@ -1,4 +1,4 @@
-// @deckt: custom_components/casora/scripts/local/12-tanken.js#K.viewHtml
+// @deckt: custom_components/hestara/scripts/local/12-tanken.js#K.viewHtml
 // Fuel prices popup: a Home fuel type with the Fuel Prices source carries radius_km (backend, tanken_radius_test.py).
 // The map then takes the existing radius path: ring with its km label, footer line, map reach = the radius (so the
 // zoom is that of the radius, not of the farthest station). The zoom itself is only reachable through the HA map.
@@ -6,8 +6,8 @@
 import fs from 'node:fs';
 import assert from 'node:assert/strict';
 
-const SRC = fs.readFileSync(new URL('../../custom_components/casora/scripts/local/12-tanken.js', import.meta.url), 'utf8');
-const SID = 'sensor.casora_tanken_home_e10';
+const SRC = fs.readFileSync(new URL('../../custom_components/hestara/scripts/local/12-tanken.js', import.meta.url), 'utf8');
+const SID = 'sensor.hestara_tanken_home_e10';
 const station = (n, x, y, p) => ({ n, b: 'B', p, o: true, d: 2, x, y, lat: 54.31, lng: 10.0 });
 const states = (radius_km, stations) => ({
   [SID]: { entity_id: SID, state: '1.999', last_updated: '2026-12-01T10:00:00+00:00',
@@ -22,10 +22,10 @@ win.document = { querySelector: () => ({ hass: { entities: {}, locale: { languag
 win.addEventListener = () => {};
 win.requestAnimationFrame = () => 0;
 win.MutationObserver = class { observe() {} disconnect() {} };
-win._casoraUI = { line: (a) => `<line>${a}</line>`, label: (x) => `<label>${x}</label>`, group: () => '<group/>',
+win._hestaraUI = { line: (a) => `<line>${a}</line>`, label: (x) => `<label>${x}</label>`, group: () => '<group/>',
   segments: () => '<seg/>', tokens: {} };
 new Function(SRC)();
-const K = win._casoraTank;
+const K = win._hestaraTank;
 
 const view = (st) => K.viewHtml(SID, st, 'guenstig', false, 0, {});
 const pinX = (html) => Number(/class="ct-pin"[^>]*><rect x="([\d.]+)"/.exec(html)[1]);

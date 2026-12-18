@@ -20,7 +20,7 @@ const sandbox = {
   setTimeout: (fn, ms) => { timers.push({ fn, at: now + ms }); return timers.length; }, clearTimeout() {}, ResizeObserver: class { observe() {} disconnect() {} },
   Date: { now: () => now },
 };
-const src = fs.readFileSync(new URL('../../custom_components/casora/scripts/smart-row.js', import.meta.url), 'utf8');
+const src = fs.readFileSync(new URL('../../custom_components/hestara/scripts/smart-row.js', import.meta.url), 'utf8');
 new Function(...Object.keys(sandbox), src)(...Object.values(sandbox));
 assert.ok(RowClass, 'Klasse definiert');
 assert.ok(listeners.get('pointerdown')?.size, 'Bedienung wird seitenweit gemerkt');
@@ -38,7 +38,7 @@ const tick = () => { timers.sort((a, b) => a.at - b.at); const t = timers.shift(
 const tap = () => listeners.get('pointerdown').forEach((fn) => fn());
 
 // 1) Zustand ändert sich, niemand bedient → nach SORT_DELAY sortiert.
-win._casoraLastInput = 0;
+win._hestaraLastInput = 0;
 row._scheduleSort();
 tick();
 assert.equal(sorted, 1, 'ohne Bedienung wird umsortiert');
@@ -51,14 +51,14 @@ assert.equal(sorted, 1, 'direkt nach dem Tippen kein Umsortieren');
 now += 1000; tap();            // tippt erneut
 while (timers.length && sorted === 1) tick();
 assert.equal(sorted, 2, 'nach Ruhe doch umsortiert');
-assert.ok(now - win._casoraLastInput >= 2000, 'erst nach mindestens 2 s Ruhe');
+assert.ok(now - win._hestaraLastInput >= 2000, 'erst nach mindestens 2 s Ruhe');
 
 // 3) Popup offen → wartet, bis es zu ist.
-win.casoraPopup = { surface: {} };
+win.hestaraPopup = { surface: {} };
 row._scheduleSort();
 for (let i = 0; i < 5; i++) tick();
 assert.equal(sorted, 2, 'bei offenem Popup kein Umsortieren');
-win.casoraPopup.surface = null;
+win.hestaraPopup.surface = null;
 tick();
 assert.equal(sorted, 3, 'nach dem Schließen umsortiert');
 
@@ -74,14 +74,14 @@ assert.equal(sorted, 4, 'Maus weg: umsortiert');
 
 // 4b) A pointer merely resting over the row holds a right-away sort back only briefly.
 hover = true;
-win._casoraLastInput = now - 60000;
+win._hestaraLastInput = now - 60000;
 row._scheduleSort();
 while (timers.length && sorted === 4) tick();
 assert.equal(sorted, 5, 'Maus ruht nur: trotzdem umsortiert');
 hover = false;
 
 // 5) Filterwechsel ohne Animation (Handy) bleibt sofort.
-win._casoraNoFilterAnim = true;
+win._hestaraNoFilterAnim = true;
 now += 10; tap();
 row._scheduleSort();
 tick();

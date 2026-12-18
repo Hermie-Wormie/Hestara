@@ -1,6 +1,6 @@
 // @zustand: arbeit
 // @parallel: ui
-// @deckt: custom_components/casora/panel/casora-panel-settings.js custom_components/casora/panel/casora-panel-b.js custom_components/casora/panel/casora-panel-updates.js custom_components/casora/panel/casora-panel-versions.js
+// @deckt: custom_components/hestara/panel/hestara-panel-settings.js custom_components/hestara/panel/hestara-panel-b.js custom_components/hestara/panel/hestara-panel-updates.js custom_components/hestara/panel/hestara-panel-versions.js
 // Issue #122 (26.11.11, desktop 1912 × 948): with Settings › "Tapping & tablet" open, "Edit tile" on a tile of the
 // preview did nothing: the settings page stayed and the tile editor did not open; only after closing the settings
 // first it worked. Expected: a click on a tile (or badge, room title …) in the preview leaves the open page

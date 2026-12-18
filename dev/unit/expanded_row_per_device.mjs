@@ -1,28 +1,28 @@
-// u05-09 (review 26.11.2026): the badges' sub-rows hang on the helper input_select.casora_expanded_row, one value for
+// u05-09 (review 26.11.2026): the badges' sub-rows hang on the helper input_select.hestara_expanded_row, one value for
 // the whole house – a badge tapped on one device opened the row on every screen, and a fresh page showed what someone
-// else had left open. Owner: remember the open row per device. window._casoraRow rewrites the helper on the way into
-// every Casora button-card (lazy-hass setter) with this device's value (localStorage); a tap through the card's hass
-// sets it here and still writes the helper; a change by no person (Casora's „media“ on playback, an automation) is
+// else had left open. Owner: remember the open row per device. window._hestaraRow rewrites the helper on the way into
+// every Hestara button-card (lazy-hass setter) with this device's value (localStorage); a tap through the card's hass
+// sets it here and still writes the helper; a change by no person (Hestara's „media“ on playback, an automation) is
 // followed. Invented ids.
 //   node dev/unit/expanded_row_per_device.mjs
-// @deckt: custom_components/casora/scripts/casora-core.js#_casoraRow
+// @deckt: custom_components/hestara/scripts/hestara-core.js#_hestaraRow
 import fs from 'node:fs';
 import assert from 'node:assert/strict';
 
-const SRC = fs.readFileSync(new URL('../../custom_components/casora/scripts/casora-core.js', import.meta.url), 'utf8');
-const a = SRC.indexOf('(function () {\n  if (window._casoraRow) return;');
-assert.ok(a > -1, '_casoraRow module');
+const SRC = fs.readFileSync(new URL('../../custom_components/hestara/scripts/hestara-core.js', import.meta.url), 'utf8');
+const a = SRC.indexOf('(function () {\n  if (window._hestaraRow) return;');
+assert.ok(a > -1, '_hestaraRow module');
 const b = SRC.indexOf('\n})();\n', a);
 const mod = SRC.slice(a, b + 6);
 
 const boot = (stored) => {
-  const store = new Map(stored ? [['casora_expanded_row', stored]] : []);
+  const store = new Map(stored ? [['hestara_expanded_row', stored]] : []);
   const win = {};
   const ls = { getItem: (k) => (store.has(k) ? store.get(k) : null), setItem: (k, v) => store.set(k, String(v)) };
   new Function('window', 'localStorage', mod)(win, ls);
-  return { R: win._casoraRow, store };
+  return { R: win._hestaraRow, store };
 };
-const E = 'input_select.casora_expanded_row';
+const E = 'input_select.hestara_expanded_row';
 const ent = (state, user, t) => ({ entity_id: E, state, last_changed: new Date(t).toISOString(), attributes: { options: ['none', 'lights', 'security', 'media'] },
   context: { id: 'c' + t, user_id: user || null, parent_id: null } });
 const calls = [];
@@ -49,13 +49,13 @@ assert.equal(R.get(), 'lights');
 assert.deepEqual(calls.at(-1), { type: 'call_service', domain: 'input_select', service: 'select_option', service_data: { entity_id: E, option: 'lights' } }, 'the helper is still written');
 assert.ok(redrawn > 0, 'the cards of this device redraw at once');
 assert.equal(R.apply(h, null).states[E].state, 'lights', 'shown open here');
-assert.equal(JSON.parse(store.get('casora_expanded_row')).v, 'lights', 'kept in this browser');
+assert.equal(JSON.parse(store.get('hestara_expanded_row')).v, 'lights', 'kept in this browser');
 
 // 3. Another person opens another row later: not here.
 h = hassOf(ent('security', 'someone_else', Date.now() + 1000));
 assert.equal(R.apply(h, null).states[E].state, 'lights', 'a later tap elsewhere does not change this device');
 
-// 4. Casora's own „media“ on playback (no person): followed, as before.
+// 4. Hestara's own „media“ on playback (no person): followed, as before.
 h = hassOf(ent('media', null, Date.now() + 2000));
 assert.equal(R.apply(h, null).states[E].state, 'media', 'a change by no person is followed');
 
@@ -70,13 +70,13 @@ assert.equal(R.apply(out, null), out, 'already rewritten');
 assert.equal(R.apply({ states: { [E]: { state: 'climate' } }, connection: conn }, null).states[E].state, 'climate');
 
 // 6. After a reload the device keeps its row.
-({ R } = boot(store.get('casora_expanded_row')));
+({ R } = boot(store.get('hestara_expanded_row')));
 assert.equal(R.apply(hassOf(ent('lights', 'someone_else', T0)), null).states[E].state, 'security', 'remembered after reload');
 
 // 7. No helper: nothing to do.
 const bare = { states: {}, callService: () => {} };
 assert.equal(R.apply(bare, null), bare);
 
-// 8. Every Casora button-card goes through it (the lazy-hass setter).
-assert.match(SRC, /if \(mine && h && window\._casoraRow\) h = window\._casoraRow\.apply\(h, this\);/, 'setter rewrites');
+// 8. Every Hestara button-card goes through it (the lazy-hass setter).
+assert.match(SRC, /if \(mine && h && window\._hestaraRow\) h = window\._hestaraRow\.apply\(h, this\);/, 'setter rewrites');
 console.log('expanded_row_per_device: ok');

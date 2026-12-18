@@ -6,7 +6,7 @@
 // Farbvorgaben. Der Zeitplan-Schalter markiert je nach Lampe die richtige Zeile (HeliaLux „manuelle
 // Farbsimulation“ an = Home Assistant, Chihiros „Auto-Modus“ an = Programm der Lampe). Die Kachel zeigt die
 // Wassertemperatur vorn und warnt aus dem Soll-Bereich (temp_min/temp_max).
-// Testbecken A/B aus dev/casora_mock/aquarium.py; die Kacheln entstehen nur im Browser, Dienstaufrufe werden
+// Testbecken A/B aus dev/hestara_mock/aquarium.py; die Kacheln entstehen nur im Browser, Dienstaufrufe werden
 // abgefangen (nichts wird in HA geschaltet).
 // v3 (31.10./01.11.2026, popup-richtlinien-v3 §8 and the rework of the aquarium popup): the tank popup is the water
 // temperature as the stage (S7, the target range under it), the light as a row and the lamp's channels as a list with
@@ -15,7 +15,7 @@
 // (owner, draft C2): the profiles as moons, „Programm ›“ as a row.
 // The brightness is the dial of the aquarium light popup (light_stage).
 // 26.11.9 (r522): the channels are lines of one list (.aq-cr, name in aria-label) instead of single pills (.hui-sl).
-import { open, casoraDashboards, dashboard, check, need, finish, fakeStates } from './lib.mjs';
+import { open, hestaraDashboards, dashboard, check, need, finish, fakeStates } from './lib.mjs';
 
 const A = { entity: 'sensor.testbecken_a_wassertemperatur', name: 'Testbecken A', variables: { tank_name: 'Testbecken A',
   light_entity: 'light.testbecken_a_lampe', light_schedule_switch: 'switch.testbecken_a_manuelle_farbsimulation',
@@ -25,10 +25,10 @@ const B = { entity: 'sensor.testbecken_b_wassertemperatur', name: 'Testbecken B'
   light_entity: 'light.testbecken_b_lampe', light_schedule_switch: 'switch.testbecken_b_auto_modus',
   light_profile: 'select.testbecken_b_modus', temp_min: 24, temp_max: 26 } };
 
-const all = await casoraDashboards();
+const all = await hestaraDashboards();
 const desk = all.find((d) => !d.mobile && d.url === 'qa-arbeit') || all.find((d) => !d.mobile);
 const phone = all.find((d) => d.mobile && d.url === (desk && desk.url) + '-mobile') || all.find((d) => d.mobile);
-await need('Casora-Dashboards (Desktop + Handy)', desk && phone, all.map((d) => d.url));
+await need('Hestara-Dashboards (Desktop + Handy)', desk && phone, all.map((d) => d.url));
 
 // Kachel im Browser anlegen (über die erste sichtbare Kachel der Ansicht); Dienstaufrufe abfangen.
 const mount = (pg, t) => pg.evaluate(async (t) => {
@@ -45,7 +45,7 @@ const mount = (pg, t) => pg.evaluate(async (t) => {
   if (window.__qaTile) { window.__qaTile.remove(); window.__qaTile = null; }
   const old = window.__pierce('button-card').find((b) => { const r = b.getBoundingClientRect(); return r.width > 120 && r.width < 420 && r.height > 60 && r.top > 100; });
   const el = document.createElement('button-card');
-  el.setConfig({ type: 'custom:button-card', template: 'casora_aquarium_tank', entity: t.entity, name: t.name, variables: t.variables });
+  el.setConfig({ type: 'custom:button-card', template: 'hestara_aquarium_tank', entity: t.entity, name: t.name, variables: t.variables });
   el.hass = ha.hass;
   if (old) old.parentNode.insertBefore(el, old); else document.body.appendChild(el);
   window.__qaTile = el;
@@ -60,29 +60,29 @@ const tileText = (pg) => pg.evaluate(async () => {
   return s ? s.textContent.replace(/\s+/g, ' ').trim() : '';
 });
 const openPopup = async (pg) => {
-  await pg.evaluate(() => { if (window.casoraPopup) window.casoraPopup.close(); });
+  await pg.evaluate(() => { if (window.hestaraPopup) window.hestaraPopup.close(); });
   await pg.waitForTimeout(600);
   await pg.evaluate(() => {
     const el = window.__qaTile;
     el.addEventListener('hass-action', (ev) => { const act = ev.detail && ev.detail.config && ev.detail.config.tap_action;
-      if (act && act.casora_popup && window.casoraPopup) { ev.stopPropagation(); window.casoraPopup.open(act.casora_popup); } }, { capture: true, once: true });
+      if (act && act.hestara_popup && window.hestaraPopup) { ev.stopPropagation(); window.hestaraPopup.open(act.hestara_popup); } }, { capture: true, once: true });
     el._handleAction({ detail: { action: 'tap' } }, { isIcon: false });
   });
   for (let i = 0; i < 30; i++) {
-    const ok = await pg.evaluate(() => !!(window.casoraPopup && window.casoraPopup.surface) && window.__pierce('.hui-sl, .aq-cr', window.casoraPopup.surface).length > 0);
+    const ok = await pg.evaluate(() => !!(window.hestaraPopup && window.hestaraPopup.surface) && window.__pierce('.hui-sl, .aq-cr', window.hestaraPopup.surface).length > 0);
     if (ok) break;
     await pg.waitForTimeout(250);
   }
   await pg.waitForTimeout(800);
 };
 const popup = (pg) => pg.evaluate(() => {
-  const s = window.casoraPopup && window.casoraPopup.surface;
+  const s = window.hestaraPopup && window.hestaraPopup.surface;
   if (!s) return null;
   const P = (q) => window.__pierce(q, s);
   const box = (e) => { const r = e.getBoundingClientRect(); return { x: r.x, y: r.y, w: r.width, h: r.height }; };
   return {
     text: P('.hui-row, .hui-slbl, .aq-chip, .hui-sl-val').map((e) => e.textContent.replace(/\s+/g, ' ').trim()).join(' | '),
-    sliders: P('.hui-sl, .aq-cr').map((e) => ({ label: e.dataset.casoraLabel || e.getAttribute('aria-label') || '', box: box(e) })),
+    sliders: P('.hui-sl, .aq-cr').map((e) => ({ label: e.dataset.hestaraLabel || e.getAttribute('aria-label') || '', box: box(e) })),
     chips: P('.aq-chip').map((e) => ({ t: e.textContent.trim(), on: e.classList.contains('on'), h: e.getBoundingClientRect().height })),
     sel: P('.hui-row.fb-sel').map((e) => e.textContent.replace(/\s+/g, ' ').trim()),
     jump: P('[data-aq-light]').length,
@@ -93,7 +93,7 @@ const popup = (pg) => pg.evaluate(() => {
 const calls = (pg) => pg.evaluate(() => { const c = window.__qaCalls.slice(); window.__qaCalls.length = 0; return c; });
 const tapText = async (pg, sel, text) => {
   const at = await pg.evaluate(({ sel, text }) => {
-    const e = window.__pierce(sel, window.casoraPopup.surface).find((x) => x.textContent.replace(/\s+/g, ' ').trim().includes(text));
+    const e = window.__pierce(sel, window.hestaraPopup.surface).find((x) => x.textContent.replace(/\s+/g, ' ').trim().includes(text));
     if (!e) return null; e.scrollIntoView({ block: 'center' }); const r = e.getBoundingClientRect(); return { x: r.x + r.width / 2, y: r.y + r.height / 2 };
   }, { sel, text });
   if (!at) return false;
@@ -104,7 +104,7 @@ const tapText = async (pg, sel, text) => {
 };
 const drag = async (pg, label, frac) => {
   const b = await pg.evaluate((label) => {
-    const e = window.__pierce('.hui-sl, .aq-cr', window.casoraPopup.surface).find((x) => (x.dataset.casoraLabel || x.getAttribute('aria-label') || '') === label);
+    const e = window.__pierce('.hui-sl, .aq-cr', window.hestaraPopup.surface).find((x) => (x.dataset.hestaraLabel || x.getAttribute('aria-label') || '') === label);
     if (!e) return null; e.scrollIntoView({ block: 'center' }); const r = e.getBoundingClientRect(); return { x: r.x, y: r.y, w: r.width, h: r.height };
   }, label);
   if (!b) return false;
@@ -120,7 +120,7 @@ const drag = async (pg, label, frac) => {
 
 // ── Desktop ───────────────────────────────────────────────────────────────────
 {
-  const { page } = await open({ width: 1440, height: 1000, scale: 1, dark: false, theme: 'Casora' });
+  const { page } = await open({ width: 1440, height: 1000, scale: 1, dark: false, theme: 'Hestara' });
   await dashboard(page, desk.url + '/0', 3);
   await need('Testbecken im Testhaus (Mock)', await page.evaluate(() => !!document.querySelector('home-assistant').hass.states['light.testbecken_b_lampe']));
 
@@ -181,7 +181,7 @@ const drag = async (pg, label, frac) => {
   // Aquarium light popup (light_stage): the lamp's brightness is the dial – keys step it, the service follows.
   await mount(page, { ...A, variables: { ...A.variables, light_stage: true } });
   await openPopup(page);
-  const dl = await page.evaluate(() => { const d = window.__pierce('[data-casora-stage="S1"] .hui-dl[role="slider"]', window.casoraPopup.surface)[0];
+  const dl = await page.evaluate(() => { const d = window.__pierce('[data-hestara-stage="S1"] .hui-dl[role="slider"]', window.hestaraPopup.surface)[0];
     if (!d) return null; d.focus(); return { label: d.getAttribute('aria-label'), now: Number(d.getAttribute('aria-valuenow')) }; });
   await check('A als Aquarium-Licht: Helligkeit ist das Rad', dl && /Helligkeit/.test(dl.label || ''), dl);
   if (dl) {
@@ -194,9 +194,9 @@ const drag = async (pg, label, frac) => {
   }
   // Owner, 01.11.2026 (draft C2): the lamp's profiles are the dial's moons, „Programm ›“ (Home Assistant / the lamp's
   // program) a row with a sub page; the head speaks of the lamp, not the tank.
-  const mo = await page.evaluate(() => { const s = window.casoraPopup.surface;
-    return { moons: window.__pierce('.hui-moon', s).map((m) => ({ t: m.getAttribute('aria-label'), on: m.classList.contains('on'), svc: m.dataset.casoraSvc || '' })),
-      prog: window.__pierce('[data-casora-page^="aqProgram|"]', s).map((e) => e.textContent.replace(/\s+/g, ' ').trim()),
+  const mo = await page.evaluate(() => { const s = window.hestaraPopup.surface;
+    return { moons: window.__pierce('.hui-moon', s).map((m) => ({ t: m.getAttribute('aria-label'), on: m.classList.contains('on'), svc: m.dataset.hestaraSvc || '' })),
+      prog: window.__pierce('[data-hestara-page^="aqProgram|"]', s).map((e) => e.textContent.replace(/\s+/g, ' ').trim()),
       head: window.__pierce('.hui-hero, [class*="hero"]', s).map((e) => e.textContent.replace(/\s+/g, ' ').trim()).join(' | ') }; });
   await check('A als Aquarium-Licht: Profile als Monde (3, eins gewählt, select_option)', mo.moons.length === 3 && mo.moons.filter((m) => m.on).length === 1
     && mo.moons.every((m) => /select_option/.test(m.svc)), mo.moons);
@@ -207,16 +207,16 @@ const drag = async (pg, label, frac) => {
     c = await calls(page);
     await check('A als Aquarium-Licht: Mond → select.select_option', c.some((x) => x.domain === 'select' && x.service === 'select_option'), c);
   } else await check('A als Aquarium-Licht: Mond „Pflanzen“ da', false, mo.moons);
-  await tapText(page, '[data-casora-page^="aqProgram|"]', 'Programm');
+  await tapText(page, '[data-hestara-page^="aqProgram|"]', 'Programm');
   await page.waitForTimeout(1200);
-  const sub = await page.evaluate(() => window.__pierce('.hui-row', window.casoraPopup.surface).map((e) => e.textContent.replace(/\s+/g, ' ').trim()).join(' | '));
+  const sub = await page.evaluate(() => window.__pierce('.hui-row', window.hestaraPopup.surface).map((e) => e.textContent.replace(/\s+/g, ' ').trim()).join(' | '));
   await check('A als Aquarium-Licht: Unterseite „Programm“ mit beiden Wegen', /Home Assistant/.test(sub) && /Programm der Lampe/.test(sub), sub);
-  await page.evaluate(() => { if (window.casoraPopup) window.casoraPopup.close(); });
+  await page.evaluate(() => { if (window.hestaraPopup) window.hestaraPopup.close(); });
 }
 
 // ── Handy ─────────────────────────────────────────────────────────────────────
 {
-  const { page } = await open({ width: 393, height: 852, mobile: true, scale: 2, dark: true, theme: 'Casora' });
+  const { page } = await open({ width: 393, height: 852, mobile: true, scale: 2, dark: true, theme: 'Hestara' });
   await dashboard(page, phone.url + '/0', 3);
   await mount(page, B);
   const t = await tileText(page);

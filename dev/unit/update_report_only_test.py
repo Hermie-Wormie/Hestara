@@ -1,4 +1,4 @@
-"""Casora's update entity only reports (update.py) – no installer of its own (hacs/default#12143).
+"""Hestara's update entity only reports (update.py) – no installer of its own (hacs/default#12143).
 
   ~/.cache/ha-venv/2026.10.1/bin/python dev/unit/update_report_only_test.py
   uv run --python 3.14 --with homeassistant python dev/unit/update_report_only_test.py
@@ -29,7 +29,7 @@ sys.path.insert(0, ROOT)
 from homeassistant.components import update as ha_update  # noqa: E402
 from homeassistant.components.update import UpdateEntityFeature  # noqa: E402
 
-from custom_components.casora import update  # noqa: E402
+from custom_components.hestara import update  # noqa: E402
 
 fails: list[str] = []
 
@@ -52,7 +52,7 @@ class Hass:
 
 
 REL = {"tag_name": "v99.0.1", "draft": False, "prerelease": False, "body": "- **New:** x",
-       "html_url": "https://github.com/OWNER/casora/releases/tag/v99.0.1", "assets": []}
+       "html_url": "https://github.com/OWNER/hestara/releases/tag/v99.0.1", "assets": []}
 
 
 def tree(path: str) -> dict[str, str]:
@@ -68,18 +68,18 @@ def tree(path: str) -> dict[str, str]:
 
 
 def static_checks() -> None:
-    ent = update.CasoraUpdate(Hass(tempfile.mkdtemp()), SimpleNamespace(entry_id="e0", options={}))
+    ent = update.HestaraUpdate(Hass(tempfile.mkdtemp()), SimpleNamespace(entry_id="e0", options={}))
     feats = ent.supported_features
     check("entity: RELEASE_NOTES only", feats == UpdateEntityFeature.RELEASE_NOTES, repr(feats))
     check("entity: no INSTALL", not (feats & UpdateEntityFeature.INSTALL))
     check("entity: no async_install / async_install_with_progress",
-          "async_install" not in vars(update.CasoraUpdate) and "async_install_with_progress" not in vars(update.CasoraUpdate))
+          "async_install" not in vars(update.HestaraUpdate) and "async_install_with_progress" not in vars(update.HestaraUpdate))
 
     banned_names = {"stage_zip", "swap_in", "install_zip", "_swap_on_stop", "download_release", "release_asset",
                     "async_record_install", "zip_source_prefix", "EVENT_HOMEASSISTANT_STOP", "async_create_issue"}
     banned_modules = {"zipfile", "tempfile", "io"}
     for mod in ("update.py", "update_source.py", "updates.py"):
-        path = os.path.join(ROOT, "custom_components", "casora", mod)
+        path = os.path.join(ROOT, "custom_components", "hestara", mod)
         src = open(path, encoding="utf-8").read()
         tree_ = ast.parse(src)
         names = {n.id for n in ast.walk(tree_) if isinstance(n, ast.Name)} | {
@@ -104,10 +104,10 @@ def static_checks() -> None:
         except OSError:
             pass
     check("HA: update.install requires INSTALL", "SERVICE_INSTALL" in src and "[UpdateEntityFeature.INSTALL]" in src)
-    tpl = json.load(open(os.path.join(ROOT, "dashboards", "casora", "button_card_templates.json"), encoding="utf-8"))
-    content = tpl["casora_popup_updates"]["tap_action"]["casora_popup"]["content"]
+    tpl = json.load(open(os.path.join(ROOT, "dashboards", "hestara", "button_card_templates.json"), encoding="utf-8"))
+    content = tpl["hestara_popup_updates"]["tap_action"]["hestara_popup"]["content"]
     check("popup: Update All only with INSTALL (supported_features & 1)",
-          "(a.supported_features & 1) && !(window._casoraUpdAiBlocked" in content)
+          "(a.supported_features & 1) && !(window._hestaraUpdAiBlocked" in content)
 
 
 HACS_DEVICES: set = set()
@@ -127,11 +127,11 @@ async def runtime_checks() -> None:
         return [REL]
 
     update.fetch_releases = _rels
-    target = hass.config.path("custom_components", "casora")
+    target = hass.config.path("custom_components", "hestara")
     os.makedirs(os.path.join(target, "panel"))
     with open(os.path.join(target, "manifest.json"), "w") as fh:
         json.dump({"version": update.VERSION}, fh)
-    with open(os.path.join(target, "panel", "casora-studio.js"), "w") as fh:
+    with open(os.path.join(target, "panel", "hestara-studio.js"), "w") as fh:
         fh.write("// loader\n")
     before = tree(hass.config.path("custom_components"))
 
@@ -155,15 +155,15 @@ async def runtime_checks() -> None:
     await ent.async_update()
     check("second check: still only reported", ent.latest_version == "99.0.1" and ent.installed_version == update.VERSION)
     check("custom_components untouched", tree(hass.config.path("custom_components")) == before)
-    check("no backups written", not os.path.exists(hass.config.path("casora_sicherungen")))
+    check("no backups written", not os.path.exists(hass.config.path("hestara_sicherungen")))
 
     # With HACS: no own entity (HACS reports), detection unchanged.
     hh = Hass(tempfile.mkdtemp())
     HACS_DEVICES.add(("hacs", update.UPDATE_REPO_ID))
     added.clear()
     await update.async_setup_entry(hh, SimpleNamespace(entry_id="e2", options={}), lambda ents, **k: added.append(ents))
-    check("with HACS: no own update entity", added == [] and hh.data["casora"][update.DATA_HACS] is True)
-    check("with HACS: repo id kept for the HACS page", hh.data["casora"][update.DATA_HACS_ID] == update.UPDATE_REPO_ID)
+    check("with HACS: no own update entity", added == [] and hh.data["hestara"][update.DATA_HACS] is True)
+    check("with HACS: repo id kept for the HACS page", hh.data["hestara"][update.DATA_HACS_ID] == update.UPDATE_REPO_ID)
 
 
 static_checks()

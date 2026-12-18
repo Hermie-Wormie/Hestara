@@ -5,10 +5,10 @@
 // (ohne intelligente Sortierung); am Touchscreen nach langem Drücken ziehen, ohne langes Drücken
 // passiert nichts (die Seite scrollt). Desktop in Chromium, Handy in Chromium und WebKit.
 // Es wird nichts gespeichert.
-import { open, studio, casoraDashboard, check, need, finish, usePage } from './lib.mjs';
+import { open, studio, hestaraDashboard, check, need, finish, usePage } from './lib.mjs';
 
-const dash = await casoraDashboard();
-await need('Casora-Dashboard', dash);
+const dash = await hestaraDashboard();
+await need('Hestara-Dashboard', dash);
 
 // Raum mit mindestens drei sichtbaren Badges wählen.
 const pickRoom = (H) => H(async () => {

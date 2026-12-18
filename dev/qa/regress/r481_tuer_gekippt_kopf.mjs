@@ -1,6 +1,6 @@
 // @zustand: arbeit
 // @parallel: allein
-// @deckt: custom_components/casora/scripts/casora-core.js custom_components/casora/scripts/local/00-finder.js custom_components/casora/scripts/local/18-ziele.js
+// @deckt: custom_components/hestara/scripts/hestara-core.js custom_components/hestara/scripts/local/00-finder.js custom_components/hestara/scripts/local/18-ziele.js
 // A tilted door contradicted itself (README screenshots, 02.11.2026): the doors popup said „Patio Door open“ in the
 // head while its dial said „1 tilted“ and its list „Tilted“; the door's own popup said „Geöffnet“ in the dial and the
 // newest history row although the list it was opened from said „Gekippt“. r460 knows only on/off, never a tilt.
@@ -10,7 +10,7 @@
 //   gruppe    every doors/windows group badge and the security badge: popup head, dial and the tile never say the
 //             door is open while its list row says „Gekippt“ (no „offen“/„Geöffnet“ unless a row really is open)
 // Restores the sensor afterwards.
-import { open, casoraDashboard, dashboard, check, need, finish, atFinish, BASE } from './lib.mjs';
+import { open, hestaraDashboard, dashboard, check, need, finish, atFinish, BASE } from './lib.mjs';
 import { tokens } from '../ws.mjs';
 
 let tok = null;
@@ -30,15 +30,15 @@ const ID = kombi.entity_id;
 atFinish(async () => { await api('POST', 'states/' + ID, { state: kombi.state, attributes: kombi.attributes }).catch(() => {}); });
 await api('POST', 'states/' + ID, { state: 'on', attributes: { ...kombi.attributes, tilt: true } });
 
-const dash = await casoraDashboard();
-await need('a Casora dashboard', dash);
+const dash = await hestaraDashboard();
+await need('a Hestara dashboard', dash);
 const { page } = await open({ width: 1440, height: 900, dark: false });
 await dashboard(page, dash.url, 3);
 await page.waitForFunction((id) => { const s = document.querySelector('home-assistant').hass.states[id]; return s && s.state === 'on' && s.attributes.tilt === true; }, ID);
 
 // Head, dial, list rows and newest history row of the open popup.
 const snap = () => page.evaluate(() => {
-  const s = window.casoraPopup && window.casoraPopup.surface;
+  const s = window.hestaraPopup && window.hestaraPopup.surface;
   if (!s) return null;
   const txt = (e) => (e ? String(e.textContent || '').replace(/[​]/g, '').replace(/\s+/g, ' ').trim() : '');
   const vis = (e) => !!e && e.getClientRects().length > 0;
@@ -67,14 +67,14 @@ const settled = async () => {
   return v;
 };
 const closeAll = async () => {
-  for (let i = 0; i < 4 && await page.evaluate(() => !!(window.casoraPopup && window.casoraPopup.surface)); i++) {
-    await page.evaluate(() => window.casoraPopup.close()); await page.waitForTimeout(450);
+  for (let i = 0; i < 4 && await page.evaluate(() => !!(window.hestaraPopup && window.hestaraPopup.surface)); i++) {
+    await page.evaluate(() => window.hestaraPopup.close()); await page.waitForTimeout(450);
   }
 };
 const OPEN_WORD = /\boffen\b|geöffnet/i;
 
 // ── the door's own popup ──
-await page.evaluate((id) => window._casoraZiele.openMeasure(id), ID);
+await page.evaluate((id) => window._hestaraZiele.openMeasure(id), ID);
 const one = await settled();
 await need('the door popup opens', one, one);
 await check(`einzeln: dial says „Gekippt“ (dial „${one.stage}“)`, one.stage === 'Gekippt', one);
@@ -86,12 +86,12 @@ await closeAll();
 // Since w02-03 (26.11.2026, intended) the room card builds its security sub-badge row (doors/windows) only once that
 // row is expanded, so open it first; the security badge itself only toggles the row on the desktop, so it goes last.
 await page.evaluate(() => document.querySelector('home-assistant').hass.callService('input_select', 'select_option',
-  { entity_id: 'input_select.casora_expanded_row', option: 'security' }).catch(() => {}));
+  { entity_id: 'input_select.hestara_expanded_row', option: 'security' }).catch(() => {}));
 await page.waitForTimeout(2500);
 const badges = (await page.evaluate(() => window.__pierce('button-card').map((b, i) => {
   const t = [].concat((b._config || {}).template || []), r = b.getBoundingClientRect();
   return { i, t: t.join('+'), w: r.width };
-}).filter((x) => x.w > 20 && /casora_badge_(contact_group|security_group)\b/.test(x.t))))
+}).filter((x) => x.w > 20 && /hestara_badge_(contact_group|security_group)\b/.test(x.t))))
   .sort((a, b) => /security_group/.test(a.t) - /security_group/.test(b.t));
 await need('a doors/windows or security badge on the dashboard', badges.length, badges);
 let seen = 0;
@@ -102,7 +102,7 @@ for (const b of badges) {
         .map((k) => String(k.textContent || '').trim()).filter(Boolean).join(' ') }; }, b.i);
   await page.waitForTimeout(250);
   await page.mouse.click(at.x, at.y);
-  for (let t1 = Date.now(); Date.now() - t1 < 3500 && !await page.evaluate(() => !!(window.casoraPopup && window.casoraPopup.surface)); ) await page.waitForTimeout(200);
+  for (let t1 = Date.now(); Date.now() - t1 < 3500 && !await page.evaluate(() => !!(window.hestaraPopup && window.hestaraPopup.surface)); ) await page.waitForTimeout(200);
   const s = await settled();
   await closeAll();
   if (!s) continue;

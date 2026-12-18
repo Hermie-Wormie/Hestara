@@ -1,7 +1,7 @@
 // Parts of a big script file for the patch gate's selection (dev/qa/auswahl.mjs): which named parts does a diff
 // touch, and which names outside the file (globals, custom elements, templates) reach those parts?
 // Without a JS parser: a small scanner that tracks strings, template literals, comments and regex literals well
-// enough to match braces in Casora's own scripts. Anything it cannot place stays "unplaced" and the caller falls
+// enough to match braces in Hestara's own scripts. Anything it cannot place stays "unplaced" and the caller falls
 // back to the broad selection.
 //
 //   units(src)            → [{ name, kind, start, end, outer }]  (1-based lines, start..end inclusive)
@@ -106,7 +106,7 @@ export function units(src) {
     const v = out[i];
     if (v.kind === 'value' && out.some((u) => u !== v && u.kind !== 'iife' && u.kind !== 'marker' && u.start <= v.start && v.end <= u.end && (u.end - u.start) > (v.end - v.start))) out.splice(i, 1);
   }
-  // Keys of a global object literal ("window.casoraDevice = { waste: function … }"): parts "casoraDevice.waste".
+  // Keys of a global object literal ("window.hestaraDevice = { waste: function … }"): parts "hestaraDevice.waste".
   for (const g of out.filter((u) => u.kind === 'global' && u.end > u.start && /=\s*(?:[\w.$]+\s*\|\|\s*)?\{\s*$/.test(lines[u.start - 1]))) {
     for (let k = g.start; k < g.end - 1; k++) {
       if (dep[k] !== g.depth + 1) continue;
@@ -162,7 +162,7 @@ export function reach(src, parts, all = units(src), max = 40) {
   const names = new Set();
   const weak = new Set();   // reached only as "something else in the same module" (IIFE fallback)
   const seen = new Set();
-  // Local names for globals: "var S = window._casoraX = …", "const U = window._casoraUI".
+  // Local names for globals: "var S = window._hestaraX = …", "const U = window._hestaraUI".
   const aliases = [];
   lines.forEach((l, k) => { const m = l.match(/^\s*(?:var|let|const)\s+([A-Za-z_$][\w$]*)\s*=\s*window\.([A-Za-z_$][\w$]*)/); if (m) aliases.push({ local: m[1], global: m[2], line: k + 1 }); });
   const word = (n) => new RegExp('(?<![\\w$])' + n.replace(/[.$]/g, '\\$&') + '(?![\\w$])');
@@ -176,7 +176,7 @@ export function reach(src, parts, all = units(src), max = 40) {
     if (u.kind === 'element' || u.kind === 'global' || u.kind === 'prop') { into.add(u.name); continue; }
     if (u.kind === 'marker' || u.kind === 'iife') {
       const inner = exposed.filter((e) => e.start >= u.start && e.end <= u.end).map((e) => e.name)
-        // Only a global the module sets itself: "const UI = window._casoraUI" merely uses a global from elsewhere.
+        // Only a global the module sets itself: "const UI = window._hestaraUI" merely uses a global from elsewhere.
         .concat(aliases.filter((x) => x.line >= u.start && x.line <= u.end && new RegExp('window\\.' + x.global.replace(/\$/g, '\\$') + '\\s*=(?!=)').test(lines[x.line - 1])).map((x) => x.global));
       if (!inner.length) return null;
       // A changed line right in a module's body (not inside one of its definitions) counts like a change of each of
@@ -196,7 +196,7 @@ export function reach(src, parts, all = units(src), max = 40) {
       const reg = exposed.filter((e) => e.kind === 'element' && word(u.name).test(text(e)));
       if (reg.length) { reg.forEach((e) => queue.push([e, depth, viaModule])); continue; }
     }
-    // A member of an object that is a global under another name ("var S = window._casoraLightSoft = …; S.foo = …").
+    // A member of an object that is a global under another name ("var S = window._hestaraLightSoft = …; S.foo = …").
     // … and still through its callers below (other code of the module may expose it under another name).
     let aliased = false;
     if (u.kind === 'member') {

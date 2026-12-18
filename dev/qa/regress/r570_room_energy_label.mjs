@@ -1,16 +1,16 @@
 // @zustand: arbeit
 // @parallel: ui
-// @deckt: custom_components/casora/scripts/casora-core.js#roomLabelOf, dashboards/casora/button_card_templates.json#casora_badge_energy_group
+// @deckt: custom_components/hestara/scripts/hestara-core.js#roomLabelOf, dashboards/hestara/button_card_templates.json#hestara_badge_energy_group
 // Owner 05.11.2026 (iPhone screenshot): the energy popup of a ROOM's badge said „ZUHAUSE“ above „Energie“ instead of the
 // room's name. Expected (desktop 1440, phone 393): the room's energy popup is labelled with the room („KÜCHE“), the house's
 // energy popup keeps „Zuhause“. Setup as r569 (energy settings answered in the browser, made-up sensors sensor.qa_er_*,
 // the room's energy fields set in the dashboard config as the browser receives it; nothing saved in HA).
 //   R570_SHOTS=<dir> R570_TAG=<name>: picture of the room popup on the phone.
-import { open, casoraDashboard, dashboard, fakeStates, check, need, finish } from './lib.mjs';
+import { open, hestaraDashboard, dashboard, fakeStates, check, need, finish } from './lib.mjs';
 import { MEASURE_GEO } from '../popup-geo.mjs';
 
-const dash = await casoraDashboard((d) => (d.config.views || []).length > 1);
-await need('Casora dashboard with Home and rooms', dash);
+const dash = await hestaraDashboard((d) => (d.config.views || []).length > 1);
+await need('Hestara dashboard with Home and rooms', dash);
 
 const P = (v, u = 'W', name) => ({ state: String(v), attributes: { unit_of_measurement: u, device_class: 'power', state_class: 'measurement', friendly_name: name } });
 const PREFS = { energy_sources: [{ type: 'grid', stat_energy_from: 'sensor.qa_er_import', stat_rate: 'sensor.qa_er_grid' },
@@ -20,14 +20,14 @@ const HOUSE = { energy_entities: ['sensor.qa_er_grid', 'sensor.qa_er_pv'] };
 const STATES = { 'sensor.qa_er_grid': P(560, 'W', 'Netz Leistung'), 'sensor.qa_er_pv': P(300, 'W', 'PV Leistung'),
   'sensor.qa_er_aquarium': P(113, 'W', 'Aquarium Leistung'), 'sensor.qa_er_dishwasher': P(42, 'W', 'Geschirrspüler Leistung') };
 
-// Browser side (as r353): answer energy/get_prefs and set the energy fields of the given view's casora_room.
+// Browser side (as r353): answer energy/get_prefs and set the energy fields of the given view's hestara_room.
 const INIT = () => {
   let cfg = null;
   try { cfg = JSON.parse(localStorage.getItem('qa_r570') || 'null'); } catch (e) { cfg = null; }
   if (!cfg) return;
   const WS = window.WebSocket, pend = new Map(), done = new WeakMap();
   const setVars = (V) => {
-    Object.keys(V).forEach((k) => { if (/^energy_|^casora_energy_/.test(k) && k !== 'energy_title') delete V[k]; });
+    Object.keys(V).forEach((k) => { if (/^energy_|^hestara_energy_/.test(k) && k !== 'energy_title') delete V[k]; });
     Object.assign(V, cfg.vars, { show_energy: true });
   };
   const patch = (c, type) => {
@@ -35,7 +35,7 @@ const INIT = () => {
     const walk = (x, vi) => {
       if (!x || typeof x !== 'object') return;
       if (Array.isArray(x)) { x.forEach((y) => walk(y, vi)); return; }
-      if ([].concat(x.template || []).includes('casora_room') && x.variables && vi === cfg.view) setVars(x.variables);
+      if ([].concat(x.template || []).includes('hestara_room') && x.variables && vi === cfg.view) setVars(x.variables);
       Object.keys(x).forEach((k) => walk(x[k], vi));
     };
     ((c && c.views) || []).forEach((v, i) => walk(v, i));
@@ -64,7 +64,7 @@ const INIT = () => {
         return;
       }
       if (typeof d === 'string' && d.indexOf('"lovelace/config"') > -1) { try { pend.set(JSON.parse(d).id, 'config'); } catch (e) { /* plain */ } }
-      if (typeof d === 'string' && d.indexOf('"casora/phone_room_badges"') > -1) { try { pend.set(JSON.parse(d).id, 'phone'); } catch (e) { /* plain */ } }
+      if (typeof d === 'string' && d.indexOf('"hestara/phone_room_badges"') > -1) { try { pend.set(JSON.parse(d).id, 'phone'); } catch (e) { /* plain */ } }
       return super.send(d);
     }
   };
@@ -72,22 +72,22 @@ const INIT = () => {
 
 // The open popup's stage: kind, ring, value and line.
 const READ = () => {
-  const s = window.casoraPopup && window.casoraPopup.surface;
+  const s = window.hestaraPopup && window.hestaraPopup.surface;
   if (!s) return null;
-  const pop = window.__pierce('casora-popup').find((p) => p.getBoundingClientRect().width > 0);
+  const pop = window.__pierce('hestara-popup').find((p) => p.getBoundingClientRect().width > 0);
   const eb = pop && (pop.shadowRoot || pop).querySelector('.header-eyebrow');
   const tt = pop && (pop.shadowRoot || pop).querySelector('.header-title');
   const head = { label: eb ? eb.textContent.trim() : null, title: tt ? tt.textContent.trim() : null };
-  const st = window.__pierce('[data-casora-stage]', s).find((n) => n.getBoundingClientRect().height > 0);
+  const st = window.__pierce('[data-hestara-stage]', s).find((n) => n.getBoundingClientRect().height > 0);
   if (!st) return { open: true, head };
   const dl = st.querySelector('.hui-dl'), tx = (q) => { const n = st.querySelector(q); return n ? n.textContent.replace(/\s+/g, ' ').trim() : null; };
   if (!st.__qa570) st.__qa570 = Date.now();
-  return { open: true, head, code: st.getAttribute('data-casora-stage'), dial: st.getAttribute('data-casora-dial'), pct: dl ? parseFloat(dl.dataset.pct) : null,
+  return { open: true, head, code: st.getAttribute('data-hestara-stage'), dial: st.getAttribute('data-hestara-dial'), pct: dl ? parseFloat(dl.dataset.pct) : null,
     value: tx('.hui-st-n'), unit: tx('.hui-st-u'), line: dl ? tx('.hui-dl .hui-st-w') : tx('.hui-st-trend'), mark: st.__qa570,
-    e1: !!window.__pierce('[data-casora-kind="e1"]', s).find((n) => n.getBoundingClientRect().height > 0) };
+    e1: !!window.__pierce('[data-hestara-kind="e1"]', s).find((n) => n.getBoundingClientRect().height > 0) };
 };
 const BADGE = () => {
-  const b = window.__pierce('button-card').find((x) => [].concat((x._config || {}).template || []).some((t) => t === 'casora_badge_energy_group' || t === 'casora_badge_energy')
+  const b = window.__pierce('button-card').find((x) => [].concat((x._config || {}).template || []).some((t) => t === 'hestara_badge_energy_group' || t === 'hestara_badge_energy')
     && x.getBoundingClientRect().width > 0 && (!x.checkVisibility || x.checkVisibility({ opacityProperty: true, visibilityProperty: true })));
   if (!b) return null;
   b.scrollIntoView({ block: 'nearest', inline: 'center' });
@@ -99,34 +99,34 @@ const BADGE = () => {
 const phoneKey = () => {
   const name = (((dash.config.views[1] || {}).cards || [])[0] || {}).name;
   const kids = ((((dash.phone || {}).config || {}).views || [])[0] || { cards: [] }).cards[1];
-  const ov = ((kids && kids.cards) || []).find((k) => k && k.type === 'custom:casora-filter-overlay' && k.room === name);
+  const ov = ((kids && kids.cards) || []).find((k) => k && k.type === 'custom:hestara-filter-overlay' && k.room === name);
   return name ? (ov && ov.filter_category) || 'room_' + String(name).trim().toLowerCase().replace(/[^a-z0-9]+/g, '') : null;
 };
 
 async function popup({ view, vars, prefs = PREFS, size = [1440, 900], dark = true, mobile = false }) {
-  const o = await open({ width: size[0], height: size[1], theme: 'Casora', dark, mobile, safari: mobile });
+  const o = await open({ width: size[0], height: size[1], theme: 'Hestara', dark, mobile, safari: mobile });
   await o.context.addInitScript(INIT);
   const page = o.page;
   // Phone: the phone dashboard, the room chosen in its filter, the room's badge fields set in the browser (as r44).
   const url = mobile ? dash.phone.url + '/' + (dash.phone.config.views[0].path || '0') : dash.url + '/' + view;
-  await page.goto(new URL('/' + url, process.env.CASORA_URL || 'http://localhost:8124').href);
-  await page.evaluate((c) => { Object.keys(localStorage).filter((k) => k.indexOf('casora.phoneRooms.') === 0).forEach((k) => localStorage.removeItem(k));
+  await page.goto(new URL('/' + url, process.env.HESTARA_URL || 'http://localhost:8124').href);
+  await page.evaluate((c) => { Object.keys(localStorage).filter((k) => k.indexOf('hestara.phoneRooms.') === 0).forEach((k) => localStorage.removeItem(k));
     localStorage.setItem('qa_r570', JSON.stringify(c)); }, { prefs, vars, view: mobile ? -1 : view });
   await dashboard(page, url + '?qa=' + Date.now(), 3);
   // The test house's own energy meters and solar bank stay out (as r353).
   const hide = await page.evaluate(() => Object.keys(document.querySelector('home-assistant').hass.states).filter((id) => /solarbank|system_home|iometer|smart_meter/.test(id)));
   await fakeStates(page, { ...Object.fromEntries(hide.map((id) => [id, null])), ...STATES }, { sticky: true });
-  await page.evaluate(async () => { const h = document.querySelector('home-assistant').hass; if (window.casoraEnergyPrefs) await window.casoraEnergyPrefs.load(h, true); });
+  await page.evaluate(async () => { const h = document.querySelector('home-assistant').hass; if (window.hestaraEnergyPrefs) await window.hestaraEnergyPrefs.load(h, true); });
   if (mobile) {
     await page.evaluate(async ([u, key, vars]) => {
-      const server = await document.querySelector('home-assistant').hass.callWS({ type: 'casora/phone_room_badges', url_path: u });
+      const server = await document.querySelector('home-assistant').hass.callWS({ type: 'hestara/phone_room_badges', url_path: u });
       const R = server && server.rooms && server.rooms[key];
       if (!R) return 'no room ' + key + ' in ' + Object.keys((server && server.rooms) || {}).join(',');
       const V = R.vars || (R.vars = {});
-      Object.keys(V).forEach((k) => { if (/^energy_|^casora_energy_/.test(k) && k !== 'energy_title') delete V[k]; });
+      Object.keys(V).forEach((k) => { if (/^energy_|^hestara_energy_/.test(k) && k !== 'energy_title') delete V[k]; });
       Object.assign(V, vars, { show_energy: true });
-      window.casoraPhoneRoom.prime(server.rooms);
-      window._casoraFilter.set(key);
+      window.hestaraPhoneRoom.prime(server.rooms);
+      window._hestaraFilter.set(key);
       return null;
     }, [dash.phone.url, phoneKey(), vars]).then((e) => e && console.log('  info   phone: ' + e));
     await page.waitForTimeout(3000);

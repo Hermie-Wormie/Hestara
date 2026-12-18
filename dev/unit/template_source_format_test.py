@@ -2,8 +2,8 @@
 
   python3 dev/unit/template_source_format_test.py
 
-build-templates.py and phone_room_badges.py write dashboards/casora/button_card_templates.json back after
-derive(). Both used indent=1, so the first change to a casora_room badge row rewrote every line of the file.
+build-templates.py and phone_room_badges.py write dashboards/hestara/button_card_templates.json back after
+derive(). Both used indent=1, so the first change to a hestara_room badge row rewrote every line of the file.
 Checked: the committed source is json.dumps(obj, ensure_ascii=False, indent=2) + "\n", and
 `python3 tools/phone_room_badges.py` writes a derived badge row back in exactly that format (run on a copy of the
 source). build-templates.py calls the same write_source().
@@ -36,8 +36,8 @@ class TemplateSourceFormatTest(unittest.TestCase):
         self.assertEqual(self.text, _dump(self.data))
 
     def test_main_writes_a_derived_badge_row_with_indent_2(self):
-        row = self.data["casora_room"]["custom_fields"]["badges"]["card"]["cards"]
-        row.append({"type": "custom:button-card", "template": "casora_badge_example", "name": "Küche"})
+        row = self.data["hestara_room"]["custom_fields"]["badges"]["card"]["cards"]
+        row.append({"type": "custom:button-card", "template": "hestara_badge_example", "name": "Küche"})
         with tempfile.TemporaryDirectory() as tmp:
             copy = os.path.join(tmp, "button_card_templates.json")
             with open(copy, "w", encoding="utf-8") as fh:

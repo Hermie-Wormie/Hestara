@@ -1,13 +1,13 @@
-// Prüfrunde u07-05: the security summary on Home left out a tilted terrace door. casoraContacts puts the door's tilt
-// sensor into excl (it is merged with the contact into one opening), and casoraSecCount took only the members not in
+// Prüfrunde u07-05: the security summary on Home left out a tilted terrace door. hestaraContacts puts the door's tilt
+// sensor into excl (it is merged with the contact into one opening), and hestaraSecCount took only the members not in
 // excl, so openings() never saw the tilt sensor and could not tell „tilted“. Expected: doorsTilted 1, no double count.
 //   node dev/unit/sicherheit_tuer_gekippt.mjs
-// @deckt: custom_components/casora/scripts/local/00-finder.js#casoraSecCount
+// @deckt: custom_components/hestara/scripts/local/00-finder.js#hestaraSecCount
 import fs from 'node:fs';
 import assert from 'node:assert/strict';
 
-const src = fs.readFileSync(new URL('../../custom_components/casora/scripts/local/00-finder.js', import.meta.url), 'utf8');
-const w = { CASORA_SETTINGS: {} };
+const src = fs.readFileSync(new URL('../../custom_components/hestara/scripts/local/00-finder.js', import.meta.url), 'utf8');
+const w = { HESTARA_SETTINGS: {} };
 new Function('window', 'document', 'customElements', src)(w, { querySelector: () => null },
   { whenDefined: () => new Promise(() => {}), get: () => null });
 const st = (state, dc, name) => ({ state, attributes: { device_class: dc, friendly_name: name } });
@@ -18,7 +18,7 @@ const run = (contact, tilt) => {
     'binary_sensor.fenster_bad': st('off', 'window', 'Fenster Bad'),
   };
   const hass = { states, entities: {}, devices: {}, areas: {} };
-  return w.casoraSecCount(states, hass, { place: 'home' }, {}, null);
+  return w.hestaraSecCount(states, hass, { place: 'home' }, {}, null);
 };
 let r = run('off', 'on');
 assert.equal(r.doorsTilted, 1, 'tilted door counted');

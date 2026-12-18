@@ -4,10 +4,10 @@
 // Handy-Leiste weiter „Zuhause“. Erwartet: Dashboard-Reihe = Vorschau-Reihe (gleicher Schlüssel),
 // Szenen steht in der Liste und lässt sich ziehen, die Handy-Leiste zeigt home_label.
 // Es wird nichts gespeichert.
-import { open, usePage, studio, casoraDashboard, dashboard, check, need, finish } from './lib.mjs';
+import { open, usePage, studio, hestaraDashboard, dashboard, check, need, finish } from './lib.mjs';
 
-const dash = await casoraDashboard();
-await need('Casora-Dashboard', dash);
+const dash = await hestaraDashboard();
+await need('Hestara-Dashboard', dash);
 const view = dash.config.views[0];
 const saved = ((view.cards[0] || {}).variables || {}).badge_order;
 const { page } = await open({ width: 1600, height: 1000 });
@@ -16,13 +16,13 @@ usePage(page);
 // ── Dashboard: Reihenfolge der oberen Badge-Reihe ─────────────────────────────
 await dashboard(page, dash.url + '/' + (view.path || '0'));
 const row = await page.evaluate(() => {
-  const ID = { casora_badge_security_group: 'security', casora_badge_climate_group: 'climate', casora_badge_temp: 'climate',
-    casora_badge_humidity: 'climate', casora_badge_air_quality: 'climate', casora_badge_light_group: 'lights',
-    casora_badge_presence_group: 'people', casora_badge_presence: 'people', casora_badge_media_group: 'media',
-    casora_badge_energy_group: 'energy', casora_badge_scene_group: 'scenes',
+  const ID = { hestara_badge_security_group: 'security', hestara_badge_climate_group: 'climate', hestara_badge_temp: 'climate',
+    hestara_badge_humidity: 'climate', hestara_badge_air_quality: 'climate', hestara_badge_light_group: 'lights',
+    hestara_badge_presence_group: 'people', hestara_badge_presence: 'people', hestara_badge_media_group: 'media',
+    hestara_badge_energy_group: 'energy', hestara_badge_scene_group: 'scenes',
     // Sicherheit einzeln (show_security_inline): Unter-Badge-Vorlagen in der oberen Reihe.
-    casora_badge_lock_group: 'security', casora_badge_camera_group: 'security', casora_badge_security: 'security',
-    casora_badge_contact_group: 'security' };
+    hestara_badge_lock_group: 'security', hestara_badge_camera_group: 'security', hestara_badge_security: 'security',
+    hestara_badge_contact_group: 'security' };
   const all = window.__pierce('button-card').map((b) => {
     const t = [].concat((b._config || {}).template || []).find((x) => ID[x]);
     const r = b.getBoundingClientRect();
@@ -34,7 +34,7 @@ const row = await page.evaluate(() => {
     .filter((id, i, L) => L.indexOf(id) === i);
 });
 const want = await page.evaluate(async (s) => {
-  const I = window.__casoraPanelInternals;
+  const I = window.__hestaraPanelInternals;
   if (I && I.badgeOrderOf) return I.badgeOrderOf(s);
   const D = ['security', 'climate', 'lights', 'people', 'energy', 'scenes', 'media', 'updates', 'system'];
   const o = (Array.isArray(s) ? s : []).filter((x) => D.includes(x)); D.forEach((x) => { if (!o.includes(x)) o.push(x); });
@@ -46,12 +46,12 @@ await check('Dashboard: Badge-Reihe folgt badge_order (Standard: Sicherheit … 
 
 // ── Handy-Leiste: Name der Übersicht ─────────────────────────────────────────
 const names = await page.evaluate(async () => {
-  if (!customElements.get('casora-mobile-nav')) return { own: 'nicht geladen', std: null };
+  if (!customElements.get('hestara-mobile-nav')) return { own: 'nicht geladen', std: null };
   const host = document.createElement('div');
   host.style.cssText = 'position:fixed;left:-9999px;top:0';
   document.body.appendChild(host);
   const read = (cfg) => {
-    const el = document.createElement('casora-mobile-nav');
+    const el = document.createElement('hestara-mobile-nav');
     el.setConfig(cfg);
     host.appendChild(el);
     const sp = el._bHome && el._bHome.querySelector(':scope > span:not(.hmn-bic)'); // erster span ist der Symbolkreis
@@ -59,8 +59,8 @@ const names = await page.evaluate(async () => {
     el.remove(); if (el._bar) el._bar.remove();
     return t;
   };
-  const out = { own: read({ type: 'custom:casora-mobile-nav', home_label: 'Unser Haus', rooms: [] }),
-    std: read({ type: 'custom:casora-mobile-nav', rooms: [] }) };
+  const out = { own: read({ type: 'custom:hestara-mobile-nav', home_label: 'Unser Haus', rooms: [] }),
+    std: read({ type: 'custom:hestara-mobile-nav', rooms: [] }) };
   host.remove();
   return out;
 });
@@ -70,7 +70,7 @@ await check('Handy-Leiste: ohne eigenen Namen Standard „Zuhause“/„Home“'
 // ── Studio: Szenen in der Reihenfolge-Liste, ziehbar, Vorschau folgt ─────────
 await studio(page, dash.url);
 await page.evaluate(async () => {
-  const p = window.__panel(), I = window.__casoraPanelInternals;
+  const p = window.__panel(), I = window.__hestaraPanelInternals;
   const rooms = p._state.compact.rooms;
   p._room = rooms.findIndex((r) => I.isHomeRoom(r, rooms));
   if (rooms[p._room] === rooms[0]) I.sceneBadgeOn(rooms, true);
@@ -130,7 +130,7 @@ for (let i = 1; i <= 12; i++) await page.mouse.move(drag.x, drag.y + (drag.to - 
 await page.mouse.up();
 await page.waitForTimeout(1500);
 const after = await page.evaluate(() => {
-  const p = window.__panel(), I = window.__casoraPanelInternals;
+  const p = window.__panel(), I = window.__hestaraPanelInternals;
   const rooms = p._state.compact.rooms;
   const room = rooms.find((r) => I.isHomeRoom(r, rooms));
   const pills = [...p.shadowRoot.querySelectorAll('.pbadge')].filter((e) => e.getBoundingClientRect().width > 0

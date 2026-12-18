@@ -1,17 +1,17 @@
 // Aquarium-Kachel: Dosierpumpe und Lichtsteuerung aus frei gewählten Feldern, ältere Kacheln
 // mit den Präfixen dosing_prefix / helialux weiter wie bisher.  node dev/unit/aquarium_felder.mjs
-// 1.0.3: Casora wird öffentlich; die festen Namen (sensor.dosierpumpe_<präfix>_…, select.<präfix>_profil)
+// 1.0.3: Hestara wird öffentlich; die festen Namen (sensor.dosierpumpe_<präfix>_…, select.<präfix>_profil)
 // gelten nur noch für umgezogene Kacheln, neue wählen die Entitäten im Studio.
 import fs from 'node:fs';
 import assert from 'node:assert/strict';
 
-const src = fs.readFileSync(new URL('../../custom_components/casora/scripts/local/02-devices.js', import.meta.url), 'utf8');
-const a = src.indexOf('(function () {\n  if (window._casoraAqParts) return;');
+const src = fs.readFileSync(new URL('../../custom_components/hestara/scripts/local/02-devices.js', import.meta.url), 'utf8');
+const a = src.indexOf('(function () {\n  if (window._hestaraAqParts) return;');
 const b = src.indexOf('\n})();', a);
 assert.ok(a > 0 && b > a, 'Aquarium-Teile-Block nicht gefunden');
 const window = {};
 new Function('window', src.slice(a, b + 6))(window);
-const parts = window._casoraAqParts;
+const parts = window._hestaraAqParts;
 const st = (ids) => Object.fromEntries(ids.map((id) => [id, { entity_id: id, state: '1', attributes: {} }]));
 
 // 1) Alte Kachel: Präfix + Beschriftungen, Kanal 3 fehlt im Haus – Beschriftungen zählen wie früher über die vorhandenen.
@@ -69,12 +69,12 @@ const st = (ids) => Object.fromEntries(ids.map((id) => [id, { entity_id: id, sta
 // 5) Studio: die alten Präfix-Felder erscheinen nur bei Kacheln, die sie noch haben; die Übersicht mit drei
 //    festen Becken bleibt versteckt (nur zum Bearbeiten umgezogener Kacheln).
 {
-  const tsrc = fs.readFileSync(new URL('../../custom_components/casora/panel/casora-panel-types.js', import.meta.url), 'utf8');
+  const tsrc = fs.readFileSync(new URL('../../custom_components/hestara/panel/hestara-panel-types.js', import.meta.url), 'utf8');
   const w = {};
   // Nur die Typenliste (die Datei lädt danach im Browser noch umbenennung.json).
-  new Function('window', tsrc.slice(0, tsrc.indexOf('\n];\n', tsrc.indexOf('window.CASORA_TILE_TYPES = [')) + 4))(w);
-  const T = w.CASORA_TILE_TYPES;
-  const aq = T.find((t) => t.id === 'casora_aquarium');
+  new Function('window', tsrc.slice(0, tsrc.indexOf('\n];\n', tsrc.indexOf('window.HESTARA_TILE_TYPES = [')) + 4))(w);
+  const T = w.HESTARA_TILE_TYPES;
+  const aq = T.find((t) => t.id === 'hestara_aquarium');
   const f = (k) => aq.fields.find((x) => x.key === k);
   for (const k of ['light_profile', 'light_schedule_switch', 'dosing_buttons', 'dosing_volume', 'dosing_today', 'dosing_total', 'dosing_names']) {
     assert.ok(f(k) && f(k).advanced, 'Feld fehlt oder nicht erweitert: ' + k);
@@ -85,7 +85,7 @@ const st = (ids) => Object.fromEntries(ids.map((id) => [id, { entity_id: id, sta
   assert.equal(f('dosing_volume').when({}), false);
   assert.equal(f('dosing_volume').when({ dosing_buttons: ['button.a'] }), true);
   assert.ok(!aq.fields.some((x) => x.type === 'text' && /prefix/i.test(x.placeholder || '') && !x.when), 'Präfix-Feld ohne when');
-  assert.equal(T.find((t) => t.id === 'casora_aquariums').hidden, true);
+  assert.equal(T.find((t) => t.id === 'hestara_aquariums').hidden, true);
 }
 
 console.log('aquarium_felder: ok');

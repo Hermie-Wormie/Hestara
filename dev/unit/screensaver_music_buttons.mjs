@@ -1,4 +1,4 @@
-// @deckt: custom_components/casora/scripts/local/46-screensaver.js#S.playing,S.hold,S.held,S.mediaButtons,S.mediaCall,mediaCtl,DRAW.musik,mount,show,mediaTap
+// @deckt: custom_components/hestara/scripts/local/46-screensaver.js#S.playing,S.hold,S.held,S.mediaButtons,S.mediaCall,mediaCtl,DRAW.musik,mount,show,mediaTap
 // The Music screensaver's buttons: which ones a player offers (supported_features), what each one calls, that a player
 // paused from the screensaver stays on show (else nothing could start it again) and that the buttons are drawn with
 // data-sv-act="media" (the layer keeps the screensaver for them, like for a camera).

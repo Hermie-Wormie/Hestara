@@ -10,7 +10,7 @@ import os
 import re
 import sys
 
-ROOT = os.path.join(os.path.dirname(__file__), "..", "..", "custom_components", "casora")
+ROOT = os.path.join(os.path.dirname(__file__), "..", "..", "custom_components", "hestara")
 FILES = ["translations/panel/nl.json", "panel/i18n/nl.json"]
 POPUP = re.compile(r"pop-?ups?", re.I)
 

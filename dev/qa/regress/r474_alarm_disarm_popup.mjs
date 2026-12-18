@@ -1,22 +1,22 @@
 // @zustand: arbeit
 // @parallel: ui
-// @deckt: custom_components/casora/scripts/local/07-weich-spezial.js#AL.fail custom_components/casora/scripts/casora-core.js#__casoraAskFirst,_casoraCfgOnce,_casoraPartnerInfo,casoraRunService,casoraAsksFirst,casoraAsk,casoraConfirmSwitch,casoraConfirmSpec,casoraAskFirstTry,__casoraAskFirstParts
+// @deckt: custom_components/hestara/scripts/local/07-weich-spezial.js#AL.fail custom_components/hestara/scripts/hestara-core.js#__hestaraAskFirst,_hestaraCfgOnce,_hestaraPartnerInfo,hestaraRunService,hestaraAsksFirst,hestaraAsk,hestaraConfirmSwitch,hestaraConfirmSpec,hestaraAskFirstTry,__hestaraAskFirstParts
 // Issue #109 (iPhone, Alarmo without a code): „Alarm beenden“ (triggered) and „Unscharf schalten“ (armed) in the
-// alarm popup and the security popup did nothing. casoraAsk threw on a question without text or verb, so the
+// alarm popup and the security popup did nothing. hestaraAsk threw on a question without text or verb, so the
 // confirm never showed and alarm_disarm was never sent. Phone, touch taps, both entry points:
 //  - the stage pill asks first, „yes“ sends alarm_disarm,
 //  - a call HA rejects shows a notice instead of nothing.
 // Service calls are answered in the browser; the real panel never changes.
-import { open, usePage, casoraDashboard, dashboard, fakeStates, check, need, finish } from './lib.mjs';
+import { open, usePage, hestaraDashboard, dashboard, fakeStates, check, need, finish } from './lib.mjs';
 
-const d = await casoraDashboard();
-await need('a Casora dashboard', d);
+const d = await hestaraDashboard();
+await need('a Hestara dashboard', d);
 const { page } = await open({ width: 390, height: 844, mobile: true, dark: false });
 usePage(page);
 await dashboard(page, d.url, 3);
 const info = await page.evaluate(() => {
   const alarm = Object.keys(document.querySelector('home-assistant').hass.states).find((i) => i.startsWith('alarm_control_panel.'));
-  const b = window.__pierce('button-card').find((x) => [].concat((x._config || {}).template || []).includes('casora_badge_security'));
+  const b = window.__pierce('button-card').find((x) => [].concat((x._config || {}).template || []).includes('hestara_badge_security'));
   return { alarm, badge: b ? JSON.parse(JSON.stringify(b._config)) : null };
 });
 await need('an alarm panel in the test house', info.alarm, info);
@@ -35,22 +35,22 @@ await page.evaluate(() => {
   document.querySelector('home-assistant').addEventListener('hass-notification', (e) => window.__qaNotes.push(String((e.detail || {}).message || '')));
 });
 const pill = () => page.evaluate(() => {
-  const p = window.casoraPopup && window.casoraPopup.element;
-  const el = window.__pierce('[data-casora-alarm]', (p && p.shadowRoot) || document)
+  const p = window.hestaraPopup && window.hestaraPopup.element;
+  const el = window.__pierce('[data-hestara-alarm]', (p && p.shadowRoot) || document)
     .find((x) => x.getBoundingClientRect().width > 0 && /beenden|Unscharf/.test(x.getAttribute('aria-label') || x.textContent));
   if (!el) return null;
   const r = el.getBoundingClientRect();
   return { label: el.getAttribute('aria-label') || el.textContent.trim(), x: r.x + r.width / 2, y: r.y + r.height / 2 };
 });
 const yes = () => page.evaluate(() => {
-  const h = document.querySelector('.casora-askfirst');
+  const h = document.querySelector('.hestara-askfirst');
   const b = h && h.shadowRoot && h.shadowRoot.querySelector('.yes');
   if (!b) return null;
   const r = b.getBoundingClientRect();
   return { x: r.x + r.width / 2, y: r.y + r.height / 2, title: h.shadowRoot.querySelector('h2').textContent };
 });
 const ENTRY = {
-  alarm: { type: 'custom:button-card', template: ['casora_alarm'], entity: info.alarm, variables: { alarm_entity: info.alarm } },
+  alarm: { type: 'custom:button-card', template: ['hestara_alarm'], entity: info.alarm, variables: { alarm_entity: info.alarm } },
   security: info.badge,
 };
 const tapDisarm = async (label, fail) => {
@@ -69,8 +69,8 @@ for (const [entry, card] of Object.entries(ENTRY)) {
   for (const st of ['triggered', 'armed_night']) {
     const label = entry + ' ' + st;
     await fakeStates(page, { [info.alarm]: { state: st, attributes: { code_format: null, code_arm_required: false, supported_features: 15 } } }, { sticky: true });
-    await page.evaluate(([id, c]) => new Promise((res) => { if (window.casoraPopup) window.casoraPopup.close();
-      setTimeout(() => window._casoraNotifyOpenViaCard(id, res, c), 400); }), [info.alarm, card]);
+    await page.evaluate(([id, c]) => new Promise((res) => { if (window.hestaraPopup) window.hestaraPopup.close();
+      setTimeout(() => window._hestaraNotifyOpenViaCard(id, res, c), 400); }), [info.alarm, card]);
     await page.waitForTimeout(2500);
     const ok = await tapDisarm(label, false);
     await check(label + ': „yes“ sends alarm_disarm', ok.sent.join() === 'alarm_disarm', ok);

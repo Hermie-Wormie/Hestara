@@ -1,17 +1,17 @@
 // @zustand: arbeit
 // Gemeldet: In der Studio-Vorschau klappt die Szenen-Badge nicht auf (keine Unter-Badges),
 // im Dashboard aber schon. Erwartet: Antippen zeigt die Szenen als Unter-Badges.
-import { open, studio, casoraDashboard, check, need, finish } from './lib.mjs';
+import { open, studio, hestaraDashboard, check, need, finish } from './lib.mjs';
 
-const dash = await casoraDashboard((d) => JSON.stringify(d.config).includes('"show_scenes":true'));
-await need('Casora-Dashboard mit Szenen-Badge', dash);
+const dash = await hestaraDashboard((d) => JSON.stringify(d.config).includes('"show_scenes":true'));
+await need('Hestara-Dashboard mit Szenen-Badge', dash);
 const { page } = await open();
 await studio(page, dash.url);
 
 // Home-Raum (Szenen-Badge steht in der Home-Zeile) in der Vorschau zeigen.
 const info = await page.evaluate(async () => {
   const p = window.__panel();
-  const I = window.__casoraPanelInternals;
+  const I = window.__hestaraPanelInternals;
   const i = p._state.compact.rooms.findIndex((r) => I.isHomeRoom ? I.isHomeRoom(r) : /home/i.test(r.path || ''));
   p._room = Math.max(0, i);
   p._renderTabs && p._renderTabs();

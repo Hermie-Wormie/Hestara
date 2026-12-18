@@ -22,13 +22,13 @@ globalThis.window = globalThis;
 globalThis.document = { querySelector: (s) => (s === 'home-assistant' ? { hass } : null), addEventListener: () => {} };
 globalThis.addEventListener = () => {};
 globalThis.setTimeout = () => 0;
-new Function(fs.readFileSync(new URL('../../custom_components/casora/scripts/local/18-ziele.js', import.meta.url), 'utf8'))();
-const Z = window._casoraZiele;
+new Function(fs.readFileSync(new URL('../../custom_components/hestara/scripts/local/18-ziele.js', import.meta.url), 'utf8'))();
+const Z = window._hestaraZiele;
 
 // Record which page a tap opens.
 let opened = null;
 for (const k of ['openMeasure', 'openDevice', 'openDeviceTile', 'openCamera']) Z[k] = (id) => { opened = [k, id]; return true; };
-const route = (id) => { opened = null; window.casoraRoute(id, {}); return opened && opened[0]; };
+const route = (id) => { opened = null; window.hestaraRoute(id, {}); return opened && opened[0]; };
 
 assert.equal(route('device_tracker.phone'), 'openDevice', 'diagnostic tracker opens its device page');
 assert.equal(route('sensor.phone_wifi'), 'openMeasure', 'diagnostic sensor keeps its measurement page');
@@ -36,7 +36,7 @@ assert.equal(route('switch.phone_setting'), 'openMeasure', 'config switch keeps 
 assert.equal(route('sensor.phone_battery'), 'openMeasure', 'plain sensor unchanged');
 
 // Device page: entities grouped by category, the tracker among the main ones.
-window._casoraUI = {
+window._hestaraUI = {
   esc: (t) => String(t),
   group: (rows, title) => '<group ' + title + '>' + rows.map((r) => r.entity).join(',') + '</group>',
   more: (key, html, o) => '<more ' + o.label + '>' + html + '</more>',

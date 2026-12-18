@@ -17,7 +17,7 @@ head.appendChild = (x) => { headKids.push(x); if (x.id) byId.set(x.id, x); };
 const subs = new Set();
 const win = {
   addEventListener() {}, removeEventListener() {}, matchMedia: () => ({ matches: false, addEventListener() {} }),
-  _casoraFilter: { onChange: (fn) => { subs.add(fn); return () => subs.delete(fn); }, apply: (v) => v },
+  _hestaraFilter: { onChange: (fn) => { subs.add(fn); return () => subs.delete(fn); }, apply: (v) => v },
 };
 const sb = {
   window: win,
@@ -30,7 +30,7 @@ const sb = {
   setTimeout: () => 0, clearTimeout() {}, setInterval: () => 0,
   MutationObserver: class { observe() {} disconnect() {} }, ResizeObserver: class { observe() {} disconnect() {} },
 };
-const src = fs.readFileSync(new URL('../../custom_components/casora/scripts/filter-overlay.js', import.meta.url), 'utf8');
+const src = fs.readFileSync(new URL('../../custom_components/hestara/scripts/filter-overlay.js', import.meta.url), 'utf8');
 new Function(...Object.keys(sb), src)(...Object.values(sb));
 assert.ok(Cls, 'Klasse definiert');
 
@@ -45,7 +45,7 @@ const make = () => {
   o._init = function () { this._inits++; };
   return o;
 };
-const hass = (f) => ({ states: { 'input_select.casora_mobile_filter': { state: f } } });
+const hass = (f) => ({ states: { 'input_select.hestara_mobile_filter': { state: f } } });
 
 // Anmeldung: eingehängt eine, ausgehängt keine, wieder eingehängt wieder eine.
 {
@@ -95,7 +95,7 @@ console.log('ok _init ausgehängt');
 
 // Scrollbalken-Regel in document.head nur einmal.
 {
-  const styles = () => headKids.filter((x) => x.id === 'casora-fo-body-scroll').length;
+  const styles = () => headKids.filter((x) => x.id === 'hestara-fo-body-scroll').length;
   for (let i = 0; i < 3; i++) {
     const o = new Cls();
     o._discoverElements = () => {};

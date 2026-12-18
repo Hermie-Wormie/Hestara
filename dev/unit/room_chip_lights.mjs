@@ -3,15 +3,15 @@
 import fs from 'node:fs';
 import assert from 'node:assert/strict';
 
-const tpl = JSON.parse(fs.readFileSync(new URL('../../dashboards/casora/button_card_templates.json', import.meta.url), 'utf8'));
-const row = tpl.casora_mobile_sensor_chips.custom_fields.rooms_row;
+const tpl = JSON.parse(fs.readFileSync(new URL('../../dashboards/hestara/button_card_templates.json', import.meta.url), 'utf8'));
+const row = tpl.hestara_mobile_sensor_chips.custom_fields.rooms_row;
 const find = (o) => { if (!o || typeof o !== 'object') return null;
-  if ([].concat(o.template || []).includes('casora_badge_light_group') && /casora_rv/.test(String((o.variables || {}).light_rooms_auto))) return o;
+  if ([].concat(o.template || []).includes('hestara_badge_light_group') && /hestara_rv/.test(String((o.variables || {}).light_rooms_auto))) return o;
   for (const v of Object.values(o)) { const r = find(v); if (r) return r; } return null; };
 const chip = find(row);
 assert.ok(chip, 'light chip in the room row');
 const expr = chip.variables.light_rooms_auto.replace(/^\[\[\[|\]\]\]$/g, '');
-const run = (rv) => new Function('variables', expr)({ casora_rv: rv });
+const run = (rv) => new Function('variables', expr)({ hestara_rv: rv });
 assert.equal(run({ light_rooms_auto: true, light_entity_1: 'light.bad' }), false, 'room with its own lamp: only those');
 assert.equal(run({ light_rooms_auto: true, light_group_entity: 'light.bad_gruppe' }), false, 'room with its own group: only that');
 assert.equal(run({ light_rooms_auto: true }), true, 'no lamps of its own: the house list (as before)');

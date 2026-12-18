@@ -1,4 +1,4 @@
-// „Alles aus“ im Licht-Popup eines Raums (07.10.2026, Casora-Look) – seit 1.3 der Hauptschalter im Kopf:
+// „Alles aus“ im Licht-Popup eines Raums (07.10.2026, Hestara-Look) – seit 1.3 der Hauptschalter im Kopf:
 // schaltet alle Lichter dieses Raums aus (bzw. an) – nur Licht, nur was der Benutzer sieht („Wer sieht das?“),
 // ohne Rückfrage. Mit nur einer Leuchte schaltet er diese Leuchte.
 //   node dev/unit/licht_alles_aus.mjs
@@ -6,8 +6,8 @@ import fs from 'node:fs';
 import assert from 'node:assert/strict';
 import { loadLightCount } from './lib/light_popup_env.mjs';
 
-const src = fs.readFileSync(new URL('../../custom_components/casora/scripts/local/03-popups.js', import.meta.url), 'utf8');
-const a = src.lastIndexOf('(function () {', src.indexOf('if (window._casoraLightSoft) return;'));
+const src = fs.readFileSync(new URL('../../custom_components/hestara/scripts/local/03-popups.js', import.meta.url), 'utf8');
+const a = src.lastIndexOf('(function () {', src.indexOf('if (window._hestaraLightSoft) return;'));
 const b = src.indexOf('\n})();', a) + 6;
 const listeners = {};
 const calls = [];
@@ -18,7 +18,7 @@ globalThis.document = { querySelector: () => ({ hass }), documentElement: {} };
 globalThis.getComputedStyle = () => ({ getPropertyValue: () => 'soft' });
 new Function('window', 'document', src.slice(a, b))(window, document);
 loadLightCount(window);
-const S = window._casoraLightSoft;
+const S = window._hestaraLightSoft;
 // Kopf-Karte des Popups, wie sie eingehängt wäre (S.head gilt seit 26.10.35 nur, solange sie verbunden ist).
 const heroEl = () => ({ isConnected: true });
 assert.ok(S && S.render, 'Baustein fehlt');
@@ -28,16 +28,16 @@ L('light.decke', true); L('light.stehlampe', true); L('light.spots', false); L('
 states['switch.tv'] = { entity_id: 'switch.tv', state: 'on', attributes: {} };
 const cfg = { gid: 'light.testraum_decke', flat: { name: 'Wohnzimmer', rid: 'light.testraum_decke', lights: ['light.decke', 'light.stehlampe', 'light.spots', 'light.geheim', 'switch.tv'] } };
 
-// 1.3 Kopfzeile A: „Alles aus“ ist jetzt der Hauptschalter oben rechts im Popup-Kopf (casora-core.js,
-// Haken window._casoraHeadSwitchHooks → S.head). Der Inhalt zeigt keinen eigenen Knopf mehr.
+// 1.3 Kopfzeile A: „Alles aus“ ist jetzt der Hauptschalter oben rechts im Popup-Kopf (hestara-core.js,
+// Haken window._hestaraHeadSwitchHooks → S.head). Der Inhalt zeigt keinen eigenen Knopf mehr.
 let html = S.render(cfg, 'hero', states, hass, heroEl());
 assert.ok(!/lps-off|Alles aus/.test(html.replace(/<style>[\s\S]*?<\/style>/, '')), 'kein eigener „Alles aus“-Knopf mehr');
 assert.ok(/class="lps-s hui-line"/.test(html), 'Statuszeile als .hui-line (der Kopf spiegelt sie)');
-assert.ok((window._casoraHeadSwitchHooks || []).indexOf(S.head) > -1, 'Haken für den Hauptschalter angemeldet');
+assert.ok((window._hestaraHeadSwitchHooks || []).indexOf(S.head) > -1, 'Haken für den Hauptschalter angemeldet');
 
-window.casoraAsksFirst = () => true;
-window.casoraVisibleIdsNow = (ids) => ids.filter((x) => x !== 'light.geheim');
-const tileSrc = { _config: { template: ['casora_light'] } };
+window.hestaraAsksFirst = () => true;
+window.hestaraVisibleIdsNow = (ids) => ids.filter((x) => x !== 'light.geheim');
+const tileSrc = { _config: { template: ['hestara_light'] } };
 let hs = S.head(tileSrc, hass);
 assert.deepEqual(hs.entities, ['light.decke', 'light.stehlampe', 'light.spots'], 'nur sichtbare Lichter, kein Schalter');
 assert.ok(!hs.disabled, 'Raum: auch einschaltbar');
@@ -51,7 +51,7 @@ hs.toggle(false);
 assert.deepEqual(calls, [['light', 'turn_on', 'light.testraum_decke']], JSON.stringify(calls));
 // Fremde Popups bleiben unberührt (keine eingehängte Licht-Kopfkarte, andere Vorlage).
 S.els = {};
-assert.equal(S.head({ _config: { template: ['casora_switch'] } }, hass), null);
+assert.equal(S.head({ _config: { template: ['hestara_switch'] } }, hass), null);
 
 // A lamp's page has its own head switch for exactly that lamp (owner, 03.11.2026) – never the room's, also from a room
 // (17.10.2026: the head switched the whole room from a lamp's page).
@@ -85,7 +85,7 @@ delete states['light.grp'];
   // Ohne Bereiche (nichts zugeordnet): wie bisher die kleinste Gruppe.
   assert.deepEqual(S.roomOf('light.b1', st, {}), ['light.a1', 'light.a2', 'light.b1', 'light.c1']);
 }
-// Einzellampen-Popup aus casora_light (Lampenzeile im Raum-Popup, Kachel einer Einzellampe) zeichnet dieses
+// Einzellampen-Popup aus hestara_light (Lampenzeile im Raum-Popup, Kachel einer Einzellampe) zeichnet dieses
 // Modul nicht: die Kopf-Karte des zuvor offenen Raum-Popups ist dann nicht mehr eingehängt – kein Kopfschalter
 // aus dessen Ansicht (17.10.2026: der schaltete den ganzen Raum).
 const roomEl = heroEl();

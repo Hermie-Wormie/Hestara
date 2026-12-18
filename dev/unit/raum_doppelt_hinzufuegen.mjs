@@ -2,11 +2,11 @@
 // "Wohnzimmer") closed the dialog and nothing happened. Now the existing room is ticked and shown, and the flow says
 // "A room with this name already exists."; a new name is added as before.
 //   node dev/unit/raum_doppelt_hinzufuegen.mjs
-// @deckt: custom_components/casora/panel/casora-panel.js#_createForm,sameNameRoom
+// @deckt: custom_components/hestara/panel/hestara-panel.js#_createForm,sameNameRoom
 import fs from 'node:fs';
 import assert from 'node:assert/strict';
 
-const src = fs.readFileSync(new URL('../../custom_components/casora/panel/casora-panel.js', import.meta.url), 'utf8');
+const src = fs.readFileSync(new URL('../../custom_components/hestara/panel/hestara-panel.js', import.meta.url), 'utf8');
 const a = src.indexOf('    adder.onclick = async () => {');
 assert.ok(a > 0, 'adder handler');
 const b = src.indexOf('\n    };\n', a);

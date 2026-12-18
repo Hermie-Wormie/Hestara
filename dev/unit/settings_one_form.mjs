@@ -4,13 +4,13 @@
 // disclosure row (bold word in text colour, " ›" after it, " ⌄" open), every settings row has a 13 px title with
 // its sentence right under it, and a section field's hint moves under its title.
 //   node dev/unit/settings_one_form.mjs
-// @deckt: casora-panel-settings.js#CSS,rowHints,trimCard,_csRowHints, casora-panel-personal.js#CSS
+// @deckt: hestara-panel-settings.js#CSS,rowHints,trimCard,_csRowHints, hestara-panel-personal.js#CSS
 import fs from 'node:fs';
 import assert from 'node:assert/strict';
 
-const dir = new URL('../../custom_components/casora/panel/', import.meta.url);
-const src = fs.readFileSync(new URL('casora-panel-settings.js', dir), 'utf8');
-const pers = fs.readFileSync(new URL('casora-panel-personal.js', dir), 'utf8');
+const dir = new URL('../../custom_components/hestara/panel/', import.meta.url);
+const src = fs.readFileSync(new URL('hestara-panel-settings.js', dir), 'utf8');
+const pers = fs.readFileSync(new URL('hestara-panel-personal.js', dir), 'utf8');
 
 // Declarations of a selector in a source that writes its CSS as string pieces.
 const decl = (text, sel) => {
@@ -23,22 +23,22 @@ const decl = (text, sel) => {
 // ── One "Advanced" ──
 const page = decl(src, '.cn-adv>summary b');
 const section = decl(src, '.cn-block .adv>.advsum>span:not(.uxsum)');
-const waste = decl(pers, '.frow.casora-pmore .rtext b');
+const waste = decl(pers, '.frow.hestara-pmore .rtext b');
 for (const [name, d] of [['section fold', section], ['waste row', waste]]) {
   for (const k of ['font-size', 'font-weight', 'color']) assert.equal(d[k], page[k], name + ' ' + k + ' like the page row');
 }
 assert.equal(decl(src, ".cn-block .adv>.advsum>span:not(.uxsum)::after").content, "' ›'", 'section fold: › after the word');
 assert.equal(decl(src, ".cn-block .adv.open>.advsum>span:not(.uxsum)::after").content, "' ⌄'", 'section fold: ⌄ when open');
 assert.equal(decl(src, '.cn-block .adv>.advsum>svg').display, 'none', 'section fold: no arrow on the right');
-assert.equal(decl(pers, '.frow.casora-pmore .rtext b::after').content, "' ›'", 'waste row: › after the word');
-assert.equal(decl(pers, '.frow.casora-pmore.open .rtext b::after').content, "' ⌄'", 'waste row: ⌄ when open');
-assert.equal(decl(pers, '.frow.casora-pmore .rchev').display, 'none', 'waste row: no chevron on the right');
-assert.ok(!/\.cn-block \.adv>\.advsum span\{color:var\(--casora-studio-link/.test(src), 'no accent-link "Advanced" any more');
-assert.ok(!/casora-pmore \.rtext b\{color:var\(--casora-studio-link/.test(pers), 'waste row: no accent link');
+assert.equal(decl(pers, '.frow.hestara-pmore .rtext b::after').content, "' ›'", 'waste row: › after the word');
+assert.equal(decl(pers, '.frow.hestara-pmore.open .rtext b::after').content, "' ⌄'", 'waste row: ⌄ when open');
+assert.equal(decl(pers, '.frow.hestara-pmore .rchev').display, 'none', 'waste row: no chevron on the right');
+assert.ok(!/\.cn-block \.adv>\.advsum span\{color:var\(--hestara-studio-link/.test(src), 'no accent-link "Advanced" any more');
+assert.ok(!/hestara-pmore \.rtext b\{color:var\(--hestara-studio-link/.test(pers), 'waste row: no accent link');
 
 // ── One row form ──
-assert.equal(decl(src, '.cn-block .frow:not(.hasicon):not(.casora-pmore) .rtext b')['font-size'], 'var(--t-foot)', 'flow row title 13 px like a field label');
-assert.equal(decl(src, '.cn-block .frow:not(.hasicon):not(.casora-pmore) .rtext span')['font-size'], 'var(--t-caption)', 'flow row sentence 12 px');
+assert.equal(decl(src, '.cn-block .frow:not(.hasicon):not(.hestara-pmore) .rtext b')['font-size'], 'var(--t-foot)', 'flow row title 13 px like a field label');
+assert.equal(decl(src, '.cn-block .frow:not(.hasicon):not(.hestara-pmore) .rtext span')['font-size'], 'var(--t-caption)', 'flow row sentence 12 px');
 assert.equal(decl(src, '.cn-block .row label .lsub')['white-space'], 'normal', 'a row sentence wraps');
 // A label with a symbol in front is a flex line: the moved sentence went beside the title, out of the block (393, bell).
 assert.equal(decl(src, '.cn-block .row>label.haslead:has(>.cn-rowhint)').display, 'grid', 'symbol label: sentence under the title');
@@ -61,7 +61,7 @@ const node = (cls, kids = []) => {
   kids.forEach((k) => n.appendChild(k));
   return n;
 };
-// What the helper must treat as a control inside a hint (kept in step with casora-panel-settings.js).
+// What the helper must treat as a control inside a hint (kept in step with hestara-panel-settings.js).
 const INTERACTIVE = 'button,a[href],input,select,textarea,[tabindex]';
 const label = () => Object.assign(node(''), { tag: 'label' });
 const doc = { createElement: () => ({ style: {}, classList: { add() {}, toggle() {}, contains() { return false; } }, setAttribute() {}, appendChild() {} }), getElementById: () => null };

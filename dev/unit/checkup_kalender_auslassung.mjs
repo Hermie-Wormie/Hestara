@@ -3,7 +3,7 @@
 //   node dev/unit/checkup_kalender_auslassung.mjs
 import fs from 'node:fs';
 import assert from 'node:assert/strict';
-const src = fs.readFileSync(new URL('../../custom_components/casora/scripts/local/06-kalender.js', import.meta.url), 'utf8');
+const src = fs.readFileSync(new URL('../../custom_components/hestara/scripts/local/06-kalender.js', import.meta.url), 'utf8');
 for (const cls of ['hcal-tt', 'hcal-ts']) {
   const m = src.match(new RegExp("'\\." + cls + "\\{([^}]*)\\}"));
   assert.ok(m, cls + ' gefunden');

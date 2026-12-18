@@ -15,7 +15,7 @@ from types import SimpleNamespace
 ROOT = os.path.dirname(os.path.dirname(os.path.dirname(os.path.abspath(__file__))))
 sys.path.insert(0, ROOT)
 
-from custom_components.casora import settings  # noqa: E402
+from custom_components.hestara import settings  # noqa: E402
 
 
 class FakeStore:
@@ -47,7 +47,7 @@ class CameraSettingsStoreTest(unittest.IsolatedAsyncioTestCase):
         try:
             message = {
                 "id": 1,
-                "type": "casora/settings/set",
+                "type": "hestara/settings/set",
                 "settings": {
                     "scenes": {"exclude": ["scene.olive"]},
                     "cameras": [{
@@ -85,7 +85,7 @@ class CameraSettingsStoreTest(unittest.IsolatedAsyncioTestCase):
         try:
             message = {
                 "id": 2,
-                "type": "casora/settings/set",
+                "type": "hestara/settings/set",
                 "settings": {
                     "cameras": [
                         {
@@ -125,7 +125,7 @@ class CameraSettingsStoreTest(unittest.IsolatedAsyncioTestCase):
         try:
             message = {
                 "id": 3,
-                "type": "casora/settings/set",
+                "type": "hestara/settings/set",
                 "settings": {
                     "cameras": [
                         {"entity_id": "camera.garden", "detection_triggers": ["binary_sensor.a", "binary_sensor.a", "event.b"]},
@@ -156,7 +156,7 @@ class CameraSettingsStoreTest(unittest.IsolatedAsyncioTestCase):
         try:
             message = {
                 "id": 4,
-                "type": "casora/settings/set",
+                "type": "hestara/settings/set",
                 "settings": {
                     "cameras": [
                         {"entity_id": "camera.garden", "name": "Garden"},

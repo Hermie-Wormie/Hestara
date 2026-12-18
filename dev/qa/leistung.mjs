@@ -1,10 +1,10 @@
 // Leistung messen (1.3 „Schneller“): Ladezeit, Popups, Raumwechsel, Studio-Start, Neuzeichnen je
 // hass-Update, Timer/Beobachter, Dateigrößen, Speicher. Wiederholbar (je Messung Median aus --runs Läufen),
-// standardmäßig im Theme „Casora“.
+// standardmäßig im Theme „Hestara“.
 //
-//   CASORA_URL=http://localhost:<port> node dev/qa/leistung.mjs [Optionen]
+//   HESTARA_URL=http://localhost:<port> node dev/qa/leistung.mjs [Optionen]
 //     --runs 3                  Läufe je Messung (Median)
-//     --dash <url_path>         Desktop-Dashboard (Standard: test-neu bzw. erstes Casora-Dashboard); Handy: <url>-mobile
+//     --dash <url_path>         Desktop-Dashboard (Standard: test-neu bzw. erstes Hestara-Dashboard); Handy: <url>-mobile
 //     --geraete desktop,handy   desktop = Chromium 1440×900, handy = WebKit 393×852 (iPhone), handy4x = Chromium 393×852 with CPU 4× slower
 //     --teile …,popups,raumtipp,wischen,glocke,chips,schalter,schoner,studiotipp   interactions (leistung-tippen.mjs, not in the default)
 //     --profil                  one more run per interaction under the CDP profiler (Chromium): top self times by function/file
@@ -26,13 +26,13 @@
 //  - setInterval (aktive, mit Herkunft), setTimeout-Aufrufe, MutationObserver, Listener an window/document;
 //  - Chromium: Performance.getMetrics (Script-/Layout-/Style-Zeit, Knoten, JS-Listener, Heap nach GC), lange Tasks.
 // Schreibt nichts in Dashboards. Für Zustandsänderungen setzt es per REST eine eigene Test-Entität
-// (sensor.casora_leistung_test) und den Wert eines gezeigten Leistungssensors (nur Wegwerf-HA!).
+// (sensor.hestara_leistung_test) und den Wert eines gezeigten Leistungssensors (nur Wegwerf-HA!).
 import fs from 'node:fs';
 import { tokens, ws } from './ws.mjs';
 import { makeTippen } from './leistung-tippen.mjs';
 
 const arg = (k, d) => { const i = process.argv.indexOf('--' + k); return i > 0 ? process.argv[i + 1] : d; };
-process.env.CASORA_THEME = process.env.CASORA_THEME || 'Casora';
+process.env.HESTARA_THEME = process.env.HESTARA_THEME || 'Hestara';
 await tokens();
 const H = await import('../e2e/harness.mjs');
 const BASE = H.BASE;
@@ -59,9 +59,9 @@ for (const d of list.filter((x) => x.mode === 'storage' && !/^dashboard-hemma/.t
 }
 try { await c.cmd({ type: 'frontend/set_user_data', key: 'theme', value: null }); } catch (e) { /* egal */ }
 c.close();
-const isCasora = (u) => cfgs[u] && /casora_room|casora_mobile/.test(JSON.stringify(cfgs[u]));
-const DASH = arg('dash') || (isCasora('test-neu') ? 'test-neu' : Object.keys(cfgs).find((u) => !/-mobile$/.test(u) && isCasora(u)));
-if (!DASH) { console.log('FAIL leistung – kein Casora-Dashboard'); process.exit(1); }
+const isHestara = (u) => cfgs[u] && /hestara_room|hestara_mobile/.test(JSON.stringify(cfgs[u]));
+const DASH = arg('dash') || (isHestara('test-neu') ? 'test-neu' : Object.keys(cfgs).find((u) => !/-mobile$/.test(u) && isHestara(u)));
+if (!DASH) { console.log('FAIL leistung – kein Hestara-Dashboard'); process.exit(1); }
 const PHONE = cfgs[DASH + '-mobile'] ? DASH + '-mobile' : DASH;
 // Interactions: tiles with real devices are on qa-arbeit (stress-setup.mjs); test-neu has the special tiles.
 const POPDASH = arg('popdash', cfgs['qa-arbeit'] ? 'qa-arbeit' : null);
@@ -80,9 +80,9 @@ const INSTR = (opt) => {
   const now = () => performance.now();
   const L = window.__lp = { renders: {}, rtime: {}, evalN: 0, evalMs: 0, firstTile: null, lastRender: 0, localLoaded: null, localStarted: null,
     intervals: new Map(), timeouts: 0, ruLeer: 0, perform: 0, qsaStar: 0, mo: { created: 0, observing: 0 }, ls: {}, longtasks: [], down: null, renderLog: null };
-  window.addEventListener('casora-local-loaded', () => { L.localLoaded = now(); if (L.localStarted == null) L.localStarted = L.localLoaded; });
-  // Ladezeit stage 3.1: start modules done (the phone's veil goes); older loaders only send casora-local-loaded.
-  window.addEventListener('casora-local-started', () => { L.localStarted = now(); });
+  window.addEventListener('hestara-local-loaded', () => { L.localLoaded = now(); if (L.localStarted == null) L.localStarted = L.localLoaded; });
+  // Ladezeit stage 3.1: start modules done (the phone's veil goes); older loaders only send hestara-local-loaded.
+  window.addEventListener('hestara-local-started', () => { L.localStarted = now(); });
   const sI = window.setInterval, cI = window.clearInterval, sT = window.setTimeout;
   const origin = () => { const s = (new Error().stack || '').split('\n').slice(3, 6).map((x) => x.trim().replace(/^at /, '').replace(/https?:\/\/[^/]+/g, '').replace(/\?[^:)]*/g, '')); return s.join(' < '); };
   window.setInterval = function (f, ms, ...a) { const id = sI.call(this, f, ms, ...a); L.intervals.set(id, { ms: ms | 0, at: origin() }); return id; };
@@ -131,12 +131,12 @@ const INSTR = (opt) => {
   }
   try { new PerformanceObserver((l) => l.getEntries().forEach((e) => L.longtasks.push([Math.round(e.startTime), Math.round(e.duration)]))).observe({ type: 'longtask', buffered: true }); } catch (e) { /* WebKit */ }
   for (const t of ['pointerdown', 'touchstart', 'mousedown']) window.addEventListener(t, (e) => { if (L.down === null) L.down = now(); }, true);
-  const TILE = /^casora_(?!room$|mobile_bg$|mobile_chrome$|time$)/;
+  const TILE = /^hestara_(?!room$|mobile_bg$|mobile_chrome$|time$)/;
   // HA ersetzt die Registry (scoped-custom-element-registry): define abfangen greift nicht. Deshalb die
   // Klassen bekannter Elemente nach whenDefined am Prototyp messen (gilt auch für schon erzeugte).
-  const TAGS = ['button-card', 'casora-smart-row', 'casora-chart', 'casora-nav', 'casora-nav-bar', 'casora-mobile-nav', 'casora-popup',
-    'casora-swipe-card', 'casora-filter-overlay', 'layout-card', 'grid-layout', 'hui-card', 'hui-badge', 'hui-view', 'hui-sections-view',
-    'hui-masonry-view', 'hui-panel-view', 'ha-state-icon', 'ha-icon', 'hui-root', 'casora-panel'];
+  const TAGS = ['button-card', 'hestara-smart-row', 'hestara-chart', 'hestara-nav', 'hestara-nav-bar', 'hestara-mobile-nav', 'hestara-popup',
+    'hestara-swipe-card', 'hestara-filter-overlay', 'layout-card', 'grid-layout', 'hui-card', 'hui-badge', 'hui-view', 'hui-sections-view',
+    'hui-masonry-view', 'hui-panel-view', 'ha-state-icon', 'ha-icon', 'hui-root', 'hestara-panel'];
   const wrap = (name, cls) => {
     const p = cls && cls.prototype;
     if (!p || typeof p.update !== 'function' || Object.prototype.hasOwnProperty.call(p, '__lpw')) return;
@@ -218,7 +218,7 @@ async function openBrowser(name) {
   // httpCache: ohne Routing, sonst misst „warm“ nicht warm (Playwright schaltet mit jeder Route den Cache ab).
   const o = await H.open({ ...VIEWS[name], httpCache: true });
   await o.context.addInitScript(INSTR, { stacks: !!process.env.LEISTUNG_STAPEL });
-  await o.context.addInitScript(() => { window.CASORA_QA_NO_WELLE_AUTO = true; });
+  await o.context.addInitScript(() => { window.HESTARA_QA_NO_WELLE_AUTO = true; });
   // LEISTUNG_INIT=<datei.js>: zusätzliches Skript vor allem anderen (A/B-Versuch ohne HA-Änderung).
   if (process.env.LEISTUNG_INIT) await o.context.addInitScript({ path: process.env.LEISTUNG_INIT });
   let cdp = null;
@@ -227,14 +227,14 @@ async function openBrowser(name) {
   return { ...o, cdp };
 }
 
-// Laden: Zeit bis erste Kachel / Casora-Module / alles steht, dazu Netz und Neuzeichnen.
+// Laden: Zeit bis erste Kachel / Hestara-Module / alles steht, dazu Netz und Neuzeichnen.
 async function load(page, url, net) {
   const wsBytes = { n: 0, max: 0, sum: 0 };
   const onWs = (w) => w.on('framereceived', (f) => { const l = typeof f.payload === 'string' ? Buffer.byteLength(f.payload) : f.payload.length; wsBytes.n++; wsBytes.sum += l; wsBytes.max = Math.max(wsBytes.max, l); });
   page.on('websocket', onWs);
   await page.goto(BASE + url, { waitUntil: 'domcontentloaded', timeout: 120000 });
   await page.addScriptTag({ content: H.PIERCE });
-  await page.waitForFunction(() => window.__lp && window.__lp.firstTile !== null && window._casoraLocalLoaded, null, { timeout: 90000 });
+  await page.waitForFunction(() => window.__lp && window.__lp.firstTile !== null && window._hestaraLocalLoaded, null, { timeout: 90000 });
   const settled = await quiet(page, 0, { quietMs: 1000, max: 25000 });
   const r = await page.evaluate(() => { const L = window.__lp; const nav = performance.getEntriesByType('navigation')[0];
     return { firstTile: L.firstTile, localLoaded: L.localLoaded, localStarted: L.localStarted, dcl: nav && nav.domContentLoadedEventEnd, longN: L.longtasks.length, longMs: L.longtasks.reduce((s, x) => s + x[1], 0), long50: L.longtasks.filter((x) => x[1] > 200).length }; });
@@ -263,17 +263,17 @@ function netRecorder(page) {
   });
   return rows;
 }
-const group = (p) => /casora-templates\.json|\/api\/casora\/templates/.test(p) ? 'Vorlagen (Studio)'
-  : /\/casora_scripts\/local\//.test(p) ? 'scripts/local/*.js' : /casora-core\.js/.test(p) ? 'casora-core.js'
-    : /casora-(panel-)?i18n|\/casora_(scripts|panel)\/i18n\//.test(p) ? 'i18n' : /\/casora_scripts\//.test(p) ? 'übrige Casora-Skripte'
-      : /\/casora_panel\/|casora-studio/.test(p) ? 'Studio (Panel)' : /\/casora_(assets|images|fonts|room_icons)/.test(p) ? 'Casora-Bilder/Schriften'
+const group = (p) => /hestara-templates\.json|\/api\/hestara\/templates/.test(p) ? 'Vorlagen (Studio)'
+  : /\/hestara_scripts\/local\//.test(p) ? 'scripts/local/*.js' : /hestara-core\.js/.test(p) ? 'hestara-core.js'
+    : /hestara-(panel-)?i18n|\/hestara_(scripts|panel)\/i18n\//.test(p) ? 'i18n' : /\/hestara_scripts\//.test(p) ? 'übrige Hestara-Skripte'
+      : /\/hestara_panel\/|hestara-studio/.test(p) ? 'Studio (Panel)' : /\/hestara_(assets|images|fonts|room_icons)/.test(p) ? 'Hestara-Bilder/Schriften'
         : /\/local\/community\/|\/hacsfiles\/|\/uix\//.test(p) ? 'Fremdkarten (HACS)' : /\/frontend_(latest|es5)\//.test(p) ? 'HA-Frontend' : 'sonstiges';
 function sumNet(rows) {
   const g = {};
   for (const r of rows) {
     const k = group(r.path); const x = g[k] = g[k] || { n: 0, rawKB: 0, wireKB: 0, gzip: 0, files: [] };
     x.n++; x.rawKB += (r.raw || 0) / 1024; x.wireKB += (r.wire != null ? r.wire : (r.raw || 0)) / 1024; if (/gzip|br/.test(r.enc)) x.gzip++;
-    if (/casora|community/.test(r.path) && (r.raw || 0) > 20000) x.files.push(`${r.path.split('/').pop()} ${Math.round((r.raw || 0) / 1024)}→${Math.round((r.wire || 0) / 1024)} KB${r.enc ? ' ' + r.enc : ''}`);
+    if (/hestara|community/.test(r.path) && (r.raw || 0) > 20000) x.files.push(`${r.path.split('/').pop()} ${Math.round((r.raw || 0) / 1024)}→${Math.round((r.wire || 0) / 1024)} KB${r.enc ? ' ' + r.enc : ''}`);
   }
   for (const x of Object.values(g)) { x.rawKB = Math.round(x.rawKB); x.wireKB = Math.round(x.wireKB); }
   return { requests: rows.length, ungepacktJsJson: rows.filter((r) => /\.(js|json)$/.test(r.path) && (r.raw || 0) > 20000 && !r.enc && r.status === 200).map((r) => r.path), gruppen: g };
@@ -281,20 +281,20 @@ function sumNet(rows) {
 
 // Popup: Ziele je Gerät (Vorlagen-Muster), bei Sammel-Badges erst aufklappen.
 const POPUPS = {
-  licht: { tile: /^casora_badge_light$|casora_popup_light|^casora_light/, expand: /badge_light_group/ },
-  // FBH-Thermostat (casora_popup_fbh) ist im Testhaus leer – gemessen wird das Klima-Popup eines Badges.
-  thermostat: { tile: /casora_climate_popup|^casora_badge_(climate|temp)$/, expand: /badge_climate_group/ },
-  energie: { tile: /^casora_badge_energy$|casora_popup_energy/, expand: /badge_energy_group/ },
-  // Pulse gibt es im Testhaus nicht: Batterien-Kachel (casora_battery → casora_popup_battery) wird nur im
+  licht: { tile: /^hestara_badge_light$|hestara_popup_light|^hestara_light/, expand: /badge_light_group/ },
+  // FBH-Thermostat (hestara_popup_fbh) ist im Testhaus leer – gemessen wird das Klima-Popup eines Badges.
+  thermostat: { tile: /hestara_climate_popup|^hestara_badge_(climate|temp)$/, expand: /badge_climate_group/ },
+  energie: { tile: /^hestara_badge_energy$|hestara_popup_energy/, expand: /badge_energy_group/ },
+  // Pulse gibt es im Testhaus nicht: Batterien-Kachel (hestara_battery → hestara_popup_battery) wird nur im
   // Browser hinter die Rezept-Kachel gesetzt (injectBattery), am Handy auf der Startseite.
-  pulse: { tile: /casora_pulse$|casora_battery/, expand: null, inject: true },
+  pulse: { tile: /hestara_pulse$|hestara_battery/, expand: null, inject: true },
 };
 async function findTile(page, re) {
   return page.evaluate((src) => { const re = new RegExp(src);
     const b = window.__pierce('button-card').find((x) => { const t = [].concat((x._config || {}).template || []).join('+'); const r = x.getBoundingClientRect();
       return re.test(t) && r.width > 20 && r.height > 20 && (!x.checkVisibility || x.checkVisibility({ checkOpacity: true, checkVisibilityCSS: true })); });
     if (!b) return null; b.scrollIntoView({ block: 'center', inline: 'center' });
-    // Kachelreihe (casora-smart-row) scrollt selbst quer: bis die Kachel im Fenster liegt.
+    // Kachelreihe (hestara-smart-row) scrollt selbst quer: bis die Kachel im Fenster liegt.
     for (let a = b, n = 0; a && n < 40; a = a.parentElement || (a.getRootNode() && a.getRootNode().host), n++) {
       if (a.scrollWidth > a.clientWidth + 4 && /auto|scroll/.test(getComputedStyle(a).overflowX)) { const rr = b.getBoundingClientRect(), ar = a.getBoundingClientRect(); a.scrollLeft += (rr.x + rr.width / 2) - (ar.x + ar.width / 2); }
     }
@@ -310,17 +310,17 @@ async function injectBattery(page) {
     let done = false;
     (function walk(o) { if (done || !o || typeof o !== 'object') return;
       if (Array.isArray(o)) { for (let i = 0; i < o.length; i++) { const x = o[i];
-        if (x && [].concat(x.template || []).some((t) => /^casora_(recipe|trash|car)$/.test(t))) { o.splice(i, 0, { ...x, template: 'casora_battery', entity: undefined, name: 'Batterien', variables: {} }); done = true; return; }
+        if (x && [].concat(x.template || []).some((t) => /^hestara_(recipe|trash|car)$/.test(t))) { o.splice(i, 0, { ...x, template: 'hestara_battery', entity: undefined, name: 'Batterien', variables: {} }); done = true; return; }
         walk(x); } return; }
       for (const k of Object.keys(o)) if (k !== 'button_card_templates') walk(o[k]); })(cfg.views);
     if (done) { pl._setLovelaceConfig(cfg, pl.lovelace.rawConfig, pl.lovelace.mode); window.__lpBattery = true; }
     return done;
   }).then(async (ok) => { await page.waitForTimeout(2500); return ok; });
 }
-const popupOpen = (page) => page.evaluate(() => { const s = window.casoraPopup && window.casoraPopup.surface; if (s) return true;
+const popupOpen = (page) => page.evaluate(() => { const s = window.hestaraPopup && window.hestaraPopup.surface; if (s) return true;
   return window.__pierce('ha-more-info-dialog, ha-adaptive-dialog').some((d) => { const r = d.getBoundingClientRect(); return r.width > 80 && r.height > 80; }); });
 async function closePopup(page) {
-  await page.evaluate(() => { if (window.casoraPopup) window.casoraPopup.close(); });
+  await page.evaluate(() => { if (window.hestaraPopup) window.hestaraPopup.close(); });
   await page.keyboard.press('Escape').catch(() => {});
   for (let i = 0; i < 20 && await popupOpen(page); i++) await page.waitForTimeout(100);
   await page.waitForTimeout(400);
@@ -344,7 +344,7 @@ async function measurePopup(page, spec, touch) {
   await tap(page, at, touch);
   const r = await page.evaluate(async () => {
     const L = window.__lp; const t0 = performance.now();
-    const content = () => { const s = window.casoraPopup && window.casoraPopup.surface;
+    const content = () => { const s = window.hestaraPopup && window.hestaraPopup.surface;
       if (s) { const c = s.querySelector('.content') || s; return c.getBoundingClientRect().height > 60 && (c.innerText || '').trim().length > 0 || c.querySelector('*') && c.getBoundingClientRect().height > 120; }
       return window.__pierce('ha-more-info-dialog, ha-adaptive-dialog').some((d) => { const r = d.getBoundingClientRect(); return r.width > 80 && r.height > 80; }); };
     let open = null;
@@ -358,12 +358,12 @@ async function measurePopup(page, spec, touch) {
   return { tile: at.t, open: +(r.open - r.down).toFixed(0), settled: +settled.toFixed(0), renders: d.n, bc: d.bc, renderMs: d.ms, evalMs: d.evalMs };
 }
 
-// Raumwechsel: Desktop = Ansicht wechseln (wie HAs navigate), Handy = _casoraFilter.set(Raum).
+// Raumwechsel: Desktop = Ansicht wechseln (wie HAs navigate), Handy = _hestaraFilter.set(Raum).
 async function measureRoom(page, phone, target) {
   const s0 = await page.evaluate(SNAP);
   const t0 = await page.evaluate(({ phone, target, dash }) => {
     const t = performance.now();
-    if (phone) window._casoraFilter.set(target);
+    if (phone) window._hestaraFilter.set(target);
     else { history.pushState(null, '', '/' + dash + '/' + target); window.dispatchEvent(new CustomEvent('location-changed', { detail: { replace: false } })); }
     return t;
   }, { phone, target, dash: DASH });
@@ -378,7 +378,7 @@ async function measureRoom(page, phone, target) {
 // Neuzeichnen je hass-Update: fremde Entität (nirgends gezeigt), gezeigter Leistungssensor, Licht.
 async function measureUpdates(page, k = 6) {
   const out = {};
-  const cases = { fremd: 'sensor.casora_leistung_test' };
+  const cases = { fremd: 'sensor.hestara_leistung_test' };
   if (POWER) cases.leistung = POWER;
   if (LIGHT) cases.licht = LIGHT;
   // Ruhe ohne Änderung als Bezug
@@ -400,7 +400,7 @@ async function measureUpdates(page, k = 6) {
   }
   // Wer zeichnet bei einer fremden Änderung neu? (Vorlagen der neu gezeichneten button-cards)
   await page.evaluate(() => { window.__lp.renderLog = []; });
-  await rest('/api/states/sensor.casora_leistung_test', { state: '999', attributes: { unit_of_measurement: 'W' } });
+  await rest('/api/states/sensor.hestara_leistung_test', { state: '999', attributes: { unit_of_measurement: 'W' } });
   await page.waitForTimeout(1500);
   const log = await page.evaluate(() => { const l = window.__lp.renderLog; window.__lp.renderLog = null; return l; });
   const cnt = {}; for (const x of log) cnt[x] = (cnt[x] || 0) + 1;
@@ -418,9 +418,9 @@ async function timers(page) {
 // ── Ablauf ──────────────────────────────────────────────────────────────────
 const KATALOG = {};
 const T = makeTippen({ BASE, DASH, PHONE, POPDASH, POPPHONE, SNAP, diff, H });
-const R = { meta: { base: BASE, dash: DASH, phone: PHONE, runs: RUNS, theme: process.env.CASORA_THEME, at: new Date().toISOString(), power: POWER, light: LIGHT }, geraete: {} };
+const R = { meta: { base: BASE, dash: DASH, phone: PHONE, runs: RUNS, theme: process.env.HESTARA_THEME, at: new Date().toISOString(), power: POWER, light: LIGHT }, geraete: {} };
 const roomViews = views.slice(1).map((v) => v.path);
-const pulseView = (views.find((v) => /casora_popup_battery|pulse/.test(v.json)) || {}).path;
+const pulseView = (views.find((v) => /hestara_popup_battery|pulse/.test(v.json)) || {}).path;
 
 for (const g of GERAETE) {
   const phone = !!VIEWS[g].mobile; const touch = !!VIEWS[g].mobile;
@@ -467,8 +467,8 @@ for (const g of GERAETE) {
         for (let n = 0; n < 10; n++) {
           const at = await findTile(o.page, POPUPS.energie.expand) || await findTile(o.page, POPUPS.licht.tile); if (!at) break;
           await tap(o.page, at, touch); await o.page.waitForTimeout(1200);
-          if (await o.page.evaluate(() => { const s = window.casoraPopup && window.casoraPopup.surface; if (!s) return false;
-            window.__pierce('button-card, casora-smart-row, hui-vertical-stack-card', s).forEach((e) => window.__lpWr.push(new WeakRef(e))); return true; })) opened++;
+          if (await o.page.evaluate(() => { const s = window.hestaraPopup && window.hestaraPopup.surface; if (!s) return false;
+            window.__pierce('button-card, hestara-smart-row, hui-vertical-stack-card', s).forEach((e) => window.__lpWr.push(new WeakRef(e))); return true; })) opened++;
           await closePopup(o.page);
         }
         const b = await metrics(o.page, o.cdp);
@@ -513,12 +513,12 @@ for (const g of GERAETE) {
     for (let i = 0; i < RUNS; i++) {
       const o = await openBrowser(g);
       try {
-        await o.context.addInitScript((d) => localStorage.setItem('casora_panel_last_dashboard', d), DASH);
+        await o.context.addInitScript((d) => localStorage.setItem('hestara_panel_last_dashboard', d), DASH);
         // Bytes beim Öffnen (kalt, neuer Browser): WebSocket-Antworten und HTTP über die Leitung.
         const wsB = { n: 0, sum: 0, max: 0 };
         o.page.on('websocket', (w) => w.on('framereceived', (f) => { const l = typeof f.payload === 'string' ? Buffer.byteLength(f.payload) : f.payload.length; wsB.n++; wsB.sum += l; wsB.max = Math.max(wsB.max, l); }));
         const rowsS = netRecorder(o.page);
-        await o.page.goto(BASE + '/casora-studio', { waitUntil: 'domcontentloaded', timeout: 120000 });
+        await o.page.goto(BASE + '/hestara-studio', { waitUntil: 'domcontentloaded', timeout: 120000 });
         await o.page.addScriptTag({ content: H.PIERCE });
         await o.page.waitForFunction(() => { const p = window.__panel && window.__panel(); return !!(p && p._state && p._state.compact && p._state.compact.rooms); }, null, { timeout: 90000 });
         const tState = await o.page.evaluate(() => performance.now());
@@ -542,7 +542,7 @@ if (SPEICHER > 0) {
     const serie = [{ min: 0, ...(await metrics(o.page, o.cdp)) }];
     const t0 = Date.now(); let i = 0;
     while (Date.now() - t0 < SPEICHER * 60000) {
-      await rest('/api/states/sensor.casora_leistung_test', { state: String(i % 500), attributes: { unit_of_measurement: 'W' } });
+      await rest('/api/states/sensor.hestara_leistung_test', { state: String(i % 500), attributes: { unit_of_measurement: 'W' } });
       if (POWER) await rest('/api/states/' + POWER, { state: String(200 + (i % 50) * 13), attributes: { unit_of_measurement: 'W', device_class: 'power' } });
       i++;
       await o.page.waitForTimeout(3000);
@@ -590,15 +590,15 @@ for (const [g, r] of Object.entries(R.geraete)) {
   if (r.netz) {
     // Übersetzung beim Laden des Dashboards: Dateien und kB über die Leitung (Ziel: aktive Sprache, höchstens + Rückfall).
     const i18n = r.netz.gruppen.i18n || { n: 0, wireKB: 0 }; s.laden_i18nDateien = i18n.n; s.laden_i18nKB = i18n.wireKB;
-    s.requests = r.netz.requests; for (const [k, v] of Object.entries(r.netz.gruppen)) if (/Casora|casora|Vorlagen|i18n|Studio|local/.test(k)) s['kB_' + k] = `${v.rawKB}→${v.wireKB}`; }
+    s.requests = r.netz.requests; for (const [k, v] of Object.entries(r.netz.gruppen)) if (/Hestara|hestara|Vorlagen|i18n|Studio|local/.test(k)) s['kB_' + k] = `${v.rawKB}→${v.wireKB}`; }
 }
 // Ausgelieferter Code (Dateien im Checkout, roh)
-const CC = new URL('../../custom_components/casora/', import.meta.url).pathname;
+const CC = new URL('../../custom_components/hestara/', import.meta.url).pathname;
 const kb = (p) => { try { return Math.round(fs.statSync(CC + p).size / 1024); } catch (e) { return null; } };
 const dir = (d) => fs.readdirSync(CC + d).filter((f) => /\.(js|json)$/.test(f)).reduce((s, f) => s + fs.statSync(CC + d + '/' + f).size, 0);
-R.dateien = { 'casora-core.js': kb('scripts/casora-core.js'), 'casora-templates.json': kb('panel/casora-templates.json'), 'scripts/local/*.js': Math.round(dir('scripts/local') / 1024),
+R.dateien = { 'hestara-core.js': kb('scripts/hestara-core.js'), 'hestara-templates.json': kb('panel/hestara-templates.json'), 'scripts/local/*.js': Math.round(dir('scripts/local') / 1024),
   'scripts/*.js': Math.round(dir('scripts') / 1024), 'panel/*.js': Math.round(fs.readdirSync(CC + 'panel').filter((f) => f.endsWith('.js')).reduce((s, f) => s + fs.statSync(CC + 'panel/' + f).size, 0) / 1024),
-  'casora-i18n.js': kb('scripts/casora-i18n.js'), 'casora-panel-i18n.js': kb('panel/casora-panel-i18n.js') };
+  'hestara-i18n.js': kb('scripts/hestara-i18n.js'), 'hestara-panel-i18n.js': kb('panel/hestara-panel-i18n.js') };
 
 console.log('\n' + JSON.stringify(S, null, 1));
 if (arg('json')) { fs.writeFileSync(arg('json'), JSON.stringify(R, null, 1)); console.log('→ ' + arg('json')); }

@@ -1,5 +1,5 @@
 // Studio (25.10.2026): rooms get their own scenes badge on desktop and tablet. Before only Home had one (the
-// dashboard-wide "Scenes"); casora_room could already draw it in any room from show_scenes + scene_entities.
+// dashboard-wide "Scenes"); hestara_room could already draw it in any room from show_scenes + scene_entities.
 // Checks: the badge section "Room scenes" (title "Scenes", bid "scenes" like the dashboard's badge order) is
 // room-only and off by default, turning it on fills the scenes of the room's HA area (_areaScenes), the badge
 // in the preview leads to it outside Home, and Home's scene order card no longer removes the room's card.
@@ -7,7 +7,7 @@
 import fs from 'node:fs';
 import assert from 'node:assert/strict';
 
-const src = fs.readFileSync(new URL('../../custom_components/casora/panel/casora-panel.js', import.meta.url), 'utf8');
+const src = fs.readFileSync(new URL('../../custom_components/hestara/panel/hestara-panel.js', import.meta.url), 'utf8');
 const sec = src.slice(src.indexOf('label: "Room scenes"'), src.indexOf('label: "Room scenes"') + 700);
 assert.ok(/title: "Scenes", bid: "scenes"/.test(sec) && /roomOnly: true, toggleFn: "roomScenes"/.test(sec), 'room scenes section');
 assert.ok(/LIST\("scene_entities", "Scenes", \["scene"\]\)/.test(sec), 'scene list field');

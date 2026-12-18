@@ -1,17 +1,17 @@
 // @zustand: arbeit
-// @deckt: custom_components/casora/scripts/casora-core.js#casoraSecSlotWord custom_components/casora/panel/casora-panel.js#_miniModel
+// @deckt: custom_components/hestara/scripts/hestara-core.js#hestaraSecSlotWord custom_components/hestara/panel/hestara-panel.js#_miniModel
 // #369: "Separate security badges" – each "Device n" slot is its own badge. Reported: an occupancy sensor (on) read
 // „Erkannt“ on the dashboard but „Geöffnet“ in the Studio preview, a tamper sensor (off) „Geschlossen“ in both (a
 // tamper sensor is no door). Expected: every binary sensor slot speaks by its device class, the same word on the
 // dashboard and in the Studio preview – occupancy on „Erkannt“, tamper off „OK“, vibration on „Erkannt“. Slot 1 and 4
-// are drawn by casora_badge_security, slot 2 by casora_badge_contact_group, so both templates are covered.
+// are drawn by hestara_badge_security, slot 2 by hestara_badge_contact_group, so both templates are covered.
 // A room of the test dashboard gets the three slots (saved, restored at the end); the tamper and vibration classes
-// are only faked in the browser (no such sensors in the test house). Pictures: CASORA_I369_BILDER=<folder>.
+// are only faked in the browser (no such sensors in the test house). Pictures: HESTARA_I369_BILDER=<folder>.
 import fs from 'node:fs';
-import { open, usePage, studio, casoraDashboard, dashboard, cards, fakeStates, stable, check, need, finish, atFinish } from './lib.mjs';
+import { open, usePage, studio, hestaraDashboard, dashboard, cards, fakeStates, stable, check, need, finish, atFinish } from './lib.mjs';
 import { ws } from '../ws.mjs';
 
-const BILDER = process.env.CASORA_I369_BILDER || '';
+const BILDER = process.env.HESTARA_I369_BILDER || '';
 if (BILDER) fs.mkdirSync(BILDER, { recursive: true });
 
 const c = await ws();
@@ -23,14 +23,14 @@ const occ = bin('occupancy')[0];
 const [tamper, vibration] = bin('problem');
 await need('an occupancy sensor and two problem sensors in the house', occ && tamper && vibration, { occ, tamper, vibration });
 
-const dash = await casoraDashboard((d) => (d.config.views || []).length > 1);
-await need('Casora dashboard', dash);
+const dash = await hestaraDashboard((d) => (d.config.views || []).length > 1);
+await need('Hestara dashboard', dash);
 const d0 = await c.cmd({ type: 'lovelace/config', url_path: dash.url });
 const d = JSON.parse(JSON.stringify(d0));
 const view = d.views.slice(1).find((v) => {
   const c0 = (v.cards || [])[0];
   const V = (c0 && c0.variables) || {};
-  return c0 && [].concat(c0.template || []).includes('casora_room') && v.path
+  return c0 && [].concat(c0.template || []).includes('hestara_room') && v.path
     && ![1, 2, 3, 4, 5, 6, 7, 8].some((i) => V['security_entity_' + i]) && !(V.security_locks || []).length && !(V.security_cameras || []).length;
 });
 await need('a room without security entries', view);
@@ -60,7 +60,7 @@ const dashWords = await stable(page, () => {
   const out = {};
   window.__pierce('button-card').forEach((b) => {
     const t = [].concat((b._config || {}).template || []);
-    if (!t.includes('casora_badge_security') && !t.includes('casora_badge_contact_group')) return;
+    if (!t.includes('hestara_badge_security') && !t.includes('hestara_badge_contact_group')) return;
     if (!b.getBoundingClientRect().width) return;
     const title = b.shadowRoot && b.shadowRoot.querySelector('.badge-title');
     const sub = b.shadowRoot && b.shadowRoot.querySelector('.badge-sub');
@@ -74,7 +74,7 @@ for (const [name, want] of Object.entries(WANT)) {
 }
 await check('Dashboard: the tamper sensor is no door (no Geschlossen/Geöffnet)', !/Geschlossen|Geöffnet/.test((dashWords || {})['QA Manipulation'] || ''), dashWords);
 if (BILDER) {
-  const all = (await cards(page)).filter((x) => /^QA /.test(x.text) && x.t.some((t) => /casora_badge_(security|contact_group)/.test(t)));
+  const all = (await cards(page)).filter((x) => /^QA /.test(x.text) && x.t.some((t) => /hestara_badge_(security|contact_group)/.test(t)));
   if (all.length) {
     const x0 = Math.min(...all.map((x) => x.x)) - 220, y0 = Math.min(...all.map((x) => x.y)) - 80;
     await page.screenshot({ path: BILDER + '/dashboard-badges.png', clip: { x: Math.max(0, x0), y: Math.max(0, y0), width: 1100, height: 220 } });

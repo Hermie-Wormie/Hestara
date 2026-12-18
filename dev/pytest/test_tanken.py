@@ -22,7 +22,7 @@ from homeassistant.util import dt as dt_util
 
 from test_setup import _setup, http, panel  # noqa: F401 – Fixtures für den vollen Start
 
-DOMAIN = "casora"
+DOMAIN = "hestara"
 KEY = "12345678-abcd-4ef0-9876-0123456789ab"
 OTHER = "87654321-dcba-4fe0-6789-ba9876543210"
 
@@ -64,7 +64,7 @@ def _car(hass: HomeAssistant, name: str, diesel: bool = False, tracker: bool = F
 
 
 async def _tanken(hass: HomeAssistant, clock: Clock | None = None):
-    from custom_components.casora.tanken import Tanken  # noqa: PLC0415
+    from custom_components.hestara.tanken import Tanken  # noqa: PLC0415
 
     hass.config.latitude, hass.config.longitude = 50.0, 8.0
     tk = Tanken(hass, now=clock or Clock(), rnd=random.Random(1))
@@ -75,7 +75,7 @@ async def _tanken(hass: HomeAssistant, clock: Clock | None = None):
 # ── Abruf-Takt ───────────────────────────────────────────────────────────────
 
 async def test_takt_hoechstens_eine_abfrage_je_5_minuten(hass: HomeAssistant, aioclient_mock) -> None:
-    from custom_components.casora.tanken import API_URL, JITTER, MIN_INTERVAL, TARGET_INTERVAL, Tanken  # noqa: PLC0415
+    from custom_components.hestara.tanken import API_URL, JITTER, MIN_INTERVAL, TARGET_INTERVAL, Tanken  # noqa: PLC0415
 
     aioclient_mock.get(API_URL, json=_answer())
     clock = Clock()
@@ -113,7 +113,7 @@ async def test_takt_hoechstens_eine_abfrage_je_5_minuten(hass: HomeAssistant, ai
 
 async def test_takt_zwei_standorte_nie_schneller(hass: HomeAssistant, aioclient_mock) -> None:
     """Ein Auto unterwegs, eins zu Hause: zwei Standorte, trotzdem höchstens 1 Abfrage je 5 Minuten."""
-    from custom_components.casora.tanken import API_URL, MIN_INTERVAL  # noqa: PLC0415
+    from custom_components.hestara.tanken import API_URL, MIN_INTERVAL  # noqa: PLC0415
 
     aioclient_mock.get(API_URL, json=_answer())
     clock = Clock()
@@ -138,7 +138,7 @@ async def test_takt_zwei_standorte_nie_schneller(hass: HomeAssistant, aioclient_
 
 async def test_test_abruf_ohne_extra_abfrage(hass: HomeAssistant, aioclient_mock) -> None:
     """Test-Abruf: mit gespeichertem Schlüssel innerhalb von 5 Minuten aus dem letzten Ergebnis."""
-    from custom_components.casora.tanken import API_URL  # noqa: PLC0415
+    from custom_components.hestara.tanken import API_URL  # noqa: PLC0415
 
     aioclient_mock.get(API_URL, json=_answer())
     clock = Clock()
@@ -179,7 +179,7 @@ async def _ws(hass: HomeAssistant, handler, msg: dict):
 
 
 async def test_schluessel_nie_im_log_oder_zustand(hass: HomeAssistant, http, panel, aioclient_mock, caplog) -> None:  # noqa: F811
-    from custom_components.casora import settings, tanken  # noqa: PLC0415
+    from custom_components.hestara import settings, tanken  # noqa: PLC0415
 
     caplog.set_level(logging.DEBUG)
     aioclient_mock.get(tanken.API_URL, json={"ok": False, "status": "error",
@@ -187,16 +187,16 @@ async def test_schluessel_nie_im_log_oder_zustand(hass: HomeAssistant, http, pan
     hass.config.latitude, hass.config.longitude = 50.0, 8.0
     car = _car(hass, "Testauto")
     await _setup(hass)
-    res = await _ws(hass, tanken.ws_set, {"type": "casora/tanken/set", "key": KEY, "cars": {car: "e10"}})
+    res = await _ws(hass, tanken.ws_set, {"type": "hestara/tanken/set", "key": KEY, "cars": {car: "e10"}})
     assert res["key_set"] is True and "key" not in res
     await hass.data[DOMAIN]["tanken"].async_tick()
     await hass.async_block_till_done()
-    test = await _ws(hass, tanken.ws_test, {"type": "casora/tanken/test", "key": OTHER})
+    test = await _ws(hass, tanken.ws_test, {"type": "hestara/tanken/test", "key": OTHER})
     assert test["ok"] is False and test["code"] == "key"
-    got = await _ws(hass, tanken.ws_get, {"type": "casora/tanken/get"})
+    got = await _ws(hass, tanken.ws_get, {"type": "hestara/tanken/get"})
 
     # Fehler kommt an, aber ohne Schlüssel
-    st = hass.states.get("sensor.casora_tanken_testauto_e10")
+    st = hass.states.get("sensor.hestara_tanken_testauto_e10")
     assert st is not None and st.attributes["error"]
     # Log ohne den Speicher-Nachbau des Test-Frameworks (der schreibt .storage-Inhalte ins Debug-Log).
     log = "\n".join(r.getMessage() for r in caplog.records if not r.name.startswith("pytest_homeassistant"))
@@ -204,7 +204,7 @@ async def test_schluessel_nie_im_log_oder_zustand(hass: HomeAssistant, http, pan
     assert KEY not in blob and OTHER not in blob
     assert "Abruf fehlgeschlagen" in log
     # Auch die Einstellungen, die jeder Nutzer lesen darf, enthalten ihn nicht.
-    assert KEY not in repr(await _ws(hass, settings.ws_get, {"type": "casora/settings/get"}))
+    assert KEY not in repr(await _ws(hass, settings.ws_get, {"type": "hestara/settings/get"}))
 
 
 # ── Variante 1: vorhandene Tankerkönig-Integration ───────────────────────────
@@ -226,7 +226,7 @@ async def test_variante_1_nutzt_vorhandene_sensoren(hass: HomeAssistant, aioclie
     assert tk.source == "integration"
     await tk.async_set({"cars": {car: "e10"}})
     await tk.async_tick()
-    assert aioclient_mock.call_count == 0, "mit Integration fragt Casora nicht selbst"
+    assert aioclient_mock.call_count == 0, "mit Integration fragt Hestara nicht selbst"
     d = tk.data_for(tk.wanted()[0])
     assert d["source"] == "integration"
     assert [s["n"] for s in d["stations"]] == ["Station Eins", "Station Zwei"]   # geschlossene ans Ende
@@ -234,7 +234,7 @@ async def test_variante_1_nutzt_vorhandene_sensoren(hass: HomeAssistant, aioclie
     assert d["stations"][0]["d"] == 1.1
     # Für die HA-Karte: Mittelpunkt (3 Stellen) und echte Lage je Station (4 Stellen).
     assert d["center"] == [50.0, 8.0]
-    from custom_components.casora.tanken import TankenSensor  # noqa: PLC0415
+    from custom_components.hestara.tanken import TankenSensor  # noqa: PLC0415
     assert {"center", "stations"} <= TankenSensor._unrecorded_attributes   # nicht in die Datenbank
     assert (d["stations"][0]["lat"], d["stations"][0]["lng"]) == (50.01, 8.0)
     p = tk.payload()
@@ -253,7 +253,7 @@ async def test_ohne_einrichtung_keine_sensoren(hass: HomeAssistant) -> None:
 # ── Lernphase ────────────────────────────────────────────────────────────────
 
 async def test_lernphase_bis_genug_tage(hass: HomeAssistant) -> None:
-    from custom_components.casora.tanken import MIN_DAYS, add_sample, typical_day  # noqa: PLC0415
+    from custom_components.hestara.tanken import MIN_DAYS, add_sample, typical_day  # noqa: PLC0415
 
     now = dt_util.now().replace(hour=12, minute=0, second=0, microsecond=0)
     hist: dict = {}
@@ -275,7 +275,7 @@ async def test_lernphase_bis_genug_tage(hass: HomeAssistant) -> None:
 
 
 async def test_messwerte_hoechstens_alle_10_minuten(hass: HomeAssistant, aioclient_mock) -> None:
-    from custom_components.casora.tanken import API_URL  # noqa: PLC0415
+    from custom_components.hestara.tanken import API_URL  # noqa: PLC0415
 
     aioclient_mock.get(API_URL, json=_answer())
     clock = Clock()
@@ -294,7 +294,7 @@ async def test_messwerte_hoechstens_alle_10_minuten(hass: HomeAssistant, aioclie
 # ── Kraftstoff je Auto ───────────────────────────────────────────────────────
 
 async def test_kraftstoff_je_auto(hass: HomeAssistant, aioclient_mock) -> None:
-    from custom_components.casora.tanken import API_URL  # noqa: PLC0415
+    from custom_components.hestara.tanken import API_URL  # noqa: PLC0415
 
     aioclient_mock.get(API_URL, json=_answer())
     benzin = _car(hass, "Kleinwagen")
@@ -322,7 +322,7 @@ async def test_kraftstoff_je_auto(hass: HomeAssistant, aioclient_mock) -> None:
 
 
 async def test_umkreis_begrenzt_und_schluessel_geprueft(hass: HomeAssistant) -> None:
-    from custom_components.casora.tanken import TankenError, clamp_radius  # noqa: PLC0415
+    from custom_components.hestara.tanken import TankenError, clamp_radius  # noqa: PLC0415
 
     assert clamp_radius(80) == 25 and clamp_radius(0) == 1 and clamp_radius("x") == 5
     tk = await _tanken(hass)
@@ -339,13 +339,13 @@ async def test_umkreis_begrenzt_und_schluessel_geprueft(hass: HomeAssistant) -> 
 
 async def test_zuhause_kraftstoff_ws_round_trip(hass: HomeAssistant, http, panel) -> None:  # noqa: F811
     """Home fuel types: the WebSocket set stores the list in fixed order, get returns it, an unknown type is refused."""
-    from custom_components.casora import tanken  # noqa: PLC0415
+    from custom_components.hestara import tanken  # noqa: PLC0415
 
     await _setup(hass)
-    assert (await _ws(hass, tanken.ws_get, {"type": "casora/tanken/get"}))["home_fuels"] == []
-    res = await _ws(hass, tanken.ws_set, {"type": "casora/tanken/set", "home_fuels": ["diesel", "e10"]})
+    assert (await _ws(hass, tanken.ws_get, {"type": "hestara/tanken/get"}))["home_fuels"] == []
+    res = await _ws(hass, tanken.ws_set, {"type": "hestara/tanken/set", "home_fuels": ["diesel", "e10"]})
     assert res["home_fuels"] == ["e10", "diesel"]
-    assert (await _ws(hass, tanken.ws_get, {"type": "casora/tanken/get"}))["home_fuels"] == ["e10", "diesel"]
+    assert (await _ws(hass, tanken.ws_get, {"type": "hestara/tanken/get"}))["home_fuels"] == ["e10", "diesel"]
     # An unknown type is dropped by the handler (the WebSocket schema refuses it before that in HA).
-    res = await _ws(hass, tanken.ws_set, {"type": "casora/tanken/set", "home_fuels": ["lpg", "e5"]})
+    res = await _ws(hass, tanken.ws_set, {"type": "hestara/tanken/set", "home_fuels": ["lpg", "e5"]})
     assert res["home_fuels"] == ["e5"]

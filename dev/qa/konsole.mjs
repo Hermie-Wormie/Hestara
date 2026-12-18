@@ -1,18 +1,18 @@
 #!/usr/bin/env node
 // Konsole + HA-Log sammeln (Versprechen „Fehlerfrei“, 1.3): lässt den Klick-Durchlauf (alles.mjs)
 // laufen und schneidet dabei jede Browser-Meldung mit – Konsolenfehler UND -warnungen, Seitenfehler,
-// unbehandelte Promises, fehlgeschlagene Anfragen, HTTP ≥ 400 (harness.mjs, CASORA_KONSOLE). Danach
-// wertet es das HA-Log des Laufs aus (nur die neuen Zeilen): Casora-Fehler/-Warnungen, „Detected
+// unbehandelte Promises, fehlgeschlagene Anfragen, HTTP ≥ 400 (harness.mjs, HESTARA_KONSOLE). Danach
+// wertet es das HA-Log des Laufs aus (nur die neuen Zeilen): Hestara-Fehler/-Warnungen, „Detected
 // blocking call“, Tracebacks, und fragt die Setup-Zeit der Integration ab (integration/setup_info).
 //
-//   CASORA_URL=http://localhost:8314 CASORA_TOKENS="$(node dev/qa/token.mjs)" \
+//   HESTARA_URL=http://localhost:8314 HESTARA_TOKENS="$(node dev/qa/token.mjs)" \
 //     node dev/qa/konsole.mjs --lauf arbeit [--ha-log <home-assistant.log>] [--viewports desktop,handy]
 //                              [--quick] [--rooms n] [--max n] [--only studio|dashboard] [--dash <url>]
 //                              [--randfaelle [--views n]] [--ohne-alles]   Randfälle (randfaelle.mjs) dazu bzw. nur sie
 //   node dev/qa/konsole.mjs --auswerten <ordner>        nur Auswertung eines früheren Laufs
 //
-// Theme: CASORA_THEME (Standard hier „Casora“). Ergebnis in $CASORA_OUT (Standard
-// /tmp/casora-konsole/<lauf>): konsole.jsonl (roh), konsole.json + konsole.md (gezählt, gruppiert),
+// Theme: HESTARA_THEME (Standard hier „Hestara“). Ergebnis in $HESTARA_OUT (Standard
+// /tmp/hestara-konsole/<lauf>): konsole.jsonl (roh), konsole.json + konsole.md (gezählt, gruppiert),
 // ha-log.txt (neue Logzeilen), alles/ (Bericht des Klick-Durchlaufs). Exit 1 bei Fehlern.
 import fs from 'node:fs';
 import path from 'node:path';
@@ -24,7 +24,7 @@ const opt = (n, d) => { const i = argv.indexOf('--' + n); return i >= 0 && argv[
 const flag = (n) => argv.includes('--' + n);
 const HERE = path.dirname(fileURLToPath(import.meta.url));
 
-// Bekannte Meldungen, die nicht von Casora kommen (je mit Grund). Sie werden gezählt, aber getrennt.
+// Bekannte Meldungen, die nicht von Hestara kommen (je mit Grund). Sie werden gezählt, aber getrennt.
 export const FREMD = [
   [/Download the React DevTools|Lit is in dev mode/i, 'Entwickler-Hinweis'],
   [/ResizeObserver loop/i, 'Browser-Hinweis ohne Wirkung'],
@@ -92,7 +92,7 @@ export function haLog(text) {
     if (/^\d{4}-\d{2}-\d{2} /.test(line) || !eintraege.length) eintraege.push(line);
     else eintraege[eintraege.length - 1] += '\n' + line;
   }
-  const out = { casora: [], blockierend: [], traceback: [], fehler: 0, warnungen: 0 };
+  const out = { hestara: [], blockierend: [], traceback: [], fehler: 0, warnungen: 0 };
   for (const e of eintraege) {
     if (!e.trim()) continue;
     const lvl = (e.match(/^\S+ \S+ (ERROR|WARNING|CRITICAL|INFO|DEBUG)/) || [])[1] || '';
@@ -101,23 +101,23 @@ export function haLog(text) {
     const kopf = e.split('\n')[0];
     if (/Detected blocking call/i.test(e)) out.blockierend.push(kopf.slice(0, 500));
     if (/Traceback \(most recent call last\)/.test(e)) out.traceback.push(e.slice(0, 1500));
-    // Casora selbst (nicht casora_mock = Testgeräte, nicht HAs Pflichthinweis „custom integration“).
-    const vonCasora = /\[custom_components\.casora[\].]/.test(kopf) || /custom_components\/casora\//.test(e);
-    if (vonCasora && (lvl === 'ERROR' || lvl === 'WARNING' || lvl === 'CRITICAL')) out.casora.push(e.slice(0, 1500));
+    // Hestara selbst (nicht hestara_mock = Testgeräte, nicht HAs Pflichthinweis „custom integration“).
+    const vonHestara = /\[custom_components\.hestara[\].]/.test(kopf) || /custom_components\/hestara\//.test(e);
+    if (vonHestara && (lvl === 'ERROR' || lvl === 'WARNING' || lvl === 'CRITICAL')) out.hestara.push(e.slice(0, 1500));
   }
   return out;
 }
 
 function md(lauf, a, log, setup) {
   const z = [`# Konsole + HA-Log – ${lauf}`, '',
-    `Konsole: **${a.summe.fehler} Fehler**, **${a.summe.warnungen} Warnungen** (Casora-relevant, ${a.summe.gruppen} Gruppen); bekannte fremde Meldungen: ${a.summe.fremd}.`, ''];
-  if (setup) z.push(`Setup-Zeit casora: ${setup.casora ?? '–'} s (casora_mock ${setup.casora_mock ?? '–'} s)`, '');
-  if (log) z.push(`HA-Log (Lauf): ${log.fehler} ERROR, ${log.warnungen} WARNING · Casora: ${log.casora.length} · blockierend: ${log.blockierend.length} · Tracebacks: ${log.traceback.length}`, '');
+    `Konsole: **${a.summe.fehler} Fehler**, **${a.summe.warnungen} Warnungen** (Hestara-relevant, ${a.summe.gruppen} Gruppen); bekannte fremde Meldungen: ${a.summe.fremd}.`, ''];
+  if (setup) z.push(`Setup-Zeit hestara: ${setup.hestara ?? '–'} s (hestara_mock ${setup.hestara_mock ?? '–'} s)`, '');
+  if (log) z.push(`HA-Log (Lauf): ${log.fehler} ERROR, ${log.warnungen} WARNING · Hestara: ${log.hestara.length} · blockierend: ${log.blockierend.length} · Tracebacks: ${log.traceback.length}`, '');
   const jl = Object.entries(a.je_lauf || {});
   if (jl.length > 1) z.push('Je Lauf: ' + jl.map(([k, v]) => `${k} ${v.fehler}/${v.warnungen}`).join(' · '), '');
   z.push('| Typ | Anzahl | Meldung | Läufe | Seiten | fremd |', '|---|---|---|---|---|---|');
   for (const g of a.gruppen) z.push(`| ${g.typ} | ${g.anzahl} | ${(g.text + (g.url ? ' ' + g.url : '')).replace(/\|/g, '\\|').replace(/\n/g, ' ').slice(0, 260)} | ${g.laeufe.join(', ')} | ${g.seiten.join(', ')} | ${g.fremd} |`);
-  if (log && log.casora.length) z.push('', '## Casora im HA-Log', '', ...log.casora.map((e) => '```\n' + e + '\n```'));
+  if (log && log.hestara.length) z.push('', '## Hestara im HA-Log', '', ...log.hestara.map((e) => '```\n' + e + '\n```'));
   if (log && log.blockierend.length) z.push('', '## Blockierende Aufrufe', '', ...log.blockierend.map((e) => '- ' + e));
   return z.join('\n') + '\n';
 }
@@ -139,9 +139,9 @@ function schreiben(dir, lauf, rows, log, setup) {
   fs.writeFileSync(path.join(dir, 'konsole.json'), JSON.stringify({ lauf, ...a, ha_log: log, setup }, null, 1));
   fs.writeFileSync(path.join(dir, 'konsole.md'), md(lauf, a, log, setup));
   console.log(`\n${lauf}: Konsole ${a.summe.fehler} Fehler, ${a.summe.warnungen} Warnungen (fremd ${a.summe.fremd})` +
-    (log ? ` · HA-Log ${log.fehler} ERROR/${log.warnungen} WARNING, Casora ${log.casora.length}, blockierend ${log.blockierend.length}` : '') +
-    (setup ? ` · Setup casora ${setup.casora ?? '–'} s` : '') + ` → ${path.join(dir, 'konsole.md')}`);
-  return a.summe.fehler + (log ? log.casora.filter((e) => /ERROR|CRITICAL/.test(e.split('\n')[0])).length + log.blockierend.length : 0);
+    (log ? ` · HA-Log ${log.fehler} ERROR/${log.warnungen} WARNING, Hestara ${log.hestara.length}, blockierend ${log.blockierend.length}` : '') +
+    (setup ? ` · Setup hestara ${setup.hestara ?? '–'} s` : '') + ` → ${path.join(dir, 'konsole.md')}`);
+  return a.summe.fehler + (log ? log.hestara.filter((e) => /ERROR|CRITICAL/.test(e.split('\n')[0])).length + log.blockierend.length : 0);
 }
 
 const lesen = (f) => fs.existsSync(f) ? fs.readFileSync(f, 'utf8').split('\n').filter(Boolean).map((l) => JSON.parse(l)) : [];
@@ -152,9 +152,9 @@ if (import.meta.url === `file://${process.argv[1]}`) {
     const j = fs.existsSync(path.join(dir, 'konsole.json')) ? JSON.parse(fs.readFileSync(path.join(dir, 'konsole.json'), 'utf8')) : {};
     process.exit(schreiben(dir, j.lauf || path.basename(dir), lesen(path.join(dir, 'konsole.jsonl')), j.ha_log || null, j.setup || null) ? 1 : 0);
   }
-  if (!process.env.CASORA_TOKENS) { console.error('CASORA_TOKENS fehlt (node dev/qa/token.mjs).'); process.exit(2); }
+  if (!process.env.HESTARA_TOKENS) { console.error('HESTARA_TOKENS fehlt (node dev/qa/token.mjs).'); process.exit(2); }
   const lauf = opt('lauf', 'lauf');
-  const dir = process.env.CASORA_OUT || path.join('/tmp/casora-konsole', lauf);
+  const dir = process.env.HESTARA_OUT || path.join('/tmp/hestara-konsole', lauf);
   fs.mkdirSync(dir, { recursive: true });
   const jsonl = path.join(dir, 'konsole.jsonl');
   fs.rmSync(jsonl, { force: true });
@@ -164,9 +164,9 @@ if (import.meta.url === `file://${process.argv[1]}`) {
   const pass = ['--viewports', opt('viewports', 'desktop,handy')];
   for (const n of ['rooms', 'max', 'only', 'dash', 'mobile-dash']) if (opt(n)) pass.push('--' + n, opt(n));
   if (flag('quick')) pass.push('--quick');
-  const env = { ...process.env, CASORA_KONSOLE: jsonl, CASORA_KONSOLE_LAUF: lauf, CASORA_OUT: path.join(dir, 'alles'),
-    CASORA_THEME: process.env.CASORA_THEME || 'Casora' };
-  if (!flag('ohne-alles')) console.log(`▶ ${lauf}: alles.mjs ${pass.join(' ')} (Theme ${env.CASORA_THEME})`);
+  const env = { ...process.env, HESTARA_KONSOLE: jsonl, HESTARA_KONSOLE_LAUF: lauf, HESTARA_OUT: path.join(dir, 'alles'),
+    HESTARA_THEME: process.env.HESTARA_THEME || 'Hestara' };
+  if (!flag('ohne-alles')) console.log(`▶ ${lauf}: alles.mjs ${pass.join(' ')} (Theme ${env.HESTARA_THEME})`);
   const code = flag('ohne-alles') ? 0 : await new Promise((res) => spawn(process.execPath, [path.join(HERE, 'alles.mjs'), ...pass], { env, stdio: 'inherit' }).on('exit', res));
   // --randfaelle: danach Randfälle (randfaelle.mjs) auf demselben Dashboard, Lauf „<lauf>/rand:<fall>“.
   if (flag('randfaelle')) {

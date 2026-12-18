@@ -4,12 +4,12 @@
 import fs from 'node:fs';
 import assert from 'node:assert/strict';
 
-const src = fs.readFileSync(new URL('../../custom_components/casora/scripts/local/02-devices.js', import.meta.url), 'utf8');
+const src = fs.readFileSync(new URL('../../custom_components/hestara/scripts/local/02-devices.js', import.meta.url), 'utf8');
 const c = { leak: 'binary_sensor.leck_test', temp: 'sensor.wasser_test' };
 let last = null;
 const window = {
-  _casoraUI: { group: (rows, title) => { last = { rows, title }; return 'x'; } },
-  _casoraAqWrap: (h) => h,
+  _hestaraUI: { group: (rows, title) => { last = { rows, title }; return 'x'; } },
+  _hestaraAqWrap: (h) => h,
 };
 // Vorlage aus dem Quelltext: Text zwischen Anfang und Ende, ${_c} durch die Konfiguration ersetzt.
 const tpl = (start, end) => {
@@ -43,7 +43,7 @@ console.log('ok Lecksensor');
 
 // Gerätetür (Waschmaschine, Hersteller-Integration): unknown → keine Zeile „Geschlossen“.
 {
-  const a = src.indexOf('(function () {\n  if (window._casoraLaundry) return;');
+  const a = src.indexOf('(function () {\n  if (window._hestaraLaundry) return;');
   const b = src.indexOf('\n})();', a);
   assert.ok(a > 0 && b > a, 'Wäsche-Block gefunden');
   globalThis.window = globalThis;
@@ -51,9 +51,9 @@ console.log('ok Lecksensor');
   globalThis.addEventListener = () => {};
   globalThis.customElements = { whenDefined: () => new Promise(() => {}), get: () => null, define() {} };
   let rows = null;
-  globalThis._casoraUI = { group: (r) => { rows = r; return 'x'; } };
+  globalThis._hestaraUI = { group: (r) => { rows = r; return 'x'; } };
   new Function(src.slice(a, b + 6))();
-  const L = globalThis._casoraLaundry;
+  const L = globalThis._hestaraLaundry;
   const cc = { official: true, st: 'sensor.waschen_test', door: 'binary_sensor.tuer_test' };
   const states = (door) => ({
     [cc.st]: { entity_id: cc.st, state: 'off', attributes: {} },

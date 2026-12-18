@@ -1,6 +1,6 @@
 // @zustand: arbeit
 // @parallel: ui
-// @deckt: dashboards/casora/button_card_templates.json
+// @deckt: dashboards/hestara/button_card_templates.json
 // Issue 119 (26.11.9): „Tap on badges“ (Studio › Controls › Tiles, badge_tap). Default („Open popup“, as before): a
 // tap on a lamp chip opens its popup, holding switches it. „Switch the light“ (badge_tap: toggle): a tap switches,
 // holding opens the popup. Second round (owner, „Variante 1“): the collective badge „Beleuchtung“ with lamps of its own
@@ -8,14 +8,14 @@
 // chip there switches only its lamp; a badge without a row (one lamp) switches on a tap. Desktop 1440 (room page,
 // Home) and phone 393 (Home light badge: by default its popup with the lamps). The setting and the badge's lamps go
 // into the open dashboard's config in the browser only (nothing saved); light calls are caught and not sent, so no
-// lamp switches (the sub-row helper input_select.casora_expanded_row goes through).
-import { open, dashboard, casoraDashboards, fakeStates, check, need, finish, usePage } from './lib.mjs';
+// lamp switches (the sub-row helper input_select.hestara_expanded_row goes through).
+import { open, dashboard, hestaraDashboards, fakeStates, check, need, finish, usePage } from './lib.mjs';
 
-const all = await casoraDashboards();
-const desk = all.find((d) => !d.mobile && d.url === (process.env.CASORA_QA_DASH || 'qa-arbeit')) || all.find((d) => !d.mobile);
+const all = await hestaraDashboards();
+const desk = all.find((d) => !d.mobile && d.url === (process.env.HESTARA_QA_DASH || 'qa-arbeit')) || all.find((d) => !d.mobile);
 const phone = all.find((d) => d.mobile && desk && d.url === desk.url + '-mobile') || all.find((d) => d.mobile);
-await need('Casora-Dashboard mit Handy-Gegenstück', desk && phone, all.map((d) => d.url));
-const room = desk.config.views.find((v, i) => i > 0 && ((v.cards || [])[0] || {}).template === 'casora_room'
+await need('Hestara-Dashboard mit Handy-Gegenstück', desk && phone, all.map((d) => d.url));
+const room = desk.config.views.find((v, i) => i > 0 && ((v.cards || [])[0] || {}).template === 'hestara_room'
   && (v.cards[0].variables || {}).light_entity_1 && v.path);
 await need('Raum mit Licht-Badge', room, desk.config.views.map((v) => v.path));
 
@@ -38,8 +38,8 @@ const prep = (page) => page.evaluate(() => {
   }
   window.__qaCatch = true;
 });
-// lights: { path, vars } puts made-up lamps on the light badge of that view's casora_room card (desktop) or of the
-// phone's Home badge row (casora_mobile_filter_badges, path null).
+// lights: { path, vars } puts made-up lamps on the light badge of that view's hestara_room card (desktop) or of the
+// phone's Home badge row (hestara_mobile_filter_badges, path null).
 const NO_LIGHTS = { light_group_entity: null, light_rooms_auto: false, ...Object.fromEntries(Array.from({ length: 10 }, (_, i) => ['light_entity_' + (i + 1), null])) };
 const setMode = (page, mode, lights = null) => page.evaluate(({ mode, lights }) => {
   // On the panel, not on hui-root: ha-panel-lovelace hands its own lovelace down again on every render.
@@ -51,18 +51,18 @@ const setMode = (page, mode, lights = null) => page.evaluate(({ mode, lights }) 
     if (!o || typeof o !== 'object' || d > 14) return;
     if (Array.isArray(o)) { o.forEach((x) => put(x, d + 1, view)); return; }
     const t = [].concat(o.template || []);
-    if (t.includes('casora_room') || t.includes('casora_mobile_bg')) {
+    if (t.includes('hestara_room') || t.includes('hestara_mobile_bg')) {
       o.variables = o.variables || {};
       if (mode) o.variables.badge_tap = mode; else delete o.variables.badge_tap;
     }
-    if (lights && ((lights.path && view && (view.path || '0') === lights.path && t.includes('casora_room'))
-      || (!lights.path && t.includes('casora_mobile_filter_badges')))) o.variables = { ...(o.variables || {}), ...lights.vars };
+    if (lights && ((lights.path && view && (view.path || '0') === lights.path && t.includes('hestara_room'))
+      || (!lights.path && t.includes('hestara_mobile_filter_badges')))) o.variables = { ...(o.variables || {}), ...lights.vars };
     Object.keys(o).forEach((k) => { if (k !== 'variables') put(o[k], d + 1, view); });
   };
   cfg.views.forEach((v) => put(v, 0, v));
-  // The phone's Home badges also read the desktop overview room (casoraPhoneRoom.home): the made-up lamps there too.
-  if (lights && !lights.path && window.casoraPhoneRoom && window.casoraPhoneRoom.home) {
-    const P = window.casoraPhoneRoom;
+  // The phone's Home badges also read the desktop overview room (hestaraPhoneRoom.home): the made-up lamps there too.
+  if (lights && !lights.path && window.hestaraPhoneRoom && window.hestaraPhoneRoom.home) {
+    const P = window.hestaraPhoneRoom;
     if (!P.__qaHome) P.__qaHome = P.home;
     P.home = function () { const h = P.__qaHome.apply(this, arguments); return h ? { ...h, ...lights.vars } : h; };
   }
@@ -71,11 +71,11 @@ const setMode = (page, mode, lights = null) => page.evaluate(({ mode, lights }) 
 }, { mode, lights });
 const calls = (page) => page.evaluate(() => (window.__calls || []).map((m) => (m.domain || '') + '.' + (m.service || '')));
 const callData = (page) => page.evaluate(() => (window.__calls || []).filter((m) => m.domain !== 'input_select').map((m) => m.service_data || {}));
-const lightCalls = (cs) => cs.filter((c) => /^(light|casora)\./.test(c));
-const rowState = (page) => page.evaluate(() => document.querySelector('home-assistant').hass.states['input_select.casora_expanded_row']?.state);
+const lightCalls = (cs) => cs.filter((c) => /^(light|hestara)\./.test(c));
+const rowState = (page) => page.evaluate(() => document.querySelector('home-assistant').hass.states['input_select.hestara_expanded_row']?.state);
 const setRow = async (page, option) => {
   await page.evaluate((option) => document.querySelector('home-assistant').hass.callService('input_select', 'select_option',
-    { entity_id: 'input_select.casora_expanded_row', option }).catch(() => {}), option);
+    { entity_id: 'input_select.hestara_expanded_row', option }).catch(() => {}), option);
   await page.waitForTimeout(1500);
 };
 const LAMPS = {
@@ -84,8 +84,8 @@ const LAMPS = {
 };
 const TWO = { ...NO_LIGHTS, light_entity_1: 'light.qa_tap_lamp_1', light_entity_2: 'light.qa_tap_lamp_2' };
 const ONE = { ...NO_LIGHTS, light_entity_1: 'light.qa_tap_lamp_1' };
-const popupOpen = (page) => page.evaluate(() => !!(window.casoraPopup && window.casoraPopup.surface));
-const closePopup = async (page) => { await page.evaluate(() => window.casoraPopup && window.casoraPopup.close && window.casoraPopup.close()); await page.waitForTimeout(900); };
+const popupOpen = (page) => page.evaluate(() => !!(window.hestaraPopup && window.hestaraPopup.surface));
+const closePopup = async (page) => { await page.evaluate(() => window.hestaraPopup && window.hestaraPopup.close && window.hestaraPopup.close()); await page.waitForTimeout(900); };
 const at = (page, pred) => page.evaluate((pred) => {
   const ok = new Function('b', 'return ' + pred);
   const b = window.__pierce('button-card').find((x) => { const r = x.getBoundingClientRect(); return r.width > 10 && r.height > 10 && ok(x); });
@@ -96,12 +96,12 @@ const at = (page, pred) => page.evaluate((pred) => {
 }, pred);
 const tap = async (page, p) => { await page.mouse.click(p.x, p.y); await page.waitForTimeout(1800); };
 const hold = async (page, p) => { await page.mouse.move(p.x, p.y); await page.mouse.down(); await page.waitForTimeout(1100); await page.mouse.up(); await page.waitForTimeout(1800); };
-const CHIP = "[].concat((b._config || {}).template || []).includes('casora_badge_light') && /^light\\.qa_tap_lamp_/.test((b._config || {}).entity || '')";
-const GROUP = "[].concat((b._config || {}).template || []).includes('casora_badge_light_group')";
+const CHIP = "[].concat((b._config || {}).template || []).includes('hestara_badge_light') && /^light\\.qa_tap_lamp_/.test((b._config || {}).entity || '')";
+const GROUP = "[].concat((b._config || {}).template || []).includes('hestara_badge_light_group')";
 
 // ── Desktop: room page, lamp chip and collective badge ─────────────────────────
 {
-  const { page } = await open({ width: 1440, height: 900, dark: false, theme: 'Casora' });
+  const { page } = await open({ width: 1440, height: 900, dark: false, theme: 'Hestara' });
   usePage(page);
   await dashboard(page, desk.url + '/' + room.path);
   // The room's light badge as a group of two made-up lamps (a fresh test house may hold other lights there).
@@ -112,7 +112,7 @@ const GROUP = "[].concat((b._config || {}).template || []).includes('casora_badg
     [grpId]: { state: 'off', attributes: { entity_id: ['light.qa_tap_lamp_1', 'light.qa_tap_lamp_2'], friendly_name: 'QA Raum' } },
   }, { sticky: true });
   await page.evaluate(() => document.querySelector('home-assistant').hass.callService('input_select', 'select_option',
-    { entity_id: 'input_select.casora_expanded_row', option: 'lights' }).catch(() => {}));
+    { entity_id: 'input_select.hestara_expanded_row', option: 'lights' }).catch(() => {}));
   await page.waitForTimeout(2500);
   await prep(page);
   for (const mode of [null, 'toggle']) {
@@ -131,9 +131,9 @@ const GROUP = "[].concat((b._config || {}).template || []).includes('casora_badg
     if (holdPopup) await closePopup(page);
     if (!mode) {
       await check('Standard: Tipp auf den Lampen-Chip öffnet das Popup und schaltet nicht', tapPopup && !tapCalls.some((c) => /light/.test(c)), { tapCalls });
-      await check('Standard: Halten schaltet die Lampe', holdCalls.includes('casora.light_smart_toggle') && !holdPopup, { holdCalls, holdPopup });
+      await check('Standard: Halten schaltet die Lampe', holdCalls.includes('hestara.light_smart_toggle') && !holdPopup, { holdCalls, holdPopup });
     } else {
-      await check('Schalten: Tipp schaltet die Lampe, kein Popup', tapCalls.includes('casora.light_smart_toggle') && !tapPopup, { tapCalls, tapPopup });
+      await check('Schalten: Tipp schaltet die Lampe, kein Popup', tapCalls.includes('hestara.light_smart_toggle') && !tapPopup, { tapCalls, tapPopup });
       await check('Schalten: Halten öffnet das Popup', holdPopup && !holdCalls.some((c) => /light/.test(c)), { holdCalls });
       // The room's badge has a row of two lamps (its group's members): a tap opens that row.
       await setRow(page, 'none');
@@ -169,7 +169,7 @@ const GROUP = "[].concat((b._config || {}).template || []).includes('casora_badg
 
 // ── Desktop: Home, collective badge with two lamps of its own ─────────────────────
 {
-  const { page } = await open({ width: 1440, height: 900, dark: false, theme: 'Casora' });
+  const { page } = await open({ width: 1440, height: 900, dark: false, theme: 'Hestara' });
   usePage(page);
   const home = desk.config.views[0];
   await dashboard(page, desk.url + '/' + (home.path || '0'));
@@ -193,7 +193,7 @@ const GROUP = "[].concat((b._config || {}).template || []).includes('casora_badg
   const cPopup = await popupOpen(page);
   if (cPopup) await closePopup(page);
   await check('Home Schalten: Tipp auf eine Lampe der Reihe schaltet nur diese', lightCalls(cCalls).length === 1
-    && cCalls.includes('casora.light_smart_toggle') && ids.length === 1 && ids[0] === 'light.qa_tap_lamp_2' && !cPopup, { cCalls, ids, cPopup });
+    && cCalls.includes('hestara.light_smart_toggle') && ids.length === 1 && ids[0] === 'light.qa_tap_lamp_2' && !cPopup, { cCalls, ids, cPopup });
   await prep(page);
   await hold(page, await at(page, GROUP));
   const hCalls = await calls(page), holdPopup = await popupOpen(page);
@@ -206,7 +206,7 @@ const GROUP = "[].concat((b._config || {}).template || []).includes('casora_badg
 
 // ── Phone: Home light badge ─────────────────────────────────────────────────────
 {
-  const { page } = await open({ width: 393, height: 852, mobile: true, dark: false, theme: 'Casora' });
+  const { page } = await open({ width: 393, height: 852, mobile: true, dark: false, theme: 'Hestara' });
   usePage(page);
   await dashboard(page, phone.url + '/' + (phone.config.views[0].path || '0'), 3);
   await fakeStates(page, LAMPS, { sticky: true });
@@ -221,7 +221,7 @@ const GROUP = "[].concat((b._config || {}).template || []).includes('casora_badg
     await tap(page, g);
     const tapCalls = await calls(page), tapPopup = await popupOpen(page);
     // The popup's lamp rows (each opens its lamp's own page with the lamp's switch).
-    const rows = await page.evaluate(() => { const P = window.casoraPopup; return P && P.surface
+    const rows = await page.evaluate(() => { const P = window.hestaraPopup; return P && P.surface
       ? window.__pierce('.lps-row', P.surface).map((r) => r.getAttribute('data-lps-tap') || '') : []; });
     if (tapPopup) await closePopup(page);
     if (vars === TWO) {

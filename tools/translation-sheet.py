@@ -1,5 +1,5 @@
 #!/usr/bin/env python3
-"""Translation review sheet for a Casora language: export to Excel, import the corrections back.
+"""Translation review sheet for a Hestara language: export to Excel, import the corrections back.
 
     uv run --python 3.14 --with openpyxl tools/translation-sheet.py export es [out.xlsx] [--since <commit>]
     uv run --python 3.14 --with openpyxl tools/translation-sheet.py import es reviewed.xlsx [--dry-run]
@@ -29,7 +29,7 @@ from openpyxl.styles import Alignment, Font, PatternFill
 from openpyxl.worksheet.datavalidation import DataValidation
 
 ROOT = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
-TR = os.path.join(ROOT, "custom_components/casora/translations")
+TR = os.path.join(ROOT, "custom_components/hestara/translations")
 SLOT = re.compile(r"\{=?\w+\}|%s|<[^>]+>")
 COLS = ["Key", "Where", "Priority", "German", "English", "Translation", "Correct?", "Correction", "Comment"]
 FONT = "Arial"
@@ -143,10 +143,10 @@ def export(lang, path, since=None):
     info = wb.active
     info.title = "How to"
     lines = [
-        ("Casora translation review: %s%s" % (lang, " – addendum: only texts new or changed since the first sheet"
+        ("Hestara translation review: %s%s" % (lang, " – addendum: only texts new or changed since the first sheet"
                                                    if since else ""), True),
         ("", False),
-        ("Thank you for helping! Each row on the sheet \"Texts\" is one text of Casora.", False),
+        ("Thank you for helping! Each row on the sheet \"Texts\" is one text of Hestara.", False),
         ("1. Read the column \"Translation\" (German and English are there for context).", False),
         ("2. In \"Correct?\" choose OK, or Wrong.", False),
         ("3. If Wrong, write the right text in \"Correction\". A short note in \"Comment\" helps.", False),
@@ -198,7 +198,7 @@ def export(lang, path, since=None):
         row[7].fill = fill_in
         row[8].fill = fill_in
     # One worked example as a comment on the first row (no extra data row that import would have to skip).
-    ws["H2"].comment = Comment("Example: Translation \"No informa\" marked Wrong, Correction \"Sin respuesta\".", "Casora")
+    ws["H2"].comment = Comment("Example: Translation \"No informa\" marked Wrong, Correction \"Sin respuesta\".", "Hestara")
     dv = DataValidation(type="list", formula1='"OK,Wrong"', allow_blank=True)
     ws.add_data_validation(dv)
     dv.add("G2:G%d" % (len(data) + 1))
@@ -250,7 +250,7 @@ def import_(lang, path, dry):
         if verdict == "ok":
             continue
         if key not in src:
-            skipped.append((key, "text no longer in Casora"))
+            skipped.append((key, "text no longer in Hestara"))
             continue
         now = src[key]
         # Only where the row still shows what the reviewer saw: source (German, English) and translation.
@@ -306,7 +306,7 @@ if __name__ == "__main__":
     if len(a) >= 2 and a[0] == "export":
         since = a[a.index("--since") + 1] if "--since" in a else None
         pos = [x for i, x in enumerate(a) if not x.startswith("--") and (i == 0 or a[i - 1] != "--since")]
-        export(a[1], pos[2] if len(pos) > 2 else "casora-%s-review.xlsx" % a[1], since)
+        export(a[1], pos[2] if len(pos) > 2 else "hestara-%s-review.xlsx" % a[1], since)
     elif len(a) >= 3 and a[0] == "import":
         import_(a[1], a[2], "--dry-run" in a)
     else:

@@ -1,14 +1,14 @@
 // @zustand: arbeit
 // @parallel: allein
-// @deckt: custom_components/casora/panel/casora-panel.js#_livePreview
+// @deckt: custom_components/hestara/panel/hestara-panel.js#_livePreview
 // #154 follow-up (first setup, 14.11.2026): a live preview drops HA's sidebar only in its frame, but the frame shares
 // the viewer's localStorage, and HA writes its whole state there again on every profile change (the design step of
 // the setup sets the profile theme while a preview is loaded). The frame then wrote "always hidden", and after a
 // reload the viewer's sidebar was gone. The frame must never write the sidebar setting.
-import { open, usePage, studio, casoraDashboard, check, need, finish, atFinish } from './lib.mjs';
+import { open, usePage, studio, hestaraDashboard, check, need, finish, atFinish } from './lib.mjs';
 
-const d = (await casoraDashboard((x) => x.url === 'qa-arbeit')) || (await casoraDashboard());
-await need('Casora dashboard', d);
+const d = (await hestaraDashboard((x) => x.url === 'qa-arbeit')) || (await hestaraDashboard());
+await need('Hestara dashboard', d);
 const { page, context } = await open({ width: 1440, height: 900, dark: false });
 usePage(page);
 // Record every write of the sidebar setting from a frame (each frame has its own Storage prototype).

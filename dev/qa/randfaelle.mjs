@@ -4,15 +4,15 @@
 // leere Listen (alle Listen-Attribute = []), sehr lange Namen, Entität fehlt, Entität verschwindet
 // während ihr Popup offen ist. Nichts wird in HA gespeichert (Zustände nur im Browser, wie fakeStates).
 //
-//   CASORA_URL=… CASORA_TOKENS=… node dev/qa/randfaelle.mjs [--dash qa-arbeit] [--views 4] [--popups 6]
+//   HESTARA_URL=… HESTARA_TOKENS=… node dev/qa/randfaelle.mjs [--dash qa-arbeit] [--views 4] [--popups 6]
 //        [--viewports desktop,handy]
-// Mit CASORA_KONSOLE (dev/qa/konsole.mjs --randfaelle) landet jede Meldung mit Lauf „<lauf>/rand:<fall>“
+// Mit HESTARA_KONSOLE (dev/qa/konsole.mjs --randfaelle) landet jede Meldung mit Lauf „<lauf>/rand:<fall>“
 // im Mitschnitt. Ausgabe: Zeile je Fall mit Zahl neuer Fehler; Exit 1 bei Fehlern.
 import fs from 'node:fs';
 import path from 'node:path';
 
-process.env.CASORA_OUT = process.env.CASORA_OUT || '/tmp/casora-qa';
-process.env.CASORA_THEME = process.env.CASORA_THEME || 'Casora';
+process.env.HESTARA_OUT = process.env.HESTARA_OUT || '/tmp/hestara-qa';
+process.env.HESTARA_THEME = process.env.HESTARA_THEME || 'Hestara';
 const { open, ready, PIERCE } = await import('../e2e/harness.mjs');
 
 const argv = process.argv.slice(2);
@@ -21,7 +21,7 @@ const DASH = opt('dash', 'qa-arbeit');
 const VIEWS = Number(opt('views', 4));
 const POPUPS = Number(opt('popups', 6));
 const VPS = { desktop: { width: 1440, height: 900 }, handy: { width: 393, height: 852, mobile: true, safari: true } };
-const LAUF = process.env.CASORA_KONSOLE_LAUF || 'rand';
+const LAUF = process.env.HESTARA_KONSOLE_LAUF || 'rand';
 
 const LANG = 'Ein wirklich sehr langer Gerätename, der in keine Kachel und kein Popup passt – Wohnzimmer Ost';
 const FAELLE = {
@@ -72,7 +72,7 @@ const entityIds = (page) => page.evaluate(() => {
 
 const tiles = (page) => page.evaluate(() => window.__pierce('button-card').filter((c) => {
   const t = JSON.stringify((c._config || {}).template || '');
-  if (/badge|casora_room\b|hero|nav|scene_row|filter/.test(t)) return false;
+  if (/badge|hestara_room\b|hero|nav|scene_row|filter/.test(t)) return false;
   const card = c.shadowRoot && c.shadowRoot.querySelector('ha-card');
   if (!card) return false;
   const r = card.getBoundingClientRect();
@@ -80,9 +80,9 @@ const tiles = (page) => page.evaluate(() => window.__pierce('button-card').filte
 }).map((c, i) => { c.setAttribute('data-rand', String(i)); return { i, entity: (c._config || {}).entity || '' }; }));
 
 const popupEntity = (page) => page.evaluate(() => {
-  const p = window.__pierce('casora-popup').find((e) => e.hasAttribute('open'));
+  const p = window.__pierce('hestara-popup').find((e) => e.hasAttribute('open'));
   const more = window.__pierce('ha-more-info-dialog')[0];
-  return p ? 'casora' : (more && more.shadowRoot && more.shadowRoot.querySelector('ha-dialog[open], ha-adaptive-dialog, ha-wa-dialog') ? 'more-info' : '');
+  return p ? 'hestara' : (more && more.shadowRoot && more.shadowRoot.querySelector('ha-dialog[open], ha-adaptive-dialog, ha-wa-dialog') ? 'more-info' : '');
 });
 
 // Sichtbarer Text mit „undefined“, „NaN“, „[object Object]“, „Infinity“ (Shadow-DOM eingeschlossen).
@@ -105,7 +105,7 @@ const kaputt = (page) => page.evaluate(() => {
 
 async function closeAll(page) {
   for (let i = 0; i < 3; i++) {
-    const n = await page.evaluate(() => { try { window.casoraPopup && window.casoraPopup.close(); } catch (e) { /* zu */ } return window.__pierce('casora-popup').filter((e) => e.hasAttribute('open')).length; }).catch(() => 0);
+    const n = await page.evaluate(() => { try { window.hestaraPopup && window.hestaraPopup.close(); } catch (e) { /* zu */ } return window.__pierce('hestara-popup').filter((e) => e.hasAttribute('open')).length; }).catch(() => 0);
     await page.keyboard.press('Escape').catch(() => {});
     await page.waitForTimeout(350);
     if (!n) return;
@@ -150,7 +150,7 @@ for (const vp of opt('viewports', 'desktop,handy').split(',')) {
   }, dash).catch(() => ['0']);
   for (const v of views.slice(0, VIEWS)) {
     for (const fall of Object.keys(FAELLE)) {
-      process.env.CASORA_KONSOLE_LAUF = `${LAUF}/rand:${fall}`;
+      process.env.HESTARA_KONSOLE_LAUF = `${LAUF}/rand:${fall}`;
       const e0 = errors.length;
       await ready(page, `/${dash}/${v}`, () => window.__pierce && window.__pierce('button-card').length > 3, 60000).catch(() => {});
       await page.addScriptTag({ content: PIERCE });
@@ -166,10 +166,10 @@ for (const vp of opt('viewports', 'desktop,handy').split(',')) {
         if (pop) (await kaputt(page)).forEach((x) => texte.add(`Popup ${t.entity}: ${x}`));
         // Gerät gelöscht, während das Popup offen ist (nur im Fall „nicht_verfuegbar“: einmal reicht).
         if (pop && fall === 'nicht_verfuegbar' && t.entity) {
-          process.env.CASORA_KONSOLE_LAUF = `${LAUF}/rand:geloescht_bei_offenem_popup`;
+          process.env.HESTARA_KONSOLE_LAUF = `${LAUF}/rand:geloescht_bei_offenem_popup`;
           await patch(page, 'fehlt', [t.entity]);
           await page.waitForTimeout(1200);
-          process.env.CASORA_KONSOLE_LAUF = `${LAUF}/rand:${fall}`;
+          process.env.HESTARA_KONSOLE_LAUF = `${LAUF}/rand:${fall}`;
         }
         await closeAll(page);
       }
@@ -181,9 +181,9 @@ for (const vp of opt('viewports', 'desktop,handy').split(',')) {
   }
   await s.browser.close();
 }
-process.env.CASORA_KONSOLE_LAUF = LAUF;
+process.env.HESTARA_KONSOLE_LAUF = LAUF;
 const n = ergebnis.reduce((a, r) => a + r.fehler, 0);
 const nt = ergebnis.reduce((a, r) => a + r.texte.length, 0);
 console.log(`Randfälle: ${ergebnis.length} Fälle, ${n} Konsolenfehler, ${nt} kaputte Texte`);
-if (process.env.CASORA_KONSOLE) fs.writeFileSync(path.join(path.dirname(process.env.CASORA_KONSOLE), 'randfaelle.json'), JSON.stringify(ergebnis, null, 1));
+if (process.env.HESTARA_KONSOLE) fs.writeFileSync(path.join(path.dirname(process.env.HESTARA_KONSOLE), 'randfaelle.json'), JSON.stringify(ergebnis, null, 1));
 process.exit(n ? 1 : 0);

@@ -1,17 +1,17 @@
-// #227: a Casora Home drew ~10 W more than a standard dashboard while idle. Every state change in the house hands
+// #227: a Hestara Home drew ~10 W more than a standard dashboard while idle. Every state change in the house hands
 // every card a new hass; button-card copies it twice per card and runs an update cycle that ends in "nothing I watch
-// changed" (~180 cards on Home). casora-core.js now keeps such a hass aside for Casora cards (button-card lazy hass).
+// changed" (~180 cards on Home). hestara-core.js now keeps such a hass aside for Hestara cards (button-card lazy hass).
 // Checked here on a stand-in for button-card 7's prototype: which hass reaches button-card's own setter, that the
 // card still answers with the newest hass, and that cards inside the card get every hass.
 //   node dev/unit/button_card_lazy_hass.mjs
-// @deckt: custom_components/casora/scripts/casora-core.js#__casoraLazyHass
+// @deckt: custom_components/hestara/scripts/hestara-core.js#__hestaraLazyHass
 import fs from 'node:fs';
 import assert from 'node:assert/strict';
 
-const core = fs.readFileSync(new URL('../../custom_components/casora/scripts/casora-core.js', import.meta.url), 'utf8');
+const core = fs.readFileSync(new URL('../../custom_components/hestara/scripts/hestara-core.js', import.meta.url), 'utf8');
 const a = core.indexOf('// button-card lazy hass (#227)');
 const b = core.indexOf('\n})();\n', a) + 6;
-assert.ok(a > 0 && b > a, 'lazy hass block in casora-core.js');
+assert.ok(a > 0 && b > a, 'lazy hass block in hestara-core.js');
 
 // button-card 7: `hass` is a plain setter, `_hass` a Lit property (accessor on the prototype that asks for an update).
 const make = () => {
@@ -35,11 +35,11 @@ const shell = { user: { name: 'x' }, themes: {}, locale: {}, callService() {} };
 const hass = (states, more) => Object.assign({}, shell, more, { states });
 const S0 = { 'light.a': st('on'), 'sensor.power': st('1'), 'sensor.other': st('1') };
 
-// ── A Casora card: a change of an entity it does not watch stays out of button-card ──
+// ── A Hestara card: a change of an entity it does not watch stays out of button-card ──
 {
   const { Card, patch } = make();
   patch();
-  const card = new Card({ template: ['casora_light'] }, ['light.a']);
+  const card = new Card({ template: ['hestara_light'] }, ['light.a']);
   const h0 = hass(S0);
   card.hass = h0;
   assert.equal(card.sets, 1, 'the first hass goes to button-card');
@@ -87,8 +87,8 @@ const S0 = { 'light.a': st('on'), 'sensor.power': st('1'), 'sensor.other': st('1
 {
   const { Card, patch } = make();
   patch();
-  const outer = new Card({ template: 'casora_room' }, ['light.a']);
-  // The inner card has no template of its own: it counts as Casora's because it sits in a Casora card.
+  const outer = new Card({ template: 'hestara_room' }, ['light.a']);
+  // The inner card has no template of its own: it counts as Hestara's because it sits in a Hestara card.
   const inner = new Card({ name: 'badge' }, ['sensor.power']);
   const foreign = { n: 0, set hass(h) { this.n++; this.h = h; } };
   const h0 = hass(S0);
@@ -109,15 +109,15 @@ const S0 = { 'light.a': st('on'), 'sensor.power': st('1'), 'sensor.other': st('1
   assert.equal(foreign.n, 3);
 }
 
-// ── Not a Casora card, a card still setting up: untouched ──
+// ── Not a Hestara card, a card still setting up: untouched ──
 {
   const { Card, patch } = make();
   patch();
   const own = new Card({ template: ['my_card'] }, []);
   own.hass = hass(S0);
   own.hass = hass({ ...S0, 'sensor.power': st('2') });
-  assert.equal(own.sets, 2, 'a card without a Casora template gets every hass');
-  const early = new Card({ template: ['casora_light'] }, []);
+  assert.equal(own.sets, 2, 'a card without a Hestara template gets every hass');
+  const early = new Card({ template: ['hestara_light'] }, []);
   early.hass = hass(S0);
   early._initialSetupComplete = false;
   early.hass = hass({ ...S0, 'sensor.power': st('2') });

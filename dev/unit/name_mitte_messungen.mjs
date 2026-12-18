@@ -1,16 +1,16 @@
-// Scene names cut in the middle (casoraMidFit, scene row): every try sets the text and reads scrollWidth/scrollHeight,
+// Scene names cut in the middle (hestaraMidFit, scene row): every try sets the text and reads scrollWidth/scrollHeight,
 // which forces a layout. It used to step down one character at a time (up to n layouts per name, again on every
 // redraw of the row): the phone dashboard of the test house spent ~80 ms in it while loading. Expected: the same
 // cut as the step-by-step search, found by bisection with at most ~log2(n) + 1 layouts.
 //   node dev/unit/name_mitte_messungen.mjs
 import fs from 'node:fs';
 import assert from 'node:assert/strict';
-const core = fs.readFileSync(new URL('../../custom_components/casora/scripts/casora-core.js', import.meta.url), 'utf8');
-const i = core.indexOf('// casora-midfit:start'), j = core.indexOf('// casora-midfit:end');
-assert.ok(i > -1 && j > i, 'block casora-midfit missing');
+const core = fs.readFileSync(new URL('../../custom_components/hestara/scripts/hestara-core.js', import.meta.url), 'utf8');
+const i = core.indexOf('// hestara-midfit:start'), j = core.indexOf('// hestara-midfit:end');
+assert.ok(i > -1 && j > i, 'block hestara-midfit missing');
 const window = {};
 new Function('window', core.slice(i, j))(window);
-const M = window.casoraMidText;
+const M = window.hestaraMidText;
 
 // Made-up element: per-character widths (narrow i/l, wide m/w), one line; reads of scrollWidth count as layouts.
 const W = (c) => (/[il.,' ]/.test(c) ? 4 : /[mwMW]/.test(c) ? 13 : /[A-Z]/.test(c) ? 10 : 8);
@@ -46,7 +46,7 @@ let maxReads = 0;
 for (const full of NAMES) {
   for (let width = 20; width <= 400; width += 7) {
     const e = elem(full, width);
-    window.casoraMidFit({ querySelectorAll: () => [e] });
+    window.hestaraMidFit({ querySelectorAll: () => [e] });
     assert.equal(e.textContent, linear(full, width), `same cut as before: "${full}" at ${width}px`);
     const bound = Math.ceil(Math.log2(Math.max(2, full.length))) + 2;
     assert.ok(e.reads <= bound, `"${full}" at ${width}px: ${e.reads} layouts (at most ${bound})`);
@@ -56,7 +56,7 @@ for (const full of NAMES) {
 // A long name in a narrow tile: the old search needed one layout per dropped character.
 {
   const full = NAMES[8], e = elem(full, 120);
-  window.casoraMidFit({ querySelectorAll: () => [e] });
+  window.hestaraMidFit({ querySelectorAll: () => [e] });
   assert.ok(e.reads <= 8, `long name: ${e.reads} layouts (step by step: ~${full.length - 12})`);
 }
 console.log('ok name_mitte_messungen (max ' + maxReads + ' layouts per name)');

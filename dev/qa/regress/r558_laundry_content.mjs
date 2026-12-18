@@ -1,11 +1,11 @@
 // @zustand: arbeit
 // @parallel: ui
-// @deckt: custom_components/casora/scripts/local/02-devices.js#_casoraLaundry, custom_components/casora/scripts/local/00-finder.js#casoraLaundryFind, dev/casora_mock/waesche.py
+// @deckt: custom_components/hestara/scripts/local/02-devices.js#_hestaraLaundry, custom_components/hestara/scripts/local/00-finder.js#hestaraLaundryFind, dev/hestara_mock/waesche.py
 // Owner 04.11.2026 (washer and dryer popups, v3): „Die Popups sind langweilig, da fehlt Inhalt! Wann Wartung etc., die
 // Sensoren von WashData und Hersteller-Sensoren liefern sowas doch.“ Before: at rest only the dial and „Letzte
 // Durchgänge“ (every row „Unbekanntes Programm“), care only while WashData flagged it, statistics, programmes of the
 // counters, detection and recommendations hidden (v3 has no „Mehr“).
-// Expected for the test house's WashData washer (dev/casora_mock/waesche.py, WashData answers taken over in the browser):
+// Expected for the test house's WashData washer (dev/hestara_mock/waesche.py, WashData answers taken over in the browser):
 //  - off: „Pflege“ with the due task and „Erledigt“ (two steps → ha_washdata/add_maintenance_event, event_type = task),
 //    „Weitere Pflege“ › sub page with the other tasks; „Letzte Durchgänge“ say „Programm nicht erkannt“; „Programme“ from
 //    the per-programme counters; „Statistik“; „Erkennung“ with „Nächstes Programm“, „Programme beibringen“ (WashData
@@ -13,10 +13,10 @@
 //  - running: „Durchgang“ with power and expected consumption, „Programm festlegen“ when nothing was recognised
 //  - finished, laundry inside: „Wäsche ist noch drin“ with „Ausgeräumt“ → button.press on WashData's mark_unloaded
 //  - phone 393: nothing sticks out of the sheet.
-import { open, casoraDashboards, dashboard, fakeStates, check, need, finish } from './lib.mjs';
+import { open, hestaraDashboards, dashboard, fakeStates, check, need, finish } from './lib.mjs';
 
-const all = await casoraDashboards();
-const isWasher = (d) => !d.mobile && JSON.stringify(d.config).includes('"casora_waschmaschine"');
+const all = await hestaraDashboards();
+const isWasher = (d) => !d.mobile && JSON.stringify(d.config).includes('"hestara_waschmaschine"');
 const desk = all.find(isWasher);
 await need('Dashboard mit Waschmaschine', desk, all.map((d) => d.url));
 
@@ -54,14 +54,14 @@ const resolve = (page) => page.evaluate(() => {
   const h = document.querySelector('home-assistant').hass;
   for (const b of window.__pierce('button-card')) {
     const cfg = b._config || {};
-    if (![].concat(cfg.template || []).includes('casora_waschmaschine')) continue;
-    const c = window._casoraLaundry.resolve(cfg.entity ? h.states[cfg.entity] : null, cfg.variables || {}, h.states, h);
+    if (![].concat(cfg.template || []).includes('hestara_waschmaschine')) continue;
+    const c = window._hestaraLaundry.resolve(cfg.entity ? h.states[cfg.entity] : null, cfg.variables || {}, h.states, h);
     if (c.source === 'washdata' && !c.dryer && c.unload && c.maintdue && c.profiles.length) return c;
   }
   return null;
 });
 
-const offen = (page) => page.evaluate(() => !!(window.casoraPopup && window.casoraPopup.surface)).catch(() => false);
+const offen = (page) => page.evaluate(() => !!(window.hestaraPopup && window.hestaraPopup.surface)).catch(() => false);
 // Open like a tap on the tile (also when the tile sits on a closed room page of the phone).
 const openPopup = async (page, st) => {
   await page.evaluate((st) => new Promise((res) => {
@@ -69,7 +69,7 @@ const openPopup = async (page, st) => {
     if (!el) return res(false);
     el.addEventListener('hass-action', (ev) => {
       const act = ev.detail && ev.detail.config && ev.detail.config.tap_action;
-      if (act && act.casora_popup && window.casoraPopup) { ev.stopPropagation(); window.casoraPopup.open(Object.assign({}, act.casora_popup, { src: el })); res(true); } else res(false);
+      if (act && act.hestara_popup && window.hestaraPopup) { ev.stopPropagation(); window.hestaraPopup.open(Object.assign({}, act.hestara_popup, { src: el })); res(true); } else res(false);
     }, { capture: true, once: true });
     try { el._handleAction({ detail: { action: 'tap' } }, { isIcon: false }); } catch (e) { res(false); }
     setTimeout(() => res(false), 1500);
@@ -78,16 +78,16 @@ const openPopup = async (page, st) => {
   await page.waitForTimeout(2600);
   return offen(page);
 };
-const closePopup = async (page) => { await page.evaluate(() => { try { window.casoraPopup && window.casoraPopup.close(); } catch (e) { /* closed */ } }); await page.waitForTimeout(700); };
+const closePopup = async (page) => { await page.evaluate(() => { try { window.hestaraPopup && window.hestaraPopup.close(); } catch (e) { /* closed */ } }); await page.waitForTimeout(700); };
 const info = (page) => page.evaluate(() => {
-  const pop = window.__pierce('casora-popup').find((p) => { const r = p.getBoundingClientRect(); return r.width > 0 && r.height > 0; });
+  const pop = window.__pierce('hestara-popup').find((p) => { const r = p.getBoundingClientRect(); return r.width > 0 && r.height > 0; });
   if (!pop) return null;
   const root = pop.shadowRoot || pop;
   const vis = (e) => { const r = e.getBoundingClientRect(); return r.width > 0 && r.height > 0; };
   const txt = (e) => (e.textContent || '').replace(/\s+/g, ' ').trim();
   const leaves = window.__pierce('*', root).filter((e) => e.children.length === 0 && vis(e));
   const box = (e) => { const r = e.getBoundingClientRect(); return { x: r.x + r.width / 2, y: r.y + r.height / 2 }; };
-  const surf = (window.casoraPopup.surface && window.casoraPopup.surface.getBoundingClientRect()) || pop.getBoundingClientRect();
+  const surf = (window.hestaraPopup.surface && window.hestaraPopup.surface.getBoundingClientRect()) || pop.getBoundingClientRect();
   const out = window.__pierce('.hui-row', root).filter(vis).map((r) => r.getBoundingClientRect())
     .filter((r) => r.right > Math.min(surf.right, innerWidth) + 1 || r.left < Math.max(surf.left, 0) - 1).length;
   const cut = leaves.filter((e) => { const cs = getComputedStyle(e); return e.scrollWidth > e.clientWidth + 1 && /hidden|clip/.test(cs.overflowX) && cs.textOverflow !== 'ellipsis' && !(cs.webkitLineClamp > 0); }).map(txt);
@@ -104,11 +104,11 @@ const has = (pi, re) => !!pi && pi.rows.some((r) => re.test(r));
 const head = (pi, w) => !!pi && pi.texts.some((t) => t.toUpperCase() === w.toUpperCase());
 
 for (const [mode, w, h] of [['desk', 1440, 1000], ['phone', 393, 852]]) {
-  const { page } = await open({ width: w, height: h, scale: 1, theme: 'Casora', dark: false, mobile: mode === 'phone' });
+  const { page } = await open({ width: w, height: h, scale: 1, theme: 'Hestara', dark: false, mobile: mode === 'phone' });
   const dash = mode === 'phone' ? (all.find((d) => d.url === desk.url + '-mobile') || desk) : desk;
   // The washer's view (desktop: its room; phone: the start page holds every room's tiles).
   let c = null;
-  const views = (dash.config.views || []).map((v, i) => ({ v, i })).filter(({ v }) => JSON.stringify(v).includes('"casora_waschmaschine"'));
+  const views = (dash.config.views || []).map((v, i) => ({ v, i })).filter(({ v }) => JSON.stringify(v).includes('"hestara_waschmaschine"'));
   for (const { v, i } of views) {
     await dashboard(page, dash.url + '/' + (v.path || String(i)), 3);
     c = await resolve(page);
@@ -116,7 +116,7 @@ for (const [mode, w, h] of [['desk', 1440, 1000], ['phone', 393, 852]]) {
   }
   await intercept(page);
   await need(mode + ': WashData-Waschmaschine des Testhauses (Wartung fällig, Zähler je Programm)', c, c);
-  const reset = () => page.evaluate((st) => { const L = window._casoraLaundry; delete L.data[st]; L.busy[st] = false; }, c.st);
+  const reset = () => page.evaluate((st) => { const L = window._hestaraLaundry; delete L.data[st]; L.busy[st] = false; }, c.st);
   const set = (p) => fakeStates(page, p, { sticky: true });
 
   // ── Off ──
@@ -182,7 +182,7 @@ for (const [mode, w, h] of [['desk', 1440, 1000], ['phone', 393, 852]]) {
     ...(c.remaining ? { [c.remaining]: { state: '41' } } : {}), ...(c.power ? { [c.power]: { state: '0.4' } } : {}) });
   await check(mode + ' langes Programm: Popup offen', await openPopup(page, c.st));
   const dial = await page.evaluate(() => {
-    const st = window.__pierce('[data-casora-stage]').find((e) => { const r = e.getBoundingClientRect(); return r.width > 0 && r.height > 0; });
+    const st = window.__pierce('[data-hestara-stage]').find((e) => { const r = e.getBoundingClientRect(); return r.width > 0 && r.height > 0; });
     if (!st) return null;
     const blocks = [...st.querySelectorAll('.hui-dl-w2, .hui-st-w')].map((e) => ({ t: (e.textContent || '').replace(/\s+/g, ' ').trim(),
       clipped: e.scrollHeight > e.clientHeight + 1,

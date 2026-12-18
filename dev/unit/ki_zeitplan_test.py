@@ -21,8 +21,8 @@ from types import SimpleNamespace
 ROOT = os.path.dirname(os.path.dirname(os.path.dirname(os.path.abspath(__file__))))
 sys.path.insert(0, ROOT)
 
-import custom_components.casora as casora_init  # noqa: E402
-from custom_components.casora import config_flow, ki, sensor  # noqa: E402
+import custom_components.hestara as hestara_init  # noqa: E402
+from custom_components.hestara import config_flow, ki, sensor  # noqa: E402
 
 FAILS: list[str] = []
 
@@ -48,7 +48,7 @@ check("ki_auto aus → nichts automatisch, Update auf Knopfdruck",
 m = ki.migrate_options({"ki_plan_energie": "sun 20:00"})
 check("vorhandene Zeitpläne bleiben", m["ki_plan_energie"] == "sun 20:00")
 check("Neuer Eintrag: Flow mit Minor-Version 2 (keine Übernahme, alles aus)",
-      config_flow.CasoraConfigFlow.VERSION == 1 and config_flow.CasoraConfigFlow.MINOR_VERSION == 2)
+      config_flow.HestaraConfigFlow.VERSION == 1 and config_flow.HestaraConfigFlow.MINOR_VERSION == 2)
 
 
 class Entries:
@@ -63,12 +63,12 @@ class Entries:
 
 hass = SimpleNamespace(config_entries=Entries())
 old = SimpleNamespace(version=1, minor_version=1, options={"ki_auto": True})
-ok = asyncio.run(casora_init.async_migrate_entry(hass, old))
+ok = asyncio.run(hestara_init.async_migrate_entry(hass, old))
 check("async_migrate_entry: 1.1 → 1.2 mit Zeitplänen",
       ok and old.minor_version == 2 and old.options["ki_plan_update"] == "daily" and "ki_auto" not in old.options)
 new = SimpleNamespace(version=1, minor_version=2, options={})
 n = len(hass.config_entries.calls)
-ok = asyncio.run(casora_init.async_migrate_entry(hass, new))
+ok = asyncio.run(hestara_init.async_migrate_entry(hass, new))
 check("async_migrate_entry: neuer Eintrag bleibt unverändert (alles aus)",
       ok and len(hass.config_entries.calls) == n and new.options == {})
 
@@ -143,10 +143,10 @@ lang = lambda code: ki.answer_language(SimpleNamespace(config=SimpleNamespace(la
 check("Sprache de → Deutsch", lang("de") == "Deutsch")
 check("Sprache en → Englisch", "English" in lang("en") and "English" in lang("en-GB"))
 check("Sprache unbekannt → Code", "xx" in lang("xx"))
-src = open(os.path.join(ROOT, "custom_components/casora/ki.py"), encoding="utf-8").read()
+src = open(os.path.join(ROOT, "custom_components/hestara/ki.py"), encoding="utf-8").read()
 check("ki.py: kein festes „Antworte auf Deutsch“", "Antworte auf Deutsch" not in src)
 for name in ("rezept", "kamera", "pflanzen", "update"):
-    y = open(os.path.join(ROOT, f"custom_components/casora/ki/{name}.yaml"), encoding="utf-8").read()
+    y = open(os.path.join(ROOT, f"custom_components/hestara/ki/{name}.yaml"), encoding="utf-8").read()
     check(f"ki/{name}.yaml: Sprache aus HA", "{{ sprache" in y and "auf Deutsch" not in y)
 
 print("\n" + ("ALLES OK" if not FAILS else f"{len(FAILS)} FEHLER"))

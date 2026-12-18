@@ -6,8 +6,8 @@ import assert from 'node:assert/strict';
 
 globalThis.window = globalThis;
 globalThis.document = { querySelector: () => null };
-new Function(fs.readFileSync(new URL('../../custom_components/casora/scripts/local/19-befeuchter.js', import.meta.url), 'utf8'))();
-const H = window._casoraHumid;
+new Function(fs.readFileSync(new URL('../../custom_components/hestara/scripts/local/19-befeuchter.js', import.meta.url), 'utf8'))();
+const H = window._hestaraHumid;
 assert.ok(H, 'Modul geladen');
 
 const entities = {}, states = {};
@@ -53,7 +53,7 @@ assert.equal(H.modeLabel(hass, null, 'sleep'), 'Schlafen', 'one word with fan an
 assert.equal(H.modeLabel(hass, null, 'turbo_max'), 'Turbo_max');
 
 // Bereiche
-window._casoraUI = {
+window._hestaraUI = {
   hero: (o) => '<hero>' + (o.label || '') + '|' + o.value + '|' + (o.sub || '') + '</hero>',
   segments: (items, label) => '<seg ' + label + '>' + items.map((i) => (i.active ? '*' : '') + i.label + '>' + i.svc.service + (i.svc.data ? JSON.stringify(i.svc.data) : '')).join(';') + '</seg>',
   group: (rows, label) => '<group ' + label + '>' + rows.map((r) => r.label + '=' + (r.value || '')).join(';') + '</group>',
@@ -79,7 +79,7 @@ states[ID] = { entity_id: ID, state: 'on', attributes: base };
 assert.ok(/Wassertank=Leer/.test(H.sec('info', c2, states, hass)));
 // Detail round #21 (v3): head without the mode, chart with a head, humidity not again as a row.
 {
-  const src0 = fs.readFileSync(new URL('../../custom_components/casora/scripts/local/19-befeuchter.js', import.meta.url), 'utf8');
+  const src0 = fs.readFileSync(new URL('../../custom_components/hestara/scripts/local/19-befeuchter.js', import.meta.url), 'utf8');
   assert.ok(src0.includes("if (part === 'v3hero') return UI.hero({ value: s.label, center: true });"), 'v3 head: the word only');
   assert.ok(src0.includes("title: 'Luftfeuchte · 24 Std.'"), 'v3 chart head');
   assert.ok(src0.includes('!(H.v3() && c.humidity)'), 'v3: no humidity row beside the chart');

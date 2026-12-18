@@ -4,7 +4,7 @@
 //   node dev/unit/head_entity_not_tile_word.mjs
 import assert from 'node:assert/strict';
 import fs from 'node:fs';
-const src = fs.readFileSync(new URL('../../custom_components/casora/scripts/casora-core.js', import.meta.url), 'utf8');
+const src = fs.readFileSync(new URL('../../custom_components/hestara/scripts/hestara-core.js', import.meta.url), 'utf8');
 const i = src.indexOf('_headFallback(again) {');
 assert.ok(i > 0, 'head fallback found');
 const body = src.slice(i, src.search(/\n\s*\/\/[^\n]*\n\s*_tileWord\(\) \{/));
@@ -15,8 +15,8 @@ const energy = { entity_id: 'sensor.plug_energy', state: '12.3',
   attributes: { device_class: 'energy', unit_of_measurement: 'kWh', state_class: 'total_increasing' } };
 globalThis.document = { querySelector: () => ({ hass: { states: { 'switch.plug': plug, 'sensor.plug_energy': energy } } }) };
 globalThis.window = {
-  casoraEsc: (t) => String(t),
-  casoraStateWord: (h, cur) => (cur.entity_id === 'sensor.plug_energy' ? null : null),
+  hestaraEsc: (t) => String(t),
+  hestaraStateWord: (h, cur) => (cur.entity_id === 'sensor.plug_energy' ? null : null),
 };
 globalThis.setTimeout = () => 0;
 

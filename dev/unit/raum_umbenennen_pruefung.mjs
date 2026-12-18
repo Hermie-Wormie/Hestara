@@ -1,11 +1,11 @@
 // Renaming a room checks like adding one (Prüfrunde u02-03).   node dev/unit/raum_umbenennen_pruefung.mjs
 // „Rename…“ let a second „Küche“ through and ignored an empty field without a word; the name field in the room
 // settings did not check either. All three use _roomNameTaken (the room itself left out).
-// @deckt: casora-panel.js#_roomNameTaken,_addRoom,_roomMenuAction,_renderForm
+// @deckt: hestara-panel.js#_roomNameTaken,_addRoom,_roomMenuAction,_renderForm
 import fs from 'node:fs';
 import assert from 'node:assert/strict';
 
-const src = fs.readFileSync(new URL('../../custom_components/casora/panel/casora-panel.js', import.meta.url), 'utf8');
+const src = fs.readFileSync(new URL('../../custom_components/hestara/panel/hestara-panel.js', import.meta.url), 'utf8');
 const a = src.indexOf('\n  _roomNameTaken(v, self) {');
 assert.ok(a > 0, '_roomNameTaken exists');
 const body = src.slice(a, src.indexOf('\n  }\n', a) + 4).trim();

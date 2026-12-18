@@ -1,12 +1,12 @@
 // Page transition inside an open popup (owner 03.11.2026): which way a page change goes, and that the frame wires
-// it for every page that opens through it (navDirection in casora-core.js, CasoraPopup._navBegin).
+// it for every page that opens through it (navDirection in hestara-core.js, HestaraPopup._navBegin).
 //   node dev/unit/popup_nav_direction.mjs
 import fs from 'node:fs';
 import assert from 'node:assert/strict';
 
-const src = fs.readFileSync(new URL('../../custom_components/casora/scripts/casora-core.js', import.meta.url), 'utf8');
+const src = fs.readFileSync(new URL('../../custom_components/hestara/scripts/hestara-core.js', import.meta.url), 'utf8');
 const m = src.match(/function navDirection\(wasOpen, backAt, now, prevBack, nextBack, optOut\) \{[\s\S]*?\n  \}/);
-assert.ok(m, 'navDirection in casora-core.js');
+assert.ok(m, 'navDirection in hestara-core.js');
 const nav = new Function(m[0] + '\nreturn navDirection;')();
 const a = () => {}, b = () => {};
 assert.equal(nav(false, 0, 1000, null, a), 'none', 'a fresh opening has no transition');

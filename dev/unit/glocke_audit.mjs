@@ -4,20 +4,20 @@
 //   • Ein fertiger Vorgang bleibt stehen, bis das Zeitfenster abläuft.
 //   • „Terrassentür ist offen“ stand zweimal da (Vorlage ohne Bereich + Kontakt mit Bereich).
 //   • Laufende Geräte sprangen nach dem Lesen wieder unter „Neu“ (when = jetzt).
-// Ohne Browser: das Mitteilungs-Modul aus casora-core.js und die Saugroboter-Erweiterung aus
+// Ohne Browser: das Mitteilungs-Modul aus hestara-core.js und die Saugroboter-Erweiterung aus
 // scripts/local/02-devices.js laden.
 //   node dev/unit/glocke_audit.mjs
 import fs from 'node:fs';
 import assert from 'node:assert/strict';
 
-const root = new URL('../../custom_components/casora/scripts/', import.meta.url);
-const core = fs.readFileSync(new URL('casora-core.js', root), 'utf8');
-const start = core.indexOf('(function () {\n  if (window._casoraNotify) return;');
+const root = new URL('../../custom_components/hestara/scripts/', import.meta.url);
+const core = fs.readFileSync(new URL('hestara-core.js', root), 'utf8');
+const start = core.indexOf('(function () {\n  if (window._hestaraNotify) return;');
 assert.ok(start > 0, 'Mitteilungs-Modul gefunden');
 const mod = core.slice(start, core.indexOf('\n})();', start) + 6);
 
 const geraete = fs.readFileSync(new URL('local/02-devices.js', root), 'utf8');
-const vs = geraete.indexOf('(function () {\n  if (window._casoraNotifyVac) return;');
+const vs = geraete.indexOf('(function () {\n  if (window._hestaraNotifyVac) return;');
 assert.ok(vs > 0, 'Saugroboter-Erweiterung gefunden');
 const vacMod = geraete.slice(vs, geraete.indexOf('\n})();', vs) + 6);
 
@@ -40,7 +40,7 @@ globalThis.document = {
 globalThis.addEventListener = () => {};
 globalThis.dispatchEvent = () => true;
 globalThis.setInterval = () => 0;
-window.casoraSecurityIcon = () => 'door-open';
+window.hestaraSecurityIcon = () => 'door-open';
 
 // Logbuch wie HA: nur Einträge ab start_time.
 const callWS = (msg) => {
@@ -51,10 +51,10 @@ const callWS = (msg) => {
 
 function fresh(states, extra = {}) {
   hass = { states, callWS, entities: {}, devices: {}, areas: {}, ...extra };
-  delete window._casoraNotify;
+  delete window._hestaraNotify;
     globalThis.setTimeout = () => 0;
   new Function(mod)();
-  return window._casoraNotify;
+  return window._hestaraNotify;
 }
 const st = (id, state, attrs = {}, msAgo = 60 * MIN) => ({ entity_id: id, state, last_changed: iso(msAgo), attributes: attrs });
 const ev = (id, state, msAgo) => ({ entity_id: id, state, when: sec(msAgo) });
@@ -116,10 +116,10 @@ await check('Saugroboter-Ende-Sensor: Ende nach dem Beginn zählt sofort, alter 
   for (const k of Object.keys(store)) delete store[k];
   const END = 'sensor.robot_letztes_reinigungsende';
   const endAt = (ms) => ({ ...vacStates(), [END]: st(END, iso(ms), { device_class: 'timestamp', friendly_name: 'Robot Letztes Reinigungsende' }) });
-  delete window._casoraNotifyVac;
-  window.CASORA_NOTIFY_EXTENSIONS = [];
+  delete window._hestaraNotifyVac;
+  window.HESTARA_NOTIFY_EXTENSIONS = [];
   new Function(vacMod)();
-  assert.deepEqual(window.CASORA_NOTIFY_EXTENSIONS, [], 'keine eigene Sauger-Regel mehr');
+  assert.deepEqual(window.HESTARA_NOTIFY_EXTENSIONS, [], 'keine eigene Sauger-Regel mehr');
   logbook = [ev(VAC, 'cleaning', 90 * MIN), ev(VAC, 'returning', 5 * MIN), ev(VAC, 'docked', 3 * MIN)];
   const rows = await fresh(endAt(3 * MIN)).refresh();
   assert.deepEqual(labels(rows), ['Robot hat fertig gereinigt'], JSON.stringify(labels(rows)));
@@ -131,14 +131,14 @@ await check('Saugroboter-Ende-Sensor: Ende nach dem Beginn zählt sofort, alter 
 
 await check('Laufendes Gerät springt nach dem Lesen nicht wieder unter „Neu“', async () => {
   const W = 'sensor.washer', R = 'sensor.washer_remaining';
-  window.CASORA_NOTIFY_APPLIANCES = [{ entity: W, remaining: R, name: 'Washer' }];
+  window.HESTARA_NOTIFY_APPLIANCES = [{ entity: W, remaining: R, name: 'Washer' }];
   logbook = [];
   const n = fresh({ [W]: st(W, 'running', {}, 40 * MIN), [R]: st(R, '30', { unit_of_measurement: 'min' }) });
   const rows = await n.refresh();
   const row = rows.find((r) => r.entity === W);
   assert.ok(row, 'Zeile da');
   assert.ok(row.when <= Date.now() - 39 * MIN, 'when = Start des Laufs, nicht jetzt');
-  delete window.CASORA_NOTIFY_APPLIANCES;
+  delete window.HESTARA_NOTIFY_APPLIANCES;
 });
 
 await check('Gleiche Zeit: feste Reihenfolge', async () => {
@@ -158,30 +158,30 @@ await check('Vorlage ohne Bereich + Kontakt mit Bereich: eine Meldung', async ()
   logbook = [];
   const states = { 'binary_sensor.patio_combo': door('binary_sensor.patio_combo', 'Terrassentür', 31 * MIN, { tilt: false }),
     'binary_sensor.patio_contact': door('binary_sensor.patio_contact', 'Terrassentür', 31 * MIN) };
-  window._casoraRoomOf = (id) => (id === 'binary_sensor.patio_combo' ? 'Terrasse' : null);
+  window._hestaraRoomOf = (id) => (id === 'binary_sensor.patio_combo' ? 'Terrasse' : null);
   const rows = await fresh(states, { entities: { 'binary_sensor.patio_contact': { device_id: 'dv' } },
     devices: { dv: { area_id: 'terrasse', name: 'Kontakt Terrasse' } }, areas: { terrasse: { name: 'Terrasse' } } }).refresh();
   assert.deepEqual(opens(rows), ['Terrassentür ist offen']);
-  delete window._casoraRoomOf;
+  delete window._hestaraRoomOf;
 });
 
 await check('Bereichs-ID gegen Dashboard-Raum: keine Doppelten', async () => {
   const states = { 'binary_sensor.patio_combo': door('binary_sensor.patio_combo', 'Terrassentür', 31 * MIN),
     'binary_sensor.patio_contact': door('binary_sensor.patio_contact', 'Terrassentür', 31 * MIN) };
-  window._casoraRoomOf = () => 'Wohnzimmer';
+  window._hestaraRoomOf = () => 'Wohnzimmer';
   const rows = await fresh(states, { entities: { 'binary_sensor.patio_contact': { device_id: 'dv' } },
     devices: { dv: { area_id: 'living' } }, areas: { living: { name: 'Wohnzimmer' } } }).refresh();
   assert.equal(opens(rows).length, 1, JSON.stringify(opens(rows)));
-  delete window._casoraRoomOf;
+  delete window._hestaraRoomOf;
 });
 
-await check('Kontakt + Kippsensor + Kombi (casoraOpenings): nur der Hauptsensor', async () => {
+await check('Kontakt + Kippsensor + Kombi (hestaraOpenings): nur der Hauptsensor', async () => {
   const states = { 'binary_sensor.patio_combo': door('binary_sensor.patio_combo', 'Terrassentür', 31 * MIN, { tilt: false }),
     'binary_sensor.patio_tilt': st('binary_sensor.patio_tilt', 'on', { friendly_name: 'Terrassentür Kippsensor', device_class: 'window' }, 35 * MIN) };
-  window.casoraOpenings = (h, ids) => [{ main: 'binary_sensor.patio_combo', ids: ['binary_sensor.patio_combo', 'binary_sensor.patio_tilt'] }];
+  window.hestaraOpenings = (h, ids) => [{ main: 'binary_sensor.patio_combo', ids: ['binary_sensor.patio_combo', 'binary_sensor.patio_tilt'] }];
   const rows = await fresh(states).refresh();
   assert.deepEqual(opens(rows), ['Terrassentür ist offen']);
-  delete window.casoraOpenings;
+  delete window.hestaraOpenings;
 });
 
 await check('Gleicher Name, gleicher Raum, verschiedene Öffnungen: unterscheidbar', async () => {

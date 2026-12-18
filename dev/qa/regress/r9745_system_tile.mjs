@@ -1,6 +1,6 @@
 // @zustand: arbeit
 // @parallel: allein
-// @deckt: custom_components/casora/scripts/local/57-system.js#S.popup,S.sec,S.scan,S.tileState,S.offline,S.batteries custom_components/casora/scripts/local/08-weich-kompakt.js#U.stageActs,U.backupFact,B.row custom_components/casora/scripts/local/03-popups.js#X.backupRow,X.repairRows dashboards/casora/button_card_templates.json#casora_system,casora_popup_system,casora_badge_system custom_components/casora/panel/casora-panel-types.js#CASORA_TILE_TYPES dev/casora_mock/repairs.py
+// @deckt: custom_components/hestara/scripts/local/57-system.js#S.popup,S.sec,S.scan,S.tileState,S.offline,S.batteries custom_components/hestara/scripts/local/08-weich-kompakt.js#U.stageActs,U.backupFact,B.row custom_components/hestara/scripts/local/03-popups.js#X.backupRow,X.repairRows dashboards/hestara/button_card_templates.json#hestara_system,hestara_popup_system,hestara_badge_system custom_components/hestara/panel/hestara-panel-types.js#HESTARA_TILE_TYPES dev/hestara_mock/repairs.py
 // System tile and popup (maintainer 16.12.2026): the house's own health in one place. Expected, desktop and phone:
 //   - the tile names the two most important („1 Problem · 2 Updates“), the badge counts problems and updates
 //   - a tap opens „System“: the head line says the same, the ring „N Hinweise“; the sections in their order, each
@@ -8,9 +8,9 @@
 //     System (Home Assistant's versions)
 //   - with nothing to report the tile says „Alles in Ordnung“
 //   - Studio: „System“ is in the Add tile list; selected, it offers the five sections and the battery limit
-// A critical repair is filed through the test mock (casora_mock.repair_create) and removed at the end; updates, a weak
+// A critical repair is filed through the test mock (hestara_mock.repair_create) and removed at the end; updates, a weak
 // battery and an offline device are faked in the browser only. Pictures: R9745_SHOTS=<folder>.
-import { open, casoraDashboards, dashboard, studio, check, need, finish, usePage, atFinish, stable, fakeStates, call } from './lib.mjs';
+import { open, hestaraDashboards, dashboard, studio, check, need, finish, usePage, atFinish, stable, fakeStates, call } from './lib.mjs';
 import { ws, tokens } from '../ws.mjs';
 
 const SHOTS = process.env.R9745_SHOTS;
@@ -20,9 +20,9 @@ const BAT = 'sensor.qa_r9745_rauchmelder_flur_batterie';
 const BAT_NAME = 'QA Rauchmelder Flur';
 const UPD = ['Alpha Testupdate', 'Gamma Zusatzmodul'];
 
-// ── Check dashboards: a copy with the tile in the longest row of Casora tiles, first ──
+// ── Check dashboards: a copy with the tile in the longest row of Hestara tiles, first ──
 const tplOf = (x) => (x && typeof x === 'object' && !Array.isArray(x) ? [].concat(x.template || []) : []);
-const isTile = (x) => x && x.type === 'custom:button-card' && tplOf(x).some((t) => /^casora_/.test(t) && t !== 'casora_room' && !/^casora_popup/.test(t));
+const isTile = (x) => x && x.type === 'custom:button-card' && tplOf(x).some((t) => /^hestara_/.test(t) && t !== 'hestara_room' && !/^hestara_popup/.test(t));
 const withTile = (cfg) => {
   const c = JSON.parse(JSON.stringify(cfg));
   let best = null;
@@ -34,13 +34,13 @@ const withTile = (cfg) => {
       Object.keys(x).forEach((k) => walk(x[k]));
     })(v);
   });
-  if (best) best.list.splice(best.list.findIndex(isTile), 0, { type: 'custom:button-card', template: 'casora_system' });
+  if (best) best.list.splice(best.list.findIndex(isTile), 0, { type: 'custom:button-card', template: 'hestara_system' });
   return { config: c, view: best ? best.view : null };
 };
-const all = await casoraDashboards();
+const all = await hestaraDashboards();
 const D = all.filter((d) => !d.mobile).map((d) => withTile(d.config)).find((d) => d.view !== null);
 const M = all.filter((d) => d.mobile).map((d) => withTile(d.config)).find((d) => d.view !== null);
-await need('dashboards with a Casora tile', D && M, all.map((d) => d.url));
+await need('dashboards with a Hestara tile', D && M, all.map((d) => d.url));
 const c = await ws();
 const made = ['qa-system', 'qa-system-mobile'];
 const drop = async (k) => {
@@ -52,7 +52,7 @@ for (const [i, cfg] of [D.config, M.config].entries()) {
   await c.cmd({ type: 'lovelace/dashboards/create', url_path: made[i], title: 'QA System', mode: 'storage', show_in_sidebar: false, require_admin: false });
   await c.cmd({ type: 'lovelace/config/save', url_path: made[i], config: cfg });
 }
-const unfile = () => call(tok, 'casora_mock', 'repair_delete', CRIT);
+const unfile = () => call(tok, 'hestara_mock', 'repair_delete', CRIT);
 atFinish(async () => {
   await unfile();
   const c2 = await ws();
@@ -61,10 +61,10 @@ atFinish(async () => {
   c.close();
 });
 const file = async () => { await unfile();
-  return call(tok, 'casora_mock', 'repair_create', { ...CRIT, severity: 'critical', is_fixable: false, translation_key: 'under_voltage_detected' }); };
+  return call(tok, 'hestara_mock', 'repair_create', { ...CRIT, severity: 'critical', is_fixable: false, translation_key: 'under_voltage_detected' }); };
 
 const TILE = () => {
-  const b = window.__pierce('button-card').find((x) => [].concat((x._config || {}).template || []).includes('casora_system') && x.getBoundingClientRect().width > 20);
+  const b = window.__pierce('button-card').find((x) => [].concat((x._config || {}).template || []).includes('hestara_system') && x.getBoundingClientRect().width > 20);
   if (!b) return null;
   b.scrollIntoView({ block: 'center', inline: 'center' });
   const q = (s) => { const e = b.shadowRoot.querySelector(s); return e ? e.textContent.replace(/\s+/g, ' ').trim() : ''; };
@@ -73,15 +73,15 @@ const TILE = () => {
     inside: !!st && st.getBoundingClientRect().right <= r.right + 1 };
 };
 const POPUP = () => {
-  const P = window.casoraPopup, s = P && P.surface;
+  const P = window.hestaraPopup, s = P && P.surface;
   if (!s) return null;
   const root = P.element.shadowRoot, t = (e) => (e ? e.textContent.replace(/[\s ]+/g, ' ').trim() : '');
   const hs = root.querySelector('.header-status');
   const vis = (e) => { const r = e.getBoundingClientRect(); return r.width > 0 && r.height > 0; };
   const text = window.__pierce('ha-card', s).filter(vis).map((x) => x.innerText || '').join('\n').replace(/[ \t ]+/g, ' ');
-  const stage = window.__pierce('[data-casora-stage]', s)[0];
+  const stage = window.__pierce('[data-hestara-stage]', s)[0];
   return { title: t(root.querySelector('.header-title')), status: hs && !hs.hidden ? t(hs) : '', text,
-    stage: stage ? t(stage) : '', go: window.__pierce('[data-casora-go]', s).map((e) => e.getAttribute('data-casora-go')),
+    stage: stage ? t(stage) : '', go: window.__pierce('[data-hestara-go]', s).map((e) => e.getAttribute('data-hestara-go')),
     width: Math.round(s.getBoundingClientRect().width) };
 };
 const until = async (pg, fn, ok, max = 20000) => {
@@ -98,17 +98,17 @@ for (const [tag, o, url, view, mobile] of [
   ['Phone dark', { width: 393, height: 852, mobile: true, safari: true, scale: 3, dark: true }, 'qa-system-mobile', M.view, true],
   ['Phone light', { width: 393, height: 852, mobile: true, safari: true, scale: 3, dark: false }, 'qa-system-mobile', M.view, true],
 ]) {
-  const { page } = await open({ ...o, theme: 'Casora' });
+  const { page } = await open({ ...o, theme: 'Hestara' });
   usePage(page);
   const errs = [];
   const RELOAD = /access control checks|Importing a module script failed|Failed to load Lovelace resource \S+button-card\.js/;
   page.on('pageerror', (e) => { const t = String((e && e.message) || e); if (!RELOAD.test(t)) errs.push(t); });
-  page.on('console', (m) => { if (m.type() === 'error' && !RELOAD.test(m.text()) && /_casoraSystem|57-system|TypeError/i.test(m.text())) errs.push(m.text()); });
+  page.on('console', (m) => { if (m.type() === 'error' && !RELOAD.test(m.text()) && /_hestaraSystem|57-system|TypeError/i.test(m.text())) errs.push(m.text()); });
   const tap = (at) => (mobile ? page.touchscreen.tap(at.x, at.y) : page.mouse.click(at.x, at.y));
   const slug = tag.toLowerCase().replace(/\s+/g, '_');
   await need(tag + ': critical test repair filed', await file() === 200);
   await dashboard(page, url + '/' + view, 3);
-  await page.waitForFunction(() => window.casoraRepairs && window.casoraRepairs.list().some((i) => i.issue_id === 'qa_r9745_under_voltage'), null, { timeout: 15000 }).catch(() => {});
+  await page.waitForFunction(() => window.hestaraRepairs && window.hestaraRepairs.list().some((i) => i.issue_id === 'qa_r9745_under_voltage'), null, { timeout: 15000 }).catch(() => {});
 
   // ── Fake: two updates, a weak battery, a device offline for three hours ──
   const pick = await page.evaluate(() => {
@@ -117,7 +117,7 @@ for (const [tag, o, url, view, mobile] of [
     // A device with one or two main entities (no category), all with a state; switches and lights first.
     const by = {};
     Object.keys(h.entities).forEach((id) => { const e = h.entities[id];
-      if (e && e.device_id && !e.hidden && !e.entity_category && h.states[id] && !/\.casora_/.test(id)) (by[e.device_id] = by[e.device_id] || []).push(id); });
+      if (e && e.device_id && !e.hidden && !e.entity_category && h.states[id] && !/\.hestara_/.test(id)) (by[e.device_id] = by[e.device_id] || []).push(id); });
     const devs = Object.keys(by).filter((d) => h.devices[d] && !h.devices[d].disabled_by && by[d].length <= 2
       && by[d].every((id) => h.states[id].state !== 'unavailable'))
       .sort((a, b) => Number(!by[b].some((id) => /^(switch|light)\./.test(id))) - Number(!by[a].some((id) => /^(switch|light)\./.test(id))) || a.localeCompare(b));
@@ -133,7 +133,7 @@ for (const [tag, o, url, view, mobile] of [
   patch[BAT] = { state: '9', attributes: { device_class: 'battery', unit_of_measurement: '%', friendly_name: BAT_NAME + ' Batterie' } };
   pick.dev.ids.forEach((id) => { patch[id] = { state: 'unavailable', attributes: {}, last_changed: three }; });
   await fakeStates(page, patch, { sticky: true });
-  const N = await page.evaluate(() => window.casoraRepairs.count());
+  const N = await page.evaluate(() => window.hestaraRepairs.count());
   const want = (N === 1 ? '1 Problem' : N + ' Probleme') + ' · 2 Updates';
 
   // ── Tile ──
@@ -147,7 +147,7 @@ for (const [tag, o, url, view, mobile] of [
   }
 
   // ── Popup ──
-  for (let t = 0; t < 4 && !(await page.evaluate(() => !!(window.casoraPopup && window.casoraPopup.surface))); t++) {
+  for (let t = 0; t < 4 && !(await page.evaluate(() => !!(window.hestaraPopup && window.hestaraPopup.surface))); t++) {
     await tap(await page.evaluate(TILE));
     await page.waitForTimeout(1200);
   }
@@ -168,19 +168,19 @@ for (const [tag, o, url, view, mobile] of [
   await check(tag + ': Home Assistant\'s version under System', /Home Assistant[\s\S]{0,20}Core \d{4}\.\d+/.test(p.text), p.text.slice(-600));
   if (SHOTS) {
     await page.screenshot({ path: `${SHOTS}/popup_top_${slug}.png` });
-    await page.evaluate(() => { const s = window.casoraPopup.surface; const sc = [s, ...window.__pierce('*', s)].filter((e) => e.scrollHeight > e.clientHeight + 4);
+    await page.evaluate(() => { const s = window.hestaraPopup.surface; const sc = [s, ...window.__pierce('*', s)].filter((e) => e.scrollHeight > e.clientHeight + 4);
       sc.forEach((e) => { e.scrollTop = e.scrollHeight; }); });
     await page.waitForTimeout(800);
     await page.screenshot({ path: `${SHOTS}/popup_end_${slug}.png` });
   }
-  await page.evaluate(() => window.casoraPopup && window.casoraPopup.close());
+  await page.evaluate(() => window.hestaraPopup && window.hestaraPopup.close());
   await page.waitForTimeout(600);
 
   // ── Badge: problems and updates ──
   const badge = await page.evaluate(async () => {
     const ha = document.querySelector('home-assistant');
     const el = document.createElement('button-card');
-    el.setConfig({ type: 'custom:button-card', template: ['casora_badge_system'], variables: { enabled: true } });
+    el.setConfig({ type: 'custom:button-card', template: ['hestara_badge_system'], variables: { enabled: true } });
     el.hass = ha.hass;
     el.style.cssText = 'position:fixed;left:16px;top:120px;z-index:9999;';
     el.id = 'qa-r9745-badge';
@@ -201,11 +201,11 @@ for (const [tag, o, url, view, mobile] of [
   pick.dev.ids.forEach((id) => { calm[id] = { state: 'on', attributes: {}, last_changed: new Date().toISOString() }; });
   await fakeStates(page, calm, { sticky: true });
   await unfile();
-  await page.waitForFunction(() => window.casoraRepairs && !window.casoraRepairs.list().some((i) => i.issue_id === 'qa_r9745_under_voltage'), null, { timeout: 15000 }).catch(() => {});
-  const own = await page.evaluate(() => window.casoraRepairs.count());
-  // The test house may bring repairs of its own (Casora's own notice about kept scripts): then the tile, as a user would,
+  await page.waitForFunction(() => window.hestaraRepairs && !window.hestaraRepairs.list().some((i) => i.issue_id === 'qa_r9745_under_voltage'), null, { timeout: 15000 }).catch(() => {});
+  const own = await page.evaluate(() => window.hestaraRepairs.count());
+  // The test house may bring repairs of its own (Hestara's own notice about kept scripts): then the tile, as a user would,
   // switches the section „Probleme“ off – the tile is redrawn with that setting.
-  if (own) await page.evaluate(() => { const b = window.__pierce('button-card').find((x) => [].concat((x._config || {}).template || []).includes('casora_system'));
+  if (own) await page.evaluate(() => { const b = window.__pierce('button-card').find((x) => [].concat((x._config || {}).template || []).includes('hestara_system'));
     if (b) b.setConfig(Object.assign({}, b._config, { variables: Object.assign({}, b._config.variables, { system_problems: false }) })); });
   const calm1 = await until(page, TILE, (t) => t.face.startsWith('Alles in Ordnung'), 15000) || {};
   await check(tag + ': with nothing to report „Alles in Ordnung“', String(calm1.face).startsWith('Alles in Ordnung'), { calm1, own });
@@ -234,7 +234,7 @@ for (const [tag, o, url, view, mobile] of [
     const pane = await page.evaluate(async () => {
       const p = window.__panel();
       let at = null;
-      p._state.compact.rooms.forEach((r, ri) => (r.tiles || []).forEach((t) => { if (!at && [].concat(t.template || []).includes('casora_system')) at = { ri, key: p._tileKey(t) }; }));
+      p._state.compact.rooms.forEach((r, ri) => (r.tiles || []).forEach((t) => { if (!at && [].concat(t.template || []).includes('hestara_system')) at = { ri, key: p._tileKey(t) }; }));
       if (!at) return null;
       p._room = at.ri;
       p._sel = null;

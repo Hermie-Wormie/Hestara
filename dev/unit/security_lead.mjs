@@ -1,4 +1,4 @@
-// @deckt: custom_components/casora/scripts/local/00-finder.js#casoraSecLead,casoraSecuritySummary
+// @deckt: custom_components/hestara/scripts/local/00-finder.js#hestaraSecLead,hestaraSecuritySummary
 // Security badge sub-line, several findings (owner, 13.11.2026): the most important one in words, icons only for the
 // rest. Rank: lock jammed, then open (doors, windows, gates, locks, blinds), then tilted, then offline, then alarm off (2B);
 // within a rank the line's order (usual or the Studio's). One finding alone and the calm state stay as they were.
@@ -10,8 +10,8 @@ globalThis.window = globalThis;
 globalThis.document = { querySelector: () => null };
 globalThis.customElements = { whenDefined: () => new Promise(() => {}), get: () => null };
 const read = (p) => fs.readFileSync(new URL('../../' + p, import.meta.url), 'utf8');
-new Function(read('custom_components/casora/scripts/local/00-finder.js'))();
-window.casoraIconUrl = (k) => '/i/' + k + '.svg';
+new Function(read('custom_components/hestara/scripts/local/00-finder.js'))();
+window.hestaraIconUrl = (k) => '/i/' + k + '.svg';
 
 const sec = (o = {}) => {
   const r = { triggered: false, disarmed: false, locks: 0, lockJammed: 0, lockDead: 0, doors: 0, windows: 0, doorsTilted: 0,
@@ -20,7 +20,7 @@ const sec = (o = {}) => {
   r.problem = !!(r.camDead || r.lockDead);
   return r;
 };
-const sum = (o, opt = {}) => window.casoraSecuritySummary(sec(o), opt);
+const sum = (o, opt = {}) => window.hestaraSecuritySummary(sec(o), opt);
 // Lead words and the icons after it, as the badge shows them.
 const parts = (html) => ({
   lead: (html.match(/class="cs-sum-item cs-sum-lead"[^>]*>([^<]*)</) || [])[1],
@@ -72,12 +72,12 @@ assert.deepEqual(sum({ windows: 2 }), { text: '2 Fenster offen', html: null });
 assert.deepEqual(sum({}), { text: 'Alles sicher', html: null });
 assert.deepEqual(sum({ triggered: true, doors: 1, lockJammed: 1 }), { text: 'Alarm!', html: null });
 
-// casoraSecLead itself: unknown kinds last, empty list -1.
-assert.equal(window.casoraSecLead([]), -1);
-assert.equal(window.casoraSecLead([['x', null, 0, false, 'other'], ['y', null, 0, false, 'doors', 'offline']]), 1);
+// hestaraSecLead itself: unknown kinds last, empty list -1.
+assert.equal(window.hestaraSecLead([]), -1);
+assert.equal(window.hestaraSecLead([['x', null, 0, false, 'other'], ['y', null, 0, false, 'doors', 'offline']]), 1);
 
 // Every lead word has an English phrase (phrases/en.json, exact or pattern).
-const en = JSON.parse(read('custom_components/casora/translations/dashboard/phrases/en.json'));
+const en = JSON.parse(read('custom_components/hestara/translations/dashboard/phrases/en.json'));
 const enTr = (t) => en.exact[t] || en.patterns.map(([q, r]) => { const m = t.match(new RegExp(q)); return m && m[0] === t ? r : null; }).find(Boolean);
 for (const w of ['Schloss klemmt', '2 Schlösser klemmen', 'Alarm aus', 'Tür offen', '2 Türen offen', 'Fenster offen', '3 Fenster offen',
   'Fenster gekippt', '2 Fenster gekippt', 'Tür gekippt', '2 Türen gekippt', 'Tor offen', '2 Tore offen', 'Schloss offen', '2 Schlösser offen',

@@ -3,29 +3,29 @@
 // cards show the full name, the list shows 12 rows and „Alle (n)“, and the layout goes through colBalance.
 //   node dev/unit/tanken_stage.mjs
 // Not covered (Test HA): real column gaps, the tap on „Alle (n)“, why Fuel Prices stations arrive without a brand.
-// @deckt: custom_components/casora/scripts/local/12-tanken.js#frame,map,pins,K.mark,K.lg,K.html,top3,list
+// @deckt: custom_components/hestara/scripts/local/12-tanken.js#frame,map,pins,K.mark,K.lg,K.html,top3,list
 import assert from 'node:assert/strict';
 import { loadTanken } from './lib/tanken_env.mjs';
 
 const K = loadTanken({ x: { device_id: 'D' } });
-window.casoraLocale = () => 'de';
-window._casoraHH = { on: () => true };
-window._casoraCar = { map: () => ({ a: 'x' }), read: () => ({}) };
+window.hestaraLocale = () => 'de';
+window._hestaraHH = { on: () => true };
+window._hestaraCar = { map: () => ({ a: 'x' }), read: () => ({}) };
 const calls = [];
-window._casoraUI = {
+window._hestaraUI = {
   segments: () => '<segs>', line: (a) => a, label: (x) => '<label>' + x + '</label>', tokens: {},
   group: (rows) => rows.map((r) => (r.image ? '<img src="' + r.image + '">' : '') + '<row>' + r.label + '</row>').join(''),
   more: (id, html, o) => '<more>' + o.label + '|' + html + '</more>',
   colBalance: {
     plan: { k: 0 },
     id: (kind, f, keys, ent) => { calls.push(['id', kind, keys]); return 'tanken:' + keys; },
-    split: (id, n) => { calls.push(['split', id, n]); return window._casoraUI.colBalance.plan; },
-    reg: (id, spec) => { calls.push(['reg', id, spec]); return ' /*casora-bal:t#1*/'; },
+    split: (id, n) => { calls.push(['split', id, n]); return window._hestaraUI.colBalance.plan; },
+    reg: (id, spec) => { calls.push(['reg', id, spec]); return ' /*hestara-bal:t#1*/'; },
   },
 };
 
 const mk = (n, over) => Object.assign({ n: 'Station ' + n, b: '', p: 1.7 + n / 100, o: true, d: n, x: n % 3 - 1, y: n % 2 - 0.5 }, over);
-const states = (stations, extra) => ({ 'sensor.casora_tanken_d_e10': { state: '1.7', attributes: Object.assign({
+const states = (stations, extra) => ({ 'sensor.hestara_tanken_d_e10': { state: '1.7', attributes: Object.assign({
   car_device_id: 'D', radius_km: 5, fuel: 'e10', source: 'key', low: 1.6, high: 1.8, typical: Array(24).fill(1.7), stations }, extra) } });
 const html = (stations, wide = true, bw = 900, extra) => K.html('p', states(stations, extra), 'guenstig', wide, bw);
 const three = [mk(1), mk(2), mk(3)];
@@ -88,7 +88,7 @@ const three = [mk(1), mk(2), mk(3)];
   assert.equal(shown.split('<row>').length - 1, 12, 'first 12 rows');
   assert.ok(rest.startsWith('Alle 15 anzeigen|'), 'the „Alle (n)“ row: ' + rest.slice(0, 40));
   assert.equal(rest.split('<row>').length - 1, 3, 'the other 3 stations are behind it');
-  assert.ok(!rest.includes('casora-tank-logo:'), 'their marks are drawn');
+  assert.ok(!rest.includes('hestara-tank-logo:'), 'their marks are drawn');
   assert.ok(!h.includes('weitere'), 'no „und N weitere“ text');
   assert.ok(!html(many.slice(0, 12)).includes('<more>'), '12 rows: no „Alle (n)“');
 }
@@ -96,7 +96,7 @@ const three = [mk(1), mk(2), mk(3)];
 // 5. Layout through colBalance (handbook §2, §4, §7.1): left the map Stage + advice (it carries the day curve = the
 //    Verlauf), right cheapest, then nearby. Rule A comes from colBalance (its plan decides, no own code).
 {
-  const CB = window._casoraUI.colBalance;
+  const CB = window._hestaraUI.colBalance;
   const at = (h, t) => { const i = h.indexOf(t); assert.ok(i >= 0, 'missing ' + t); return i; };
   const A = '<label>Empfehlung</label>', G = '<label>Am günstigsten</label>', N = '<label>In der Nähe</label>', M = 'class="ct-mapbox"';
   const split2 = (h) => { const i = at(h, 'class="ct-r"'); return [h.slice(0, i), h.slice(i)]; };
@@ -114,7 +114,7 @@ const three = [mk(1), mk(2), mk(3)];
   assert.equal(reg.reuse, true);
   assert.equal(typeof reg.measure, 'function');
   assert.equal(typeof reg.apply, 'function');
-  assert.ok(h.includes('/*casora-bal:t#1*/'), 'the view carries the measuring mark');
+  assert.ok(h.includes('/*hestara-bal:t#1*/'), 'the view carries the measuring mark');
   // The measurement colBalance asks for: the left fixed parts, then the two right items.
   const box = (px) => ({ getBoundingClientRect: () => ({ height: px }) });
   const root = { querySelectorAll: (q) => (q === '[data-ct-h]' ? [box(300), box(200)] : [box(110), box(400)]) };

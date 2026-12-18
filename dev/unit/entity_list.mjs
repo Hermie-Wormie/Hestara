@@ -7,7 +7,7 @@ import { freeTileEnv, load, src } from './lib/free_tile_env.mjs';
 
 const { states, entities, hass, add } = freeTileEnv();
 load('34-entity-list.js');
-const L = window._casoraEntityList;
+const L = window._hestaraEntityList;
 assert.ok(L, 'module loaded');
 
 // ── Invented house: shutter times as helpers, a group in its own order, labels ──
@@ -110,7 +110,7 @@ assert.equal(L.width({ list_layout: '2' }), 900);
 assert.equal(L.width({}), 900, 'auto: wide (the phone is one column anyway)');
 
 // ── Rows and their controls ───────────────────────────────────────────────
-window.casoraLocale = () => 'de-DE';
+window.hestaraLocale = () => 'de-DE';
 let r = L.row(hass, states['input_boolean.qa_sommer'], 'input_boolean.qa_sommer');
 assert.equal(r.active, true, 'on: active row (DP-07)');
 assert.deepEqual(r.svc, { domain: 'homeassistant', service: 'toggle', target: { entity_id: 'input_boolean.qa_sommer' } }, 'the row toggles');
@@ -120,8 +120,8 @@ r = L.row(hass, states['input_boolean.qa_abwesend'], 'input_boolean.qa_abwesend'
 assert.equal(r.active, false); assert.match(r.endHtml, /aria-checked="false"/);
 r = L.row(hass, states['input_datetime.qa_frueh'], 'input_datetime.qa_frueh');
 assert.equal(r.svc, undefined); assert.equal(r.entity, undefined, 'the time field takes the tap, not the row');
-assert.match(r.endHtml, /<span data-no-i18n>20:15<\/span><input type="time" data-casora-el="input_datetime.qa_frueh" value="20:15"/);
-assert.match(r.endHtml, /onchange="window\._casoraEntityList&&window\._casoraEntityList\.input\(this\)"/);
+assert.match(r.endHtml, /<span data-no-i18n>20:15<\/span><input type="time" data-hestara-el="input_datetime.qa_frueh" value="20:15"/);
+assert.match(r.endHtml, /onchange="window\._hestaraEntityList&&window\._hestaraEntityList\.input\(this\)"/);
 r = L.row(hass, states['input_datetime.qa_tag'], 'input_datetime.qa_tag');
 assert.match(r.endHtml, /type="date"[^>]*value="2026-12-24"/);
 r = L.row(hass, states['input_number.qa_absenk'], 'input_number.qa_absenk');
@@ -164,13 +164,13 @@ assert.equal(L.serviceFor('sensor.qa_temp', 'select', 'A'), null);
 assert.equal(L.timeText('07:05:00'), '07:05'); assert.equal(L.timeText('x'), '');
 
 // ── Popup ─────────────────────────────────────────────────────────────────
-const UI = window._casoraUI = {
+const UI = window._hestaraUI = {
   line: (main, rest) => '<line>' + main + '|' + (rest || []).join(' · ') + '</line>',
   note: (t) => '<note>' + t + '</note>',
   group: (rows, label) => '<group ' + (label || '') + '>' + rows.map((x) => (x.entity || '') + ':' + x.label + (x.endHtml ? '+ctl' : '')
     + (x.active ? '*' : '') + (x.sub ? '/' + [].concat(x.sub).join(' · ') : '')).join(';') + '</group>',
 };
-window._casoraSoftKit = { secCard: (watch, code, st) => ({ sec: /[sS]ec\("(\w+)"/.exec(code)[1], watch: watch.filter((id) => st[id]) }), layout: (o) => o };
+window._hestaraSoftKit = { secCard: (watch, code, st) => ({ sec: /[sS]ec\("(\w+)"/.exec(code)[1], watch: watch.filter((id) => st[id]) }), layout: (o) => o };
 let lay = L.popup({ list_group: 'group.qa_rollo' }, states, hass);
 assert.deepEqual(lay.top, ['hero', 'list']);
 assert.ok(lay.fields.list.card.watch.includes('input_datetime.qa_feb') && lay.fields.list.card.watch.includes('group.qa_rollo'), 'live with every entry and the group');
@@ -179,7 +179,7 @@ assert.deepEqual(Object.keys(lay.fields), ['hero'], 'empty: no list section');
 const C1 = L.cfg({ list_group: 'group.qa_rollo', list_layout: '2', list_sections: [{ title: 'Pro Monat', before: 'input_datetime.qa_jan' }] });
 assert.equal(L.sec('hero', C1, states, hass), '<line>6 Geräte|1 an</line>');
 const html = L.sec('list', C1, states, hass);
-assert.match(html, /data-casora-cols="2"/);
+assert.match(html, /data-hestara-cols="2"/);
 assert.match(html, /<group >:Frühestens zu um\+ctl;:Spätestens zu um\+ctl;:Andere Schließzeit wenn abwesend\+ctl<\/group>/);
 assert.match(html, /<group Pro Monat>:Januar\+ctl;:Februar\+ctl;:pumpe\+ctl\*<\/group>/, 'section from its entry on');
 assert.equal(L.sec('hero', L.cfg({ list_group: 'group.qa_nichts' }), states, hass),
@@ -188,12 +188,12 @@ assert.equal(L.sec('hero', L.cfg({ list_source: 'pick' }), states, hass), '<line
 
 // v3 (final review 01.11.2026): the list is the stage of a 552 popup – one column whatever the layout, and 552 from the start.
 {
-  const UI0 = window._casoraUI;
-  window._casoraUI = Object.assign({}, UI0, { v3: () => true, stage: (t, o) => '<stage ' + t + '>' + (o.html || '') });
+  const UI0 = window._hestaraUI;
+  window._hestaraUI = Object.assign({}, UI0, { v3: () => true, stage: (t, o) => '<stage ' + t + '>' + (o.html || '') });
   const st = L.sec('stage', C1, states, hass);
-  assert.match(st, /data-casora-cols="1"/, 'v3 stage list: one column');
+  assert.match(st, /data-hestara-cols="1"/, 'v3 stage list: one column');
   assert.equal(L.width({ list_layout: '2' }), 552, 'v3: narrow popup');
-  window._casoraUI = UI0;
+  window._hestaraUI = UI0;
 }
 
 // ── Mehr ──────────────────────────────────────────────────────────────────
@@ -209,42 +209,42 @@ assert.equal(L.moreTile(hass, states, MV), '2 Listen · 2 Diagramme');
 assert.equal(L.moreTile(hass, states, { more_lists: ['group.qa_weg'] }), 'Nichts gewählt', 'missing groups do not count');
 const mlay = L.morePopup(MV, states, hass);
 assert.deepEqual(mlay.top, ['hero', 'lists', 'charts']);
-assert.deepEqual(mlay.variables.casora_more, M, 'the popup carries what its rows open');
+assert.deepEqual(mlay.variables.hestara_more, M, 'the popup carries what its rows open');
 assert.ok(mlay.fields.lists.card.watch.includes('input_boolean.qa_sommer'), 'list previews follow their members');
 assert.equal(L.moreSec('lists', M, states, hass),
   '<group Einstellungen>group.qa_rollo:Rollladen runter/6 Geräte · 1 an;group.qa_heizung:Heizung/3 Geräte · 1 an</group>');
 // Detail round #29: an empty group is no › row (it opened an empty page).
 {
-  const UI0 = window._casoraUI; let seen = null;
-  window._casoraUI = Object.assign({}, UI0, { group: (rows) => { seen = rows; return ''; } });
+  const UI0 = window._hestaraUI; let seen = null;
+  window._hestaraUI = Object.assign({}, UI0, { group: (rows) => { seen = rows; return ''; } });
   const st0 = Object.assign({}, states, { 'group.qa_leer': { entity_id: 'group.qa_leer', state: 'off', attributes: { entity_id: [] } } });
   L.moreSec('lists', L.moreCfg({ more_lists: ['group.qa_leer'] }), st0, hass);
-  window._casoraUI = UI0;
+  window._hestaraUI = UI0;
   assert.ok(seen && seen.length === 1 && seen[0].entity === null && /Keine Einträge/.test(seen[0].sub), 'empty group: no target, ' + JSON.stringify(seen));
 }
-window._casoraChartCard = { LABEL: { '24h': '24 Std.' }, value: () => '21,5 °C', popup: (st, S, h, V) => ({ chart: st.entity_id, V }) };
-assert.match(L.moreSec('charts', M, states, hass), /data-casora-cols="auto"><group Diagramme>sensor\.qa_temp:temp\/24 Std\. · 21,5 °C;/);
+window._hestaraChartCard = { LABEL: { '24h': '24 Std.' }, value: () => '21,5 °C', popup: (st, S, h, V) => ({ chart: st.entity_id, V }) };
+assert.match(L.moreSec('charts', M, states, hass), /data-hestara-cols="auto"><group Diagramme>sensor\.qa_temp:temp\/24 Std\. · 21,5 °C;/);
 assert.equal(L.moreSec('hero', M, states, hass), '<line>2 Listen · 2 Diagramme|</line>');
 assert.equal(L.moreSec('hero', L.moreCfg({}), states, hass), '<line>Nichts gewählt|</line><note>Wähle im Studio Gruppen und Sensoren für diese Kachel.</note>');
 // Popup v3 (prod test 01.11.2026): Mehr's sections are §6 lists – each its own plate with the heading outside, 16 in –
 // so the stage draws no plate around them (headings sat inside it).
 {
-  const UI0 = window._casoraUI;
-  window._casoraUI = Object.assign({}, UI0, { v3: () => true, stage: (t, o) => '<stage ' + t + '>' + (o.html || '') });
+  const UI0 = window._hestaraUI;
+  window._hestaraUI = Object.assign({}, UI0, { v3: () => true, stage: (t, o) => '<stage ' + t + '>' + (o.html || '') });
   const st3 = L.moreSec('stage', M, states, hass);
-  window._casoraUI = UI0;
+  window._hestaraUI = UI0;
   assert.match(st3, /^<stage content>/);
-  assert.match(st3, /\.hui-stage\[data-casora-stage\]\{background:none;padding:0;border-radius:0;\}/, 'no plate around the sections');
-  assert.ok(!/--casora-pv-stack-fill:transparent/.test(st3), 'the sections keep their own plates');
+  assert.match(st3, /\.hui-stage\[data-hestara-stage\]\{background:none;padding:0;border-radius:0;\}/, 'no plate around the sections');
+  assert.ok(!/--hestara-pv-stack-fill:transparent/.test(st3), 'the sections keep their own plates');
   assert.match(st3, /<group Gruppen>/);
 }
 
 // A tapped row in Mehr opens its list or chart in the same popup with ‹ back to Mehr.
 const opened = [];
 const cur = { title: 'Mehr', content: mlay, popup_styles: [{ style: 'all', styles: 'x' }], dismiss_on_background: true };
-window.casoraPopup = { current: cur, open: (cfg) => opened.push(cfg) };
+window.hestaraPopup = { current: cur, open: (cfg) => opened.push(cfg) };
 document.querySelector = (q) => (q === 'home-assistant' ? { hass } : null);
-assert.ok(window._casoraMiHooks.includes(L.moreHook), 'hooked into the row tap');
+assert.ok(window._hestaraMiHooks.includes(L.moreHook), 'hooked into the row tap');
 assert.equal(L.moreHook('group.qa_heizung'), true);
 assert.equal(opened[0].title, 'Heizung', 'own name from the Studio');
 assert.deepEqual(opened[0].content.top, ['hero', 'list']);
@@ -256,38 +256,38 @@ assert.equal(L.moreHook('sensor.qa_temp'), true);
 assert.deepEqual(opened[2].content, { chart: 'sensor.qa_temp', V: {} }, "the chart card's own popup");
 assert.equal(opened[2].title, 'temp');
 assert.equal(L.moreHook('sensor.qa_prozent'), false, 'not in this Mehr: the normal tap');
-window.casoraPopup.current = { content: lay };
+window.hestaraPopup.current = { content: lay };
 assert.equal(L.moreHook('group.qa_heizung'), false, 'another popup: the normal tap');
 
 // ── Templates and Studio entries ──────────────────────────────────────────
-const TPL = JSON.parse(src('dashboards/casora/button_card_templates.json'));
+const TPL = JSON.parse(src('dashboards/hestara/button_card_templates.json'));
 const run = (code, ctx) => new Function(...Object.keys(ctx), code.replace(/^\s*\[\[\[|\]\]\]\s*$/g, ''))(...Object.values(ctx));
-const el = TPL.casora_entity_list, more = TPL.casora_more;
-assert.deepEqual(el.template, ['casora_entity', 'casora_popup_entity_list']);
-assert.deepEqual(more.template, ['casora_entity', 'casora_popup_more']);
+const el = TPL.hestara_entity_list, more = TPL.hestara_more;
+assert.deepEqual(el.template, ['hestara_entity', 'hestara_popup_entity_list']);
+assert.deepEqual(more.template, ['hestara_entity', 'hestara_popup_more']);
 assert.equal(el.variables.icon, 'list'); assert.equal(more.variables.icon, 'grid');
 assert.deepEqual(el.icon_tap_action, { action: 'none' }, 'nothing to switch from the icon: the tap opens the popup');
-window.casoraStateFit = (t) => t;
+window.hestaraStateFit = (t) => t;
 const ctx = { hass, states, variables: { list_group: 'group.qa_rollo' }, entity: undefined, user: {}, html: '' };
 assert.equal(run(el.state_display, ctx), '1 an');
 assert.equal(run(el.variables.active_override, ctx), true);
 assert.equal(run(more.state_display, { ...ctx, variables: MV }), '2 Listen · 2 Diagramme');
-for (const p of ['casora_popup_entity_list', 'casora_popup_more']) {
-  const cp = TPL[p].tap_action.casora_popup;
-  assert.deepEqual(TPL[p].template, ['casora_popup_base'], p + ': haptic from the base');
+for (const p of ['hestara_popup_entity_list', 'hestara_popup_more']) {
+  const cp = TPL[p].tap_action.hestara_popup;
+  assert.deepEqual(TPL[p].template, ['hestara_popup_base'], p + ': haptic from the base');
   assert.match(cp.popup_styles[0].styles, /prefers-reduced-motion/);
-  assert.match(cp.extra, /casoraPopupExtras/);
+  assert.match(cp.extra, /hestaraPopupExtras/);
 }
-assert.equal(run(TPL.casora_popup_entity_list.tap_action.casora_popup.style, { variables: { list_layout: '1' } }),
+assert.equal(run(TPL.hestara_popup_entity_list.tap_action.hestara_popup.style, { variables: { list_layout: '1' } }),
   '--popup-min-width: min(552px, calc(100vw - 16px)); --popup-max-width: min(552px, calc(100vw - 16px));');
-const built = JSON.parse(src('custom_components/casora/panel/casora-templates.json')).templates;
-assert.ok(built.casora_entity_list && built.casora_more && built.casora_popup_entity_list && built.casora_popup_more, 'built (tools/build-templates.py)');
-assert.match(src('custom_components/casora/scripts/casora-local.js'), /'34-entity-list'/, 'module is loaded');
+const built = JSON.parse(src('custom_components/hestara/panel/hestara-templates.json')).templates;
+assert.ok(built.hestara_entity_list && built.hestara_more && built.hestara_popup_entity_list && built.hestara_popup_more, 'built (tools/build-templates.py)');
+assert.match(src('custom_components/hestara/scripts/hestara-local.js'), /'34-entity-list'/, 'module is loaded');
 
-const typesSrc = src('custom_components/casora/panel/casora-panel-types.js');
-new Function(typesSrc.slice(0, typesSrc.indexOf('// Symbole, die Casora mitliefert')))();
-const tList = window.CASORA_TILE_TYPES.find((t) => t.id === 'casora_entity_list');
-const tMore = window.CASORA_TILE_TYPES.find((t) => t.id === 'casora_more');
+const typesSrc = src('custom_components/hestara/panel/hestara-panel-types.js');
+new Function(typesSrc.slice(0, typesSrc.indexOf('// Symbole, die Hestara mitliefert')))();
+const tList = window.HESTARA_TILE_TYPES.find((t) => t.id === 'hestara_entity_list');
+const tMore = window.HESTARA_TILE_TYPES.find((t) => t.id === 'hestara_more');
 assert.ok(tList && tMore, 'Studio offers both tiles');
 assert.equal(tList.noEntity, true); assert.equal(tMore.noEntity, true);
 assert.equal(tList.community, undefined, 'core tiles, not community cards');
@@ -314,12 +314,12 @@ assert.deepEqual(fm.more_charts.domains, ['sensor']); assert.equal(fm.more_chart
 assert.equal(fm.more_tiles.tiles, true); assert.equal(fm.more_tile_labels.over, 'more_tiles');
 assert.equal(fm.more_tile_labels.when({}), false); assert.equal(fm.more_tile_labels.when({ more_tiles: ['light.qa_x'] }), true);
 for (const lang of ['de', 'es', 'fr', 'it', 'nl', 'pl', 'pt', 'nb']) {
-  const tr = JSON.parse(src('custom_components/casora/translations/panel/' + lang + '.json')).exact;
+  const tr = JSON.parse(src('custom_components/hestara/translations/panel/' + lang + '.json')).exact;
   const words = [tList.label, tMore.label].concat([tList, tMore].flatMap((t) => t.fields.flatMap((f) => [f.label, f.hint, f.placeholder]
     .concat(Object.values(f.optionLabels || {})))).filter(Boolean), ['Heading, e.g. Per month', 'Before which entry?', 'Choose the entries first.']);
   for (const s of words) assert.ok(tr[s], lang + ' translation missing for: ' + s);
 }
-const phr = (lang) => JSON.parse(src('custom_components/casora/translations/dashboard/phrases/' + lang + '.json'));
+const phr = (lang) => JSON.parse(src('custom_components/hestara/translations/dashboard/phrases/' + lang + '.json'));
 for (const lang of ['en', 'es', 'fr', 'it', 'nl', 'pl', 'pt', 'nb']) {
   const ph = phr(lang);
   for (const s of ['Liste', 'Mehr', 'Keine Einträge', '1 Gerät', 'Nichts gewählt', '1 Liste', '1 Diagramm', 'Diagramme',

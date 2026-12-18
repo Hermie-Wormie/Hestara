@@ -1,9 +1,9 @@
 // Updates badge (#167): an optional badge on Home (desktop, tablet and the phone start page) that shows only while
 // updates wait, with their number, split by kind (Home Assistant, Marketplace, devices) when more than one kind
 // waits; a tap opens the Updates popup. Off by default, switched in the Studio under Badges on Home only.
-// Without a browser: _casoraUpdX.pending from 03-popups.js and the template's own expressions.
+// Without a browser: _hestaraUpdX.pending from 03-popups.js and the template's own expressions.
 //   node dev/unit/updates_badge.mjs
-// @deckt: dashboards/casora/button_card_templates.json#casora_badge_updates, custom_components/casora/scripts/local/03-popups.js#pending, custom_components/casora/panel/casora-panel.js#updatesBadge
+// @deckt: dashboards/hestara/button_card_templates.json#hestara_badge_updates, custom_components/hestara/scripts/local/03-popups.js#pending, custom_components/hestara/panel/hestara-panel.js#updatesBadge
 import fs from 'node:fs';
 import assert from 'node:assert/strict';
 
@@ -13,8 +13,8 @@ const block = (src, start) => { const i = src.indexOf(start); assert.ok(i >= 0, 
 const doc = { querySelector: () => null, addEventListener: () => {} };
 const w = { addEventListener: () => {}, document: doc };
 w.window = w;
-new Function('window', 'document', 'setTimeout', block(read('custom_components/casora/scripts/local/03-popups.js'), '(function () {\n  if (window._casoraUpdX) return;'))(w, doc, () => 0);
-const X = w._casoraUpdX;
+new Function('window', 'document', 'setTimeout', block(read('custom_components/hestara/scripts/local/03-popups.js'), '(function () {\n  if (window._hestaraUpdX) return;'))(w, doc, () => 0);
+const X = w._hestaraUpdX;
 
 const upd = (extra, state = 'on') => ({ state, attributes: { friendly_name: 'x', in_progress: false, ...extra } });
 const states = {
@@ -34,10 +34,10 @@ X.pending(proxy);
 assert.deepEqual(reads.filter((k) => !String(k).startsWith('update.')), [], 'reads only update entities');
 
 // The template: two kinds or more → a count per kind with its icon; one kind → "N verfügbar"; nothing → hidden.
-const tpl = JSON.parse(read('dashboards/casora/button_card_templates.json'));
-const B = tpl.casora_badge_updates;
-assert.ok(B, 'casora_badge_updates');
-assert.deepEqual(B.template, ['casora_badge_base', 'casora_popup_updates'], 'a tap opens the Updates popup');
+const tpl = JSON.parse(read('dashboards/hestara/button_card_templates.json'));
+const B = tpl.hestara_badge_updates;
+assert.ok(B, 'hestara_badge_updates');
+assert.deepEqual(B.template, ['hestara_badge_base', 'hestara_popup_updates'], 'a tap opens the Updates popup');
 assert.equal(B.triggers_update, undefined, 'no "all": it follows the update entities it reads');
 const js = (s) => s.trim().replace(/^\[\[\[/, '').replace(/\]\]\]$/, '');
 const evalTpl = (s, variables, st, h = hass) => new Function('window', 'states', 'hass', 'variables', 'user', js(s))(w, st, h, variables, {});
@@ -61,23 +61,23 @@ const bare = { document: doc }; bare.window = bare;
 assert.ok(new Function('window', 'states', 'hass', 'variables', 'user', js(B.name))(bare, states, hass, {}, {}).includes('5 verfügbar'), 'without the module: a plain count');
 
 // Rows: Home's header (desktop, tablet) and the phone start page, both only with show_updates === true.
-const rowCard = (cards) => cards.find((c) => c.template === 'casora_badge_updates');
-const room = rowCard(tpl.casora_room.custom_fields.badges.card.cards);
-const phone = rowCard(tpl.casora_mobile_filter_badges.custom_fields.badges.card.cards);
+const rowCard = (cards) => cards.find((c) => c.template === 'hestara_badge_updates');
+const room = rowCard(tpl.hestara_room.custom_fields.badges.card.cards);
+const phone = rowCard(tpl.hestara_mobile_filter_badges.custom_fields.badges.card.cards);
 assert.ok(room && phone, 'in both rows');
 const en = (c, variables) => evalTpl(c.variables.enabled, variables, {});
 assert.equal(en(room, {}), false, 'off by default');
 assert.equal(en(room, { show_updates: true }), true);
-assert.equal(en(phone, { casora_hv: { show_updates: true } }), true, 'phone reads Home');
-assert.equal(en(phone, { casora_hv: {} }), false);
+assert.equal(en(phone, { hestara_hv: { show_updates: true } }), true, 'phone reads Home');
+assert.equal(en(phone, { hestara_hv: {} }), false);
 
 // Studio: a badge section on Home only, off by default, stored as show_updates: true.
-const src = read('custom_components/casora/panel/casora-panel.js');
+const src = read('custom_components/hestara/panel/hestara-panel.js');
 const sec = src.slice(src.indexOf('label: "Updates badge"'), src.indexOf('label: "Updates badge"') + 500);
 assert.ok(/bid: "updates"/.test(sec) && /homeOnly: true, toggleFn: "updatesBadge"/.test(sec), 'Studio section');
 assert.ok(/T\("updates_title", "Name on the badge"\)/.test(sec), 'own name');
 assert.ok(/if \(sec\.homeOnly && !onHome\) return;/.test(src) && /!\(sec\.homeOnly && !onHome\)\)/.test(src), 'only on Home');
 assert.ok(/get: \(\) => room\.variables\.show_updates === true,/.test(src), 'off unless true');
 // Phone start page: Home's variables reach it (phone_badges.py drops only its own prefixes).
-assert.ok(!/show_updates|updates_title/.test(read('custom_components/casora/phone_badges.py')), 'not dropped for the phone');
+assert.ok(!/show_updates|updates_title/.test(read('custom_components/hestara/phone_badges.py')), 'not dropped for the phone');
 console.log('updates_badge: ok');

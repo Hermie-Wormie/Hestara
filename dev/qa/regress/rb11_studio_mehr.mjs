@@ -8,10 +8,10 @@
 // An/Aus-Schalter die Auswahl „Tippverhalten“ (seit 26.11.27, vorher Schalter „Vor dem Schalten fragen“); Titelmenü „Auf Handy öffnen …“ zeigt einen QR-Code ohne
 // Zugangsdaten; die Zeitreise bietet Benennen/Anheften; die Mobil-Vorschau zeigt „Aktuelle Wiedergabe“
 // wie das Handy auch ohne den Desktop-Schalter (F-13). Es wird nichts gespeichert.
-import { open, studio, casoraDashboard, fakeStates, check, need, finish } from './lib.mjs';
+import { open, studio, hestaraDashboard, fakeStates, check, need, finish } from './lib.mjs';
 
-const dash = await casoraDashboard();
-await need('Casora-Dashboard', dash);
+const dash = await hestaraDashboard();
+await need('Hestara-Dashboard', dash);
 const { page } = await open({ width: 1440, height: 900, dark: false, studio: 'b' });
 await studio(page, dash.url);
 const H = (fn, a) => page.evaluate(fn, a);
@@ -51,7 +51,7 @@ await check('Kachel-Editor zeigt „Wer sieht das?“ mit „Alle“', /Wer sieh
 await H(() => window.__panel().shadowRoot.querySelector('#pane .tile.sel .mwho button').click());
 await page.waitForTimeout(900);
 const sheet = await R('.askcard.mwhosheet');
-await check('Auswahl nennt die HA-Benutzer und dass Admins alles sehen', /Admins sehen im Studio immer alles/.test(sheet || '') && /Casora Test|Test/.test(sheet || ''), (sheet || '').slice(0, 160));
+await check('Auswahl nennt die HA-Benutzer und dass Admins alles sehen', /Admins sehen im Studio immer alles/.test(sheet || '') && /Hestara Test|Test/.test(sheet || ''), (sheet || '').slice(0, 160));
 await page.keyboard.press('Escape');
 await page.waitForTimeout(500);
 // Kachel mit An/Aus-Schalter: Rückfrage
@@ -94,14 +94,14 @@ const hideItem = await H(() => [...window.__panel().shadowRoot.querySelectorAll(
 await check('Raummenü bietet „Raum ausblenden“', !!hideItem, hideItem);
 await H(() => { const o = [...window.__panel().shadowRoot.querySelectorAll('.combo-opt')].find((e) => /Raum ausblenden/.test(e.innerText)); o.dispatchEvent(new MouseEvent('mousedown', { bubbles: true })); });
 await page.waitForTimeout(600);
-const hid = await H(() => !!window.__panel()._state.compact.rooms[1].variables.casora_hidden);
+const hid = await H(() => !!window.__panel()._state.compact.rooms[1].variables.hestara_hidden);
 await H(() => window.__panel()._bRoomsOpen());
 await page.waitForTimeout(600);
 const grey = await R('#pane .brow.mhid');
 await check('Ausgeblendeter Raum steht grau in „Räume ordnen“ mit „Einblenden“', hid && /Einblenden/.test(grey || ''), grey);
 await H(() => window.__panel().shadowRoot.querySelector('#pane .brow.mhid .mshow').click());
 await page.waitForTimeout(400);
-await check('„Einblenden“ holt den Raum zurück', await H(() => !window.__panel()._state.compact.rooms[1].variables.casora_hidden));
+await check('„Einblenden“ holt den Raum zurück', await H(() => !window.__panel()._state.compact.rooms[1].variables.hestara_hidden));
 
 // QR-Code
 await H(() => { window.__panel()._mQr(); });
@@ -120,13 +120,13 @@ await H(() => { const p = window.__panel(); if (p._cvClose) p._cvClose(); p._bCl
 
 // F-13: Mobil-Vorschau zeigt „Aktuelle Wiedergabe“ wie das Handy
 const mp = await H(() => { const p = window.__panel(); const m = p._pair && p._pair.mobile && p._pair.mobile.chrome;
-  const c = ((m && m.items) || []).map((i) => i.card).find((c) => c && [].concat(c.template || []).includes('casora_mobile_now_playing'));
+  const c = ((m && m.items) || []).map((i) => i.card).find((c) => c && [].concat(c.template || []).includes('hestara_mobile_now_playing'));
   return c && (c.variables || {}).media_player_1; });
 if (mp) {
   await fakeStates(page, { [mp]: { state: 'playing', attributes: { media_title: 'QA Lied', media_artist: 'QA', friendly_name: 'QA Player', supported_features: 16437 } } }, { sticky: true });
   await H(() => { const p = window.__panel(); p._miniSize = 'phone'; p._bSyncSize && p._bSyncSize(); p._rebuildPreview(); });
   await page.waitForTimeout(1500);
-  // Since r311 the Casora look draws the dashboard's own cover strips (.mini-npreal) instead of .mp-np rows.
+  // Since r311 the Hestara look draws the dashboard's own cover strips (.mini-npreal) instead of .mp-np rows.
   await page.waitForFunction(() => !!window.__panel().shadowRoot.querySelector('.card.map .mp-np, .card.map .mp-nprow .mini-npreal'), null, { timeout: 15000 }).catch(() => {});
   const np = await H(() => !!window.__panel().shadowRoot.querySelector('.card.map .mp-np, .card.map .mp-nprow .mini-npreal'));
   await check('Mobil-Vorschau zeigt „Aktuelle Wiedergabe“ (F-13)', np);

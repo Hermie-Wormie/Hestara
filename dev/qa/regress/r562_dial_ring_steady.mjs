@@ -1,6 +1,6 @@
 // @zustand: arbeit
 // @parallel: ui
-// @deckt: custom_components/casora/scripts/casora-core.js#dArc,dialSvg,dialPaint
+// @deckt: custom_components/hestara/scripts/hestara-core.js#dArc,dialSvg,dialPaint
 // Reported (owner, iPhone, 04.11.2026, light popup v3): "Der Kreis verändert sich bei 65 % minimal, bei 67 % wieder wie
 // original" – also with the lamp set to 66 % and no finger on it. The filled arc is one SVG arc from 135° to the value,
 // its end points rounded to 0.1. Around 66.7 % that arc spans 180°: the two ends are almost opposite, and SVG derives
@@ -9,10 +9,10 @@
 // Expected (light popup, iPhone 393 × scale 3 in Chromium and WebKit, desktop 1440): for every value 0–100 % the
 // filled arc lies on the track's circle (±0,5 px), the wheel, its drawing and the track keep their position and size
 // (±0,5 px) – drawn by a redraw (lamp report) and by turning (dialPaint).
-import { open, casoraDashboard, dashboard, fakeStates, check, need, finish, usePage } from './lib.mjs';
+import { open, hestaraDashboard, dashboard, fakeStates, check, need, finish, usePage } from './lib.mjs';
 
-const dash = (await casoraDashboard((d) => d.url === 'qa-arbeit')) || (await casoraDashboard());
-await need('a Casora dashboard', dash);
+const dash = (await hestaraDashboard((d) => d.url === 'qa-arbeit')) || (await hestaraDashboard());
+await need('a Hestara dashboard', dash);
 const L = 'light.qa_dial_steady';
 const lamp = (pct) => ({ [L]: { state: 'on', attributes: { friendly_name: 'Steady lamp', brightness: Math.max(1, Math.round(pct * 2.55)),
   supported_color_modes: ['brightness'], color_mode: 'brightness', supported_features: 32 } } });
@@ -20,7 +20,7 @@ const lamp = (pct) => ({ [L]: { state: 'on', attributes: { friendly_name: 'Stead
 async function popup(page, mobile) {
   await fakeStates(page, lamp(50), { sticky: true });
   await page.evaluate((L) => window.loadCardHelpers().then((h) => {
-    const el = h.createCardElement({ type: 'custom:button-card', template: 'casora_light', entity: L, name: 'Steady lamp' });
+    const el = h.createCardElement({ type: 'custom:button-card', template: 'hestara_light', entity: L, name: 'Steady lamp' });
     el.classList.add('qa-dial-tile'); el.hass = document.querySelector('home-assistant').hass;
     el.style.cssText = 'position:fixed;left:20px;top:120px;width:170px;height:100px;z-index:99999;';
     document.querySelector('home-assistant').shadowRoot.appendChild(el);
@@ -28,18 +28,18 @@ async function popup(page, mobile) {
   await page.waitForTimeout(1500);
   const t = await page.evaluate(() => { const r = document.querySelector('home-assistant').shadowRoot.querySelector('.qa-dial-tile').getBoundingClientRect(); return { x: r.x + r.width - 30, y: r.y + r.height / 2 }; });
   if (mobile) await page.touchscreen.tap(t.x, t.y); else await page.mouse.click(t.x, t.y);
-  await page.waitForFunction(() => { const p = window.casoraPopup && window.casoraPopup.element; return p && p.hasAttribute('open') && window.__pierce('.hui-dl', p.shadowRoot).some((e) => e.getBoundingClientRect().width > 0); }, null, { timeout: 15000 }).catch(() => {});
+  await page.waitForFunction(() => { const p = window.hestaraPopup && window.hestaraPopup.element; return p && p.hasAttribute('open') && window.__pierce('.hui-dl', p.shadowRoot).some((e) => e.getBoundingClientRect().width > 0); }, null, { timeout: 15000 }).catch(() => {});
   await page.evaluate(() => document.querySelector('home-assistant').shadowRoot.querySelectorAll('.qa-dial-tile').forEach((e) => e.remove()));
   await page.waitForTimeout(1200);
 }
 
 // The wheel's boxes and how far the filled arc strays from the track's circle (px), at the value shown.
 const measure = (page, paintPct) => page.evaluate((paintPct) => {
-  const pop = window.casoraPopup && window.casoraPopup.element;
+  const pop = window.hestaraPopup && window.hestaraPopup.element;
   const dl = pop && window.__pierce('.hui-dl', pop.shadowRoot).find((e) => e.getBoundingClientRect().width > 0);
   if (!dl) return null;
   // Turned: as while dragging (.drag, no transition) – a redraw is measured after its transition (.18 s).
-  if (paintPct != null) { dl.classList.add('drag'); window._casoraUI.dialPaint(dl, paintPct); }
+  if (paintPct != null) { dl.classList.add('drag'); window._hestaraUI.dialPaint(dl, paintPct); }
   const box = (e) => { if (!e) return null; const r = e.getBoundingClientRect(); return [r.x, r.y, r.width, r.height].map((v) => Math.round(v * 100) / 100); };
   const svg = dl.querySelector('svg'), fl = dl.querySelector('.fl.ln'), k = svg.getBoundingClientRect().width / 420;
   let off = 0;
@@ -56,9 +56,9 @@ const spread = (list, key) => {
 };
 
 for (const [tag, opts] of [
-  ['iPhone Chromium', { width: 393, height: 852, mobile: true, scale: 3, theme: 'Casora' }],
-  ['iPhone WebKit', { width: 393, height: 852, mobile: true, scale: 3, safari: true, theme: 'Casora' }],
-  ['desktop', { width: 1440, height: 900, theme: 'Casora' }],
+  ['iPhone Chromium', { width: 393, height: 852, mobile: true, scale: 3, theme: 'Hestara' }],
+  ['iPhone WebKit', { width: 393, height: 852, mobile: true, scale: 3, safari: true, theme: 'Hestara' }],
+  ['desktop', { width: 1440, height: 900, theme: 'Hestara' }],
 ]) {
   const { page } = await open(opts);
   usePage(page);

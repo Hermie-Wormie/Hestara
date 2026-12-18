@@ -3,15 +3,15 @@
 // schon das neue Symbol, der Kopf noch das alte (er zeichnete nur bei An/Aus-Wechsel neu).
 // Erwartet: Position ändern (offen bleibt offen) → Kopf-Symbol gleich dem Kachel-Symbol.
 // Die Positionen gibt es nur im Browser (fakeStates).
-import { open, casoraDashboard, dashboard, fakeStates, check, need, finish } from './lib.mjs';
+import { open, hestaraDashboard, dashboard, fakeStates, check, need, finish } from './lib.mjs';
 
-const dash = await casoraDashboard((d) => /"entity":"cover\./.test(JSON.stringify(d.config.views || [])));
-await need('Casora-Dashboard', dash);
-const { page } = await open({ width: 1440, height: 900, theme: 'Casora', dark: false });
-// Jalousie-Kacheln baut Casora in den Raumansichten: die erste Ansicht mit einer nehmen.
+const dash = await hestaraDashboard((d) => /"entity":"cover\./.test(JSON.stringify(d.config.views || [])));
+await need('Hestara-Dashboard', dash);
+const { page } = await open({ width: 1440, height: 900, theme: 'Hestara', dark: false });
+// Jalousie-Kacheln baut Hestara in den Raumansichten: die erste Ansicht mit einer nehmen.
 const findTile = () => page.evaluate(() => {
   const b = window.__pierce('button-card').find((x) => /^cover\./.test((x._config || {}).entity || '')
-    && [].concat(x._config.template || []).some((t) => /casora_cover/.test(t)) && x.getBoundingClientRect().width > 0);
+    && [].concat(x._config.template || []).some((t) => /hestara_cover/.test(t)) && x.getBoundingClientRect().width > 0);
   if (!b) return null; b.scrollIntoView({ block: 'center' });
   const r = b.getBoundingClientRect(); return { e: b._config.entity, x: r.x + r.width / 2, y: r.y + r.height / 3 };
 });
@@ -25,7 +25,7 @@ await need('Jalousie-Kachel', tile);
 const sym = () => page.evaluate((e) => {
   const b = window.__pierce('button-card').find((x) => (x._config || {}).entity === e && x.getBoundingClientRect().width > 0);
   const ic = b && b.shadowRoot && b.shadowRoot.querySelector('#icon');
-  const p = window.__pierce('casora-popup').find((x) => x.hasAttribute('open'));
+  const p = window.__pierce('hestara-popup').find((x) => x.hasAttribute('open'));
   const ring = p && (p.shadowRoot || p).querySelector('.header-ring');
   const iconOf = (el) => { if (!el) return ''; const h = el.getAttribute('icon') || ''; if (h) return h;
     const m = (el.outerHTML || '').match(/icon="([^"]+)"|url\((?:&quot;|'|")?([^)'"&]+)/); return m ? (m[1] || m[2]) : ''; };

@@ -3,14 +3,14 @@
 # that differs from HEAD (changed, new or removed) and exits 1. Run on a clean checkout (the gate copy is one).
 #   bash dev/qa/check-built-files.sh
 cd "$(dirname "$0")/../.." || exit 2
-CC=custom_components/casora
+CC=custom_components/hestara
 PY="uv run --python 3.14"
 YAML=(uv run --python 3.14 --with "pyyaml>=6,<7" python)  # pin keeps yaml.safe_dump output stable
 OUTPUTS=(
-  dashboards/casora/button_card_templates.json  # build-templates.py may write its source back
-  $CC/panel/casora-templates.json $CC/panel/umbenennung.json
-  $CC/scripts/casora-i18n.js $CC/scripts/i18n
-  $CC/panel/casora-panel-i18n.js $CC/panel/i18n
+  dashboards/hestara/button_card_templates.json  # build-templates.py may write its source back
+  $CC/panel/hestara-templates.json $CC/panel/umbenennung.json
+  $CC/scripts/hestara-i18n.js $CC/scripts/i18n
+  $CC/panel/hestara-panel-i18n.js $CC/panel/i18n
   $CC/theme_nebel.yaml $CC/theme_salbei.yaml $CC/theme_marine.yaml $CC/theme_daemmerung.yaml $CC/theme_farbe.yaml
 )
 { python3 tools/build-templates.py \

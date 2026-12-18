@@ -9,10 +9,10 @@
 // Raumnamen ab. Handy: Einstellungen-Leiste nach dem Speichern zurückgesetzt (Lüften-Empfänger wird
 // dafür kurz gesetzt und wieder entfernt), Uhr-Hinweis sichtbar, Räume-Menü „… · Einblenden“.
 // Das Dashboard wird nicht gespeichert.
-import { open, studio, casoraDashboard, check, need, finish } from './lib.mjs';
+import { open, studio, hestaraDashboard, check, need, finish } from './lib.mjs';
 
-const dash = await casoraDashboard((d) => ((d.config || {}).views || []).length > 3);
-await need('Casora-Dashboard', dash);
+const dash = await hestaraDashboard((d) => ((d.config || {}).views || []).length > 3);
+await need('Hestara-Dashboard', dash);
 
 const { page } = await open({ width: 1600, height: 1000, dark: false });
 await studio(page, dash.url);
@@ -82,7 +82,7 @@ const at = await H((n) => { const b = [...window.__panel().shadowRoot.querySelec
   if (!b) return null; const r = b.getBoundingClientRect(); return [r.left + r.width / 2, r.top + r.height / 2]; }, rname);
 if (at) await page.mouse.click(at[0], at[1]);
 await page.waitForTimeout(600);
-await check('Antippen blendet den Raum wieder ein', await H((i) => !(window.__panel()._state.compact.rooms[i].variables || {}).casora_hidden, ri));
+await check('Antippen blendet den Raum wieder ein', await H((i) => !(window.__panel()._state.compact.rooms[i].variables || {}).hestara_hidden, ri));
 
 // 4) Rückfrage wählen („Vorher fragen“) → Toast „Ausprobieren“ öffnet das Popup
 // Hemma round #12 (26.11.27): one choice „Tippverhalten“ (Normal / Vorher fragen / Nur ansehen) instead of the switch.
@@ -145,7 +145,7 @@ for (const [w, h] of [[1024, 768], [768, 1024]]) {
   await pg.waitForTimeout(1500);
   const tapOn = async (sel) => { const at = await P((s) => { const e = window.__panel().shadowRoot.querySelector(s); if (!e) return null;
     const r = e.getBoundingClientRect(); return [r.left + r.width / 2, r.top + r.height / 2]; }, sel); if (at) await pg.touchscreen.tap(at[0], at[1]); return !!at; };
-  const had = await tapOn('.casora-chip');
+  const had = await tapOn('.hestara-chip');
   await pg.waitForTimeout(400);
   if (had) {
     await tapOn('.cs-save');
@@ -153,7 +153,7 @@ for (const [w, h] of [[1024, 768], [768, 1024]]) {
     const bar = await P(() => { const r = window.__panel().shadowRoot; return { st: r.querySelector('.cs-state').textContent, cls: r.querySelector('.cs-bar').className }; });
     await check('Handy: nach „Einstellungen speichern“ keine „Ungespeicherten Änderungen“ mehr', /cs-clean/.test(bar.cls) && !/Ungespeichert/.test(bar.st), bar);
     // zurück auf den Anfangszustand
-    await tapOn('.casora-chip');
+    await tapOn('.hestara-chip');
     await pg.waitForTimeout(300);
     await P(() => window.__panel()._csSave());
     await pg.waitForTimeout(2500);
@@ -170,7 +170,7 @@ for (const [w, h] of [[1024, 768], [768, 1024]]) {
     if (!b) return null; const r = b.getBoundingClientRect(); return [r.left + r.width / 2, r.top + r.height / 2]; });
   if (show) await pg.touchscreen.tap(show[0], show[1]);
   await pg.waitForTimeout(600);
-  await check('Handy: Räume-Menü blendet den Raum mit einem Tipp wieder ein', !!show && await P(() => !window.__panel()._state.compact.rooms.some((r) => (r.variables || {}).casora_hidden)));
+  await check('Handy: Räume-Menü blendet den Raum mit einem Tipp wieder ein', !!show && await P(() => !window.__panel()._state.compact.rooms.some((r) => (r.variables || {}).hestara_hidden)));
 }
 
 await finish();

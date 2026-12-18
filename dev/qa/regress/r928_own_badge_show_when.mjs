@@ -1,15 +1,15 @@
 // @zustand: arbeit
-// @deckt: custom_components/casora/scripts/local/29-eigene-badges.js#_casoraCustomBadge,CasoraCustomBadges custom_components/casora/panel/casora-panel.js#_customBadgesField,_condEditor
+// @deckt: custom_components/hestara/scripts/local/29-eigene-badges.js#_hestaraCustomBadge,HestaraCustomBadges custom_components/hestara/panel/hestara-panel.js#_customBadgesField,_condEditor
 // #238: own badges get the tiles' "Show when". A room gets two own badges, the second with the condition "the
 // room's light is on" (as the Studio stores it: conditions on the badge). Expected on the desktop and on the phone
 // room page: with the light off only the first badge, with the light on both, off again one – without a reload
 // (the light's state faked in this browser only). In the Studio the badge block carries the "Show when" editor with
 // the stored condition. Writes the desktop dashboard (test HA only) and restores it.
-import { open, usePage, casoraDashboard, dashboard, cards, stable, check, need, finish, atFinish, fakeStates, studio, studioRetry } from './lib.mjs';
+import { open, usePage, hestaraDashboard, dashboard, cards, stable, check, need, finish, atFinish, fakeStates, studio, studioRetry } from './lib.mjs';
 import { ws } from '../ws.mjs';
 
-const dash = await casoraDashboard((d) => (d.config.views || []).length > 1);
-await need('Casora dashboard with a room', dash);
+const dash = await hestaraDashboard((d) => (d.config.views || []).length > 1);
+await need('Hestara dashboard with a room', dash);
 const d0 = JSON.parse(JSON.stringify(dash.config));
 const d = JSON.parse(JSON.stringify(d0));
 const view = d.views.slice(1).find((v) => ((v.cards || [])[0] || {}).variables && (v.cards[0].variables.light_entity_1 || v.cards[0].variables.light_group_entity));
@@ -26,7 +26,7 @@ let restored = false;
 atFinish(async () => { if (!restored) { restored = true; await save(d0); } });
 
 const names = () => window.__pierce('button-card')
-  .filter((x) => [].concat((x._config || {}).template || []).includes('casora_badge_custom') && x.getBoundingClientRect().width > 0)
+  .filter((x) => [].concat((x._config || {}).template || []).includes('hestara_badge_custom') && x.getBoundingClientRect().width > 0)
   .map((x) => { const c = x.shadowRoot && x.shadowRoot.querySelector('ha-card'); return c ? c.innerText.replace(/\s+/g, ' ').trim() : ''; })
   .filter((t) => /QA /.test(t)).map((t) => (/QA \S+/.exec(t) || [''])[0]).sort();
 const want = async (pg, state, list, label) => {
@@ -47,10 +47,10 @@ if (dash.phone) {
   const ph = await open({ width: 393, height: 852, mobile: true, dark: true });
   usePage(ph.page);
   await dashboard(ph.page, dash.phone.url + '/home', 2);
-  await ph.page.evaluate(() => window.casoraPhoneRoom && window.casoraPhoneRoom.refresh && window.casoraPhoneRoom.refresh());
+  await ph.page.evaluate(() => window.hestaraPhoneRoom && window.hestaraPhoneRoom.refresh && window.hestaraPhoneRoom.refresh());
   await ph.page.waitForTimeout(1500);
   const key = 'room_' + String(view.cards[0].name || view.title || view.path).trim().toLowerCase().replace(/[^a-z0-9]+/g, '');
-  await ph.page.evaluate((k) => window._casoraFilter.set(k), key);
+  await ph.page.evaluate((k) => window._hestaraFilter.set(k), key);
   await ph.page.waitForTimeout(1500);
   const there = await stable(ph.page, names, null, { max: 10000, until: (n) => n.length >= 1 });
   if (there.length) {

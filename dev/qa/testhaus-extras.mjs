@@ -1,16 +1,16 @@
 #!/usr/bin/env node
-// Test house extras for the popup gallery (casora-test, state "arbeit"), beyond what the mock registers by itself:
+// Test house extras for the popup gallery (hestara-test, state "arbeit"), beyond what the mock registers by itself:
 //   1. HA's energy settings like a house with a balcony solar system: grid meter, solar and battery of the made-up
-//      Testsolarbank (dev/casora_mock/energie.py, with power sensors, charge level and price) and the aquarium plugs
-//      (aquarium.tanks) as individual devices. The energy popup draws its flow and consumers from them; Casora's
-//      solar tip (binary_sensor.casora_solar_tipp) computes the free power from them.
+//      Testsolarbank (dev/hestara_mock/energie.py, with power sensors, charge level and price) and the aquarium plugs
+//      (aquarium.tanks) as individual devices. The energy popup draws its flow and consumers from them; Hestara's
+//      solar tip (binary_sensor.hestara_solar_tipp) computes the free power from them.
 //   2. Pulse (battery/radio watchdog, own integration): when its files are in the test HA
 //      (config/custom_components/pulse) and no entry exists yet, sets it up through its config flow (one click).
 //      Pulse's discovery leaves out every mock device (the mock's config entry has media players, so Pulse takes its
 //      devices for media accessories): the made-up aquarium devices are added by hand, as in Pulse's panel.
 //
 //   node dev/qa/testhaus-extras.mjs [--nur energie|pulse]
-// Writes only these two settings. Run after dev/haus.sh sync; CASORA_URL as in ws.mjs.
+// Writes only these two settings. Run after dev/haus.sh sync; HESTARA_URL as in ws.mjs.
 import { tokens, ws } from './ws.mjs';
 
 const argv = process.argv;
@@ -57,7 +57,7 @@ if (!only || only === 'pulse') {
   else {
     const flows = await c.cmd({ type: 'config_entries/flow/progress' }).catch(() => []);
     const { access_token } = await tokens();
-    const base = process.env.CASORA_URL || 'http://localhost:8124';
+    const base = process.env.HESTARA_URL || 'http://localhost:8124';
     const post = (p, body) => fetch(base + p, { method: 'POST', headers: { Authorization: 'Bearer ' + access_token, 'Content-Type': 'application/json' },
       body: JSON.stringify(body) }).then(async (r) => ({ ok: r.ok, status: r.status, json: await r.json().catch(() => ({})) }));
     const start = flows.find((f) => f.handler === 'pulse') ? { ok: true, json: flows.find((f) => f.handler === 'pulse') }
@@ -68,7 +68,7 @@ if (!only || only === 'pulse') {
       console.log('Pulse: ' + (done.json.type === 'create_entry' ? 'eingerichtet' : JSON.stringify(done.json).slice(0, 200)));
     }
   }
-  // Devices by hand: the aquarium devices of dev/casora_mock/aquarium.py (tanks()), the test plug and router.
+  // Devices by hand: the aquarium devices of dev/hestara_mock/aquarium.py (tanks()), the test plug and router.
   const cand = await c.cmd({ type: 'pulse/manual_candidates' }).then((r) => r.devices || [], () => null);
   if (cand) {
     const pick = cand.filter((d) => /^(Testriff|Testpflanzenbecken|Testschildkrötenbecken|Testdosierpumpe|Teststeckdose$|Testrouter$)/.test(d.name || ''));

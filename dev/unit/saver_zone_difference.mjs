@@ -1,26 +1,26 @@
 // Difference test for the screensaver and the tile's "Seit": with the browser zone equal to Home Assistant's, the
 // times, dates, word-clock input, event times, "today"/"tomorrow" and the since text must read exactly as before the
-// Display zone (casora-time.js) reached them, and so must the screensaver's DAY math (week view, month grid, two weeks,
+// Display zone (hestara-time.js) reached them, and so must the screensaver's DAY math (week view, month grid, two weeks,
 // day line ticks, calendar request): REF_* are the old device-clock functions, copied as they were. Hourly instants of 2026 around every clock change,
 // every 6th hour elsewhere (sampleInstants), 12-hour and 24-hour, in four zones (one process per zone). One (profile, locale) pair
 // per instant, rotating server/de, server/en, server/de, local/en: the instants around a clock change come hourly, so every pair
 // meets every clock change. The day math (week, month, ticks, request) runs at the every-6th-hour instants and within 30 hours of
 // a clock change of the zone; all-day events go through S.events (calendar rows with dates), the real parsing.
 //   node dev/unit/saver_zone_difference.mjs
-// @deckt: custom_components/casora/scripts/local/46-screensaver.js#zoneHM,timeText,dateText,hm,shownDayName,sameShownDay,isShownTomorrow,DRAW.wort,DRAW.linie,DRAW.woche,DRAW.kalender,S.events,S.monthGrid,S.twoWeekGrid,S.spanText,nightHtml,html custom_components/casora/scripts/casora-core.js#_sinceText
+// @deckt: custom_components/hestara/scripts/local/46-screensaver.js#zoneHM,timeText,dateText,hm,shownDayName,sameShownDay,isShownTomorrow,DRAW.wort,DRAW.linie,DRAW.woche,DRAW.kalender,S.events,S.monthGrid,S.twoWeekGrid,S.spanText,nightHtml,html custom_components/hestara/scripts/hestara-core.js#_sinceText
 import assert from 'node:assert/strict';
 import { runPerZone, sampleInstants, isSixthHour, nearClockChange } from './lib/zone_runner.mjs';
 
 const ZONES = ['Europe/Amsterdam', 'America/New_York', 'Australia/Sydney', 'Asia/Kolkata'];
 if (await runPerZone(import.meta.url, ZONES, 'saver_zone_difference', { parallel: true })) process.exit(0);
-const tz = process.env.CASORA_ZONE_CHILD;
+const tz = process.env.HESTARA_ZONE_CHILD;
 assert.ok([tz, 'Asia/Calcutta'].includes(Intl.DateTimeFormat().resolvedOptions().timeZone), 'the browser zone is ' + tz);   // Node names Kolkata by its old alias
 const { loadDayWord } = await import('./lib/day_word.mjs');
 const { loadSaverClock, loadCoreSince } = await import('./lib/core_clock.mjs');
 const { loadSaver } = await import('./lib/saver_box.mjs');
 
 let locale = 'de-DE', h12 = false;
-// ---- the old functions, verbatim (46-screensaver.js and casora-core.js before the Display zone) ----
+// ---- the old functions, verbatim (46-screensaver.js and hestara-core.js before the Display zone) ----
 const fmts = {};
 const fmt = (lang, opts) => fmts[lang + JSON.stringify(opts)] || (fmts[lang + JSON.stringify(opts)] = new Intl.DateTimeFormat(lang, opts));
 const REF_DAYNAME = (ts, short) => fmt(locale, { weekday: short ? 'short' : 'long' }).format(new Date(ts));
@@ -65,12 +65,12 @@ const parseCols = (html) => [...html.matchAll(/<div class="cs-col( cs-today)?">(
   temp: (m[2].match(/class="cs-cw">(?:<img[^>]*>)?(-?\d+)°/) || [])[1] == null ? null : Number(m[2].match(/class="cs-cw">(?:<img[^>]*>)?(-?\d+)°/)[1]) }));
 
 // ---- the code under test ----
-const win = { matchMedia: () => ({ matches: false }), casoraLocale: () => locale };
+const win = { matchMedia: () => ({ matches: false }), hestaraLocale: () => locale };
 loadDayWord(win);
 loadSaverClock(win);
 const S = loadSaver(win);
 let NOW = 0, rootHass = null;
-const w2 = { casoraLocale: () => locale };
+const w2 = { hestaraLocale: () => locale };
 const since = loadCoreSince(w2, { querySelector: () => ({ hass: rootHass }) });
 const RealDate = Date;
 class FakeDate extends RealDate { constructor(...a) { if (a.length) super(...a); else super(NOW); } static now() { return NOW; } }
@@ -147,7 +147,7 @@ for (const t of sampleInstants()) {
           const wk = parseCols(S.html('woche', ctx({ events, daily })));
           assert.deepEqual(wk, REF_WEEK(now, events, daily), 'week ' + tag);
           const fd = REF_FIRSTDAY();
-          for (const [vars, ref] of [[{}, REF_MONTH(now, fd)], [{ casora_screensaver_calendar_range: '2w' }, REF_TWO(now, fd)]]) {
+          for (const [vars, ref] of [[{}, REF_MONTH(now, fd)], [{ hestara_screensaver_calendar_range: '2w' }, REF_TWO(now, fd)]]) {
             const g = S.calGrid(now, hass, vars);
             assert.deepEqual([g.start.getTime(), g.weeks, g.month, !!g.two], [ref.start.getTime(), ref.weeks, ref.month, !!ref.two], 'grid ' + JSON.stringify(vars) + ' ' + tag);
             const html = S.html('kalender', ctx({ events, vars }));

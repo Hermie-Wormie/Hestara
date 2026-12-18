@@ -2,23 +2,23 @@
 // The cover popup now has a row Zu · 25 · 50 · 75 · Offen under the position for the covers that support
 // set_cover_tilt_position (feature 128) or report current_tilt_position; covers without a tilt get none, and the row
 // moves only the covers with slats. Popup evaluated with stand-ins.   node dev/unit/cover_tilt_popup.mjs
-// Both popups: the group one (casora_popup_cover) and the single blind's own copy (casora_cover); b11 had the row only
+// Both popups: the group one (hestara_popup_cover) and the single blind's own copy (hestara_cover); b11 had the row only
 // in the group one, a single blind showed none (#173, tester's report).
-// @deckt: dashboards/casora/button_card_templates.json#casora_popup_cover,casora_cover
+// @deckt: dashboards/hestara/button_card_templates.json#hestara_popup_cover,hestara_cover
 import fs from 'node:fs';
 import assert from 'node:assert/strict';
 
-const tpl = JSON.parse(fs.readFileSync(new URL('../../dashboards/casora/button_card_templates.json', import.meta.url), 'utf8'));
-for (const name of ['casora_popup_cover', 'casora_cover']) {
-const src = tpl[name].tap_action.casora_popup.content.trim().replace(/^\[\[\[/, '').replace(/\]\]\]$/, '');
+const tpl = JSON.parse(fs.readFileSync(new URL('../../dashboards/hestara/button_card_templates.json', import.meta.url), 'utf8'));
+for (const name of ['hestara_popup_cover', 'hestara_cover']) {
+const src = tpl[name].tap_action.hestara_popup.content.trim().replace(/^\[\[\[/, '').replace(/\]\]\]$/, '');
 
 const segs = [];
 const any = () => '';
 const UI = new Proxy({ segments: (items, label, opts) => { segs.push({ items, label, opts }); return 'SEG'; }, soft: () => true,
   stage: () => 'STAGE', group: () => 'GROUP', label: (t) => t, popupNames: () => (x) => x }, { get: (o, k) => (k in o ? o[k] : any) });
-const window = { _casoraUI: UI, innerWidth: 1200,
-  casoraCoverControls: () => ({ shown: (v) => v, flip: false, attr: 'current_position', open: 'Auf', close: 'Zu', shade: null, scope: '', closedWord: '' }),
-  casoraCoverRowWords: (W) => W, casoraCoverKind: () => ({ key: 'blind', label: 'Jalousien', open: 'a', closed: 'b' }) };
+const window = { _hestaraUI: UI, innerWidth: 1200,
+  hestaraCoverControls: () => ({ shown: (v) => v, flip: false, attr: 'current_position', open: 'Auf', close: 'Zu', shade: null, scope: '', closedWord: '' }),
+  hestaraCoverRowWords: (W) => W, hestaraCoverKind: () => ({ key: 'blind', label: 'Jalousien', open: 'a', closed: 'b' }) };
 globalThis.localStorage = { getItem: () => 'v3' };
 
 const run = (states, variables, entity = null) => {

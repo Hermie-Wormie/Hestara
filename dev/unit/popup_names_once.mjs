@@ -7,10 +7,10 @@ import fs from 'node:fs';
 import assert from 'node:assert/strict';
 
 const rd = (p) => fs.readFileSync(new URL('../../' + p, import.meta.url), 'utf8');
-const core = rd('custom_components/casora/scripts/casora-core.js');
+const core = rd('custom_components/hestara/scripts/hestara-core.js');
 
-// ── the core helpers: casoraDropCommonPrefix, dropRowPrefix (per list), popupNames (whole popup) ──
-const a = core.indexOf('  window.casoraDropCommonPrefix = function');
+// ── the core helpers: hestaraDropCommonPrefix, dropRowPrefix (per list), popupNames (whole popup) ──
+const a = core.indexOf('  window.hestaraDropCommonPrefix = function');
 const b = core.indexOf('  function group(rows, label', a);
 assert.ok(a > 0 && b > a, 'helpers found');
 const W = {};
@@ -29,7 +29,7 @@ const esc = (t) => String(t == null ? '' : t);
 globalThis.window = globalThis;
 globalThis.document = { querySelector: () => null, addEventListener: () => {} };
 let lists = [];
-window._casoraUI = {
+window._hestaraUI = {
   esc, line: () => '', note: () => '', stage: () => '', more: (k, html) => html, v3: () => false, soft: () => true,
   group: (rows, label, act, opts) => { lists.push({ label, names: shown(rows, opts) }); return ''; },
   popupNames: H.popupNames,
@@ -37,12 +37,12 @@ window._casoraUI = {
 const nameIn = (label) => { const l = lists.find((x) => x.label === label); return l ? l.names : null; };
 
 // Security covers popup: „Offen“, „Geschlossen“, „Nicht verfügbar“.
-window._casoraSoftKit = { secCard: () => ({}), layout: () => ({}) };
+window._hestaraSoftKit = { secCard: () => ({}), layout: () => ({}) };
 (await import('./lib/cover_rule.mjs')).loadCoverRule(window);
-new Function(rd('custom_components/casora/scripts/local/34-security-covers.js'))();
-const SC = window._casoraSecCovers;
+new Function(rd('custom_components/hestara/scripts/local/34-security-covers.js'))();
+const SC = window._hestaraSecCovers;
 const cv = (state, name) => ({ state, attributes: { friendly_name: name, supported_features: 15, current_position: state === 'open' ? 100 : 0 } });
-window.CASORA_SETTINGS = { security: { covers: ['cover.l', 'cover.r', 'cover.t'], covers_night: false } };
+window.HESTARA_SETTINGS = { security: { covers: ['cover.l', 'cover.r', 'cover.t'], covers_night: false } };
 const covers = (l, rr, t) => ({ 'cover.l': cv(l, 'Wohnzimmer Jalousie links'), 'cover.r': cv(rr, 'Wohnzimmer Jalousie rechts'),
   'cover.t': cv(t, 'Wohnzimmer Terrasse') });
 const hass0 = { entities: {}, devices: {}, areas: {} };
@@ -54,8 +54,8 @@ assert.deepEqual(s1, { open: ['Jalousie links', 'Jalousie rechts'], closed: ['Te
 assert.deepEqual(s2, { open: ['Jalousie rechts'], closed: ['Jalousie links', 'Terrasse'] }, 'covers, one closed: same names');
 
 // Battery popup (soft): „Akku schwach“ and „Weitere Geräte“ are two cards, each cuts over all batteries.
-new Function(rd('custom_components/casora/scripts/local/08-weich-kompakt.js'))();
-const SB = window._casoraSoftBat;
+new Function(rd('custom_components/hestara/scripts/local/08-weich-kompakt.js'))();
+const SB = window._hestaraSoftBat;
 const C = { b: [['sensor.a', 'Bewegungsmelder Flur', null, []], ['sensor.b', 'Bewegungsmelder Bad', null, []], ['sensor.c', 'Bewegungsmelder Küche', null, []]] };
 const bat = (x, y, z) => ({ 'sensor.a': { state: String(x), attributes: {} }, 'sensor.b': { state: String(y), attributes: {} }, 'sensor.c': { state: String(z), attributes: {} } });
 const batNames = (st) => { lists = []; SB.sec('low', C, st); SB.sec('all', C, st); return { low: nameIn('Akku schwach'), rest: nameIn('Weitere Geräte') || nameIn('Alle Geräte') }; };
@@ -72,7 +72,7 @@ assert.equal(all[0].label, 'Wohnzimmer Fenster links', 'the rows given stay unto
 // A list of rows that already carry the popup-wide name is not cut a second time by UI.group.
 assert.deepEqual(shown([all[0], all[1]].map(cut)), ['Fenster links', 'Fenster rechts'], 'no second cut per list');
 assert.deepEqual(shown([all[2]].map(cut)), ['Terrassentür'], 'a single row gets the popup-wide cut');
-// Safeguards of casoraDropCommonPrefix stay: never empty, never a bare number.
+// Safeguards of hestaraDropCommonPrefix stay: never empty, never a bare number.
 assert.deepEqual([r('l.1', 'Lampe 1'), r('l.2', 'Lampe 2')].map(H.popupNames([r('l.1', 'Lampe 1'), r('l.2', 'Lampe 2')])).map((x) => x.label),
   ['Lampe 1', 'Lampe 2']);
 const one = H.popupNames([r('l.1', 'Jalousie Bad')]);
@@ -88,17 +88,17 @@ assert.deepEqual([r('a.1', 'Sensor Flur'), r('a.1', 'Sensor Flur'), r('a.2', 'Se
   ['Flur', 'Flur', 'Bad'], 'a row listed twice counts once');
 
 // ── template popups and the remaining modules hand their rows through UI.popupNames ──
-const T = JSON.parse(rd('dashboards/casora/button_card_templates.json'));
-const content = (name, act) => T[name][act || 'tap_action'].casora_popup.content;
-for (const [name, act] of [['casora_popup_contacts'], ['casora_badge_security'], ['casora_popup_battery'], ['casora_popup_battery', 'icon_tap_action'],
-  ['casora_popup_cover'], ['casora_cover']]) {
+const T = JSON.parse(rd('dashboards/hestara/button_card_templates.json'));
+const content = (name, act) => T[name][act || 'tap_action'].hestara_popup.content;
+for (const [name, act] of [['hestara_popup_contacts'], ['hestara_badge_security'], ['hestara_popup_battery'], ['hestara_popup_battery', 'icon_tap_action'],
+  ['hestara_popup_cover'], ['hestara_cover']]) {
   assert.ok(/UI\.popupNames/.test(content(name, act)), name + (act ? ' ' + act : '') + ': popup-wide names');
 }
 const mods = {
-  'custom_components/casora/scripts/local/05-weich-mehr.js': 'energy consumers, first rows and the rest',
-  'custom_components/casora/scripts/local/18-ziele.js': 'device page, entity lists',
-  'custom_components/casora/scripts/local/34-entity-list.js': 'entity list sections',
-  'custom_components/casora/scripts/local/08-weich-kompakt.js': 'updates, first rows and the rest',
+  'custom_components/hestara/scripts/local/05-weich-mehr.js': 'energy consumers, first rows and the rest',
+  'custom_components/hestara/scripts/local/18-ziele.js': 'device page, entity lists',
+  'custom_components/hestara/scripts/local/34-entity-list.js': 'entity list sections',
+  'custom_components/hestara/scripts/local/08-weich-kompakt.js': 'updates, first rows and the rest',
 };
 for (const [p, what] of Object.entries(mods)) assert.ok(/UI\.popupNames/.test(rd(p)), what);
 // Hemma round #11a: open stacks unfold into the same lists, the names still cut once across both.

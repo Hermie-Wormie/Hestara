@@ -1,11 +1,11 @@
 // @zustand: frisch
 // @parallel: allein   (Umzug legt Dashboards an und ändert Helfer; am Ende zurückgestellt)
-// @deckt: custom_components/casora/panel/casora-panel-umzug.js
-// Umzug Hemma → Casora übernimmt Einstellungen aus den Hemma-Helfern (Umzug-Prüfung 10.10.2026):
-// 1. Erster Umzug: Hemmas Werte landen in den (unberührten) Casora-Helfern; die Zieltemperatur
+// @deckt: custom_components/hestara/panel/hestara-panel-umzug.js
+// Umzug Hemma → Hestara übernimmt Einstellungen aus den Hemma-Helfern (Umzug-Prüfung 10.10.2026):
+// 1. Erster Umzug: Hemmas Werte landen in den (unberührten) Hestara-Helfern; die Zieltemperatur
 //    in °F (Hemma 2.1.2: 68–75) wird im °C-Haus NICHT geschrieben – vorher kam dafür auf dem
 //    Fertig-Bildschirm der Fehler-Toast „Invalid value … (range 15.0 - 30.0)“.
-// 2. Erneuter Umzug: in Casora geänderte Werte bleiben, die Glocke („gelesen bis“) geht nicht zurück.
+// 2. Erneuter Umzug: in Hestara geänderte Werte bleiben, die Glocke („gelesen bis“) geht nicht zurück.
 // Am Ende: neue Dashboards weg, Helfer und Umzugs-Merker wie vorher.
 import { open, ready, check, need, finish, atFinish } from './lib.mjs';
 import { ws } from '../ws.mjs';
@@ -34,11 +34,11 @@ const created = [];
 }
 atFinish(async () => { const c3 = await ws(); for (const [dom, id] of created) { try { await c3.cmd({ type: dom + '/delete', [dom + '_id']: id }); } catch (e) { /* weg */ } } c3.close(); });
 const S0 = Object.fromEntries((await c.cmd({ type: 'get_states' })).map((s) => [s.entity_id, s]));
-const H = (k) => S0['input_' + k.replace('.', '.hemma_')], C = (k) => S0['input_' + k.replace('.', '.casora_')];
+const H = (k) => S0['input_' + k.replace('.', '.hemma_')], C = (k) => S0['input_' + k.replace('.', '.hestara_')];
 const KEYS = ['boolean.dashboard_redirect', 'boolean.motion_badges', 'boolean.now_playing_minimized', 'select.thermostat_mode',
   'number.thermostat_target_temperature', 'datetime.notifications_read'];
-await need('Hemma- und Casora-Helfer vorhanden', KEYS.every((k) => H(k) && C(k)), KEYS.filter((k) => !H(k) || !C(k)));
-const settings0 = (await c.cmd({ type: 'casora/settings/get' })).settings || {};
+await need('Hemma- und Hestara-Helfer vorhanden', KEYS.every((k) => H(k) && C(k)), KEYS.filter((k) => !H(k) || !C(k)));
+const settings0 = (await c.cmd({ type: 'hestara/settings/get' })).settings || {};
 const made = [];
 
 // Helfer setzen (WS ohne Toast) und am Ende zurückstellen.
@@ -63,27 +63,27 @@ atFinish(async () => {
   }
   for (const d of await c2.cmd({ type: 'lovelace/dashboards/list' }))
     if (made.includes(d.url_path) && !dashes.includes(d.url_path)) await c2.cmd({ type: 'lovelace/dashboards/delete', dashboard_id: d.id });
-  const s1 = (await c2.cmd({ type: 'casora/settings/get' })).settings || {};
+  const s1 = (await c2.cmd({ type: 'hestara/settings/get' })).settings || {};
   if (settings0.umzug) s1.umzug = settings0.umzug; else delete s1.umzug;
-  await c2.cmd({ type: 'casora/settings/set', settings: s1 });
+  await c2.cmd({ type: 'hestara/settings/set', settings: s1 });
   c2.close();
 });
 
 const tMin = C('number.thermostat_target_temperature').attributes.min;
 const fahrenheit = H('number.thermostat_target_temperature').attributes.unit_of_measurement !== C('number.thermostat_target_temperature').attributes.unit_of_measurement;
-// Ausgangslage 1: Casora unberührt, Hemma mit eigenen Werten.
-await set('input_boolean.casora_dashboard_redirect', 'on'); await set('input_boolean.hemma_dashboard_redirect', 'off');
-await set('input_boolean.casora_motion_badges', 'on'); await set('input_boolean.hemma_motion_badges', 'off');
-await set('input_boolean.casora_now_playing_minimized', 'off'); await set('input_boolean.hemma_now_playing_minimized', 'on');
-await set('input_select.casora_thermostat_mode', 'heat'); await set('input_select.hemma_thermostat_mode', 'cool');
-await set('input_number.casora_thermostat_target_temperature', tMin);
+// Ausgangslage 1: Hestara unberührt, Hemma mit eigenen Werten.
+await set('input_boolean.hestara_dashboard_redirect', 'on'); await set('input_boolean.hemma_dashboard_redirect', 'off');
+await set('input_boolean.hestara_motion_badges', 'on'); await set('input_boolean.hemma_motion_badges', 'off');
+await set('input_boolean.hestara_now_playing_minimized', 'off'); await set('input_boolean.hemma_now_playing_minimized', 'on');
+await set('input_select.hestara_thermostat_mode', 'heat'); await set('input_select.hemma_thermostat_mode', 'cool');
+await set('input_number.hestara_thermostat_target_temperature', tMin);
 const hT = H('number.thermostat_target_temperature').attributes;
 await set('input_number.hemma_thermostat_target_temperature', Math.min(Number(hT.max), Number(hT.min) + 3));
-await set('input_datetime.casora_notifications_read', '2026-09-01 08:00:00'); await set('input_datetime.hemma_notifications_read', '2026-10-01 09:30:00');
+await set('input_datetime.hestara_notifications_read', '2026-09-01 08:00:00'); await set('input_datetime.hemma_notifications_read', '2026-10-01 09:30:00');
 
 const { page } = await open({ width: 1440, height: 900, umzug: true });
 const move = (title) => page.evaluate(async ({ SRC, title }) => {
-  const p = window.__panel(); const U = window.casoraUmzug;
+  const p = window.__panel(); const U = window.hestaraUmzug;
   const list = await U.candidates(p, { includeDone: true });
   const a = await U.analyze(list.find((x) => x.url_path === SRC), await p._bundleOnce(), p._hass);
   a.newTitle = title;
@@ -98,39 +98,39 @@ const move = (title) => page.evaluate(async ({ SRC, title }) => {
     const x = (e.children.length < 3 && e.textContent || '').trim();
     if (x && /konnte nicht ausgeführt|could not be performed|failed to (call|perform)|invalid value/i.test(x) && !seen.has(x)) { seen.add(x); window.__toasts.push(x.slice(0, 160)); } } })(document, 0);
   const iv = setInterval(scan, 150);
-  p._casoraUmzugRun(a, {});
+  p._hestaraUmzugRun(a, {});
   const url = await Promise.race([done, new Promise((r) => setTimeout(() => r(null), 90000))]);
   await new Promise((r) => setTimeout(r, 4000));  // Helfer laufen nach dem Fertig-Bildschirm
   clearInterval(iv);
   return { url, toasts: window.__toasts };
 }, { SRC, title });
-await ready(page, '/casora-studio', () => { const p = window.__panel && window.__panel(); return p && p._hass && p._casoraUmzugRun && window.casoraUmzug; });
-const states = async () => Object.fromEntries((await c.cmd({ type: 'get_states' })).filter((s) => /^input_\w+\.casora_/.test(s.entity_id)).map((s) => [s.entity_id, s.state]));
+await ready(page, '/hestara-studio', () => { const p = window.__panel && window.__panel(); return p && p._hass && p._hestaraUmzugRun && window.hestaraUmzug; });
+const states = async () => Object.fromEntries((await c.cmd({ type: 'get_states' })).filter((s) => /^input_\w+\.hestara_/.test(s.entity_id)).map((s) => [s.entity_id, s.state]));
 
 const r1 = await move('QA Helfer eins');
 await check('erster Umzug läuft durch', !!r1.url, r1);
 if (r1.url) made.push(r1.url, r1.url + '-mobile');
 await check('kein Fehler-Toast beim Umzug', !r1.toasts.some((t) => /invalid|ungültig|konnte nicht|failed/i.test(t)), r1.toasts);
 let s = await states();
-await check('Weiterleitung aufs Handy wie in Hemma (aus)', s['input_boolean.casora_dashboard_redirect'] === 'off', s['input_boolean.casora_dashboard_redirect']);
-await check('Bewegungs-Badges wie in Hemma (aus)', s['input_boolean.casora_motion_badges'] === 'off');
-await check('Player eingeklappt wie in Hemma', s['input_boolean.casora_now_playing_minimized'] === 'on');
-await check('Thermostat-Modus wie in Hemma', s['input_select.casora_thermostat_mode'] === 'cool', s['input_select.casora_thermostat_mode']);
-await check('Glocke: gelesen bis wie in Hemma (später)', s['input_datetime.casora_notifications_read'] === '2026-10-01 09:30:00', s['input_datetime.casora_notifications_read']);
-if (fahrenheit) await check('Zieltemperatur in anderer Einheit nicht übernommen', Number(s['input_number.casora_thermostat_target_temperature']) === Number(tMin), s['input_number.casora_thermostat_target_temperature']);
+await check('Weiterleitung aufs Handy wie in Hemma (aus)', s['input_boolean.hestara_dashboard_redirect'] === 'off', s['input_boolean.hestara_dashboard_redirect']);
+await check('Bewegungs-Badges wie in Hemma (aus)', s['input_boolean.hestara_motion_badges'] === 'off');
+await check('Player eingeklappt wie in Hemma', s['input_boolean.hestara_now_playing_minimized'] === 'on');
+await check('Thermostat-Modus wie in Hemma', s['input_select.hestara_thermostat_mode'] === 'cool', s['input_select.hestara_thermostat_mode']);
+await check('Glocke: gelesen bis wie in Hemma (später)', s['input_datetime.hestara_notifications_read'] === '2026-10-01 09:30:00', s['input_datetime.hestara_notifications_read']);
+if (fahrenheit) await check('Zieltemperatur in anderer Einheit nicht übernommen', Number(s['input_number.hestara_thermostat_target_temperature']) === Number(tMin), s['input_number.hestara_thermostat_target_temperature']);
 
-// Ausgangslage 2: in Casora inzwischen geändert, Hemma unverändert alt → erneuter Umzug.
-await set('input_boolean.casora_dashboard_redirect', 'on'); await set('input_boolean.hemma_dashboard_redirect', 'off');
-await set('input_select.casora_thermostat_mode', 'heat');  // = Ausgangswert → darf wieder übernommen werden
-await set('input_boolean.casora_motion_badges', 'on'); await set('input_boolean.hemma_motion_badges', 'on');
-await set('input_boolean.casora_now_playing_minimized', 'on'); await set('input_boolean.hemma_now_playing_minimized', 'off');
-await set('input_datetime.casora_notifications_read', '2026-10-05 07:00:00');
+// Ausgangslage 2: in Hestara inzwischen geändert, Hemma unverändert alt → erneuter Umzug.
+await set('input_boolean.hestara_dashboard_redirect', 'on'); await set('input_boolean.hemma_dashboard_redirect', 'off');
+await set('input_select.hestara_thermostat_mode', 'heat');  // = Ausgangswert → darf wieder übernommen werden
+await set('input_boolean.hestara_motion_badges', 'on'); await set('input_boolean.hemma_motion_badges', 'on');
+await set('input_boolean.hestara_now_playing_minimized', 'on'); await set('input_boolean.hemma_now_playing_minimized', 'off');
+await set('input_datetime.hestara_notifications_read', '2026-10-05 07:00:00');
 const r2 = await move('QA Helfer zwei');
 await check('erneuter Umzug läuft durch', !!r2.url, r2);
 if (r2.url) made.push(r2.url, r2.url + '-mobile');
 s = await states();
-await check('erneut: in Casora eingeklappter Player bleibt (Hemma „aus“ überschreibt nicht)', s['input_boolean.casora_now_playing_minimized'] === 'on');
-await check('erneut: Glocke geht nicht zurück', s['input_datetime.casora_notifications_read'] === '2026-10-05 07:00:00', s['input_datetime.casora_notifications_read']);
-await check('erneut: unberührter Wert kommt weiter mit (Modus)', s['input_select.casora_thermostat_mode'] === 'cool', s['input_select.casora_thermostat_mode']);
+await check('erneut: in Hestara eingeklappter Player bleibt (Hemma „aus“ überschreibt nicht)', s['input_boolean.hestara_now_playing_minimized'] === 'on');
+await check('erneut: Glocke geht nicht zurück', s['input_datetime.hestara_notifications_read'] === '2026-10-05 07:00:00', s['input_datetime.hestara_notifications_read']);
+await check('erneut: unberührter Wert kommt weiter mit (Modus)', s['input_select.hestara_thermostat_mode'] === 'cool', s['input_select.hestara_thermostat_mode']);
 c.close();
 await finish();

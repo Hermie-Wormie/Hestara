@@ -1,9 +1,9 @@
 // @zustand: arbeit
 // @parallel: allein
-// @deckt: custom_components/casora/scripts/local/53-tv-remote.js custom_components/casora/scripts/local/00-finder.js#casoraTvRemoteFind dev/casora_mock/tv_remote.py
+// @deckt: custom_components/hestara/scripts/local/53-tv-remote.js custom_components/hestara/scripts/local/00-finder.js#hestaraTvRemoteFind dev/hestara_mock/tv_remote.py
 // New (card request #269): the community card "TV remote" – a TV of HA's Android TV Remote integration, with the
 // HACS card Firemote in its popup when it is installed. The test house has a made-up box "Teststreamer": its remote
-// under platform androidtv_remote and the ADB media player under androidtv on the same device (dev/casora_mock/tv_remote.py).
+// under platform androidtv_remote and the ADB media player under androidtv on the same device (dev/hestara_mock/tv_remote.py).
 // Expected:
 //   - Studio: "TV remote" is offered (androidtv_remote in the registry) and suggests the test remote
 //   - tile (copies qa-tvr / qa-tvr-mobile on the home page): "An · Netflix"
@@ -13,19 +13,19 @@
 //     row "YouTube" starts it (remote.turn_on activity), the head switch turns the TV off (tile "Aus")
 //   - with Firemote (a stand-in custom element firemote-card defined only in this test's page): the popup hosts it in the
 //     stage with entity = the ADB player, android_tv_remote_entity = the remote and a scale; no pad, no app list
-//   Everything changed is put back at the end (casora_mock.tv_remote_reset).
-// Pictures: CASORA_TVR_BILDER=<folder> stores tile and popups per view (preview images of the card).
+//   Everything changed is put back at the end (hestara_mock.tv_remote_reset).
+// Pictures: HESTARA_TVR_BILDER=<folder> stores tile and popups per view (preview images of the card).
 import fs from 'node:fs';
-import { open, studio, casoraDashboards, dashboard, check, need, finish, atFinish, stable, usePage } from './lib.mjs';
+import { open, studio, hestaraDashboards, dashboard, check, need, finish, atFinish, stable, usePage } from './lib.mjs';
 import { ws } from '../ws.mjs';
 
-const BILDER = process.env.CASORA_TVR_BILDER || '';
+const BILDER = process.env.HESTARA_TVR_BILDER || '';
 if (BILDER) fs.mkdirSync(BILDER, { recursive: true });
 const REM = 'remote.teststreamer', ADB = 'media_player.teststreamer_adb';
 
 const c = await ws();
 const stateOf = async () => (await c.cmd({ type: 'get_states' })).find((s) => s.entity_id === REM) || null;
-const reset = async (cc) => cc.cmd({ type: 'call_service', domain: 'casora_mock', service: 'tv_remote_reset', service_data: {} });
+const reset = async (cc) => cc.cmd({ type: 'call_service', domain: 'hestara_mock', service: 'tv_remote_reset', service_data: {} });
 await need('test TV box with Android TV Remote in the house', await stateOf(), REM);
 await reset(c);
 atFinish(async () => { const c2 = await ws(); await reset(c2); c2.close(); });
@@ -36,19 +36,19 @@ const waitState = async (ok, n = 24) => {
 };
 
 // ── Studio: the card is offered and suggests the remote ──
-const all = await casoraDashboards();
-const anchored = (d) => /"template":(?:\[[^\]]*)?"casora_(?:recipe|battery)"/.test(JSON.stringify((d.config.views || [])[0] || {}));
+const all = await hestaraDashboards();
+const anchored = (d) => /"template":(?:\[[^\]]*)?"hestara_(?:recipe|battery)"/.test(JSON.stringify((d.config.views || [])[0] || {}));
 const desk = all.find((d) => !d.mobile && (d.config.views || []).length > 1 && anchored(d));
 const phone = all.find((d) => d.mobile && anchored(d));
-await need('Casora dashboards', desk && phone, all.map((d) => d.url));
+await need('Hestara dashboards', desk && phone, all.map((d) => d.url));
 {
   const o = await open({ width: 1600, height: 1000, dark: true });
   usePage(o.page);
   await studio(o.page, desk.url);
   const cand = await o.page.evaluate(() => {
-    window.casoraCommunityOn = new Set([...(window.casoraCommunityOn || []), 'casora_tv_remote']);
-    const p = window.__panel(), I = window.__casoraPanelInternals;
-    const type = I.TILE_TYPES.find((t) => t.id === 'casora_tv_remote');
+    window.hestaraCommunityOn = new Set([...(window.hestaraCommunityOn || []), 'hestara_tv_remote']);
+    const p = window.__panel(), I = window.__hestaraPanelInternals;
+    const type = I.TILE_TYPES.find((t) => t.id === 'hestara_tv_remote');
     if (!type) return null;
     return { offered: !type.onlyIf || type.onlyIf(p._hass),
       list: p._tileCandidates(type, p._state.compact.rooms[0]).map((x) => x.id) };
@@ -59,14 +59,14 @@ await need('Casora dashboards', desk && phone, all.map((d) => d.url));
 }
 
 // ── Dashboards: copies with the tile on the home page ──
-const TILES = [{ type: 'custom:button-card', template: 'casora_tv_remote', entity: REM, name: 'Wohnzimmer-TV', variables: {} }];
+const TILES = [{ type: 'custom:button-card', template: 'hestara_tv_remote', entity: REM, name: 'Wohnzimmer-TV', variables: {} }];
 const withTiles = (cfg) => {
   const o = JSON.parse(JSON.stringify(cfg));
   let done = false;
   (function walk(x) {
     if (done || !x || typeof x !== 'object') return;
     if (Array.isArray(x)) {
-      const i = x.findIndex((y) => y && typeof y === 'object' && [].concat(y.template || []).some((n) => n === 'casora_recipe' || n === 'casora_battery'));
+      const i = x.findIndex((y) => y && typeof y === 'object' && [].concat(y.template || []).some((n) => n === 'hestara_recipe' || n === 'hestara_battery'));
       if (i >= 0) { x.splice(i + 1, 0, ...JSON.parse(JSON.stringify(TILES))); done = true; return; }
       x.forEach(walk);
       return;
@@ -95,7 +95,7 @@ atFinish(async () => {
   c2.close();
 });
 
-const TILE = (ent) => window.__pierce('button-card').filter((b) => [].concat((b._config || {}).template || []).join(' ') === 'casora_tv_remote'
+const TILE = (ent) => window.__pierce('button-card').filter((b) => [].concat((b._config || {}).template || []).join(' ') === 'hestara_tv_remote'
   && (b._config || {}).entity === ent && b.getBoundingClientRect().width > 20).map((b) => {
   b.scrollIntoView({ block: 'center', inline: 'center' });
   const r = b.getBoundingClientRect();
@@ -150,14 +150,14 @@ if (BILDER) {
 }
 for (const [tag, o, url, mobile, act, withFm] of VIEWS) {
   await reset(c);
-  const opened = await open({ ...o, theme: 'Casora' });
+  const opened = await open({ ...o, theme: 'Hestara' });
   const page = opened.page;
   usePage(page);
   await dashboard(page, url, 3);
   // Defined after the dashboard is up (the page is already loaded, an init script would only come with a reload).
   if (withFm) await page.evaluate(FAKE_FIREMOTE);
   const file = (n) => BILDER + '/' + tag.toLowerCase().replace(/\s+/g, '-') + '-' + n + '.png';
-  const offen = () => page.evaluate(() => !!(window.casoraPopup && window.casoraPopup.surface)).catch(() => false);
+  const offen = () => page.evaluate(() => !!(window.hestaraPopup && window.hestaraPopup.surface)).catch(() => false);
   const tapAt = async (pt) => { if (mobile) await page.touchscreen.tap(pt.x, pt.y); else await page.mouse.click(pt.x, pt.y); };
   const tapSel = async (sel, text) => {
     const pt = await page.evaluate(([s, t]) => {
@@ -207,11 +207,11 @@ for (const [tag, o, url, mobile, act, withFm] of VIEWS) {
 
   if (act) {
     await tapSel('[data-tvr-key="ok"]');
-    let s = await waitState((x) => x.attributes.casora_mock_last_command === 'DPAD_CENTER');
-    await check(tag + ': OK → remote.send_command DPAD_CENTER', s && s.attributes.casora_mock_last_command === 'DPAD_CENTER', s && s.attributes);
+    let s = await waitState((x) => x.attributes.hestara_mock_last_command === 'DPAD_CENTER');
+    await check(tag + ': OK → remote.send_command DPAD_CENTER', s && s.attributes.hestara_mock_last_command === 'DPAD_CENTER', s && s.attributes);
     await tapSel('[data-tvr-key="home"]');
-    s = await waitState((x) => x.attributes.casora_mock_last_command === 'HOME');
-    await check(tag + ': Startseite → remote.send_command HOME', s && s.attributes.casora_mock_last_command === 'HOME', s && s.attributes);
+    s = await waitState((x) => x.attributes.hestara_mock_last_command === 'HOME');
+    await check(tag + ': Startseite → remote.send_command HOME', s && s.attributes.hestara_mock_last_command === 'HOME', s && s.attributes);
     const t2 = await stable(page, TILE, REM, { until: (v) => v && /Startseite/.test(v.state), max: 6000 });
     await check(tag + ': tile follows: "An · Startseite"', t2 && t2.state.trim() === 'An · Startseite', t2 && t2.state);
     await page.waitForTimeout(500);

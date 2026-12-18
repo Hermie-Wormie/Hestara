@@ -1,9 +1,9 @@
 // @zustand: arbeit
 // @parallel: allein
-// @deckt: custom_components/casora/scripts/local/51-smart-heating.js custom_components/casora/scripts/local/00-finder.js#casoraShcFind dev/casora_mock/smart_heating.py
+// @deckt: custom_components/hestara/scripts/local/51-smart-heating.js custom_components/hestara/scripts/local/00-finder.js#hestaraShcFind dev/hestara_mock/smart_heating.py
 // New (issue #240): the community card "Smart Heating Control" – a room of the HACS integration (domain advanced_climate)
 // on its Decision sensor. The test house has a made-up room "Testheizraum" with the integration's entities under the
-// platform advanced_climate, its services and its profile select (dev/casora_mock/smart_heating.py).
+// platform advanced_climate, its services and its profile select (dev/hestara_mock/smart_heating.py).
 // Expected:
 //   - Studio: with the card added, "Smart Heating Control" suggests the test room's Decision sensor as the sure first match
 //   - tile (copies qa-shc / qa-shc-mobile on the home page): "20,4° · Heizt auf 21°" or "20,4° · Ziel …"
@@ -15,19 +15,19 @@
 //   - "Zeitplan ›" opens the week as a sub page: "Tagesprofile", "Woche" (7 days) and the day's slots; "Aktivieren" on the
 //     profile home_office turns it on (select.select_option on the room's profile select); editing Monday's 06:00 slot one
 //     level warmer and "Speichern" sends set_schedule (workday 06:00 → comfort)
-//   Everything changed is put back at the end (casora_mock.smart_heating_reset).
-// Pictures: CASORA_SHC_BILDER=<folder> stores Studio, tile, popup, week and editor per view (preview images of the card).
+//   Everything changed is put back at the end (hestara_mock.smart_heating_reset).
+// Pictures: HESTARA_SHC_BILDER=<folder> stores Studio, tile, popup, week and editor per view (preview images of the card).
 import fs from 'node:fs';
-import { open, studio, casoraDashboards, dashboard, check, need, finish, atFinish, stable, usePage } from './lib.mjs';
+import { open, studio, hestaraDashboards, dashboard, check, need, finish, atFinish, stable, usePage } from './lib.mjs';
 import { ws } from '../ws.mjs';
 
-const BILDER = process.env.CASORA_SHC_BILDER || '';
+const BILDER = process.env.HESTARA_SHC_BILDER || '';
 if (BILDER) fs.mkdirSync(BILDER, { recursive: true });
 const DEC = 'sensor.testheizraum_decision';
 
 const c = await ws();
 const attrsOf = async () => ((await c.cmd({ type: 'get_states' })).find((s) => s.entity_id === DEC) || {}).attributes || null;
-const reset = async (cc) => cc.cmd({ type: 'call_service', domain: 'casora_mock', service: 'smart_heating_reset', service_data: {} });
+const reset = async (cc) => cc.cmd({ type: 'call_service', domain: 'hestara_mock', service: 'smart_heating_reset', service_data: {} });
 await need('test room of Smart Heating Control in the house', await attrsOf(), DEC);
 await reset(c);
 atFinish(async () => { const c2 = await ws(); await reset(c2); c2.close(); });
@@ -40,20 +40,20 @@ const waitAttrs = async (ok, n = 24) => {
 };
 
 // ── Studio: the card suggests the room ──
-const all = await casoraDashboards();
-const anchored = (d) => /"template":(?:\[[^\]]*)?"casora_(?:recipe|battery)"/.test(JSON.stringify((d.config.views || [])[0] || {}));
+const all = await hestaraDashboards();
+const anchored = (d) => /"template":(?:\[[^\]]*)?"hestara_(?:recipe|battery)"/.test(JSON.stringify((d.config.views || [])[0] || {}));
 const desk = all.find((d) => !d.mobile && (d.config.views || []).length > 1 && anchored(d));
 const phone = all.find((d) => d.mobile && anchored(d));
-await need('Casora dashboards', desk && phone, all.map((d) => d.url));
+await need('Hestara dashboards', desk && phone, all.map((d) => d.url));
 {
   const o = await open({ width: 1600, height: 1000, dark: true });
   usePage(o.page);
   const H = (fn, a) => o.page.evaluate(fn, a);
   await studio(o.page, desk.url);
   const cand = await H(() => {
-    window.casoraCommunityOn = new Set([...(window.casoraCommunityOn || []), 'casora_smart_heating']);
-    const p = window.__panel(), I = window.__casoraPanelInternals;
-    const type = I.TILE_TYPES.find((t) => t.id === 'casora_smart_heating');
+    window.hestaraCommunityOn = new Set([...(window.hestaraCommunityOn || []), 'hestara_smart_heating']);
+    const p = window.__panel(), I = window.__hestaraPanelInternals;
+    const type = I.TILE_TYPES.find((t) => t.id === 'hestara_smart_heating');
     if (!type) return null;
     return { offered: !type.onlyIf || type.onlyIf(p._hass),
       list: p._tileCandidates(type, p._state.compact.rooms[0]).map((x) => ({ id: x.id, sure: x.sure })) };
@@ -65,14 +65,14 @@ await need('Casora dashboards', desk && phone, all.map((d) => d.url));
 }
 
 // ── Dashboards: copies with the tile on the home page ──
-const TILES = [{ type: 'custom:button-card', template: 'casora_smart_heating', entity: DEC, name: 'Heizraum', variables: {} }];
+const TILES = [{ type: 'custom:button-card', template: 'hestara_smart_heating', entity: DEC, name: 'Heizraum', variables: {} }];
 const withTiles = (cfg) => {
   const o = JSON.parse(JSON.stringify(cfg));
   let done = false;
   (function walk(x) {
     if (done || !x || typeof x !== 'object') return;
     if (Array.isArray(x)) {
-      const i = x.findIndex((y) => y && typeof y === 'object' && [].concat(y.template || []).some((n) => n === 'casora_recipe' || n === 'casora_battery'));
+      const i = x.findIndex((y) => y && typeof y === 'object' && [].concat(y.template || []).some((n) => n === 'hestara_recipe' || n === 'hestara_battery'));
       if (i >= 0) { x.splice(i + 1, 0, ...JSON.parse(JSON.stringify(TILES))); done = true; return; }
       x.forEach(walk);
       return;
@@ -101,12 +101,12 @@ atFinish(async () => {
   c2.close();
 });
 
-const TILE = (ent) => window.__pierce('button-card').filter((b) => [].concat((b._config || {}).template || []).join(' ') === 'casora_smart_heating'
+const TILE = (ent) => window.__pierce('button-card').filter((b) => [].concat((b._config || {}).template || []).join(' ') === 'hestara_smart_heating'
   && (b._config || {}).entity === ent && b.getBoundingClientRect().width > 20).map((b) => {
   b.scrollIntoView({ block: 'center', inline: 'center' });
   const r = b.getBoundingClientRect();
   return { x: r.x + r.width * 0.5, y: r.y + r.height * 0.6, w: r.width, h: r.height, left: r.x, top: r.y,
-    // casoraStateFit keeps the full and the short form in #state; the full one is .sf-f.
+    // hestaraStateFit keeps the full and the short form in #state; the full one is .sf-f.
     state: (() => { const st = b.shadowRoot && b.shadowRoot.querySelector('#state'); const f = st && st.querySelector('.sf-f'); return ((f || st) || {}).textContent || ''; })() };
 })[0] || null;
 const POPUP = () => {
@@ -116,8 +116,8 @@ const POPUP = () => {
     line: ((window.__pierce('.hui-line').filter(vis)[0] || {}).textContent || '').replace(/\s+/g, ' ').trim(),
     labels: window.__pierce('.hui-slbl').filter(vis).map((n) => Object.assign({ t: n.textContent.replace(/\s+/g, ' ').trim() }, box(n))),
     rows: window.__pierce('.hui-srow').filter(vis).map((r) => r.textContent.replace(/\s+/g, ' ').trim()),
-    days: window.__pierce('[data-casora-mi^="shc-day:"]').filter(vis).length,
-    editable: window.__pierce('[data-casora-mi^="shc-edit:"]').filter(vis).length,
+    days: window.__pierce('[data-hestara-mi^="shc-day:"]').filter(vis).length,
+    editable: window.__pierce('[data-hestara-mi^="shc-edit:"]').filter(vis).length,
     moons: window.__pierce('.hui-stage .hui-moon').filter(vis).map((n) => n.getAttribute('aria-label') || ''),
     stage: (() => { const n = window.__pierce('.hui-stage').find(vis); return n ? box(n) : null; })(),
   };
@@ -129,11 +129,11 @@ const VIEWS = [
 ];
 if (BILDER) VIEWS.push(['Desktop hell', { width: 1440, height: 1000, scale: 2, dark: false }, 'qa-shc', false, false]);
 for (const [tag, o, url, mobile, act] of VIEWS) {
-  const { page } = await open({ ...o, theme: 'Casora' });
+  const { page } = await open({ ...o, theme: 'Hestara' });
   usePage(page);
   await dashboard(page, url, 3);
   const file = (n) => BILDER + '/' + tag.toLowerCase().replace(/\s+/g, '-') + '-' + n + '.png';
-  const offen = () => page.evaluate(() => !!(window.casoraPopup && window.casoraPopup.surface)).catch(() => false);
+  const offen = () => page.evaluate(() => !!(window.hestaraPopup && window.hestaraPopup.surface)).catch(() => false);
   const tapAt = async (pt) => { if (mobile) await page.touchscreen.tap(pt.x, pt.y); else await page.mouse.click(pt.x, pt.y); };
   const tapSel = async (sel, text) => {
     const pt = await page.evaluate(([s, t]) => {
@@ -145,7 +145,7 @@ for (const [tag, o, url, mobile, act] of VIEWS) {
     await tapAt(pt);
     return true;
   };
-  const tapMi = (prefix) => tapSel('[data-casora-mi^="' + prefix + '"]');
+  const tapMi = (prefix) => tapSel('[data-hestara-mi^="' + prefix + '"]');
 
   const tile = await stable(page, TILE, DEC, { until: (v) => v && v.state });
   await check(tag + ': tile shows room temperature and target', tile && /^\d+(,\d)?° · (Heizt auf|Ziel) \d+(,\d)?°$/.test(tile.state.trim()), tile && tile.state);

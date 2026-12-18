@@ -1,10 +1,10 @@
-// @deckt: custom_components/casora/scripts/casora-core.js#casoraCameraAlert,dashboards/casora/button_card_templates.json#casora_reolink_doorbell
+// @deckt: custom_components/hestara/scripts/hestara-core.js#hestaraCameraAlert,dashboards/hestara/button_card_templates.json#hestara_reolink_doorbell
 // A ring and a detection at the same time: the ring keeps its text (and its red dot on the doorbell tile).
 import assert from 'node:assert/strict';
 import { loadCameraAlert } from './_detection_rule.mjs';
 import fs from 'node:fs';
 
-const templates = JSON.parse(fs.readFileSync(new URL('../../dashboards/casora/button_card_templates.json', import.meta.url)));
+const templates = JSON.parse(fs.readFileSync(new URL('../../dashboards/hestara/button_card_templates.json', import.meta.url)));
 globalThis.window = globalThis;
 const realNow = Date.now;
 const now = Date.now();
@@ -19,9 +19,9 @@ const states = {
   [sensor]: { state: 'off', attributes: { friendly_name: 'Person' } },
 };
 const hass = { states, entities: { [camera]: { device_id: 'ring' }, [ding]: { device_id: 'ring' } } };
-window.CASORA_SETTINGS = { cameras: [{ entity_id: camera, detection_triggers: [sensor] }] };
+window.HESTARA_SETTINGS = { cameras: [{ entity_id: camera, detection_triggers: [sensor] }] };
 loadCameraAlert();
-const alert = () => window.casoraCameraAlert(hass, states, [camera], 5);
+const alert = () => window.hestaraCameraAlert(hass, states, [camera], 5);
 
 alert();
 states[sensor] = { state: 'on', last_changed: new Date(now).toISOString(), attributes: { friendly_name: 'Person' } };
@@ -30,8 +30,8 @@ states[ding].state = new Date(now).toISOString();
 assert.equal(alert(), 'Hat geklingelt', 'a ring and a detection together show the ring');
 
 // Doorbell tile: the ring text with the red dot, not the detection.
-window._casoraKlingel = { of: () => ({ ring: now, live: [] }), tileText: () => 'Hat geklingelt', hot: () => true };
-const render = new Function('hass', 'states', 'entity', 'variables', body(templates.casora_reolink_doorbell.state_display));
+window._hestaraKlingel = { of: () => ({ ring: now, live: [] }), tileText: () => 'Hat geklingelt', hot: () => true };
+const render = new Function('hass', 'states', 'entity', 'variables', body(templates.hestara_reolink_doorbell.state_display));
 const shown = render.call({}, hass, states, states[camera], {});
 assert.match(shown, /Hat geklingelt/, 'doorbell tile shows the ring text');
 assert.match(shown, /border-radius:50%/, 'doorbell tile keeps the red dot');

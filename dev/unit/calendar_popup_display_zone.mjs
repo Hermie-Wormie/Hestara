@@ -1,6 +1,6 @@
-// The calendar popup asks for the month's events in the Display zone: casoraCalendarWindow (00-finder.js) gives the
+// The calendar popup asks for the month's events in the Display zone: hestaraCalendarWindow (00-finder.js) gives the
 // bounds, the popup requests exactly those instants, and cached events are reused only for the same instant bounds.
-// @deckt: custom_components/casora/scripts/local/00-finder.js#casoraCalendarWindow,custom_components/casora/scripts/local/06-kalender.js#loadCache,K.load
+// @deckt: custom_components/hestara/scripts/local/00-finder.js#hestaraCalendarWindow,custom_components/hestara/scripts/local/06-kalender.js#loadCache,K.load
 //   node dev/unit/calendar_popup_display_zone.mjs
 process.env.TZ = 'UTC';   // the browser (device) zone; Home Assistant's zone comes from the user's profile
 import assert from 'node:assert/strict';
@@ -10,7 +10,7 @@ import { loadCalendars } from './lib/calendars_block.mjs';
 import { loadDayWordIn } from './lib/day_word.mjs';
 import { loadCalendarWindowIn } from './lib/calendar_window.mjs';
 
-const read = (p) => fs.readFileSync(new URL(`../../custom_components/casora/scripts/local/${p}`, import.meta.url), 'utf8');
+const read = (p) => fs.readFileSync(new URL(`../../custom_components/hestara/scripts/local/${p}`, import.meta.url), 'utf8');
 const settle = () => new Promise(resolve => setImmediate(resolve));
 
 // Sat 12 Dec 2026, 13:00 UTC (14:00 in Amsterdam, CET).
@@ -35,14 +35,14 @@ function popup(profile, now = NOW) {
   };
   const variables = { calendars: [{ entity: CALENDAR }] };
   const ha = { hass, shadowRoot: { querySelectorAll: () => [] } };
-  const win = { casoraSettings: () => ({}), addEventListener() {} };
+  const win = { hestaraSettings: () => ({}), addEventListener() {} };
   loadCalendars(win);
   const ctx = vm.createContext({ window: win, document: { querySelector: () => ha }, Date: clockAt(now), setTimeout: () => 0, console });
   loadDayWordIn(ctx);
   loadCalendarWindowIn(ctx);
   vm.runInContext(read('06a-kalender-filter.js'), ctx);
   vm.runInContext(read('06-kalender.js'), ctx);
-  const K = win._casoraCalendar;
+  const K = win._hestaraCalendar;
   // Shows a month (a local midnight, as the chevrons set it) and loads it; returns the requests that load made.
   async function show(month) {
     K.month = month;

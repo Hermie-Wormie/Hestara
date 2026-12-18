@@ -1,8 +1,8 @@
-"""KI-Update-Prüfung bekommt Casoras Release-Notes mit (release_notes.notes_for_ai)."""
+"""KI-Update-Prüfung bekommt Hestaras Release-Notes mit (release_notes.notes_for_ai)."""
 import os
 import sys
 
-sys.path.insert(0, os.path.join(os.path.dirname(__file__), "..", "..", "custom_components", "casora"))
+sys.path.insert(0, os.path.join(os.path.dirname(__file__), "..", "..", "custom_components", "hestara"))
 import release_notes as rn  # noqa: E402
 
 RELS = [

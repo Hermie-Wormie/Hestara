@@ -1,10 +1,10 @@
-// @deckt: custom_components/casora/scripts/casora-core.js#_casoraNotify
+// @deckt: custom_components/hestara/scripts/hestara-core.js#_hestaraNotify
 import assert from 'node:assert/strict';
 import './_detection_rule.mjs';
 import fs from 'node:fs';
 
-const core = fs.readFileSync(new URL('../../custom_components/casora/scripts/casora-core.js', import.meta.url), 'utf8');
-const start = core.indexOf('(function () {\n  if (window._casoraNotify) return;');
+const core = fs.readFileSync(new URL('../../custom_components/hestara/scripts/hestara-core.js', import.meta.url), 'utf8');
+const start = core.indexOf('(function () {\n  if (window._hestaraNotify) return;');
 const mod = core.slice(start, core.indexOf('\n})();', start) + 6);
 const id = 'binary_sensor.test_person';
 const event = 'event.test_motion';
@@ -58,7 +58,7 @@ const hass = {
   },
 };
 globalThis.window = globalThis;
-window.CASORA_SETTINGS = { cameras: [{ entity_id: 'camera.test', detection_triggers: [id, event, idle, restart, absent, late, bell] }] };
+window.HESTARA_SETTINGS = { cameras: [{ entity_id: 'camera.test', detection_triggers: [id, event, idle, restart, absent, late, bell] }] };
 globalThis.localStorage = { getItem: () => null, setItem() {}, removeItem() {} };
 globalThis.document = {
   readyState: 'complete', hidden: false,
@@ -68,9 +68,9 @@ globalThis.document = {
 globalThis.addEventListener = () => {};
 globalThis.dispatchEvent = () => true;
 globalThis.setInterval = () => 0;
-window.casoraSecurityIcon = () => 'camera';
+window.hestaraSecurityIcon = () => 'camera';
 new Function(mod)();
-const rows = await window._casoraNotify.refresh();
+const rows = await window._hestaraNotify.refresh();
 assert.ok(calls.some(c => c.type === 'history/history_during_period' && c.include_start_time_state && c.entity_ids.includes(idle)), 'history requests the state at the start of the logbook window');
 assert.equal(rows.find(row => row.entity === idle)?.label, 'Idle sensor erkannt', 'idle-off predecessor before logbook window is recognized');
 assert.equal(rows.find(row => row.entity === restart), undefined, 'unavailable before logbook window is not a detection');

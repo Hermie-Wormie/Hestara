@@ -1,4 +1,4 @@
-// Climate popup v3 (maintainer 01.11.2026, casora_climate_popup): the wheel follows the tapped badge –
+// Climate popup v3 (maintainer 01.11.2026, hestara_climate_popup): the wheel follows the tapped badge –
 //  temperature: a level ring over a room range (cold → warm) with value and word; humidity: 0–100 % with the comfort
 //  band 40–60 marked; air quality: the score in its traffic light with the deciding reading in the middle. The Verlauf
 //  stands under the wheel (left), for air quality every reading of the room as a curve with the switch; the status line
@@ -7,8 +7,8 @@ import assert from 'node:assert/strict';
 import fs from 'node:fs';
 
 const ROOT = new URL('../../', import.meta.url).pathname;
-const T = JSON.parse(fs.readFileSync(ROOT + 'dashboards/casora/button_card_templates.json', 'utf8'));
-const body = T.casora_climate_popup.tap_action.casora_popup.content.replace(/^\s*\[\[\[|\]\]\]\s*$/g, '');
+const T = JSON.parse(fs.readFileSync(ROOT + 'dashboards/hestara/button_card_templates.json', 'utf8'));
+const body = T.hestara_climate_popup.tap_action.hestara_popup.content.replace(/^\s*\[\[\[|\]\]\]\s*$/g, '');
 const S = (state, dc, unit) => ({ state: String(state), attributes: { device_class: dc, unit_of_measurement: unit, friendly_name: 'Büro ' + dc } });
 const states = {
   'sensor.qa_temp': S(21.4, 'temperature', '°C'), 'sensor.qa_hum': S(48, 'humidity', '%'), 'sensor.qa_aq': { state: 'good', attributes: {} },
@@ -18,11 +18,11 @@ const seen = [];
 const UI = { soft: () => true, v3: () => true, esc: String,
   stage: (t, o) => { seen.push([t, o]); return '<stage ' + t + '>'; }, line: (m, r) => m + (r.length ? ' · ' + r.join(' · ') : ''),
   hero: () => '<hero>', group: (rows, l) => l + ':' + rows.map((r) => r.entity).join(','), label: (t) => '<l>' + t, legend: () => '', more: () => '', note: () => '' };
-const win = { _casoraUI: UI, casoraLocale: () => 'de-DE', _casoraHH: { layout: (o) => o } };
+const win = { _hestaraUI: UI, hestaraLocale: () => 'de-DE', _hestaraHH: { layout: (o) => o } };
 // The comfort words of the badges (01-basis.js), loaded as they are.
-{ const b = fs.readFileSync(ROOT + 'custom_components/casora/scripts/local/01-basis.js', 'utf8');
-  const a = b.indexOf('window.casoraComfortLevel = function'), e = b.indexOf('window.casoraComfortColor = function');
-  const w = b.indexOf('window.casoraComfortWord = function'), we = b.indexOf('\n};', w) + 3;
+{ const b = fs.readFileSync(ROOT + 'custom_components/hestara/scripts/local/01-basis.js', 'utf8');
+  const a = b.indexOf('window.hestaraComfortLevel = function'), e = b.indexOf('window.hestaraComfortColor = function');
+  const w = b.indexOf('window.hestaraComfortWord = function'), we = b.indexOf('\n};', w) + 3;
   new Function('window', b.slice(a, e) + b.slice(w, we))(win); }
 const vars = { entity_temp: 'sensor.qa_temp', entity_humidity: 'sensor.qa_hum', entity_quality: 'sensor.qa_aq',
   sensors: ['sensor.qa_co2', 'sensor.qa_pm25', 'sensor.qa_pm10'], room_name: 'Büro' };
@@ -60,8 +60,8 @@ r = run('sensor.qa_aq');
 assert.equal(r.st[1].text, 'Ausgezeichnet');
 assert.deepEqual(r.out.fields.metric.card.custom_fields.chart.card.series.map((x) => x.name), ['CO₂', 'PM2.5', 'PM10'], 'one curve per reading');
 // The badge counts eCO2 the same way (its word must match the wheel's).
-const badge = JSON.stringify(T.casora_badge_air_quality);
+const badge = JSON.stringify(T.hestara_badge_air_quality);
 assert.ok(badge.indexOf("id.includes('kohlendioxid')) ? [1000, 1500, 2000]") > -1 && badge.indexOf("id.includes('kohlendioxid')) ? [1000, 1500, 2000]") < badge.indexOf("id.includes('voc')"), 'badge: CO₂ by name before VOC');
-// Four curves: the chart's switch takes two rows (casora-chart.js).
-assert.match(fs.readFileSync(ROOT + 'custom_components/casora/scripts/casora-chart.js', 'utf8'), /series\.length > 3 \? 'sw g2'/);
+// Four curves: the chart's switch takes two rows (hestara-chart.js).
+assert.match(fs.readFileSync(ROOT + 'custom_components/hestara/scripts/hestara-chart.js', 'utf8'), /series\.length > 3 \? 'sw g2'/);
 console.log('klima_v3_rad: ok');

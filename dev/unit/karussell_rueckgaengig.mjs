@@ -3,31 +3,31 @@
 // change was recorded as an undo step of its own, so Ctrl+Z landed on the half-synced state and the next
 // preview synced it again - undo stayed stuck. Expected: Ctrl+Z goes back to the carousel, a second one
 // back to the separate tiles.  node dev/unit/karussell_rueckgaengig.mjs
-// @deckt: casora-panel.js#_phoneState,_markDirty,_undo,_carouselSplit,_carouselJoin
+// @deckt: hestara-panel.js#_phoneState,_markDirty,_undo,_carouselSplit,_carouselJoin
 import fs from 'node:fs';
 import assert from 'node:assert/strict';
 
-const dir = new URL('../../custom_components/casora/panel/', import.meta.url);
-const fix = (s) => s.replace(/import\.meta\.url/g, '"http://x/casora-panel.js?v=0"');
+const dir = new URL('../../custom_components/hestara/panel/', import.meta.url);
+const fix = (s) => s.replace(/import\.meta\.url/g, '"http://x/hestara-panel.js?v=0"');
 const noop = () => {};
 const stub = () => new Proxy(function () {}, { get: (t, k) => (k === Symbol.toPrimitive ? () => '' : stub()), apply: () => stub(), construct: () => stub() });
 let Panel = null;
 globalThis.window = { addEventListener: noop, location: { pathname: '/' }, matchMedia: () => ({ matches: false, addEventListener: noop }) };
 globalThis.HTMLElement = class {};
-globalThis.customElements = { get: () => null, define: (n, c) => { if (n === 'casora-panel') Panel = c; }, whenDefined: () => new Promise(noop) };
+globalThis.customElements = { get: () => null, define: (n, c) => { if (n === 'hestara-panel') Panel = c; }, whenDefined: () => new Promise(noop) };
 globalThis.document = stub();
 globalThis.localStorage = { getItem: () => null, setItem: noop };
 globalThis.requestAnimationFrame = noop;
 const log = console.info;
 console.info = noop;
-new Function(fix(fs.readFileSync(new URL('casora-panel-types.js', dir), 'utf8')))();
-new Function(fix(fs.readFileSync(new URL('casora-panel.js', dir), 'utf8')))();
+new Function(fix(fs.readFileSync(new URL('hestara-panel-types.js', dir), 'utf8')))();
+new Function(fix(fs.readFileSync(new URL('hestara-panel.js', dir), 'utf8')))();
 console.info = log;
-const I = window.__casoraPanelInternals;
+const I = window.__hestaraPanelInternals;
 assert.ok(Panel && I, 'panel class missing');
 
 const tile = (tpl, e) => ({ type: 'custom:button-card', template: tpl, entity: e, name: e });
-const desk = [tile('casora_light', 'light.a'), tile('casora_cover', 'cover.b'), tile('casora_media', 'media_player.c')];
+const desk = [tile('hestara_light', 'light.a'), tile('hestara_cover', 'cover.b'), tile('hestara_media', 'media_player.c')];
 const pair = {
   safe: true,
   desktop: null,

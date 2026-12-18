@@ -1,5 +1,5 @@
 // @zustand: arbeit
-// @deckt: custom_components/casora/scripts/casora-core.js
+// @deckt: custom_components/hestara/scripts/hestara-core.js
 // Gemeldet (14.10.2026): Beim Öffnen des Licht-Popups kam die Raumleiste („Alle, Wohnzimmer …“) sichtbar
 // später als die Räume darunter, und nach einer knappen halben Sekunde sprang der Inhalt um 58px nach unten.
 // Ursache: die Leiste war bis zum fertigen Layout versteckt, und das Kopfabstand-Messen (_fitHeadGap) hielt
@@ -10,11 +10,11 @@
 // der Test wacht über das Ergebnis, ein Gegenlauf mit dem alten Stand war hier grün.
 // Popup v3 (richtlinien §1.6, §4.4): no room bar any more – the rooms are list rows beside the dial. The same watch now
 // follows the stage (dial) and the first room row: once visible, neither moves, and neither lies under the head.
-import { open, casoraDashboard, dashboard, check, need, finish } from './lib.mjs';
+import { open, hestaraDashboard, dashboard, check, need, finish } from './lib.mjs';
 
-const d = await casoraDashboard();
-await need('ein Casora-Dashboard', d);
-const { page } = await open({ width: 1440, height: 900, theme: 'Casora', dark: false });
+const d = await hestaraDashboard();
+await need('ein Hestara-Dashboard', d);
+const { page } = await open({ width: 1440, height: 900, theme: 'Hestara', dark: false });
 await dashboard(page, d.url, 3);
 await page.waitForTimeout(2000);
 // Licht-Kachel mit Raumleiste: eine Lichtgruppe über mehrere Räume, als Kachel eingesetzt.
@@ -26,7 +26,7 @@ const ok = await page.evaluate(async () => {
     && S[x].attributes.entity_id.every(grp));
   if (!g) return false;
   const h = await window.loadCardHelpers();
-  const el = h.createCardElement({ type: 'custom:button-card', template: 'casora_light', entity: g, variables: { group_rooms: true } });
+  const el = h.createCardElement({ type: 'custom:button-card', template: 'hestara_light', entity: g, variables: { group_rooms: true } });
   el.id = 'qa-r270'; el.hass = ha.hass; el.style.cssText = 'position:fixed;left:400px;top:600px;width:220px;height:140px;z-index:99990;';
   ha.shadowRoot.appendChild(el);
   return true;
@@ -38,12 +38,12 @@ await page.evaluate(() => {
   const vis = (e) => { for (let n = e; n && n.nodeType === 1; n = n.parentElement || (n.getRootNode() && n.getRootNode().host)) {
     const cs = getComputedStyle(n); if (cs.visibility === 'hidden' || cs.opacity === '0') return false; } return true; };
   const tick = () => {
-    const t = performance.now() - t0, p = window.casoraPopup && window.casoraPopup.element;
+    const t = performance.now() - t0, p = window.hestaraPopup && window.hestaraPopup.element;
     if (p && p.hasAttribute('open')) {
       const a = window.__pierce('*', p.shadowRoot).find((e) => e.children.length === 0 && e.textContent.trim() === 'Alle' && e.getBoundingClientRect().width > 0)
         || window.__pierce('.hui-stage', p.shadowRoot).find((e) => e.getBoundingClientRect().width > 0);
       const row = window.__pierce('.lps-row', p.shadowRoot).find((e) => e.getBoundingClientRect().width > 0);
-      const c = p.shadowRoot.querySelector('.content'), sf = window.casoraPopup.surface;
+      const c = p.shadowRoot.querySelector('.content'), sf = window.hestaraPopup.surface;
       if (a && c && sf) window.__rec.push({ t: Math.round(t), vis: vis(a), y: Math.round(a.getBoundingClientRect().y),
         ry: row ? Math.round(row.getBoundingClientRect().y) : null,
         top: Math.round(c.getBoundingClientRect().y), h: Math.round(sf.getBoundingClientRect().height) });

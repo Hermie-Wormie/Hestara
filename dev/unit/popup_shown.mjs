@@ -1,18 +1,18 @@
-// casoraPopup.shown (casora-core.js): the popup on screen for modules that fill its content. The dashboard's popup
+// hestaraPopup.shown (hestara-core.js): the popup on screen for modules that fill its content. The dashboard's popup
 // while it is open, else the Studio's preview while it is in the tree, else the dashboard's element as before
 // (null before any popup was made). `element` always stays the dashboard's.
 //   node dev/unit/popup_shown.mjs
 import fs from 'node:fs';
 import assert from 'node:assert/strict';
 
-const src = fs.readFileSync(new URL('../../custom_components/casora/scripts/casora-core.js', import.meta.url), 'utf8');
+const src = fs.readFileSync(new URL('../../custom_components/hestara/scripts/hestara-core.js', import.meta.url), 'utf8');
 const a = src.indexOf('  var _el = null;');
 const b = src.indexOf("\n  window.addEventListener('ll-custom'", a);
 assert.ok(a > 0 && b > a, 'popup block found');
 const block = src.slice(a, b);
-assert.ok(block.includes('window.casoraPopup = {') && block.includes('get shown()'), 'block holds casoraPopup with shown');
+assert.ok(block.includes('window.hestaraPopup = {') && block.includes('get shown()'), 'block holds hestaraPopup with shown');
 
-// A bare casora-popup: open() sets the open attribute, close() takes it away.
+// A bare hestara-popup: open() sets the open attribute, close() takes it away.
 const fakePopup = () => {
   const attrs = new Set();
   return { attrs, isConnected: true, parentNode: null,
@@ -23,7 +23,7 @@ const make = () => {
   const window = {};
   const document = { createElement: () => fakePopup(), querySelector: () => null };
   new Function('window', 'document', 'popupHost', 'flagOn', block)(window, document, () => host, () => true);
-  return window.casoraPopup;
+  return window.hestaraPopup;
 };
 
 // Nothing made yet.

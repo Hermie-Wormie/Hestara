@@ -16,7 +16,7 @@ import tempfile
 ROOT = os.path.dirname(os.path.dirname(os.path.dirname(os.path.abspath(__file__))))
 sys.path.insert(0, ROOT)
 
-from custom_components.casora import versions  # noqa: E402
+from custom_components.hestara import versions  # noqa: E402
 
 fails: list[str] = []
 

@@ -6,7 +6,7 @@
 import fs from 'node:fs';
 import assert from 'node:assert/strict';
 
-const src = fs.readFileSync(new URL('../../custom_components/casora/scripts/local/01-basis.js', import.meta.url), 'utf8');
+const src = fs.readFileSync(new URL('../../custom_components/hestara/scripts/local/01-basis.js', import.meta.url), 'utf8');
 const a = src.indexOf('// ── Desktop: Uhrzeit nicht unter der Glas-Pille');
 const b = src.indexOf('// ── HA-Kopfzeile ausblenden', a);
 assert.ok(a > 0 && b > a, 'clock guard block found');
@@ -24,7 +24,7 @@ const root = (kids) => ({
 });
 let barRect = rect(100, 600);
 const pill = el('div', '', { getBoundingClientRect: () => barRect });
-const bar = el('casora-nav-bar', '');
+const bar = el('hestara-nav-bar', '');
 bar.shadowRoot = root([pill]);
 bar.shadowRoot.querySelector = (s) => (s === '.bar' ? pill : null);
 const clock = el('div', 'time', { getBoundingClientRect: () => rect(20, 140) });

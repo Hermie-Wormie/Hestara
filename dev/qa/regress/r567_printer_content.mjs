@@ -1,6 +1,6 @@
 // @zustand: arbeit
 // @parallel: ui
-// @deckt: custom_components/casora/scripts/local/02-devices.js#_casoraPrint, custom_components/casora/scripts/local/00-finder.js#casoraDevice, dev/casora_mock/halten.py
+// @deckt: custom_components/hestara/scripts/local/02-devices.js#_hestaraPrint, custom_components/hestara/scripts/local/00-finder.js#hestaraDevice, dev/hestara_mock/halten.py
 // Owner 04.11.2026 (v3 popup of a Bambu Lab printer, screenshot: dial, camera, „Steuerung“ and „Druck“ only): „ein
 // bisschen nackig, vielleicht ein bisschen mehr Infos“. Expected for the test house's printer (keys as ha-bambulab,
 // states set here, nothing by name):
@@ -10,17 +10,17 @@
 //  - at rest: „Zuletzt gedruckt“, „Temperaturen“ only while cooling down, „Filament“, „Drucker“ with the hours printed,
 //    the firmware hint when an update is out
 //  - desktop 1440 and phone 393: nothing sticks out of the sheet.
-import { open, usePage, casoraDashboard, dashboard, fakeStates, check, need, finish, atFinish } from './lib.mjs';
+import { open, usePage, hestaraDashboard, dashboard, fakeStates, check, need, finish, atFinish } from './lib.mjs';
 
-const d = await casoraDashboard();
-await need('ein Casora-Dashboard', d);
+const d = await hestaraDashboard();
+await need('ein Hestara-Dashboard', d);
 
 // The printer by its keys: a device with print status, stage, AMS slots and a cover image (sorted, the first).
 const findPrinter = (page) => page.evaluate(() => {
   const h = document.querySelector('home-assistant').hass, R = h.entities;
   const ids = Object.keys(R).filter((x) => R[x].translation_key === 'stage' && h.states[x]).sort();
   for (const id of ids) {
-    const c = window._casoraPrint && window._casoraPrint.auto(h.states[id], h);
+    const c = window._hestaraPrint && window._hestaraPrint.auto(h.states[id], h);
     if (c && c.status && c.slots && c.slots.length && c.cover && c.amsIdx && c.nozT && c.bedT) return Object.assign({ stage: id }, c);
   }
   return null;
@@ -31,23 +31,23 @@ const openPrinter = (page, id) => page.evaluate((id) => {
   const old = ha.shadowRoot.getElementById('qa-r567');
   if (old) old.remove();
   return window.loadCardHelpers().then((hp) => {
-    const el = hp.createCardElement({ type: 'custom:button-card', template: 'casora_3d_printer', entity: id });
+    const el = hp.createCardElement({ type: 'custom:button-card', template: 'hestara_3d_printer', entity: id });
     el.id = 'qa-r567'; el.hass = ha.hass; el.style.cssText = 'position:fixed;left:20px;top:300px;width:200px;height:140px;z-index:99990;';
     ha.shadowRoot.appendChild(el);
   });
 }, id);
 const tap = (page) => page.evaluate(() => document.querySelector('home-assistant').shadowRoot.getElementById('qa-r567')
   ._handleAction({ detail: { action: 'tap' } }, { isIcon: false }));
-const closePopup = async (page) => { await page.evaluate(() => { try { window.casoraPopup && window.casoraPopup.close(); } catch (e) { /* closed */ } }); await page.waitForTimeout(800); };
+const closePopup = async (page) => { await page.evaluate(() => { try { window.hestaraPopup && window.hestaraPopup.close(); } catch (e) { /* closed */ } }); await page.waitForTimeout(800); };
 
 const info = (page) => page.evaluate(() => {
-  const pop = window.__pierce('casora-popup').find((p) => { const r = p.getBoundingClientRect(); return r.width > 0 && r.height > 0; });
+  const pop = window.__pierce('hestara-popup').find((p) => { const r = p.getBoundingClientRect(); return r.width > 0 && r.height > 0; });
   if (!pop) return null;
   const root = pop.shadowRoot || pop;
   const vis = (e) => { const r = e.getBoundingClientRect(); return r.width > 0 && r.height > 0; };
   const txt = (e) => (e.textContent || '').replace(/\s+/g, ' ').trim();
   const leaves = window.__pierce('*', root).filter((e) => e.children.length === 0 && vis(e));
-  const surf = (window.casoraPopup.surface && window.casoraPopup.surface.getBoundingClientRect()) || pop.getBoundingClientRect();
+  const surf = (window.hestaraPopup.surface && window.hestaraPopup.surface.getBoundingClientRect()) || pop.getBoundingClientRect();
   const rowsEl = window.__pierce('.hui-row', root).filter(vis);
   const out = rowsEl.map((r) => r.getBoundingClientRect()).filter((r) => r.right > Math.min(surf.right, innerWidth) + 1 || r.left < Math.max(surf.left, 0) - 1).length;
   const cut = leaves.filter((e) => { const cs = getComputedStyle(e); return e.scrollWidth > e.clientWidth + 1 && /hidden|clip/.test(cs.overflowX)
@@ -69,7 +69,7 @@ const head = (pi, w) => !!pi && pi.texts.some((t) => t.toUpperCase() === w.toUpp
 const fits = (pi) => !!pi && pi.out === 0 && !pi.cut.length && pi.docOver <= 0;
 
 for (const [mode, w, h] of [['desk', 1440, 1000], ['phone', 393, 852]]) {
-  const { page } = await open({ width: w, height: h, scale: 1, theme: 'Casora', dark: mode === 'phone', mobile: mode === 'phone' });
+  const { page } = await open({ width: w, height: h, scale: 1, theme: 'Hestara', dark: mode === 'phone', mobile: mode === 'phone' });
   usePage(page);
   await dashboard(page, d.url, 3);
   const c = await findPrinter(page);

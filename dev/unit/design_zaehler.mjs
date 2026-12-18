@@ -2,7 +2,7 @@
 //   node dev/unit/design_zaehler.mjs                     prüfen
 //   node dev/unit/design_zaehler.mjs --grenzen-schreiben  Grenzen auf den Stand des Checkouts setzen (nur nach Absprache)
 // Gezählt wird im ausgelieferten Code ohne Theme-Dateien (die Themes SIND die Tokens), getrennt nach
-// Dashboard (scripts/, scripts/local/, Vorlagen-Quelle) und Studio (panel/casora-panel*.js):
+// Dashboard (scripts/, scripts/local/, Vorlagen-Quelle) und Studio (panel/hestara-panel*.js):
 //  - border-radius in px                           – nur bekannte Stufen erlaubt
 //  - Bewegungskurven cubic-bezier(…)               – nur bekannte Kurven erlaubt
 //  - halbe Pixel bei font-size                     – Anzahl darf nicht steigen
@@ -17,10 +17,10 @@ const root = new URL('../../', import.meta.url);
 const GRENZEN = new URL('./design_grenzen.json', import.meta.url);
 const rd = (p) => fs.readFileSync(new URL(p, root), 'utf8');
 const ls = (dir, re) => fs.readdirSync(new URL(dir, root)).filter((f) => re.test(f)).sort().map((f) => dir + f);
-const C = 'custom_components/casora/';
+const C = 'custom_components/hestara/';
 const BEREICHE = {
-  dashboard: [...ls(C + 'scripts/', /\.js$/), ...ls(C + 'scripts/local/', /\.js$/), 'dashboards/casora/button_card_templates.json'],
-  studio: ls(C + 'panel/', /^casora-panel.*\.js$/),
+  dashboard: [...ls(C + 'scripts/', /\.js$/), ...ls(C + 'scripts/local/', /\.js$/), 'dashboards/hestara/button_card_templates.json'],
+  studio: ls(C + 'panel/', /^hestara-panel.*\.js$/),
 };
 
 const norm = {

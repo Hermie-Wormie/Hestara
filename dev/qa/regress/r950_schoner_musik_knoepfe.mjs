@@ -1,6 +1,6 @@
 // @zustand: arbeit
 // @parallel: ui
-// @deckt: custom_components/casora/scripts/local/46-screensaver.js#_casoraSaver,show,mediaTap,mediaCtl,S.playing,S.mediaCall,S.hold
+// @deckt: custom_components/hestara/scripts/local/46-screensaver.js#_hestaraSaver,show,mediaTap,mediaCtl,S.playing,S.mediaCall,S.hold
 // Music screensaver with buttons, on a wall tablet with touch (1180 × 820): the screensaver shows play/pause, next,
 // previous and volume for the playing player (here a made-up one with every feature). A finger on a button calls the
 // player's service and keeps the screensaver (like a camera); nothing reaches the dashboard underneath; a player paused
@@ -10,7 +10,7 @@ import fs from 'node:fs';
 import { ws } from '../ws.mjs';
 import { open, ready, check, need, finish, atFinish, fakeStates } from './lib.mjs';
 
-const DASH = process.env.CASORA_QA_DASH || 'qa-arbeit';
+const DASH = process.env.HESTARA_QA_DASH || 'qa-arbeit';
 const BILD = process.env.R950_BILD || '';
 const c = await ws();
 const before = await c.cmd({ type: 'lovelace/config', url_path: DASH });
@@ -18,7 +18,7 @@ atFinish(async () => { await c.cmd({ type: 'lovelace/config/save', url_path: DAS
 const cfg = JSON.parse(JSON.stringify(before));
 for (const v of cfg.views || []) {
   const h = (v.cards || [])[0];
-  if (h && h.variables) h.variables.casora_screensaver_kind = 'musik';
+  if (h && h.variables) h.variables.hestara_screensaver_kind = 'musik';
 }
 await c.cmd({ type: 'lovelace/config/save', url_path: DASH, config: cfg });
 
@@ -26,13 +26,13 @@ const ID = 'media_player.qa_r950';
 // PAUSE 1 | VOLUME_SET 4 | PREVIOUS 16 | NEXT 32 | VOLUME_STEP 1024 | PLAY 16384
 const FEAT = 1 | 4 | 16 | 32 | 1024 | 16384;
 const now = new Date().toISOString();
-const player = (state) => ({ [ID]: { state, last_changed: now, attributes: { friendly_name: 'Wohnzimmer', media_title: 'Golden Hour', media_artist: 'Casora Ensemble',
+const player = (state) => ({ [ID]: { state, last_changed: now, attributes: { friendly_name: 'Wohnzimmer', media_title: 'Golden Hour', media_artist: 'Hestara Ensemble',
   supported_features: FEAT, volume_level: 0.4, media_duration: 228, media_position: 87, media_position_updated_at: now } } });
 
 for (const dark of BILD ? [false, true] : [false]) {
   const { page } = await open({ width: 1180, height: 820, touch: true, scale: 2, dark,
     userAgent: 'Mozilla/5.0 (iPad; CPU OS 18_5 like Mac OS X) AppleWebKit/605.1.15 (KHTML, like Gecko) Version/18.5 Mobile/15E148 Safari/604.1' });
-  await ready(page, '/' + DASH + '/home?casora_saver=1', () => window.__pierce && window.__pierce('button-card').length > 3 && !!window._casoraSaver);
+  await ready(page, '/' + DASH + '/home?hestara_saver=1', () => window.__pierce && window.__pierce('button-card').length > 3 && !!window._hestaraSaver);
   await page.waitForTimeout(2000);
   await fakeStates(page, player('playing'), { sticky: true });
   // Service calls are recorded, not sent (the player is made up); clicks outside the screensaver too.
@@ -48,7 +48,7 @@ for (const dark of BILD ? [false, true] : [false]) {
     h.hass.callService = (d, s, data) => { window.__r950.calls.push([d, s, data]); return Promise.resolve(); };
   });
   await spy();
-  await page.evaluate(() => window._casoraSaver.start());
+  await page.evaluate(() => window._hestaraSaver.start());
   await page.waitForFunction(() => !!document.querySelector('.cs-sv-layer .cs-sv[data-kind="musik"] .cs-mb'), null, { timeout: 15000 }).catch(() => {});
   const look = () => page.evaluate(() => {
     const L = document.querySelector('.cs-sv-layer');

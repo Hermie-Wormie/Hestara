@@ -1,22 +1,22 @@
 // @zustand: arbeit
 // @parallel: ui
-// @deckt: custom_components/casora/scripts/casora-chart.js#_bind,_draw,setConfig
+// @deckt: custom_components/hestara/scripts/hestara-chart.js#_bind,_draw,setConfig
 // Owner, 06.11.2026: the charts „stutter a bit“ while the pointer reads a value. Measured: every new value of the charted
 // sensor (history stream) redrew the chart from scratch, and the redraw dropped the reading – hair line gone, the
 // popup's number back to „Jetzt“ – until the pointer moved again; a pointer held still lost its reading for good.
 // Expected: a new value redraws the curve and the reading stays where the pointer is.
 // The chart tile only exists in the browser; the test house's made-up CPU temperature gets two values over REST
 // (throwaway HA only, as the mock does every few seconds anyway).
-import { open, casoraDashboard, dashboard, check, need, finish, stable } from './lib.mjs';
+import { open, hestaraDashboard, dashboard, check, need, finish, stable } from './lib.mjs';
 
 const ID = 'sensor.testserver_processor_temperature';
-const dash = await casoraDashboard();
-await need('a Casora dashboard', dash);
-const { page } = await open({ width: 1440, height: 1000, theme: 'Casora' });
+const dash = await hestaraDashboard();
+await need('a Hestara dashboard', dash);
+const { page } = await open({ width: 1440, height: 1000, theme: 'Hestara' });
 await page.addInitScript(() => {
   window.__r594 = { draws: 0 };
-  customElements.whenDefined('casora-chart').then(() => {
-    const P = customElements.get('casora-chart').prototype, d = P._draw;
+  customElements.whenDefined('hestara-chart').then(() => {
+    const P = customElements.get('hestara-chart').prototype, d = P._draw;
     P._draw = function () { window.__r594.draws++; return d.apply(this, arguments); };
   });
 });
@@ -25,7 +25,7 @@ await need('Testserver in the test house (mock)', await page.evaluate((id) => !!
 await page.evaluate(async (entity) => {
   const ha = document.querySelector('home-assistant');
   const h = await window.loadCardHelpers();
-  const el = h.createCardElement({ type: 'custom:button-card', template: 'casora_chart', entity, name: 'CPU' });
+  const el = h.createCardElement({ type: 'custom:button-card', template: 'hestara_chart', entity, name: 'CPU' });
   el.classList.add('qa-r594');
   el.hass = ha.hass;
   el.style.cssText = 'position:fixed;left:400px;top:300px;width:220px;height:140px;z-index:99990;';
@@ -39,12 +39,12 @@ const at = await page.evaluate(() => { const r = document.querySelector('home-as
 await page.mouse.click(at.x, at.y);
 
 const state = () => {
-  const pop = window.__pierce('casora-popup').find((p) => p.hasAttribute('open'));
-  const c = pop && window.__pierce('casora-chart', pop.shadowRoot).find((x) => x.getBoundingClientRect().height > 80);
+  const pop = window.__pierce('hestara-popup').find((p) => p.hasAttribute('open'));
+  const c = pop && window.__pierce('hestara-chart', pop.shadowRoot).find((x) => x.getBoundingClientRect().height > 80);
   if (!c || !c.shadowRoot.querySelector('svg path')) return null;
   const r = c.shadowRoot.querySelector('svg').getBoundingClientRect(), g = c.shadowRoot.querySelector('svg g');
   const own = c.shadowRoot.querySelector('.ro:not(.fb)'), fb = c.shadowRoot.querySelector('.fb.on');
-  const reads = window.__pierce('[data-casora-reading]', pop.shadowRoot).map((n) => n.textContent.trim()).join(' ');
+  const reads = window.__pierce('[data-hestara-reading]', pop.shadowRoot).map((n) => n.textContent.trim()).join(' ');
   return { x: r.x, y: r.y, w: r.width, h: r.height, hair: g ? g.style.opacity : null, draws: window.__r594.draws,
     reading: (own ? own.textContent : '') + (fb ? fb.textContent : '') + reads };
 };

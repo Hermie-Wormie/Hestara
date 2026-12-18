@@ -10,13 +10,13 @@ import { open, usePage, ready, shot, check, need, finish } from './lib.mjs';
 const { page } = await open();
 usePage(page);
 const PANEL = () => { const p = window.__panel && window.__panel(); return !!(p && p._hass && (p._state || p._flowMode)); };
-await ready(page, '/casora-studio', PANEL);
-// Right after the stress house is set up, Casora may reload the page once (a late options change); a step that meets
+await ready(page, '/hestara-studio', PANEL);
+// Right after the stress house is set up, Hestara may reload the page once (a late options change); a step that meets
 // that reload waits for the Studio again and runs once more instead of failing the whole test.
 const H = async (fn, arg) => {
   try { return await page.evaluate(fn, arg); } catch (e) {
     if (!/Execution context was destroyed/.test(String(e && e.message))) throw e;
-    await ready(page, '/casora-studio', PANEL);
+    await ready(page, '/hestara-studio', PANEL);
     return page.evaluate(fn, arg);
   }
 };
@@ -53,7 +53,7 @@ const waitFor = (sel) => page.waitForFunction((s) => window.__pierce(s).some((e)
 
 // Über den Studio-Ablauf anlegen: alle Räume, dann automatisch füllen oder leer beginnen.
 async function create(name, how) {
-  await ready(page, '/casora-studio', PANEL);
+  await ready(page, '/hestara-studio', PANEL);
   await H(() => window.__panel()._createForm());
   await page.waitForFunction(() => window.__pierce('.rp-room').length > 0, null, { timeout: 30000 });
   await H(() => window.__pierce('.rp-room').forEach((r) => r.setAttribute('aria-checked', 'true')));
@@ -79,7 +79,7 @@ async function create(name, how) {
   await page.waitForTimeout(1500);
 }
 
-// Erwartung unabhängig von Casoras Plan: was steht im HA-Bereich des Raums?
+// Erwartung unabhängig von Hestaras Plan: was steht im HA-Bereich des Raums?
 const expect = () => H(() => {
   const h = document.querySelector('home-assistant').hass;
   const R = h.entities || {}, D = h.devices || {}, A = h.areas || {};
@@ -106,7 +106,7 @@ const want = await expect();
 for (const [name, how] of [['qa-badges', 'auto'], ['qa-badges-leer', 'empty']]) {
   await create(name, how);
   const cfg = await configOf(name);
-  const rooms = (cfg.views || []).map((v) => (v.cards || [])[0]).filter((c) => c && c.template === 'casora_room');
+  const rooms = (cfg.views || []).map((v) => (v.cards || [])[0]).filter((c) => c && c.template === 'hestara_room');
   await need(`[${how}] Räume angelegt`, rooms.length > 3, rooms.length);
   const miss = [];
   let checked = 0;
@@ -130,7 +130,7 @@ for (const [name, how] of [['qa-badges', 'auto'], ['qa-badges-leer', 'empty']]) 
   // Handy: Licht/Klima der Räume als Raum-Chips.
   const m = await configOf(name + '-mobile');
   let chips = null;
-  JSON.stringify(m, (k, v) => { if (v && v.template === 'casora_mobile_sensor_chips' && v.variables && v.variables.room_chips) chips = v.variables.room_chips; return v; });
+  JSON.stringify(m, (k, v) => { if (v && v.template === 'hestara_mobile_sensor_chips' && v.variables && v.variables.room_chips) chips = v.variables.room_chips; return v; });
   const noChip = rooms.slice(1).filter((hero) => {
     const V = hero.variables || {};
     const light = V.light_group_entity || Object.keys(V).filter((k) => /^light_entity_\d+$/.test(k)).map((k) => V[k])[0];
@@ -155,5 +155,5 @@ usePage(phone.page);
 console.log('  📸', await shot('handy'));
 usePage(page);
 
-if (!process.env.CASORA_QA_KEEP) await cleanup();
+if (!process.env.HESTARA_QA_KEEP) await cleanup();
 await finish();

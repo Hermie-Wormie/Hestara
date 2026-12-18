@@ -1,4 +1,4 @@
-// @deckt: custom_components/casora/panel/casora-panel.js#syncCamerasMobile
+// @deckt: custom_components/hestara/panel/hestara-panel.js#syncCamerasMobile
 // Issue #339: on the phone, the derived "Cameras" tile (syncCamerasMobile) went into the room of the FIRST camera
 // in Home's Security list, even when the other cameras stand elsewhere (cameras in office and hall -> tile in office).
 // Expected: all cameras in one room -> that room's section; several rooms or a camera without a room -> Home.
@@ -7,7 +7,7 @@
 import fs from 'node:fs';
 import assert from 'node:assert/strict';
 
-const src = fs.readFileSync(new URL('../../custom_components/casora/panel/casora-panel.js', import.meta.url), 'utf8');
+const src = fs.readFileSync(new URL('../../custom_components/hestara/panel/hestara-panel.js', import.meta.url), 'utf8');
 function grab(re) {
   const m = re.exec(src);
   assert.ok(m, 'not found: ' + re);
@@ -18,7 +18,7 @@ const { syncCamerasMobile } = new Function([
   one(/^const isFavoritesName = .*$/m),
   one(/^const isFav = (?:.|\n)*?;$/m),
   one(/^const sameRoomName = (?:.|\n)*?;$/m),
-  grab(/^function casoraAreaOf\(/m),
+  grab(/^function hestaraAreaOf\(/m),
   grab(/^function syncCamerasMobile\(/m),
   'return { syncCamerasMobile };',
 ].join('\n'))();
@@ -44,7 +44,7 @@ const pairWith = (cams) => ({
   link: { links: [{ room: 0, section: 0, overview: true }, { room: 1, section: 1, overview: false },
     { room: 2, section: 2, overview: false }] },
 });
-const isDerived = (t) => t && t.variables && t.variables.casora_derived === 'cameras';
+const isDerived = (t) => t && t.variables && t.variables.hestara_derived === 'cameras';
 const where = (pair) => pair.mobile.compact.rooms
   .flatMap((s) => (s.tiles || []).filter(isDerived).map(() => s.name));
 
@@ -96,7 +96,7 @@ t('Home is the linked overview section, not simply the first one', () => {
 t('a tile added by hand still stops the derived one', () => {
   const p = pairWith(['camera.a', 'camera.b']);
   syncCamerasMobile(p, hass);
-  p.mobile.compact.rooms[2].tiles.push({ type: 'custom:button-card', template: 'casora_cameras', entity: 'camera.a' });
+  p.mobile.compact.rooms[2].tiles.push({ type: 'custom:button-card', template: 'hestara_cameras', entity: 'camera.a' });
   syncCamerasMobile(p, hass);
   assert.deepEqual(where(p), []);
 });

@@ -1,6 +1,6 @@
 // Glocke (1.0.7): Saugroboter fahren mitten in der Reinigung zur Station (Mopp waschen, absaugen,
 // laden). Bisher war jedes Andocken nach „cleaning“ ein „hat fertig gereinigt“. Jetzt (vacuumRuns
-// in casora-core.js, für alle Hersteller, live wie aus dem Logbuch):
+// in hestara-core.js, für alle Hersteller, live wie aus dem Logbuch):
 //   1. Zwischenstopp laut Integration (Status washing_the_mop, Fortschritt < 100 %) → laufende
 //      Zeile „Pause · wäscht Mopp“, kein „fertig“.
 //   2. Eindeutiges Ende (Fortschritt 100 % aus dieser Reinigung, Reinigungsende nach dem Beginn,
@@ -13,8 +13,8 @@
 import fs from 'node:fs';
 import assert from 'node:assert/strict';
 
-const core = fs.readFileSync(new URL('../../custom_components/casora/scripts/casora-core.js', import.meta.url), 'utf8');
-const start = core.indexOf('(function () {\n  if (window._casoraNotify) return;');
+const core = fs.readFileSync(new URL('../../custom_components/hestara/scripts/hestara-core.js', import.meta.url), 'utf8');
+const start = core.indexOf('(function () {\n  if (window._hestaraNotify) return;');
 assert.ok(start > 0, 'Mitteilungs-Modul gefunden');
 const mod = core.slice(start, core.indexOf('\n})();', start) + 6);
 
@@ -34,8 +34,8 @@ globalThis.document = {
 globalThis.addEventListener = () => {};
 globalThis.dispatchEvent = () => true;
 globalThis.setInterval = () => 0;
-window.casoraSecurityIcon = () => 'door-open';
-window.CASORA_NOTIFY_EXTENSIONS = [];
+window.hestaraSecurityIcon = () => 'door-open';
+window.HESTARA_NOTIFY_EXTENSIONS = [];
 
 const callWS = (msg) => {
   if (msg.type !== 'logbook/get_events') return Promise.resolve(null);
@@ -70,14 +70,14 @@ function load(r, sensors = {}) {
     entities[id] = { entity_id: id, device_id: 'dev1' };
   }
   hass = { states, callWS, entities, devices: {}, areas: {} };
-  delete window._casoraNotify;
+  delete window._hestaraNotify;
     globalThis.setTimeout = () => 0;
   new Function(mod)();
-  return window._casoraNotify;
+  return window._hestaraNotify;
 }
 const clear = () => { for (const k of Object.keys(store)) delete store[k]; };
 const done = (rows) => rows.filter((x) => x.label === 'Robo hat fertig gereinigt');
-const pause = (rows) => rows.filter((x) => x.id === 'casora:vacuum:' + VAC);
+const pause = (rows) => rows.filter((x) => x.id === 'hestara:vacuum:' + VAC);
 let fails = 0;
 const check = (name, fn) => Promise.resolve().then(fn).then(() => console.log('ok   ' + name),
   (e) => { fails++; console.log('FAIL ' + name + '\n     ' + e.message.split('\n')[0]); });
@@ -95,7 +95,7 @@ await check('Ohne Sensoren: nach 10 Min. Ruhe genau EIN „fertig“, zur Andock
   clear();
   const r = run(11);
   // Alte falsche Meldungen aus der Zeit vor 1.0.7 im Merker: fallen weg.
-  store.casora_notify_done_v1 = JSON.stringify([
+  store.hestara_notify_done_v1 = JSON.stringify([
     { id: VAC + '@' + r.dock1, when: r.dock1, label: 'Robo hat fertig gereinigt', entity: VAC, done: true },
   ]);
   logbook = timeline(r);
@@ -103,7 +103,7 @@ await check('Ohne Sensoren: nach 10 Min. Ruhe genau EIN „fertig“, zur Andock
   const d = done(rows);
   assert.equal(d.length, 1, JSON.stringify(rows.map((x) => x.label + '@' + x.when)));
   assert.equal(d[0].when, r.dock2, 'Meldezeit = letztes Andocken');
-  assert.ok(!JSON.parse(store.casora_notify_done_v1).some((m) => m.when === r.dock1), 'Zwischenstopp nicht gemerkt');
+  assert.ok(!JSON.parse(store.hestara_notify_done_v1).some((m) => m.when === r.dock1), 'Zwischenstopp nicht gemerkt');
 });
 
 await check('Status washing_the_mop + Fortschritt 28 %: „Pause · wäscht Mopp“, kein „fertig“', async () => {

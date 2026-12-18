@@ -1,26 +1,26 @@
-// @deckt: custom_components/casora/panel/casora-panel-welcome.js custom_components/casora/panel/casora-panel-assist.js custom_components/casora/panel/casora-panel-umzug.js
-// Regression: Erststart ohne Startseite (casora-panel.js _welcomeScreen/_afterWelcome/_firstRun).
-// @parallel: allein   (legt im Zustand frisch qa-start an – andere Tests sähen sonst ein Casora-Dashboard)
-//  1. Ganz neu (kein Casora-Dashboard, Begrüßung nie gesehen): „Willkommen bei Casora“ mit
+// @deckt: custom_components/hestara/panel/hestara-panel-welcome.js custom_components/hestara/panel/hestara-panel-assist.js custom_components/hestara/panel/hestara-panel-umzug.js
+// Regression: Erststart ohne Startseite (hestara-panel.js _welcomeScreen/_afterWelcome/_firstRun).
+// @parallel: allein   (legt im Zustand frisch qa-start an – andere Tests sähen sonst ein Hestara-Dashboard)
+//  1. Ganz neu (kein Hestara-Dashboard, Begrüßung nie gesehen): „Willkommen bei Hestara“ mit
 //     Funktionsliste und „Los geht’s“. Mit Hemma (Zustand „frisch“) führt „Los geht’s“ direkt in den
 //     Einrichtungsassistenten: Look → Schrift → Effekte → „Vorhandenes Dashboard gefunden“
 //     (Bestehendes Dashboard übernehmen … Neu beginnen; Umzug und Zurück). Keine Startseite dazwischen.
 //  2. Nichts zum Mitnehmen (im Browser nachgestellt: keine Hemma-/YAML-Kandidaten): „Los geht’s“
 //     führt ohne Assistent direkt zu „Räume wählen“ (neues Dashboard), Zurück zur Begrüßung.
 //     Schon begrüßt: gleich „Räume wählen“ bzw. mit Hemma gleich der Assistent.
-//  3. Mit Casora-Dashboard (wiederkehrend): gleich das Studio. ⋯-Menü mit „Einrichtungsassistent …“,
+//  3. Mit Hestara-Dashboard (wiederkehrend): gleich das Studio. ⋯-Menü mit „Einrichtungsassistent …“,
 //     ohne „Startseite …“ (auch nicht im Dashboard-Wechsler); der Assistent schließt zurück ins
 //     Studio. Hilfe → „Willkommensseite“ zeigt die Begrüßung, „Los geht’s“ schließt sie.
-// Schreibt nichts in HA – bis auf eins: fehlt ein Casora-Dashboard (Zustand „frisch“), legt der
+// Schreibt nichts in HA – bis auf eins: fehlt ein Hestara-Dashboard (Zustand „frisch“), legt der
 // Test vorab über den echten Anlege-Weg des Panels „qa-start“ (+ -mobile) an und löscht es am Ende
 // wieder. Aufruf (Test-HA, Port 8124):
-//   CASORA_LOCAL=1 CASORA_TOKENS=… node dev/qa/regress/erststart.mjs [breite] [safari]
+//   HESTARA_LOCAL=1 HESTARA_TOKENS=… node dev/qa/regress/erststart.mjs [breite] [safari]
 import { open, ready, PIERCE } from '../../e2e/harness.mjs';
 import { ws } from '../ws.mjs';
 
 const WIDTH = Number(process.argv[2] || 1440);
 const SAFARI = process.argv[3] === 'safari';
-const SHOTS = process.env.CASORA_SHOTS || '';
+const SHOTS = process.env.HESTARA_SHOTS || '';
 const fails = [];
 const check = (ok, what, extra) => { console.log((ok ? '  ok   ' : '  FEHLT ') + what + (extra ? '  ' + extra : '')); if (!ok) fails.push(what); };
 
@@ -36,7 +36,7 @@ const flow = () => H(() => {
     foot: [...(p._fx?.foot?.querySelectorAll('button') || [])].map((b) => b.textContent),
     nav: window.__pierce('.flowbar .fnav').map((b) => b.getAttribute('aria-label')),
     start: window.__pierce('.startcard, .startlinks').length,
-    welcomeSheet: !!document.querySelector('[data-casora-welcome]') };
+    welcomeSheet: !!document.querySelector('[data-hestara-welcome]') };
 });
 // Nichts in HA schreiben: schreibende WS-Aufrufe (speichern, anlegen, Dienste …) abweisen.
 const blockWrites = () => H(() => {
@@ -52,14 +52,14 @@ const tap = (sel) => H((s) => { const e = window.__pierce(s)[0]; if (!e) return 
 const back = () => tap('.flowbar .fnav');
 const foot = (re) => H((src) => { const b = [...(window.__panel()._fx?.foot?.querySelectorAll('button') || [])].find((x) => new RegExp(src).test(x.textContent)); if (!b) return false; b.click(); return true; }, re.source);
 const reached = async (re, what, t) => { let ok = true; try { await waitTitle(re, t); } catch (e) { ok = false; } check(ok, what, (await flow()).title); return ok; };
-const WELCOME = /^Willkommen bei Casora$/;
+const WELCOME = /^Willkommen bei Hestara$/;
 const LOOK = /Design|Look/;
 const ROOMS = /Räume wählen/;
 const FOUND = /^Vorhandene(s)? Dashboards? gefunden$/;
 const HEMMA_LINE = 'Vorhandenes Dashboard mitnehmen';
 const SCREENS_LINE = 'Für jeden Bildschirm';
 
-// Hilfs-Dashboard „qa-start“: nur anlegen, wenn es kein Casora-Dashboard gibt; am Ende löschen.
+// Hilfs-Dashboard „qa-start“: nur anlegen, wenn es kein Hestara-Dashboard gibt; am Ende löschen.
 const FIX = 'qa-start';
 let madeFix = false;
 const dropFix = async () => {
@@ -70,9 +70,9 @@ const dropFix = async () => {
   } finally { c.close(); }
 };
 await dropFix(); // Rest eines abgebrochenen Laufs
-await ready(page, '/casora-studio', () => { const p = window.__panel && window.__panel(); return p && p._hass && Array.isArray(p._dashList) && (p._state || p._flowMode); });
+await ready(page, '/hestara-studio', () => { const p = window.__panel && window.__panel(); return p && p._hass && Array.isArray(p._dashList) && (p._state || p._flowMode); });
 if (!(await H(() => window.__panel()._dashList.length))) {
-  console.log(`(kein Casora-Dashboard – lege „${FIX}“ über den Anlege-Weg an, wird am Ende gelöscht)`);
+  console.log(`(kein Hestara-Dashboard – lege „${FIX}“ über den Anlege-Weg an, wird am Ende gelöscht)`);
   await H(async (u) => {
     const p = window.__panel();
     const areas = (await p._hass.callWS({ type: 'config/area_registry/list' })) || [];
@@ -88,21 +88,21 @@ try { // … finally: Hilfs-Dashboard wieder löschen (Block bewusst nicht einge
 await blockWrites();
 const paths = await H(async () => (await window.__panel()._hass.callWS({ type: 'lovelace/dashboards/list' })).filter((d) => d.mode === 'storage').map((d) => d.url_path));
 // Welcher Browser-Zustand gerade gilt, steht in sessionStorage (überlebt das Neuladen):
-//   qa-casora  – Casora-Dashboards zählen (sonst gelten alle als „kein Casora“ = Erststart)
+//   qa-hestara  – Hestara-Dashboards zählen (sonst gelten alle als „kein Hestara“ = Erststart)
 //   qa-welcome – Begrüßung gilt als gesehen
 //   qa-none    – keine Hemma-/YAML-Kandidaten (nichts zum Mitnehmen)
 await context.addInitScript((p) => {
   const has = (k) => !!sessionStorage.getItem(k);
-  if (!has('qa-casora')) localStorage.setItem('casora_panel_not_casora_v1', JSON.stringify(p));
-  if (!has('qa-welcome')) localStorage.removeItem('casora.welcomed');
-  // Seit 01.10.2026 entscheidet der Merker im HA (Casora-Einstellungen), nicht der Browser.
+  if (!has('qa-hestara')) localStorage.setItem('hestara_panel_not_hestara_v1', JSON.stringify(p));
+  if (!has('qa-welcome')) localStorage.removeItem('hestara.welcomed');
+  // Seit 01.10.2026 entscheidet der Merker im HA (Hestara-Einstellungen), nicht der Browser.
   // Schreiben ist im Test gesperrt – „schon begrüßt“ daher hier wie die HA-Antwort nachstellen.
-  if (has('qa-welcome')) customElements.whenDefined('casora-panel').then(() => {
-    customElements.get('casora-panel').prototype._welcomeDue = async () => false;
+  if (has('qa-welcome')) customElements.whenDefined('hestara-panel').then(() => {
+    customElements.get('hestara-panel').prototype._welcomeDue = async () => false;
   });
-  if (has('qa-none')) customElements.whenDefined('casora-panel').then(() => {
-    const P = customElements.get('casora-panel').prototype;
-    P._casoraMoveCandidates = async () => [];
+  if (has('qa-none')) customElements.whenDefined('hestara-panel').then(() => {
+    const P = customElements.get('hestara-panel').prototype;
+    P._hestaraMoveCandidates = async () => [];
     P._setupExisting = async () => ({ moves: [], yaml: [], preview: '' });
   });
 }, paths);
@@ -114,9 +114,9 @@ const reload = async (until) => {
   await blockWrites();
   await page.waitForTimeout(1500);
 };
-// Auf diesem HA schon begrüßt (Merker in den Casora-Einstellungen): dann kommt nach dem Laden
+// Auf diesem HA schon begrüßt (Merker in den Hestara-Einstellungen): dann kommt nach dem Laden
 // keine Begrüßung – sie wird wie beim Erststart direkt aufgerufen.
-const welcomedOnHa = await H(async () => !!(((await window.__panel()._hass.callWS({ type: 'casora/settings/get' })).settings || {}).welcome));
+const welcomedOnHa = await H(async () => !!(((await window.__panel()._hass.callWS({ type: 'hestara/settings/get' })).settings || {}).welcome));
 const toWelcome = async () => {
   let f = await flow();
   if (!WELCOME.test(f.title) && welcomedOnHa) {
@@ -130,22 +130,22 @@ const toWelcome = async () => {
 
 // ── 1. Neu, mit Hemma → Assistent ────────────────────────────────────────────────────────
 console.log(`\n== Erststart mit Hemma (${WIDTH}px${SAFARI ? ', WebKit' : ''})`);
-await setFlags({ 'qa-casora': 0, 'qa-welcome': 0, 'qa-none': 0 });
-await H(() => localStorage.removeItem('casora.setup.progress')); // first start: no remembered assistant step
+await setFlags({ 'qa-hestara': 0, 'qa-welcome': 0, 'qa-none': 0 });
+await H(() => localStorage.removeItem('hestara.setup.progress')); // first start: no remembered assistant step
 await reload();
 let f = await toWelcome();
-const moves = await H(async () => (await window.__panel()._casoraMoveCandidates()).map((m) => m.title || m.url_path));
+const moves = await H(async () => (await window.__panel()._hestaraMoveCandidates()).map((m) => m.title || m.url_path));
 console.log(`  (Hemma gefunden: ${moves.join(', ') || '–'})`);
 check(moves.length > 0, 'Zustand frisch: Hemma-Dashboards vorhanden');
-check(WELCOME.test(f.title), 'Neu: zuerst „Willkommen bei Casora“', f.title);
-check(/Dashboard-Studio für Home Assistant/.test(f.lede), 'Willkommen: ein Satz, was Casora ist', f.lede);
+check(WELCOME.test(f.title), 'Neu: zuerst „Willkommen bei Hestara“', f.title);
+check(/Dashboard-Studio für Home Assistant/.test(f.lede), 'Willkommen: ein Satz, was Hestara ist', f.lede);
 check(f.feats.length === 3 && f.feats.includes('Raum für Raum'), 'Willkommen: drei Zeilen', f.feats.join(' | '));
 await page.waitForTimeout(1500);
 f = await flow();
 // Seit 26.11 heißt die Hemma-Zeile „Vorhandenes Dashboard mitnehmen“ und erklärt Hemma im Text (E13).
 check(f.feats.includes(HEMMA_LINE) && !f.feats.includes(SCREENS_LINE) && f.feats.length === 3, 'Hemma-Zeile statt Bildschirm-Zeile, weil Hemma gefunden', f.feats.join(' | '));
 check(await H(() => { const b = window.__panel().shadowRoot.getElementById('brand'); return !b || getComputedStyle(b).visibility === 'hidden' || getComputedStyle(b).display === 'none'; }),
-  'Willkommen: kein zweites „Casora“ in der Kopfzeile');
+  'Willkommen: kein zweites „Hestara“ in der Kopfzeile');
 check(f.foot.join('|') === 'Los geht’s', 'Knopf „Los geht’s“', f.foot.join('|'));
 check(!f.start && !f.welcomeSheet, 'keine Startseiten-Karten, kein zweites Willkommen-Blatt');
 await snap('willkommen');
@@ -153,7 +153,7 @@ await foot(/Los geht/);
 await reached(LOOK, '„Los geht’s“ → Assistent (Look)', 30000);
 f = await flow();
 check(!f.start, 'keine Startseite zwischen Begrüßung und Assistent');
-check(await H(() => !!localStorage.getItem('casora.welcomed')), 'Begrüßung gemerkt (casora.welcomed)');
+check(await H(() => !!localStorage.getItem('hestara.welcomed')), 'Begrüßung gemerkt (hestara.welcomed)');
 check(f.nav.length === 1, 'Look: Zurück-Knopf', f.nav.join(','));
 await snap('assistent-look');
 await back();
@@ -192,7 +192,7 @@ console.log('\n== Erststart ohne Hemma/YAML');
 await setFlags({ 'qa-none': 1, 'qa-welcome': 0 });
 await reload();
 f = await toWelcome();
-check(WELCOME.test(f.title), 'Neu: „Willkommen bei Casora“', f.title);
+check(WELCOME.test(f.title), 'Neu: „Willkommen bei Hestara“', f.title);
 await page.waitForTimeout(1500);
 { const ff = (await flow()).feats;
   check(!ff.includes(HEMMA_LINE) && ff.includes(SCREENS_LINE), 'keine Hemma-Zeile ohne Hemma (Bildschirm-Zeile bleibt)', ff.join(' | ')); }
@@ -208,25 +208,25 @@ if (await reached(ROOMS, '„Los geht’s“ → gleich „Räume wählen“ (ke
 }
 // Schon begrüßt, weiter ohne Dashboard: gleich „Räume wählen“ ohne Zurück.
 await setFlags({ 'qa-welcome': 1 });
-await H(() => localStorage.setItem('casora.welcomed', '1'));
+await H(() => localStorage.setItem('hestara.welcomed', '1'));
 await reload();
 await reached(ROOMS, 'schon begrüßt, nichts gefunden: gleich „Räume wählen“', 30000);
 check(!(await flow()).nav.length, 'ohne Dashboard kein Zurück/Schließen', (await flow()).nav.join(','));
 // Schon begrüßt, mit Hemma: Der Assistent merkt sich seit 26.11 Schritt und Auswahl (E10) – oben ging es schon
 // über Look, Schrift und Effekte hinaus, also geht es nach dem Neuladen dort weiter („Vorhandene Dashboards gefunden“).
 await setFlags({ 'qa-none': 0 });
-check(await H(() => /"step":"rooms"/.test(localStorage.getItem('casora.setup.progress') || '')), 'Assistent hat sich den Schritt gemerkt (casora.setup.progress)');
+check(await H(() => /"step":"rooms"/.test(localStorage.getItem('hestara.setup.progress') || '')), 'Assistent hat sich den Schritt gemerkt (hestara.setup.progress)');
 await reload();
 await reached(FOUND, 'schon begrüßt, Hemma gefunden, Assistent schon durchlaufen: weiter bei „Vorhandene Dashboards gefunden“', 30000);
 // Ohne gemerkten Fortschritt: gleich der Assistent von vorn (Look).
-await H(() => localStorage.removeItem('casora.setup.progress'));
+await H(() => localStorage.removeItem('hestara.setup.progress'));
 await reload();
 await reached(LOOK, 'schon begrüßt, Hemma gefunden: gleich der Assistent (Look)', 30000);
 
-// ── 3. Wiederkehrend mit Casora-Dashboard → Studio ──────────────────────────────────────
-console.log('\n== Mit Casora-Dashboard');
-await setFlags({ 'qa-casora': 1 });
-await H(() => localStorage.removeItem('casora_panel_not_casora_v1'));
+// ── 3. Wiederkehrend mit Hestara-Dashboard → Studio ──────────────────────────────────────
+console.log('\n== Mit Hestara-Dashboard');
+await setFlags({ 'qa-hestara': 1 });
+await H(() => localStorage.removeItem('hestara_panel_not_hestara_v1'));
 let studioUp = true;
 await reload(() => { const p = window.__panel && window.__panel(); return p && p._state && !p._flowMode; }).catch(() => { studioUp = false; });
 await page.waitForTimeout(1500);
@@ -275,7 +275,7 @@ if (await reached(WELCOME, 'Willkommensseite → Begrüßung')) {
 }
 
 // WebKit: HAs Vorschau-Rahmen melden beim schnellen Neuladen „Importing a module script failed“
-// (Seitenmodul-Abbruch im Rahmen, nicht Casora) – dort ausgenommen.
+// (Seitenmodul-Abbruch im Rahmen, nicht Hestara) – dort ausgenommen.
 const errs = errors.filter((e) => !/addEventListener|404|Failed to load resource|qa: blockiert/.test(e)
   && !(SAFARI && /Error loading page .*Importing a module script failed/.test(e))
   // Chrome: Wechselt das Netz des Macs (ERR_NETWORK_CHANGED), lädt HA eigene Seitenteile nicht (08.10.2026).

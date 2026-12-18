@@ -1,20 +1,20 @@
 // One table per device kind: the 3D printer's Studio fields (find.print) name fields of the card's own table
-// (casoraDevice.printerFields), the washer/dryer fields (find.laundry) the card's source fields
-// (casoraLaundryFind.SOURCES); no file keeps a second key list. "Is this a printer?" and "is this camera a map?"
-// are one rule each (casoraDevice.isPrinter, notSurveillance). All entities invented.
+// (hestaraDevice.printerFields), the washer/dryer fields (find.laundry) the card's source fields
+// (hestaraLaundryFind.SOURCES); no file keeps a second key list. "Is this a printer?" and "is this camera a map?"
+// are one rule each (hestaraDevice.isPrinter, notSurveillance). All entities invented.
 //   node dev/unit/printer_studio_fields.mjs
 import fs from 'node:fs';
 import assert from 'node:assert/strict';
 
-const read = (p) => fs.readFileSync(new URL('../../custom_components/casora/' + p, import.meta.url), 'utf8');
+const read = (p) => fs.readFileSync(new URL('../../custom_components/hestara/' + p, import.meta.url), 'utf8');
 globalThis.window = globalThis;
 globalThis.document = { querySelector: () => null, createElement: () => ({ style: {} }), addEventListener() {}, head: { appendChild() {} } };
 new Function(read('scripts/local/00-finder.js'))();
-const CD = window.casoraDevice, LF = window.casoraLaundryFind;
-assert.ok(CD && CD.printerFields && CD.isPrinter && CD.notSurveillance, 'casoraDevice printer/camera rules');
+const CD = window.hestaraDevice, LF = window.hestaraLaundryFind;
+assert.ok(CD && CD.printerFields && CD.isPrinter && CD.notSurveillance, 'hestaraDevice printer/camera rules');
 
 // ── Every Studio field names a field of the shared tables ────────────────────
-const types = read('panel/casora-panel-types.js');
+const types = read('panel/hestara-panel-types.js');
 const print = [...types.matchAll(/find: \{ print: "([A-Za-z]+)" \}/g)].map((m) => m[1]);
 assert.ok(print.length >= 15, 'printer fields use find.print: ' + print.length);
 print.forEach((n) => assert.ok(CD.printerFields[n], 'printer table knows ' + n));
@@ -24,8 +24,8 @@ laundry.forEach((n) => assert.ok(LF.sources.some((s) => s.fields[n]), 'a laundry
 // No second copy of the keys.
 assert.doesNotMatch(types, /print_status|keys: \["stage"|cycle_progress|sensor_remaining_program_time/, 'no printer/laundry keys in the Studio types');
 assert.doesNotMatch(read('scripts/local/02-devices.js'), /var FIND = \{|'print_status'/, 'no printer table in 02-devices.js');
-assert.doesNotMatch(read('panel/casora-panel-assist.js'), /print_status|"stage"|casora_dishwasher", keys|_map\|karte/, "assistant has no own printer/dishwasher keys or map rule");
-assert.doesNotMatch(read('panel/casora-panel.js'), /"print_status"|"print_progress"|"sensor_operation_state"/, 'panel has no own printer/dishwasher keys');
+assert.doesNotMatch(read('panel/hestara-panel-assist.js'), /print_status|"stage"|hestara_dishwasher", keys|_map\|karte/, "assistant has no own printer/dishwasher keys or map rule");
+assert.doesNotMatch(read('panel/hestara-panel.js'), /"print_status"|"print_progress"|"sensor_operation_state"/, 'panel has no own printer/dishwasher keys');
 
 // ── Printer and camera rules ──────────────────────────────────────────────────
 const hass = { devices: {}, entities: {}, states: {} };
@@ -56,11 +56,11 @@ assert.ok(!CD.notSurveillance(hass, door, true), 'door camera stays');
 ['robby_map', 'erdgeschoss_karte', 'maps', 'karten_eg', 'wohnungskarte', 'karte_2'].forEach((x) => assert.ok(CD.isMapName(x), 'map: ' + x));
 ['roadmap', 'haustuer', 'mapping_cam', 'karteikarten_box'].forEach((x) => assert.ok(!CD.isMapName(x), 'no map: ' + x));
 // The Cameras tile asks the same rule.
-const cams = window._casoraCams({}, null, hass);
+const cams = window._hestaraCams({}, null, hass);
 assert.deepEqual(cams, [door], 'cameras tile: only the door camera');
-assert.deepEqual(window._casoraCams({ cameras: [prCam, map2, door] }, null, hass), [prCam, door], 'chosen: printer stays, map goes');
+assert.deepEqual(window._hestaraCams({ cameras: [prCam, map2, door] }, null, hass), [prCam, door], 'chosen: printer stays, map goes');
 
-// ── Studio lookups as casora-panel-types.js found() does them ───────────────
+// ── Studio lookups as hestara-panel-types.js found() does them ───────────────
 // Laundry: the source's field (WashData cycle_progress, Home Connect program_finish_time).
 const wh = { devices: { wd: { id: 'wd', name: 'W' } }, entities: {}, states: {} };
 const wreg = (id, key, platform, state = 'x', attributes = {}) => {

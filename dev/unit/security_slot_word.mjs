@@ -4,9 +4,9 @@
 // of classes and everything else fell through to a door. Also: a click on an own badge in the Studio preview opened
 // no editor at all (selKeyOf matched sections by label, "Own badges" is not "custom").
 //   node dev/unit/security_slot_word.mjs
-// Checks without a browser: casoraSecSlotWord (casora-core.js), the separate badges' sub-line (casora_badge_security
-// for slots 1 and 4–8, casora_badge_contact_group for slots 2 and 3), the Studio preview (_miniModel) and selKeyOf.
-// @deckt: custom_components/casora/scripts/casora-core.js#casoraSecSlotWord custom_components/casora/panel/casora-panel.js#_miniModel,selKeyOf
+// Checks without a browser: hestaraSecSlotWord (hestara-core.js), the separate badges' sub-line (hestara_badge_security
+// for slots 1 and 4–8, hestara_badge_contact_group for slots 2 and 3), the Studio preview (_miniModel) and selKeyOf.
+// @deckt: custom_components/hestara/scripts/hestara-core.js#hestaraSecSlotWord custom_components/hestara/panel/hestara-panel.js#_miniModel,selKeyOf
 import fs from 'node:fs';
 import strict from 'node:assert/strict';
 import { loadSlotWord } from './_slot_word.mjs';
@@ -20,12 +20,12 @@ const read = (p) => fs.readFileSync(new URL('../../' + p, import.meta.url), 'utf
 globalThis.window = globalThis;
 globalThis.document = { querySelector: () => null };
 globalThis.customElements = { whenDefined: () => new Promise(() => {}), get: () => null };
-new Function(read('custom_components/casora/scripts/local/00-finder.js'))();
+new Function(read('custom_components/hestara/scripts/local/00-finder.js'))();
 loadSlotWord();
-window.casoraEsc = (t) => String(t ?? '');
+window.hestaraEsc = (t) => String(t ?? '');
 
 // ── Studio preview (_miniModel) ────────────────────────────────────────────────
-const src = read('custom_components/casora/panel/casora-panel.js');
+const src = read('custom_components/hestara/panel/hestara-panel.js');
 const start = src.indexOf('\n  _miniModel(room, opts) {');
 assert.ok(start > 0, '_miniModel not found');
 const end = src.indexOf('\n  }\n', start);
@@ -64,7 +64,7 @@ const CASES = [
 ];
 
 // The dashboard's separate badges: both templates of the slots say the rule's word.
-const T = JSON.parse(read('dashboards/casora/button_card_templates.json'));
+const T = JSON.parse(read('dashboards/hestara/button_card_templates.json'));
 const run = (tpl, e) => {
   const code = String(T[tpl].name).trim().replace(/^\[\[\[/, '').replace(/\]\]\]$/, '');
   const hass = { states: { [e.entity_id]: e }, formatEntityState: () => '' };
@@ -73,11 +73,11 @@ const run = (tpl, e) => {
   const m = /<div class="badge-sub">([\s\S]*?)<\/div>\s*<\/div>/.exec(html);
   return m ? m[1].replace(/<[^>]+>/g, '').trim() : html;
 };
-for (const tpl of ['casora_badge_security', 'casora_badge_contact_group']) {
+for (const tpl of ['hestara_badge_security', 'hestara_badge_contact_group']) {
   for (const [e, want] of CASES) assert.equal(run(tpl, e), want, tpl + ': ' + e.entity_id);
 }
 
-// The Studio preview: the same German word (dash, translated by casoraTr) for every slot.
+// The Studio preview: the same German word (dash, translated by hestaraTr) for every slot.
 const states = Object.fromEntries(CASES.map(([e]) => [e.entity_id, e]));
 const ctx = { _hass: { states, config: { unit_system: { temperature: '°C' } } }, _sceneCatalog: () => [] };
 const ids = CASES.map(([e]) => e.entity_id);
@@ -110,8 +110,8 @@ assert.deepEqual(selKeyOf('b:lights'), { group: 'badges', key: 'Lights', label: 
 assert.equal(selKeyOf('b:nothing'), null);
 
 // The shared rule itself (00-finder.js).
-if (typeof window.casoraSecSlotWord !== 'function') fails.push('casoraSecSlotWord missing (casora-core.js)');
-else for (const [e, want] of CASES) assert.equal(window.casoraSecSlotWord(e, { tilted: e.attributes.tilt === true }), want, 'rule: ' + e.entity_id);
+if (typeof window.hestaraSecSlotWord !== 'function') fails.push('hestaraSecSlotWord missing (hestara-core.js)');
+else for (const [e, want] of CASES) assert.equal(window.hestaraSecSlotWord(e, { tilted: e.attributes.tilt === true }), want, 'rule: ' + e.entity_id);
 
 if (fails.length) { console.error(fails.join('\n')); strict.fail(fails.length + ' check(s) failed'); }
 console.log('security_slot_word: ok');

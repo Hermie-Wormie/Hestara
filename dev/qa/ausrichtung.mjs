@@ -3,16 +3,16 @@
 // Kreisen zentriert oder manche Texte“. Ergänzt popup-raender.mjs (abgeschnitten/überlappend) um die
 // Geometrie-Qualität (siehe Design-Geometrie-Prüfung, Räume-Menü 07.10.2026).
 //
-//   CASORA_URL=http://localhost:<port> [CASORA_LOCAL=1] node dev/qa/ausrichtung.mjs [Optionen]
-//     --dash <url_path>        Dashboard fürs Studio (Standard: erstes Casora-Dashboard)
+//   HESTARA_URL=http://localhost:<port> [HESTARA_LOCAL=1] node dev/qa/ausrichtung.mjs [Optionen]
+//     --dash <url_path>        Dashboard fürs Studio (Standard: erstes Hestara-Dashboard)
 //     --views desktop,tablet,handy        Ansichten (desktop 1440, tablet 1024, handy 393 WebKit)
-//     --looks "Casora:hell,Casora:dunkel,Casora Nebel:hell"   Theme:Schema je Lauf
+//     --looks "Hestara:hell,Hestara:dunkel,Hestara Nebel:hell"   Theme:Schema je Lauf
 //     --only <regex>           nur Stationen, deren Name passt
 //     --json <datei>           Funde als JSON (mit Bildpfaden)
 //     --shots <ordner>         je Fund ein vergrößerter Ausschnitt (Kreuz = Mitte des Rahmens,
 //                              Rahmen blau = gemessenes Teil); --alle-bilder: auch je Station ein Bild
 //
-// Gemessen wird im Studio-Panel (Shadow-DOM von casora-panel und eigenen casora-*-Elementen; HA-
+// Gemessen wird im Studio-Panel (Shadow-DOM von hestara-panel und eigenen hestara-*-Elementen; HA-
 // Bausteine wie Textfelder/Schalter nur von außen; verdeckte Teile – z. B. hinter einem Blatt – nicht), je Station:
 //  - „Form“ = Knopf, [role=button|tab|menuitem|option], oder Element mit sichtbarem Hintergrund/Rand
 //    und Rundung. In Knöpfen bis 64 px und sonstigen Formen bis 48 px Höhe stehen ihre Inhalte (Symbol,
@@ -44,7 +44,7 @@ const VIEWS = {
   handy: { width: 393, height: 852, mobile: true, safari: true, scale: 3 },
 };
 const views = arg('views', 'desktop,tablet,handy').split(',').filter((v) => VIEWS[v]);
-const looks = arg('looks', 'Casora:hell,Casora:dunkel,Casora Nebel:hell').split(',').map((s) => {
+const looks = arg('looks', 'Hestara:hell,Hestara:dunkel,Hestara Nebel:hell').split(',').map((s) => {
   const [theme, scheme] = s.split(':'); return { theme, dark: scheme === 'dunkel', tag: theme + ' ' + (scheme || 'hell') };
 });
 const only = arg('only') ? new RegExp(arg('only'), 'i') : null;
@@ -77,12 +77,12 @@ let dash = arg('dash');
 if (!dash) {
   for (const d of list.filter((x) => x.mode === 'storage' && !/^dashboard-hemma|-mobile$/.test(x.url_path))) {
     try { const cfg = await c.cmd({ type: 'lovelace/config', url_path: d.url_path });
-      if (/casora_room/.test(JSON.stringify(cfg))) { dash = d.url_path; if (/^(mein-casora|test-neu)/.test(d.url_path)) break; } } catch (e) { /* leer */ }
+      if (/hestara_room/.test(JSON.stringify(cfg))) { dash = d.url_path; if (/^(mein-hestara|test-neu)/.test(d.url_path)) break; } } catch (e) { /* leer */ }
   }
 }
 try { await c.cmd({ type: 'frontend/set_user_data', key: 'theme', value: null }); } catch (e) { /* egal */ }
 c.close();
-if (!dash) { console.log('FAIL ausrichtung – kein Casora-Dashboard'); process.exit(1); }
+if (!dash) { console.log('FAIL ausrichtung – kein Hestara-Dashboard'); process.exit(1); }
 
 // ── im Browser: messen ──────────────────────────────────────────────────────
 const MEASURE = () => {
@@ -90,9 +90,9 @@ const MEASURE = () => {
   if (!p || !p.shadowRoot) return { err: 'kein Panel' };
   const vw = innerWidth, vh = innerHeight;
   const up = (e) => e.parentElement || (e.parentNode && e.parentNode.host) || null;
-  const DIVE = /^(CASORA-|HA-ICON$|HA-STATE-ICON$|HA-SVG-ICON$|IRON-ICON$|HA-DOMAIN-ICON$)/;
+  const DIVE = /^(HESTARA-|HA-ICON$|HA-STATE-ICON$|HA-SVG-ICON$|IRON-ICON$|HA-DOMAIN-ICON$)/;
   // Vorschau-Kacheln/-Karten (echte Dashboard-Karten in der Vorschau) prüft das Dashboard, nicht das Studio.
-  const NODIVE = /^(BUTTON-CARD|HUI-|HA-CARD$|CASORA-(MOBILE|ROOM|NAV)|HA-TEXTFIELD|HA-SELECT|HA-SWITCH|HA-SLIDER)/;
+  const NODIVE = /^(BUTTON-CARD|HUI-|HA-CARD$|HESTARA-(MOBILE|ROOM|NAV)|HA-TEXTFIELD|HA-SELECT|HA-SWITCH|HA-SLIDER)/;
   const all = [];
   (function walk(r) {
     for (const e of r.querySelectorAll('*')) {
@@ -367,11 +367,11 @@ const MEASURE = () => {
 // ── Stationen ───────────────────────────────────────────────────────────────
 // Jede Station bringt das Studio in einen Zustand (nur im Speicher, gespeichert wird nichts).
 const PJS = (page, src, a) => page.evaluate(([src, a]) => new Function('p', 'arg', src)(window.__panel(), a), [src, a]);
-// Element im Panel (auch in casora-*-Shadow-DOMs) per Selektor/Text finden und mit der Maus antippen.
+// Element im Panel (auch in hestara-*-Shadow-DOMs) per Selektor/Text finden und mit der Maus antippen.
 async function tap(page, sel, re) {
   const pt = await page.evaluate(([sel, src]) => {
     const p = window.__panel(); const out = [];
-    (function walk(r) { r.querySelectorAll(sel).forEach((e) => out.push(e)); r.querySelectorAll('*').forEach((e) => { if (e.shadowRoot && /^CASORA-/.test(e.tagName)) walk(e.shadowRoot); }); })(p.shadowRoot);
+    (function walk(r) { r.querySelectorAll(sel).forEach((e) => out.push(e)); r.querySelectorAll('*').forEach((e) => { if (e.shadowRoot && /^HESTARA-/.test(e.tagName)) walk(e.shadowRoot); }); })(p.shadowRoot);
     const rx = src ? new RegExp(src, 'i') : null;
     const e = out.find((x) => { const r = x.getBoundingClientRect(); if (!r.width || !r.height) return false;
       return !rx || rx.test((x.textContent || '') + ' ' + (x.title || '') + ' ' + (x.getAttribute('aria-label') || '')); });
@@ -458,9 +458,9 @@ for (const view of views) {
     if (/Nebel/.test(look.theme) && view !== 'desktop' && !flag('voll')) continue;
     const v = VIEWS[view];
     const { browser, page } = await H.open({ ...v, dark: look.dark, theme: look.theme, studio: 'b', args: ['--hide-scrollbars'] });
-    await page.addInitScript(() => { window.CASORA_QA_NO_WELLE_AUTO = true; });
+    await page.addInitScript(() => { window.HESTARA_QA_NO_WELLE_AUTO = true; });
     try {
-      await H.ready(page, '/casora-studio', () => { const p = window.__panel && window.__panel(); return !!(p && p._hass && (p._state || p._flowMode)); });
+      await H.ready(page, '/hestara-studio', () => { const p = window.__panel && window.__panel(); return !!(p && p._hass && (p._state || p._flowMode)); });
       await PJS(page, 'p._setDash(arg); p._remember(arg); return p._load();', dash);
       await page.waitForFunction(() => { const p = window.__panel(); return p._state && p._state.compact && p._state.compact.rooms; }, null, { timeout: 30000 });
       await page.waitForTimeout(3500);

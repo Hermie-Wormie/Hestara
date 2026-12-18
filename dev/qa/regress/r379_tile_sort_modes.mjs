@@ -1,16 +1,16 @@
 // @zustand: arbeit
 // @parallel: ui
-// @deckt: custom_components/casora/scripts/smart-row.js#sortDecision,_casoraSortDecide,casora-smart-row
+// @deckt: custom_components/hestara/scripts/smart-row.js#sortDecision,_hestaraSortDecide,hestara-smart-row
 // "Sort tiles" (01.11.2026, owner decision "C und Schalter"): since E19 a tile that turned idle stayed in front between the
 // active ones until a reload. Expected after the load phase (phone WebKit 393 and desktop 1440):
 //   now (default again since 26.11.6, owner request) – re-sorts within seconds (as before E19);
 //   calm – while someone uses the page the order holds; 30 s after the last input the tile moves back;
 //   open – no re-sort while the page is open.
-// The mode is set with the code switch CASORA_SORT_MODE (the Studio value is unit-tested). Nothing is saved.
-import { open, usePage, casoraDashboard, dashboard, fakeStates, check, need, finish } from './lib.mjs';
+// The mode is set with the code switch HESTARA_SORT_MODE (the Studio value is unit-tested). Nothing is saved.
+import { open, usePage, hestaraDashboard, dashboard, fakeStates, check, need, finish } from './lib.mjs';
 
-const dash = await casoraDashboard();
-await need('Casora-Dashboard', dash);
+const dash = await hestaraDashboard();
+await need('Hestara-Dashboard', dash);
 
 for (const phone of [true, false]) {
   const tag = phone ? 'Handy' : 'Desktop';
@@ -22,7 +22,7 @@ for (const phone of [true, false]) {
   if (!phone) await page.mouse.move(4, 4);  // pointer away from the row (hover holds a re-sort)
   await page.waitForTimeout(11000);  // past the load phase (10 s)
   const info = await page.evaluate(() => {
-    const rows = window.__pierce('casora-smart-row').filter((r) => r._sortEnabled && r._wrappers && r._wrappers.length >= 2 && r.getBoundingClientRect().height > 0);
+    const rows = window.__pierce('hestara-smart-row').filter((r) => r._sortEnabled && r._wrappers && r._wrappers.length >= 2 && r.getBoundingClientRect().height > 0);
     const r = rows[0];
     if (!r) return null;
     window.__qaRow = r;
@@ -31,15 +31,15 @@ for (const phone of [true, false]) {
     // The tile in front turns idle, all others active: it belongs at the back.
     const front = before[0];
     window.__qaFlip = (f) => { r._isActive = (i) => (i === front ? f : true); };
-    return { before, front, n: r._wrappers.length, mode: window._casoraSortModeNow && window._casoraSortModeNow() };
+    return { before, front, n: r._wrappers.length, mode: window._hestaraSortModeNow && window._hestaraSortModeNow() };
   });
   await need(tag + ': sortierende Kachelreihe', info, info);
   await check(`${tag}: Standard ist „Sofort“`, info.mode === 'now', info);
   const order = () => page.evaluate(() => window.__qaOrder());
-  const nudge = (n) => fakeStates(page, { 'sensor.casora_qa_r379': { state: String(Date.now() + n) } });
+  const nudge = (n) => fakeStates(page, { 'sensor.hestara_qa_r379': { state: String(Date.now() + n) } });
 
   // ── calm ──
-  await page.evaluate(() => { window.CASORA_SORT_MODE = 'calm'; });
+  await page.evaluate(() => { window.HESTARA_SORT_MODE = 'calm'; });
   await page.evaluate(() => { window.__qaFlip(true); });
   await nudge(0);  // settle the faked state as "front tile active" (it already is)
   await page.evaluate(() => { window.__qaFlip(false); });
@@ -53,14 +53,14 @@ for (const phone of [true, false]) {
   await check(`${tag}: nach Ruhe rückt die inaktive Kachel nach hinten`, calm[calm.length - 1] === info.front, { before: info.before, calm });
 
   // ── open ──
-  await page.evaluate(() => { window.CASORA_SORT_MODE = 'open'; window.__qaFlip(true); });
+  await page.evaluate(() => { window.HESTARA_SORT_MODE = 'open'; window.__qaFlip(true); });
   await nudge(2);
   await page.waitForTimeout(8000);
   const held = await order();
   await check(`${tag}: „Nur beim Öffnen“ sortiert nicht`, JSON.stringify(held) === JSON.stringify(calm), { calm, held });
 
   // ── now ──
-  await page.evaluate(() => { window.CASORA_SORT_MODE = 'now'; });
+  await page.evaluate(() => { window.HESTARA_SORT_MODE = 'now'; });
   await nudge(3);
   await page.waitForTimeout(7000);  // SORT_DELAY 2.5 s + 2 s quiet
   const quick = await order();

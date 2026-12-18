@@ -1,5 +1,5 @@
 // Kamera „Standbild von: …“ (09.10.2026, 1.2.1): Die Kamera-Kachel nimmt ihr Standbild bevorzugt von
-// einer Schnappschuss-Entität derselben Kamera (casora-core.js casoraCamStill), das Popup bleibt bei der
+// einer Schnappschuss-Entität derselben Kamera (hestara-core.js hestaraCamStill), das Popup bleibt bei der
 // Kamera. Prüft mit erfundenen IDs: (1) ohne Schnappschuss-Entität die Kamera selbst (bisheriges
 // Verhalten), (2) Reolink snapshots_main vor snapshots_sub, nur am selben Gerät, nur verfügbar,
 // (3) Teleobjektiv/Doppellinse passend, (4) Studio-Feld hat Vorrang, auch image.* einer anderen
@@ -11,12 +11,12 @@ import fs from 'node:fs';
 import assert from 'node:assert/strict';
 
 const root = new URL('../../', import.meta.url);
-const core = fs.readFileSync(new URL('custom_components/casora/scripts/casora-core.js', root), 'utf8');
-const a = core.indexOf('// casora-cam-still:start'), b = core.indexOf('// casora-cam-still:end');
-assert.ok(a > 0 && b > a, 'Block casora-cam-still gefunden');
+const core = fs.readFileSync(new URL('custom_components/hestara/scripts/hestara-core.js', root), 'utf8');
+const a = core.indexOf('// hestara-cam-still:start'), b = core.indexOf('// hestara-cam-still:end');
+assert.ok(a > 0 && b > a, 'Block hestara-cam-still gefunden');
 const window = {};
 new Function('window', core.slice(a, b))(window);
-const still = window.casoraCamStill, age = window.casoraCamAge, fresh = window.casoraCamFresh, every = window.casoraCamRefresh;
+const still = window.hestaraCamStill, age = window.hestaraCamAge, fresh = window.hestaraCamFresh, every = window.hestaraCamRefresh;
 
 const pic = (id) => ({ state: 'idle', attributes: { entity_picture: `/api/camera_proxy/${id}?token=t` } });
 const states = {};
@@ -112,19 +112,19 @@ assert.equal(age(126000, 60), 'vor 2 Min.');
 assert.equal(age(8000), 'Aktuell', 'ohne Abstand Standard 10 s');
 assert.equal(age(2 * 3600e3, 10), 'vor 2 Std.');
 // (7)
-const tpl = JSON.parse(fs.readFileSync(new URL('dashboards/casora/button_card_templates.json', root), 'utf8'));
-const cam = JSON.stringify(tpl.casora_camera);
-assert.ok(/casoraCamStill/.test(cam) && /casoraCamAge/.test(cam), 'Vorlage nutzt casoraCamStill/casoraCamAge');
-assert.ok(!/return "Live"/.test(tpl.casora_camera.state_display), 'Kachel behauptet kein „Live“ mehr');
-assert.ok(/casoraCamRefresh\?\.\(variables\)/.test(tpl.casora_camera.state_display), 'Text nach dem Abstand der Kachel');
-const bgTpl = tpl.casora_camera.styles.card.find((x) => x['background-image'])['background-image'];
-assert.ok(/casoraCamRefresh\(variables\)/.test(bgTpl) && /\}, every\);/.test(bgTpl) && !/\}, 10000\);/.test(bgTpl), 'Takt aus refresh_s');
+const tpl = JSON.parse(fs.readFileSync(new URL('dashboards/hestara/button_card_templates.json', root), 'utf8'));
+const cam = JSON.stringify(tpl.hestara_camera);
+assert.ok(/hestaraCamStill/.test(cam) && /hestaraCamAge/.test(cam), 'Vorlage nutzt hestaraCamStill/hestaraCamAge');
+assert.ok(!/return "Live"/.test(tpl.hestara_camera.state_display), 'Kachel behauptet kein „Live“ mehr');
+assert.ok(/hestaraCamRefresh\?\.\(variables\)/.test(tpl.hestara_camera.state_display), 'Text nach dem Abstand der Kachel');
+const bgTpl = tpl.hestara_camera.styles.card.find((x) => x['background-image'])['background-image'];
+assert.ok(/hestaraCamRefresh\(variables\)/.test(bgTpl) && /\}, every\);/.test(bgTpl) && !/\}, 10000\);/.test(bgTpl), 'Takt aus refresh_s');
 assert.ok(/!host\._hcTick && every > 0/.test(bgTpl) && /every === 0 && !!host\._hcBlob/.test(bgTpl), 'never: no timer, no fetch on a token change (#261)');
-assert.ok(/casoraCamAge\(Date\.now\(\) - h\._hcAt, every \/ 1000\) !== h\._hcLbl/.test(bgTpl), 'Takt prüft den Text auch ohne neues Bild');
-const colTpl = tpl.casora_camera.styles.state.find((x) => x.color).color;
-assert.ok(/casoraCamFresh/.test(colTpl) && /--casora-color-orange/.test(colTpl), 'altes Bild in Warnfarbe');
-assert.deepEqual(tpl.casora_doorbell.template, ['casora_camera'], 'Klingel erbt die Kamera-Kachel');
-const types = fs.readFileSync(new URL('custom_components/casora/panel/casora-panel-types.js', root), 'utf8');
+assert.ok(/hestaraCamAge\(Date\.now\(\) - h\._hcAt, every \/ 1000\) !== h\._hcLbl/.test(bgTpl), 'Takt prüft den Text auch ohne neues Bild');
+const colTpl = tpl.hestara_camera.styles.state.find((x) => x.color).color;
+assert.ok(/hestaraCamFresh/.test(colTpl) && /--hestara-color-orange/.test(colTpl), 'altes Bild in Warnfarbe');
+assert.deepEqual(tpl.hestara_doorbell.template, ['hestara_camera'], 'Klingel erbt die Kamera-Kachel');
+const types = fs.readFileSync(new URL('custom_components/hestara/panel/hestara-panel-types.js', root), 'utf8');
 assert.ok(/key: "still_entity"[^}]*domains: \["camera", "image"\]/.test(types), 'Studio-Feld still_entity');
 assert.ok(/key: "refresh_s"[^}]*tileLevel: true[^}]*options: \["5", "", "30", "60", "0", "detect"\]/.test(types), 'Studio-Feld refresh_s mit „Nie“ (#261) und „Nur bei Erkennung“ (#399)');
 console.log('kamera_standbild_von: ok');

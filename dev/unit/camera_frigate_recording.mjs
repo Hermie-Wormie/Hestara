@@ -1,13 +1,13 @@
-// @deckt: dashboards/casora/button_card_templates.json#casora_frigate
+// @deckt: dashboards/hestara/button_card_templates.json#hestara_frigate
 // A listed detection shows on the Frigate tile while Frigate records; only off keeps "Aus".
 import assert from 'node:assert/strict';
 import { loadCameraAlert } from './_detection_rule.mjs';
 import fs from 'node:fs';
 
-const templates = JSON.parse(fs.readFileSync(new URL('../../dashboards/casora/button_card_templates.json', import.meta.url)));
+const templates = JSON.parse(fs.readFileSync(new URL('../../dashboards/hestara/button_card_templates.json', import.meta.url)));
 globalThis.window = globalThis;
 loadCameraAlert();
-const render = new Function('hass', 'states', 'entity', 'variables', templates.casora_frigate.state_display.trim().slice(3, -3));
+const render = new Function('hass', 'states', 'entity', 'variables', templates.hestara_frigate.state_display.trim().slice(3, -3));
 const realNow = Date.now;
 const now = Date.now();
 Date.now = () => now;
@@ -15,7 +15,7 @@ const camera = 'camera.frigate_driveway';
 const person = 'binary_sensor.frigate_driveway_person_occupancy';
 const hass = { entities: { [camera]: { device_id: 'frigate' } } };
 const states = { [person]: { state: 'off', attributes: { friendly_name: 'Driveway Person' } } };
-window.CASORA_SETTINGS = { cameras: [{ entity_id: camera, detection_triggers: [person] }] };
+window.HESTARA_SETTINGS = { cameras: [{ entity_id: camera, detection_triggers: [person] }] };
 const show = (state) => render.call({}, hass, states, { entity_id: camera, state }, {});
 
 show('recording');

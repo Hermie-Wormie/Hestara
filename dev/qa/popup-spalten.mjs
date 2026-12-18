@@ -1,12 +1,12 @@
 // Column balance of a two-column popup (dev/qa/popup-galerie.mjs pruefen --spalten): runs in the browser at the open
-// popup (window.casoraPopup.surface), through all shadow roots. Finds the main column pair – two side-by-side
+// popup (window.hestaraPopup.surface), through all shadow roots. Finds the main column pair – two side-by-side
 // elements, each 30–62 % of the popup width, starting on the same line – and measures how far each column's content
 // reaches down (the lowest visible descendant, so a stretched grid cell does not count as content).
 // Returns null without a column pair (one column, phone) or
 //   { top, left, right, gap, colW, frameW }: left/right = content height in px from the shared top, gap = |left − right|
 //   = the empty block at the end of the shorter column.
 export const MEASURE_COLS = () => {
-  let frame = window.casoraPopup && window.casoraPopup.surface;
+  let frame = window.hestaraPopup && window.hestaraPopup.surface;
   // Popups opened from header badges may live in another surface: the widest open dialog-like host with a header title.
   if (!frame && window.__pierce) frame = window.__pierce('*').filter((e) => e.shadowRoot && e.shadowRoot.querySelector('.header-title'))
     .map((e) => [e, e.getBoundingClientRect()]).filter(([, r]) => r.width > 300 && r.height > 200).sort((x, y) => y[1].width - x[1].width).map(([e]) => e)[0];
@@ -54,7 +54,7 @@ export const MEASURE_COLS = () => {
 // Weather popup order (owner 01.11.2026): left under the dial the Verlauf (chart slot), right „Nächste Stunden“ under
 // „7 Tage“. Returns null without the weather columns.
 export const WEATHER_ORDER = () => {
-  const s = window.casoraPopup && window.casoraPopup.surface;
+  const s = window.hestaraPopup && window.hestaraPopup.surface;
   const hw = s && window.__pierce('.hw3').find((e) => e.getBoundingClientRect().width > 300);
   if (!hw) return null;
   const cols = [...hw.children].filter((c) => c.tagName !== 'STYLE');

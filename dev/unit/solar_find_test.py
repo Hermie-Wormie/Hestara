@@ -16,7 +16,7 @@ from types import SimpleNamespace
 ROOT = os.path.dirname(os.path.dirname(os.path.dirname(os.path.abspath(__file__))))
 sys.path.insert(0, ROOT)
 
-from custom_components.casora import raumklima as R  # noqa: E402
+from custom_components.hestara import raumklima as R  # noqa: E402
 
 ENTITIES: list[dict] = []  # the case's registry entries (solar storage devices); none by default
 R.er = SimpleNamespace(async_get=lambda _h: SimpleNamespace(

@@ -20,7 +20,7 @@ import tempfile
 
 ROOT = os.path.dirname(os.path.dirname(os.path.dirname(os.path.abspath(__file__))))
 FAILS: list[str] = []
-YAML = "sun:\nwebhook:\n\nhttp:\n  server_port: 8123\ncasora_mock:\n"
+YAML = "sun:\nwebhook:\n\nhttp:\n  server_port: 8123\nhestara_mock:\n"
 
 
 def port_python(script: str) -> str:
@@ -58,7 +58,7 @@ for script, args, port in (("ha-venv.sh", ["8124", "127.0.0.1"], 8124), ("ha-doc
     yaml, storage = run(script, args, True)
     if "http:" in yaml:
         FAILS.append(f"{script}: http: block still in configuration.yaml after the migration:\n{yaml}")
-    if "sun:" not in yaml or "casora_mock:" not in yaml:
+    if "sun:" not in yaml or "hestara_mock:" not in yaml:
         FAILS.append(f"{script}: other keys lost after the migration:\n{yaml}")
     if storage["data"]["stable"]["server_port"] != port:
         FAILS.append(f"{script}: port not set in .storage/http after the migration")

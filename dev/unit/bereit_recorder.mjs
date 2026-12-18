@@ -6,7 +6,7 @@
 // - with --recorder bereit waits for it, removes the probe state and says how long it took,
 // - a probe that came back late (it waited behind a queue) is not enough: the next one has to come back quickly
 //   (the test house's import queued after the statistics catch-up kept the recorder busy for another 2 minutes),
-// - the test house's demo history (casora_mock/history) has to be written first: a probe can come back quickly in the
+// - the test house's demo history (hestara_mock/history) has to be written first: a probe can come back quickly in the
 //   gap before the test house's import starts (r320 "Keine Daten" right after "ready"); without that command: skipped,
 // - a history that never catches up only warns (exit 0, the HA is usable otherwise),
 // - without --recorder nothing changes (no probe state, no wait).
@@ -26,10 +26,10 @@ const check = (name, ok, info) => { console.log((ok ? 'ok   ' : 'FAIL ') + name 
 // The time scale helper bereit.mjs uses (no real-time run): 1 by default, the factor when set, 1 for values
 // that would turn the waits into nonsense.
 {
-  check('time scale is 1 without CASORA_BEREIT_SCALE', timeScale({}) === 1);
-  check('time scale reads CASORA_BEREIT_SCALE', timeScale({ CASORA_BEREIT_SCALE: String(SCALE) }) === SCALE);
+  check('time scale is 1 without HESTARA_BEREIT_SCALE', timeScale({}) === 1);
+  check('time scale reads HESTARA_BEREIT_SCALE', timeScale({ HESTARA_BEREIT_SCALE: String(SCALE) }) === SCALE);
   const bad = ['0', '-1', 'abc', '', 'Infinity'];
-  check('time scale: 0, negative, not a number, infinite fall back to 1', bad.every((v) => timeScale({ CASORA_BEREIT_SCALE: v }) === 1), bad);
+  check('time scale: 0, negative, not a number, infinite fall back to 1', bad.every((v) => timeScale({ HESTARA_BEREIT_SCALE: v }) === 1), bad);
 }
 
 // Minimal WebSocket server frames (text only; client frames are masked).
@@ -55,7 +55,7 @@ function readFrames(buf) {
 
 // Stand-in HA. recordAfter: ms after a probe state's POST until the history has it (Infinity: never); a list gives
 // one delay per probe (the last one for all further).
-// mockDoneAfter: ms after the first casora_mock/history request until it says "done" (undefined: no such command).
+// mockDoneAfter: ms after the first hestara_mock/history request until it says "done" (undefined: no such command).
 function fakeHA(recordAfter, mockDoneAfter) {
   const delays = [].concat(recordAfter);
   const log = { posted: null, deleted: false, deletedAt: null, historyCalls: 0, probes: [], mockAsked: null, mockDoneAt: null };
@@ -96,7 +96,7 @@ function fakeHA(recordAfter, mockDoneAfter) {
       r.out.forEach((t) => {
         const m = JSON.parse(t);
         if (m.type === 'auth') return sock.write(frame(JSON.stringify({ type: 'auth_ok' })));
-        if (m.type === 'casora_mock/history') {
+        if (m.type === 'hestara_mock/history') {
           if (mockDoneAfter === undefined) {
             return sock.write(frame(JSON.stringify({ id: m.id, type: 'result', success: false, error: { code: 'unknown_command', message: 'Unknown command.' } })));
           }
@@ -118,7 +118,7 @@ function bereit(url, args) {
   return new Promise((resolve) => {
     const t0 = Date.now();
     const p = spawn(process.execPath, [BEREIT, '--max', '2000', '--quiet', '1', ...args],
-      { env: { ...process.env, CASORA_URL: url, CASORA_USER: 'qa', CASORA_PASS: 'qa', CASORA_BEREIT_SCALE: String(SCALE) } });
+      { env: { ...process.env, HESTARA_URL: url, HESTARA_USER: 'qa', HESTARA_PASS: 'qa', HESTARA_BEREIT_SCALE: String(SCALE) } });
     let out = '';
     p.stdout.on('data', (d) => { out += d; });
     p.stderr.on('data', (d) => { out += d; });

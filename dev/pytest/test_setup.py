@@ -1,4 +1,4 @@
-"""Setup, Unload und Migration der Casora-Integration (T-04, 06.10.2026)."""
+"""Setup, Unload und Migration der Hestara-Integration (T-04, 06.10.2026)."""
 
 from __future__ import annotations
 
@@ -13,7 +13,7 @@ from homeassistant.config_entries import ConfigEntryState
 from homeassistant.core import HomeAssistant
 from homeassistant.setup import async_setup_component
 
-DOMAIN = "casora"
+DOMAIN = "hestara"
 
 
 @pytest.fixture
@@ -25,26 +25,26 @@ async def http(hass: HomeAssistant, tmp_path):
     # input_* und script richtet HA selbst ein.
     hass.config.components.update({"frontend", "http", "lovelace"})
     # Own config folder with a copy of the integration, so the check below sees any write into it
-    # (Casora writes nothing there; the Studio loader and the template bundle come from memory).
+    # (Hestara writes nothing there; the Studio loader and the template bundle come from memory).
     src = os.path.join(os.path.dirname(os.path.dirname(os.path.dirname(os.path.abspath(__file__)))), "custom_components", DOMAIN)
     shutil.copytree(src, tmp_path / "custom_components" / DOMAIN, ignore=shutil.ignore_patterns("__pycache__", "rooms"))
     hass.config.config_dir = str(tmp_path)
-    # Casora meldet fertig eingerichtete Helfer per Benachrichtigung.
+    # Hestara meldet fertig eingerichtete Helfer per Benachrichtigung.
     assert await async_setup_component(hass, "persistent_notification", {})
     return hass.http
 
 
 @pytest.fixture
 def panel():
-    import custom_components.casora  # noqa: F401, PLC0415 - vor dem Patchen laden
+    import custom_components.hestara  # noqa: F401, PLC0415 - vor dem Patchen laden
 
-    with patch("custom_components.casora.async_register_built_in_panel") as reg, \
-         patch("custom_components.casora.async_remove_panel") as rem:
+    with patch("custom_components.hestara.async_register_built_in_panel") as reg, \
+         patch("custom_components.hestara.async_remove_panel") as rem:
         yield reg, rem
 
 
 async def _setup(hass: HomeAssistant, **kw) -> MockConfigEntry:
-    entry = MockConfigEntry(domain=DOMAIN, title="Casora", data={}, options={}, version=1, minor_version=2, **kw)
+    entry = MockConfigEntry(domain=DOMAIN, title="Hestara", data={}, options={}, version=1, minor_version=2, **kw)
     entry.add_to_hass(hass)
     assert await hass.config_entries.async_setup(entry.entry_id)
     await hass.async_block_till_done()
@@ -57,12 +57,12 @@ async def test_setup_registriert_panel_und_ansichten(hass: HomeAssistant, http, 
     assert entry.state is ConfigEntryState.LOADED
     # Panel in der Seitenleiste, Lader mit Versions-Stempel
     kwargs = reg.call_args.kwargs
-    assert kwargs["frontend_url_path"] == "casora-studio"
+    assert kwargs["frontend_url_path"] == "hestara-studio"
     url = kwargs["config"]["_panel_custom"]["module_url"]
-    assert url.startswith("/casora_panel/casora-studio.js?v=")
+    assert url.startswith("/hestara_panel/hestara-studio.js?v=")
     # Eigene Ansichten (Assets, Skripte, Studio, Bilder, Schriften, Raumsymbole, Vorlagen)
     names = {c.args[0].name for c in http.register_view.call_args_list}
-    for n in ("casora:assets", "casora:scripts", "casora:panel", "api:casora:templates", "api:casora:images"):
+    for n in ("hestara:assets", "hestara:scripts", "hestara:panel", "api:hestara:templates", "api:hestara:images"):
         assert n in names, names
     # Keine statische Route mehr für das Studio (kam ungepackt und ohne Cache-Control)
     http.async_register_static_paths.assert_not_called()
@@ -74,7 +74,7 @@ async def test_unload_entfernt_panel_und_dienste(hass: HomeAssistant, http, pane
     assert await hass.config_entries.async_unload(entry.entry_id)
     await hass.async_block_till_done()
     assert entry.state is ConfigEntryState.NOT_LOADED
-    assert any(c.args[1] == "casora-studio" for c in rem.call_args_list)
+    assert any(c.args[1] == "hestara-studio" for c in rem.call_args_list)
     assert "ki" not in hass.data.get(DOMAIN, {})
     assert "raumklima" not in hass.data.get(DOMAIN, {})
 
@@ -90,9 +90,9 @@ async def test_neu_laden_nach_optionsaenderung(hass: HomeAssistant, http, panel)
 
 
 async def test_migration_ki_auto(hass: HomeAssistant, http, panel) -> None:
-    from custom_components.casora.ki import OPT_PLAN_UPDATE  # noqa: PLC0415
+    from custom_components.hestara.ki import OPT_PLAN_UPDATE  # noqa: PLC0415
 
-    entry = MockConfigEntry(domain=DOMAIN, title="Casora", data={}, options={"ki_auto": False}, version=1, minor_version=1)
+    entry = MockConfigEntry(domain=DOMAIN, title="Hestara", data={}, options={"ki_auto": False}, version=1, minor_version=1)
     entry.add_to_hass(hass)
     assert await hass.config_entries.async_setup(entry.entry_id)
     await hass.async_block_till_done()
@@ -120,5 +120,5 @@ async def test_setup_schreibt_nichts_in_den_integrationsordner(hass: HomeAssista
     hass.config_entries.async_update_entry(entry, options={"x_test": 1})
     await hass.async_block_till_done()
     assert _tree(root) == before
-    assert not os.path.exists(os.path.join(root, "panel", "casora-studio.js"))
-    assert "casora-panel.js?v=" in hass.data[DOMAIN]["studio_loader"]
+    assert not os.path.exists(os.path.join(root, "panel", "hestara-studio.js"))
+    assert "hestara-panel.js?v=" in hass.data[DOMAIN]["studio_loader"]

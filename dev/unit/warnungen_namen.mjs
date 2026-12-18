@@ -8,11 +8,11 @@
 import fs from 'node:fs';
 import assert from 'node:assert/strict';
 
-const all = JSON.parse(fs.readFileSync(new URL('../../custom_components/casora/panel/casora-templates.json', import.meta.url), 'utf8')).templates;
-const tile = JSON.stringify(all.casora_weather_warning);
-const popup = JSON.stringify(all.casora_popup_weather_warning);
+const all = JSON.parse(fs.readFileSync(new URL('../../custom_components/hestara/panel/hestara-templates.json', import.meta.url), 'utf8')).templates;
+const tile = JSON.stringify(all.hestara_weather_warning);
+const popup = JSON.stringify(all.hestara_popup_weather_warning);
 
-for (const [name, src] of [['casora_weather_warning', tile], ['casora_popup_weather_warning', popup]]) {
+for (const [name, src] of [['hestara_weather_warning', tile], ['hestara_popup_weather_warning', popup]]) {
   assert.ok(!/NINA-Warnung|NINA-Meldung|return \\"NINA/.test(src), `${name}: noch „NINA“ im sichtbaren Text`);
 }
 assert.ok(tile.includes('return \\"Warnungen\\"'), 'Kachel ohne Warnung heißt „Warnungen“');
@@ -21,7 +21,7 @@ assert.ok(popup.includes("'Amtliche Warnung'"), 'Ersatztitel einer Warnung: „A
 assert.ok(popup.includes('attributes?.region'), 'Warngebiet aus dem Attribut region');
 assert.ok(popup.includes('nina_warning_'), 'NINA-Entitätsname bleibt als Rückfall für das Gebiet');
 
-const basis = fs.readFileSync(new URL('../../custom_components/casora/scripts/local/01-basis.js', import.meta.url), 'utf8');
+const basis = fs.readFileSync(new URL('../../custom_components/hestara/scripts/local/01-basis.js', import.meta.url), 'utf8');
 assert.ok(!basis.includes('Amtliche Warnung (NINA)'), 'Glocke: Unterzeile ohne „(NINA)“');
 
 console.log('warnungen_namen: ok');

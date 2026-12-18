@@ -1,20 +1,20 @@
 // @zustand: arbeit
 // @parallel: ui
-// @deckt: custom_components/casora/scripts/local/04-navigation.js
-// Handy-Leiste B (1.3, Casora-Look, navbar nav-05): Glocke und ⋯ saßen oben außer Daumenreichweite in einer
+// @deckt: custom_components/hestara/scripts/local/04-navigation.js
+// Handy-Leiste B (1.3, Hestara-Look, navbar nav-05): Glocke und ⋯ saßen oben außer Daumenreichweite in einer
 // eigenen Kapsel, und „Zuhause“ stand doppelt (Titel + Leiste).
 // Erwartet (Handy 393, WebKit, hell + dunkel): Kapsel unten in der Navigationsleiste hinter einem Trenner,
 // oben keine Kapsel mehr; alle Leisten-Tasten ≥ 48 hoch und ≥ 48 breit, Kreise auf einer Linie; die aktive
 // Taste ohne Namen; ⋯ öffnet sein Menü ganz im Bild über der Leiste; die Glocke ebenso.
-process.env.CASORA_THEME = process.env.CASORA_THEME || 'Casora';
-import { open, usePage, casoraDashboard, dashboard, check, need, finish } from './lib.mjs';
+process.env.HESTARA_THEME = process.env.HESTARA_THEME || 'Hestara';
+import { open, usePage, hestaraDashboard, dashboard, check, need, finish } from './lib.mjs';
 
-const d = (await casoraDashboard((x) => x.url === 'qa-arbeit')) || (await casoraDashboard());
-await need('Casora-Dashboard mit Handy-Gegenstück', d && d.phone, d && d.url);
+const d = (await hestaraDashboard((x) => x.url === 'qa-arbeit')) || (await hestaraDashboard());
+await need('Hestara-Dashboard mit Handy-Gegenstück', d && d.phone, d && d.url);
 
 for (const dark of [false, true]) {
   const tag = dark ? 'dunkel' : 'hell';
-  const { page } = await open({ width: 393, height: 852, mobile: true, touch: true, safari: true, scale: 2, dark, theme: 'Casora' });
+  const { page } = await open({ width: 393, height: 852, mobile: true, touch: true, safari: true, scale: 2, dark, theme: 'Hestara' });
   usePage(page);
   await dashboard(page, d.phone.url, 3);
   await page.waitForFunction(() => !!document.querySelector('.hmn-bar.hmn-act .hmn-dock button-card'), null, { timeout: 30000 }).catch(() => {});
@@ -29,7 +29,7 @@ for (const dark of [false, true]) {
     const circles = [...bar.querySelectorAll('.hmn-bic')].map(R).concat(slots.map((e) => R(e.querySelector('button-card').shadowRoot.querySelector('ha-card'))));
     const on = bar.querySelector('.hmn-btn.on');
     const lab = on && on.querySelector(':scope > span:not(.hmn-bic)');
-    const top = window.__pierce('button-card').filter((b) => [].concat(b._config?.template || []).includes('casora_mobile_chrome') && b !== card && b.getBoundingClientRect().width > 0 && b.getBoundingClientRect().top < 200);
+    const top = window.__pierce('button-card').filter((b) => [].concat(b._config?.template || []).includes('hestara_mobile_chrome') && b !== card && b.getBoundingClientRect().width > 0 && b.getBoundingClientRect().top < 200);
     return { bar: R(bar), sep: R(bar.querySelector('.hmn-sep')), dock: R(bar.querySelector('.hmn-dock')), btns: btns.map(R), slots: slots.map(R), circles,
       onLabel: lab ? getComputedStyle(lab).display : 'fehlt', topCaps: top.length, vh: innerHeight };
   });
@@ -43,8 +43,8 @@ for (const dark of [false, true]) {
   await check(`${tag}: Leiste im Bild (16 px Rand)`, s.bar.l >= 15.5 && s.bar.r <= 393 - 15.5, s.bar);
 
   // ⋯ und Glocke: Menü ganz im Bild, über der Leiste. Angetippt wird 5 px ÜBER dem Kreis (36) – die
-  // Trefferfläche ist trotzdem 48 hoch (unsichtbares ::before, --casora-chrome-hit).
-  for (const [name, idx, sel] of [['⋯', -1, '.casora-settings-menu'], ['Glocke', 0, '.casora-notify-menu']]) {
+  // Trefferfläche ist trotzdem 48 hoch (unsichtbares ::before, --hestara-chrome-hit).
+  for (const [name, idx, sel] of [['⋯', -1, '.hestara-settings-menu'], ['Glocke', 0, '.hestara-notify-menu']]) {
     const p = await page.evaluate((idx) => { const c = document.querySelector('.hmn-dock button-card'); const bs = [...c.shadowRoot.querySelectorAll('button-card')].filter((b) => b.getBoundingClientRect().width > 0);
       const b = bs.at(idx); const r = b.getBoundingClientRect(); return { x: r.x + r.width / 2, y: r.y - 5 }; }, idx);
     await page.touchscreen.tap(p.x, p.y);

@@ -9,7 +9,7 @@ import assert from 'node:assert/strict';
 globalThis.window = globalThis;
 globalThis.document = { querySelector: () => null };
 globalThis.addEventListener = () => {};
-new Function(fs.readFileSync(new URL('../../custom_components/casora/scripts/local/00-finder.js', import.meta.url), 'utf8'))();
+new Function(fs.readFileSync(new URL('../../custom_components/hestara/scripts/local/00-finder.js', import.meta.url), 'utf8'))();
 
 const iso = (n) => { const d = new Date(); d.setHours(0, 0, 0, 0); d.setDate(d.getDate() + n);
   return d.getFullYear() + '-' + String(d.getMonth() + 1).padStart(2, '0') + '-' + String(d.getDate()).padStart(2, '0'); };
@@ -24,15 +24,15 @@ const states = {
 };
 const hass = { states, entities: {}, devices: {} };
 const vars = { trash_sensors: { 'sensor.pmd_days': 'PMD', 'sensor.papier_days': 'Papier', 'sensor.gft_days': 'GFT' }, trash_calendar: CAL };
-window._casoraTrashCal = { id: CAL, ts: Date.now(), ev: [ev(1, 'Plastic, metaal en drankenkartons'), ev(5, 'Groente-, fruit- en tuinafval')] };
+window._hestaraTrashCal = { id: CAL, ts: Date.now(), ev: [ev(1, 'Plastic, metaal en drankenkartons'), ev(5, 'Groente-, fruit- en tuinafval')] };
 
-const W = window.casoraDevice.waste(hass, vars);
+const W = window.hestaraDevice.waste(hass, vars);
 const bin = (label) => W.bins.find((b) => b.label === label);
 assert.equal(bin('PMD').days, 1, 'PMD: its own calendar event tomorrow');
 assert.equal(bin('Papier').days, 40, 'Papier: the PMD event (drankenkartons) is not paper');
 assert.equal(bin('GFT').days, 5, 'GFT: "Groente-, fruit- en tuinafval" is its event');
 assert.equal(W.next.label, 'PMD', 'tile: only PMD tomorrow');
-const dates = window.casoraDevice.wasteDates(hass, W);
+const dates = window.hestaraDevice.wasteDates(hass, W);
 const first = (label) => { const d = dates.find((x) => x.bin.label === label).dates[0]; return Math.round((d - new Date(iso(0) + 'T00:00:00')) / 86400000); };
 assert.equal(first('Papier'), 40, 'popup: the Papier row does not show PMD\'s date');
 assert.equal(first('GFT'), 5);
@@ -43,9 +43,9 @@ assert.equal(bin('GFT').color, '#30D158');
 assert.equal(bin('Papier').color, '#0A84FF');
 
 // Calendar only (the long names as event titles) and other common Dutch names.
-window._casoraTrashCal = { id: CAL, ts: Date.now(), ev: [ev(1, 'Plastic, metaal en drankenkartons'), ev(5, 'Groente-, fruit- en tuinafval'),
+window._hestaraTrashCal = { id: CAL, ts: Date.now(), ev: [ev(1, 'Plastic, metaal en drankenkartons'), ev(5, 'Groente-, fruit- en tuinafval'),
   ev(6, 'Restafval'), ev(7, 'Oud papier en karton'), ev(8, 'Grofvuil')] };
-const C = window.casoraDevice.waste({ states: { [CAL]: states[CAL] }, entities: {}, devices: {} }, { trash_calendar: CAL });
+const C = window.hestaraDevice.waste({ states: { [CAL]: states[CAL] }, entities: {}, devices: {} }, { trash_calendar: CAL });
 const col = (label) => C.bins.find((b) => b.label === label).color;
 assert.equal(col('Plastic, metaal en drankenkartons'), '#FFCC00');
 assert.equal(col('Groente-, fruit- en tuinafval'), '#30D158');
@@ -53,10 +53,10 @@ assert.equal(col('Restafval'), '#8E8E93');
 assert.equal(col('Oud papier en karton'), '#0A84FF');
 
 // German names keep their kind: cardboard on its own is still paper.
-window._casoraTrashCal = { id: CAL, ts: Date.now(), ev: [ev(2, 'Papier/Karton'), ev(3, 'Kartonagen'), ev(4, 'Altkarton')] };
-const G = window.casoraDevice.waste({ states: { 'sensor.p': num('Papier', 40), [CAL]: states[CAL] }, entities: {}, devices: {} },
+window._hestaraTrashCal = { id: CAL, ts: Date.now(), ev: [ev(2, 'Papier/Karton'), ev(3, 'Kartonagen'), ev(4, 'Altkarton')] };
+const G = window.hestaraDevice.waste({ states: { 'sensor.p': num('Papier', 40), [CAL]: states[CAL] }, entities: {}, devices: {} },
   { trash_sensors: { 'sensor.p': 'Karton' }, trash_calendar: CAL });
 assert.equal(G.bins[0].color, '#0A84FF');
 assert.equal(G.bins[0].days, 2);
-assert.equal(window.casoraDevice.wasteDates({ states: { 'sensor.p': num('Papier', 40) } }, G)[0].dates.length, 3, 'Karton, Kartonagen, Altkarton');
+assert.equal(window.hestaraDevice.wasteDates({ states: { 'sensor.p': num('Papier', 40) } }, G)[0].dates.length, 3, 'Karton, Kartonagen, Altkarton');
 console.log('waste_nl_names: ok');

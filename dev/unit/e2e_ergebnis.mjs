@@ -6,7 +6,7 @@ import os from 'node:os';
 import path from 'node:path';
 
 const helper = new URL('../e2e/ergebnis.mjs', import.meta.url).href;
-const dir = fs.mkdtempSync(path.join(os.tmpdir(), 'casora-ergebnis-'));
+const dir = fs.mkdtempSync(path.join(os.tmpdir(), 'hestara-ergebnis-'));
 let fails = 0;
 function run(name, body) {
   const f = path.join(dir, name + '.mjs');

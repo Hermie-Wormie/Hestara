@@ -1,22 +1,22 @@
 // @zustand: arbeit
-// @deckt: custom_components/casora/scripts/local/02-devices.js#P.inner custom_components/casora/scripts/casora-core.js
+// @deckt: custom_components/hestara/scripts/local/02-devices.js#P.inner custom_components/hestara/scripts/hestara-core.js
 // Owner report (01.11.2026, iPhone, 3D printer printing): the dial's centre was overfull. „1:21“ ran over the ring on
 // the left, „Std. übrig“ next to it wrapped onto two lines and stuck out on the right, and four more lines
 // („Schicht 78/254“, „PLA“, „53 %“, „Fertig gegen 21:02 Uhr“) reached the ring's ends. Expected (phone 393 WebKit,
 // German and English, and desktop): value and unit on one line, the unit never wraps, every text line inside the ring's
 // inner circle (popup-geo „rad“), nothing cut, at most two small lines under the value, no percent (the arc shows it).
 // Also with a long time left („11:54“).
-import { open, usePage, casoraDashboard, dashboard, fakeStates, check, need, finish, atFinish, shot } from './lib.mjs';
+import { open, usePage, hestaraDashboard, dashboard, fakeStates, check, need, finish, atFinish, shot } from './lib.mjs';
 import { MEASURE_GEO } from '../popup-geo.mjs';
 
-const d = await casoraDashboard();
-await need('ein Casora-Dashboard', d);
+const d = await hestaraDashboard();
+await need('ein Hestara-Dashboard', d);
 
 async function run(look, opts, hours) {
-  const { page } = await open({ theme: 'Casora', dark: false, ...opts });
+  const { page } = await open({ theme: 'Hestara', dark: false, ...opts });
   usePage(page);
   await dashboard(page, d.url, 3);
-  const svc = (s, data) => page.evaluate(([s, data]) => document.querySelector('home-assistant').hass.callService('casora_mock', s, data), [s, data]);
+  const svc = (s, data) => page.evaluate(([s, data]) => document.querySelector('home-assistant').hass.callService('hestara_mock', s, data), [s, data]);
   atFinish(() => svc('reset', {}).catch(() => {}));
   const id = await page.evaluate(() => { const S = document.querySelector('home-assistant').hass.states;
     return Object.keys(S).find((x) => x.startsWith('sensor.') && /arbeitsschritt|print_stage|druck/.test(x)) || null; });
@@ -25,7 +25,7 @@ async function run(look, opts, hours) {
   await page.waitForTimeout(2000);
   // The owner's numbers: time left, layer 78/254, 53 %, PLA in the active slot (invented job).
   const c = await page.evaluate((id) => { const ha = document.querySelector('home-assistant');
-    const c = window._casoraPrint && window._casoraPrint.auto(ha.hass.states[id], ha.hass);
+    const c = window._hestaraPrint && window._hestaraPrint.auto(ha.hass.states[id], ha.hass);
     if (!c) return null;
     const S = ha.hass.states, slot = (c.slots || []).find((s) => S[s]) || c.ext || null;
     return { remaining: c.remaining, layer: c.layer, layers: c.layers, progress: c.progress, slot, activeSlot: c.activeSlot }; }, id);
@@ -39,7 +39,7 @@ async function run(look, opts, hours) {
   await page.evaluate((id) => {
     const ha = document.querySelector('home-assistant');
     return window.loadCardHelpers().then((h) => {
-      const el = h.createCardElement({ type: 'custom:button-card', template: 'casora_3d_printer', entity: id });
+      const el = h.createCardElement({ type: 'custom:button-card', template: 'hestara_3d_printer', entity: id });
       el.id = 'qa-r446'; el.hass = ha.hass; el.style.cssText = 'position:fixed;left:20px;top:300px;width:200px;height:140px;z-index:99990;';
       ha.shadowRoot.appendChild(el);
     });

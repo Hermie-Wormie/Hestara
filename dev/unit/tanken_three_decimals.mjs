@@ -1,25 +1,25 @@
 // Tanken price format: the Fuel Prices integration delivers a real third decimal, every other source stays at two.
 //   node dev/unit/tanken_three_decimals.mjs
 // The source decides (attribute `source`), never the digits. Car popup row, view head line, Tief/jetzt/Hoch scale, cheapest three, map pills, station list.
-// Not covered: the day chart's `decimals` (mountDay builds the cfg for casora-chart after render, no public path).
-// @deckt: custom_components/casora/scripts/local/12-tanken.js#K.item,K.html,K.price,decimalsFor,price,sup,verdict,top3,pins,list
+// Not covered: the day chart's `decimals` (mountDay builds the cfg for hestara-chart after render, no public path).
+// @deckt: custom_components/hestara/scripts/local/12-tanken.js#K.item,K.html,K.price,decimalsFor,price,sup,verdict,top3,pins,list
 import fs from 'node:fs';
 import assert from 'node:assert/strict';
 
 globalThis.window = globalThis;
 globalThis.document = { querySelector: () => ({ hass: { entities: { x: { device_id: 'D' } }, locale: { language: 'de' } } }), addEventListener: () => {} };
-const src = fs.readFileSync(new URL('../../custom_components/casora/scripts/local/12-tanken.js', import.meta.url), 'utf8');
+const src = fs.readFileSync(new URL('../../custom_components/hestara/scripts/local/12-tanken.js', import.meta.url), 'utf8');
 new Function(src)();
-const K = window._casoraTank;
-window.casoraLocale = () => 'de';
-window._casoraHH = { on: () => true };
-window._casoraCar = { map: () => ({ a: 'x' }), read: () => ({}) };
-window._casoraUI = {
+const K = window._hestaraTank;
+window.hestaraLocale = () => 'de';
+window._hestaraHH = { on: () => true };
+window._hestaraCar = { map: () => ({ a: 'x' }), read: () => ({}) };
+window._hestaraUI = {
   segments: () => '', line: (a) => a, label: (x) => x, tokens: {},
   group: (rows) => rows.map((r) => r.value + '|' + (r.label || '')).join('\n'),
 };
 
-const states = (source, p, p2) => ({ 'sensor.casora_tanken_d_e10': { state: String(p), attributes: {
+const states = (source, p, p2) => ({ 'sensor.hestara_tanken_d_e10': { state: String(p), attributes: {
   car_device_id: 'D', radius_km: 5, fuel: 'e10', source, low: p2, high: p, typical: Array(24).fill(p),
   stations: [{ n: 'Nord', b: 'Nord', p, o: true, d: 1, x: 1, y: 1 }, { n: 'Sued', b: 'Sued', p: p2, o: true, d: 2, x: -2, y: -1 }] } } });
 const nbsp = (s) => s.replace(/[\u00a0\u202f]/g, ' ');

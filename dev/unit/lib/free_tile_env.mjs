@@ -1,32 +1,32 @@
 // Shared by the Universal tile's unit tests (freie_kachel.mjs) and the own badge popup's (badge_popup.mjs), without HA.
 //   freeTileEnv()  – a bare window with the modules the popup needs (18-ziele, 22-halten, the core's state words,
 //                    28-free-tile) and an invented house: { F, states, entities, hass, add, src, load }
-//   stubKit()      – window._casoraSoftKit that records sections ({sec, watch}) and returns the layout as given
-//   stubUI()       – window._casoraUI as readable strings (<line>, <note>, <seg>, <slider>, <group>)
+//   stubKit()      – window._hestaraSoftKit that records sections ({sec, watch}) and returns the layout as given
+//   stubUI()       – window._hestaraUI as readable strings (<line>, <note>, <seg>, <slider>, <group>)
 // All devices and names are invented.
 import fs from 'node:fs';
 import assert from 'node:assert/strict';
 
 const ROOT = new URL('../../../', import.meta.url);
 export const src = (p) => fs.readFileSync(new URL(p, ROOT), 'utf8');
-export const load = (p) => new Function(src('custom_components/casora/scripts/local/' + p))();
+export const load = (p) => new Function(src('custom_components/hestara/scripts/local/' + p))();
 
 export function freeTileEnv() {
   globalThis.window = globalThis;
   globalThis.document = { querySelector: () => null, addEventListener: () => {}, createElement: () => ({ style: {}, setAttribute() {}, appendChild() {} }), body: { appendChild() {} }, head: { appendChild() {} } };
   globalThis.addEventListener = () => {};
   globalThis.setTimeout = () => 0;
-  globalThis.casoraLocale = () => 'de-DE';
+  globalThis.hestaraLocale = () => 'de-DE';
   load('18-ziele.js');   // binWords / iconOf for value rows
   load('22-halten.js');  // controls model per domain
-  // The core's state words (casora-core.js _casoraStateText), cut out of the bundle: the real "Geöffnet"/"An" path.
-  const core = src('custom_components/casora/scripts/casora-core.js');
-  const stI = core.indexOf('if (window._casoraStateText) return;');
+  // The core's state words (hestara-core.js _hestaraStateText), cut out of the bundle: the real "Geöffnet"/"An" path.
+  const core = src('custom_components/hestara/scripts/hestara-core.js');
+  const stI = core.indexOf('if (window._hestaraStateText) return;');
   new Function(core.slice(core.lastIndexOf('(function () {', stI), core.indexOf('})();', stI) + 5))();
-  assert.equal(typeof window._casoraStateText, 'function', 'core state text loaded');
+  assert.equal(typeof window._hestaraStateText, 'function', 'core state text loaded');
   load('28-free-tile.js');
-  const F = window._casoraFree;
-  assert.ok(F && window._casoraHold && window._casoraZiele, 'modules loaded');
+  const F = window._hestaraFree;
+  assert.ok(F && window._hestaraHold && window._hestaraZiele, 'modules loaded');
 
   // ── Invented house ──────────────────────────────────────────────────────
   const states = {}, entities = {};
@@ -56,15 +56,15 @@ export function freeTileEnv() {
 }
 
 export function stubKit() {
-  window._casoraSoftKit = {
+  window._hestaraSoftKit = {
     secCard: (watch, code, st) => ({ sec: /sec\("(\w+)"/.exec(code)[1], watch: watch.filter((id) => st[id]) }),
     layout: (o) => o,
   };
-  return window._casoraSoftKit;
+  return window._hestaraSoftKit;
 }
 
 export function stubUI() {
-  const UI = window._casoraUI = window._casoraUI || {};
+  const UI = window._hestaraUI = window._hestaraUI || {};
   UI.line = (main, rest) => '<line>' + main + '|' + (rest || []).join(' · ') + '</line>';
   UI.note = (t) => '<note>' + t + '</note>';
   UI.segments = (items, label) => '<seg ' + (label || '') + '>' + items.map((i) => (i.active ? '*' : '') + i.label + '>' + i.svc.domain + '.' + i.svc.service

@@ -16,10 +16,10 @@ globalThis.document = { querySelector: (q) => (q === 'home-assistant' ? { hass: 
 globalThis.addEventListener = () => {};
 globalThis.customElements = { whenDefined: () => new Promise(() => {}), get: () => null };
 const src = (p) => fs.readFileSync(new URL('../../' + p, import.meta.url), 'utf8');
-new Function(fs.readFileSync(new URL('../../custom_components/casora/scripts/local/00-finder.js', import.meta.url), 'utf8'))();
-new Function(src('custom_components/casora/scripts/local/11-fussball.js'))();
-const K = window._casoraFootball;
-window._casoraUI = { hero: (o) => '<hero>' + o.value + '|' + (o.sub || '') + '</hero>', tokens: { ink: '#000', ink2: '#333', ink3: '#666', font: 'x' } };
+new Function(fs.readFileSync(new URL('../../custom_components/hestara/scripts/local/00-finder.js', import.meta.url), 'utf8'))();
+new Function(src('custom_components/hestara/scripts/local/11-fussball.js'))();
+const K = window._hestaraFootball;
+window._hestaraUI = { hero: (o) => '<hero>' + o.value + '|' + (o.sub || '') + '</hero>', tokens: { ink: '#000', ink2: '#333', ink3: '#666', font: 'x' } };
 
 // ── Sensor wie von Team Tracker (Attribute gekürzt) ──
 const at = (d, h, m) => { const x = new Date(); x.setHours(0, 0, 0, 0); x.setDate(x.getDate() + d); x.setHours(h, m); return x; };
@@ -223,8 +223,8 @@ const ita = sensor({ attrs: { team_id: '162', team_logo: 'https://a.espncdn.com/
   opponent_logo: 'https://a.espncdn.com/i/teamlogos/countries/500/fra.png', league_path: 'all', event_id: '9' } });
 K.data[K.key(K.info(ita))] = { ts: Date.now(), table: g, form: [] };
 const gHtml = K.html('table', ita);
-assert.match(gHtml, /<img class="fl" src="\/casora_assets\/flags\/rect\/it\.svg"/, 'Tabelle: rechteckige Flagge');
-assert.match(K.html('match', ita), /class="cfb-cr fl"><img src="\/casora_assets\/flags\/round\/it\.svg"/, 'Spielkasten: runde Flagge im Kreis');
+assert.match(gHtml, /<img class="fl" src="\/hestara_assets\/flags\/rect\/it\.svg"/, 'Tabelle: rechteckige Flagge');
+assert.match(K.html('match', ita), /class="cfb-cr fl"><img src="\/hestara_assets\/flags\/round\/it\.svg"/, 'Spielkasten: runde Flagge im Kreis');
 assert.deepEqual(g.rows.map((r) => r.id), ['478', '162', '459', '465']);
 assert.equal(g.name, '', '„… Standings“ ist kein Gruppenname');
 assert.equal(K.groupName('2026-2027 Italian Serie A'), '');
@@ -286,7 +286,7 @@ assert.equal(K.logo('/local/x.png'), '/local/x.png');
 {
   const store = {}; const old = globalThis.localStorage;
   globalThis.localStorage = { getItem: (k) => (k in store ? store[k] : null), setItem: (k, v) => { store[k] = v; } };
-  store['casora-fb-logo:https://a.espncdn.com/i/teamlogos/soccer/500/999.png'] = 'data:image/png;base64,QQ==';
+  store['hestara-fb-logo:https://a.espncdn.com/i/teamlogos/soccer/500/999.png'] = 'data:image/png;base64,QQ==';
   assert.equal(K.logo('https://a.espncdn.com/i/teamlogos/soccer/500/999.png'), 'data:image/png;base64,QQ==', 'gemerktes Wappen sofort');
   globalThis.localStorage = old;
 }
@@ -294,16 +294,16 @@ assert.equal(K.flag('https://a.espncdn.com/i/teamlogos/countries/500/ita.png'), 
 assert.equal(K.flag('https://a.espncdn.com/i/teamlogos/countries/500/eng.png'), 'gb-eng');
 assert.equal(K.flag('https://a.espncdn.com/i/teamlogos/countries/500/rom.png'), 'ro', 'ESPN-Eigenname (rom) → ro');
 assert.equal(K.flag('https://a.espncdn.com/i/teamlogos/soccer/500/111.png'), null, 'Vereinswappen bleibt');
-assert.equal(K.img('https://a.espncdn.com/i/teamlogos/countries/500/fra.png', 'round'), '/casora_assets/flags/round/fr.svg');
-assert.equal(K.img('https://a.espncdn.com/i/teamlogos/countries/500/fra.png', 'rect'), '/casora_assets/flags/rect/fr.svg');
+assert.equal(K.img('https://a.espncdn.com/i/teamlogos/countries/500/fra.png', 'round'), '/hestara_assets/flags/round/fr.svg');
+assert.equal(K.img('https://a.espncdn.com/i/teamlogos/countries/500/fra.png', 'rect'), '/hestara_assets/flags/rect/fr.svg');
 assert.equal(K.img('https://a.espncdn.com/i/teamlogos/soccer/500/111.png', 'round'), 'https://a.espncdn.com/combiner/i?img=/i/teamlogos/soccer/500/111.png&w=128&h=128');
 assert.equal(K.img('https://a.espncdn.com/i/teamlogos/countries/500/xyz.png', 'round'), 'https://a.espncdn.com/combiner/i?img=/i/teamlogos/countries/500/xyz.png&w=128&h=128', 'unbekanntes Land: ESPN-Bild (verkleinert)');
 // Jede zugeordnete Flagge liegt in beiden Formen bei.
-const modSrc = src('custom_components/casora/scripts/local/11-fussball.js');
+const modSrc = src('custom_components/hestara/scripts/local/11-fussball.js');
 const isos = [...new Set(/var FLAG = pairs\('([^']+)'\)/.exec(modSrc)[1].split('|').map((p) => p.split('=')[1]))];
 assert.ok(isos.length > 150, 'Flaggenliste');
 for (const iso of isos) for (const shape of ['round', 'rect']) {
-  assert.ok(fs.existsSync(new URL('../../custom_components/casora/assets/flags/' + shape + '/' + iso + '.svg', import.meta.url)), shape + '/' + iso + '.svg fehlt');
+  assert.ok(fs.existsSync(new URL('../../custom_components/hestara/assets/flags/' + shape + '/' + iso + '.svg', import.meta.url)), shape + '/' + iso + '.svg fehlt');
 }
 const itaHtml = K.html('table', sensor());  // ohne Daten: lädt noch
 assert.match(itaHtml, /Wird geladen/);
@@ -318,10 +318,10 @@ assert.deepEqual(Object.keys(cfg.custom_fields.left.card.custom_fields), ['table
 assert.deepEqual(Object.keys(cfg.custom_fields.right.card.custom_fields), ['form']);
 assert.match(cfg.extra_styles, /"hero hero" "match match" "left right"/);
 { // #107 v3 popup: phone (one column) shows match and form above the table; desktop keeps table left, match right.
-  const keepUI = window._casoraUI;
-  window._casoraUI = Object.assign({}, keepUI, { v3: () => true, stage: (t, o) => o.html, colsMark: () => '' });
+  const keepUI = window._hestaraUI;
+  window._hestaraUI = Object.assign({}, keepUI, { v3: () => true, stage: (t, o) => o.html, colsMark: () => '' });
   const c3 = K.popup(S);
-  window._casoraUI = keepUI;
+  window._hestaraUI = keepUI;
   assert.deepEqual(Object.keys(c3.custom_fields.left.card.custom_fields), ['table']);
   assert.deepEqual(Object.keys(c3.custom_fields.right.card.custom_fields), ['match', 'form']);
   const areas = c3.styles.grid.find((g) => g['grid-template-areas'])['grid-template-areas'];
@@ -330,8 +330,8 @@ assert.match(cfg.extra_styles, /"hero hero" "match match" "left right"/);
   assert.match(c3.extra_styles, /min-width: 761px\) \{ #container \{ grid-template-areas: "head head" "right left" !important/, 'desktop: match/form left, table right (same order as the phone)');
   // Text size 130 %: the zoom doubles the middle column's share, so the names ("FC Nordhafen") were cut at three lines.
   const mid = c3.custom_fields.right.card.extra_styles;
-  assert.match(mid, /\.cfb-mr\{grid-template-columns:minmax\(0,1fr\) calc\(120px \/ var\(--casora-tz,1\) \/ var\(--casora-tz,1\)\) minmax\(0,1fr\) !important/, 'middle column shrinks with the zoom');
-  assert.match(mid, /\.cfb-big\{font-size:calc\(clamp\(28px,4vw,36px\) \/ var\(--casora-tz,1\)\) !important/, 'time keeps its screen size');
+  assert.match(mid, /\.cfb-mr\{grid-template-columns:minmax\(0,1fr\) calc\(120px \/ var\(--hestara-tz,1\) \/ var\(--hestara-tz,1\)\) minmax\(0,1fr\) !important/, 'middle column shrinks with the zoom');
+  assert.match(mid, /\.cfb-big\{font-size:calc\(clamp\(28px,4vw,36px\) \/ var\(--hestara-tz,1\)\) !important/, 'time keeps its screen size');
 }
 assert.match(K.html('hero', S), /Platz 7\|Serie A · 14 Punkte/);
 assert.ok(!/TV/.test(K.html('match', S)), 'kein US-TV-Sender');
@@ -362,47 +362,47 @@ K.data = {};
 assert.match(K.html('table', S), /Wird geladen/);
 
 // Vorlage: Popup-Ausdruck und Kachel-Ausdrücke laufen.
-const T = JSON.parse(src('dashboards/casora/button_card_templates.json'));
+const T = JSON.parse(src('dashboards/hestara/button_card_templates.json'));
 const run = (expr, args) => new Function(...Object.keys(args), expr.trim().replace(/^\[\[\[/, '').replace(/\]\]\]$/, ''))(...Object.values(args));
-assert.equal(run(T.casora_popup_football.tap_action.casora_popup.content, { entity: S }).type, 'custom:button-card');
-assert.equal(run(T.casora_football.hidden, { entity: live, variables: V('live') }), false);
-assert.equal(run(T.casora_football.hidden, { entity: inH(1), variables: V('live') }), true);
-assert.equal(run(T.casora_football.hidden, { entity: S, variables: { enabled: false } }), true);
-assert.equal(run(T.casora_football.entity_picture, { entity: S, variables: {} }), K.img(S.attributes.team_logo, 'round'));
+assert.equal(run(T.hestara_popup_football.tap_action.hestara_popup.content, { entity: S }).type, 'custom:button-card');
+assert.equal(run(T.hestara_football.hidden, { entity: live, variables: V('live') }), false);
+assert.equal(run(T.hestara_football.hidden, { entity: inH(1), variables: V('live') }), true);
+assert.equal(run(T.hestara_football.hidden, { entity: S, variables: { enabled: false } }), true);
+assert.equal(run(T.hestara_football.entity_picture, { entity: S, variables: {} }), K.img(S.attributes.team_logo, 'round'));
 { // Modul noch nicht geladen: gemerktes Wappen aus dem Browser, sonst das Standard-Symbol.
-  const keepK = globalThis._casoraFootball, keepLS = globalThis.localStorage, keepIcon = globalThis.casoraIconUrl;
-  globalThis._casoraFootball = undefined; globalThis.casoraIconUrl = () => 'icon';
-  globalThis.localStorage = { getItem: (k) => (k === 'casora-fb-logo:' + S.attributes.team_logo ? 'data:image/png;base64,QQ==' : null) };
-  assert.equal(run(T.casora_football.entity_picture, { entity: S, variables: {} }), 'data:image/png;base64,QQ==', 'Wappen sofort, bevor das Modul lädt');
+  const keepK = globalThis._hestaraFootball, keepLS = globalThis.localStorage, keepIcon = globalThis.hestaraIconUrl;
+  globalThis._hestaraFootball = undefined; globalThis.hestaraIconUrl = () => 'icon';
+  globalThis.localStorage = { getItem: (k) => (k === 'hestara-fb-logo:' + S.attributes.team_logo ? 'data:image/png;base64,QQ==' : null) };
+  assert.equal(run(T.hestara_football.entity_picture, { entity: S, variables: {} }), 'data:image/png;base64,QQ==', 'Wappen sofort, bevor das Modul lädt');
   globalThis.localStorage = { getItem: () => null };
-  assert.equal(run(T.casora_football.entity_picture, { entity: S, variables: {} }), 'icon');
-  globalThis._casoraFootball = keepK; globalThis.localStorage = keepLS; globalThis.casoraIconUrl = keepIcon;
+  assert.equal(run(T.hestara_football.entity_picture, { entity: S, variables: {} }), 'icon');
+  globalThis._hestaraFootball = keepK; globalThis.localStorage = keepLS; globalThis.hestaraIconUrl = keepIcon;
 }
-assert.equal(run(T.casora_football.variables.active_override, { entity: live, variables: {} }), true, 'Vorlage: live aktiv');
-assert.equal(run(T.casora_football.variables.active_override, { entity: sensor({ attrs: { date: at(3, 20, 45).toISOString() } }), variables: {} }), false, 'Vorlage: Spiel in 3 Tagen nicht aktiv');
+assert.equal(run(T.hestara_football.variables.active_override, { entity: live, variables: {} }), true, 'Vorlage: live aktiv');
+assert.equal(run(T.hestara_football.variables.active_override, { entity: sensor({ attrs: { date: at(3, 20, 45).toISOString() } }), variables: {} }), false, 'Vorlage: Spiel in 3 Tagen nicht aktiv');
 
 // ── Studio-Assistent: Team-Tracker-Sensoren (ohne Gerät) werden Fußball-Kacheln auf der Startseite ──
-new Function(src('custom_components/casora/panel/casora-panel-assist.js'))();
+new Function(src('custom_components/hestara/panel/hestara-panel-assist.js'))();
 const hass = { states: { 'sensor.team_a': S, 'sensor.temp': { entity_id: 'sensor.temp', state: '20', attributes: {} } },
   entities: { 'sensor.team_a': { entity_id: 'sensor.team_a', platform: 'teamtracker' }, 'sensor.temp': { entity_id: 'sensor.temp' } },
   devices: {}, areas: {} };
 const rooms = [{ name: 'Zuhause', path: 'home', tiles: [] }, { name: 'Küche', path: 'kueche', tiles: [] }];
-const types = [{ id: 'casora_football', label: 'Football' }];
-const sug = window.casoraAssist.suggest(hass, rooms, types);
-assert.deepEqual(sug.map((x) => [x.entity, x.type, x.room]), [['sensor.team_a', 'casora_football', 'Zuhause']]);
+const types = [{ id: 'hestara_football', label: 'Football' }];
+const sug = window.hestaraAssist.suggest(hass, rooms, types);
+assert.deepEqual(sug.map((x) => [x.entity, x.type, x.room]), [['sensor.team_a', 'hestara_football', 'Zuhause']]);
 // Schon auf einer Kachel: kein Vorschlag.
 const used = [{ name: 'Zuhause', path: 'home', tiles: [{ entity: 'sensor.team_a' }] }];
-assert.equal(window.casoraAssist.suggest(hass, used, types).length, 0);
+assert.equal(window.hestaraAssist.suggest(hass, used, types).length, 0);
 
 console.log('fussball: ok');
 
 // T17 (test 2): English shows the kick-off like the clock ("8:45 PM"), German stays "20:45".
 {
-  const was = window.casoraLocale;
-  window.casoraLocale = () => 'en-US';
+  const was = window.hestaraLocale;
+  window.hestaraLocale = () => 'en-US';
   assert.match(K.tile(sensor()), / 8:45\s?PM · /, 'English: 12-hour time like the clock');
-  window.casoraLocale = () => 'de-DE';
+  window.hestaraLocale = () => 'de-DE';
   assert.match(K.tile(sensor()), / 20:45 · /, 'German: 24-hour time');
-  window.casoraLocale = was;
+  window.hestaraLocale = was;
   console.log('fussball: time format ok');
 }

@@ -14,7 +14,7 @@ import assert from 'node:assert/strict';
 globalThis.window = globalThis;
 globalThis.trLabel = (t) => t;
 
-const src = fs.readFileSync(new URL('../../custom_components/casora/panel/casora-panel.js', import.meta.url), 'utf8');
+const src = fs.readFileSync(new URL('../../custom_components/hestara/panel/hestara-panel.js', import.meta.url), 'utf8');
 const method = (head) => {
   const at = src.indexOf('\n  ' + head);
   assert.ok(at > 0, head + ' nicht gefunden');
@@ -29,7 +29,7 @@ const tick = () => new Promise((r) => setTimeout(r, 0));
   let release;
   const runs = [];
   const panel = {
-    _state: { compact: { rooms: [] } }, _saveBlocked: false, _dashUrl: 'casora-a', _stateUrl: 'casora-a',
+    _state: { compact: { rooms: [] } }, _saveBlocked: false, _dashUrl: 'hestara-a', _stateUrl: 'hestara-a',
     _pair: null, _status() {}, _log() {}, _markDirty() {}, _isDirty: () => true,
     _print: () => 'x', _syncFilterOptions: async () => {},
     _saveRun(s, url, pair) { runs.push([s, url, pair]); return new Promise((r) => { release = r; }); },
@@ -46,7 +46,7 @@ const tick = () => new Promise((r) => setTimeout(r, 0));
   assert.equal(await p2, true, 'wartet und meldet das Ergebnis des laufenden');
   assert.equal(runs.length, 1, 'nichts mehr offen → kein zweiter Lauf');
   assert.equal(panel._saving, false, 'Sperre gelöst');
-  assert.equal(runs[0][1], 'casora-a', 'url_path vom Start');
+  assert.equal(runs[0][1], 'hestara-a', 'url_path vom Start');
 
   // Fehler im Lauf: Sperre trotzdem gelöst.
   panel._saveRun = async () => { throw new Error('kaputt'); };
@@ -61,7 +61,7 @@ const tick = () => new Promise((r) => setTimeout(r, 0));
     'return async function (s, url_path, pair) {' + method('async _saveRun(s, url_path, pair) {') + '\n};')(
     (o, keys) => { const r = { ...o }; keys.forEach((k) => delete r[k]); return r; },
     JSON.stringify, (o) => JSON.parse(JSON.stringify(o)),
-    () => ({ views: [{ path: 'x' }] }), () => {}, () => {}, (c) => c, 'casora_fp');
+    () => ({ views: [{ path: 'x' }] }), () => {}, () => {}, (c) => c, 'hestara_fp');
   const mk = () => {
     const s = { surface: 'mobile', compact: { rooms: [] }, templates: {}, extras: {}, scaffold: {} };
     const B = { surface: 'mobile', compact: { rooms: [] } };
@@ -79,23 +79,23 @@ const tick = () => new Promise((r) => setTimeout(r, 0));
   {
     const { s, B, writes, panel } = mk();
     panel._ws = async () => { panel._state = B; return { views: [] }; };
-    assert.equal(await run.call(panel, s, 'casora-a', null), false, 'abgebrochen');
+    assert.equal(await run.call(panel, s, 'hestara-a', null), false, 'abgebrochen');
     assert.equal(writes.length, 0, 'nichts gespeichert');
   }
   // Wechsel während des Absendens: gespeichert, aber _raw/_clean des neuen Dashboards bleiben.
   {
     const { s, B, writes, panel } = mk();
     panel._hass.callWS = async (m) => { writes.push(m); panel._state = B; panel._raw = { mine: 'B' }; panel._clean = 'B'; };
-    assert.equal(await run.call(panel, s, 'casora-a', null), true);
+    assert.equal(await run.call(panel, s, 'hestara-a', null), true);
     assert.equal(writes.length, 1);
-    assert.equal(writes[0].url_path, 'casora-a', 'an A gespeichert');
+    assert.equal(writes[0].url_path, 'hestara-a', 'an A gespeichert');
     assert.deepEqual(panel._raw, { mine: 'B' }, '_raw von B unberührt');
     assert.equal(panel._clean, 'B', '_clean von B unberührt');
   }
   // Normalfall: _raw und _clean werden gesetzt.
   {
     const { s, panel } = mk();
-    assert.equal(await run.call(panel, s, 'casora-a', null), true);
+    assert.equal(await run.call(panel, s, 'hestara-a', null), true);
     assert.deepEqual(panel._raw, { views: [{ path: 'x' }] });
     assert.equal(panel._clean, 'p');
   }
@@ -105,7 +105,7 @@ const tick = () => new Promise((r) => setTimeout(r, 0));
     const asked = [];
     panel._ws = async () => ({ views: [{ path: 'other-window' }] });
     panel._askSaveConflict = async () => { asked.push(1); return pick; };
-    assert.equal(await run.call(panel, s, 'casora-a', null), sent === 1, 'conflict ' + pick);
+    assert.equal(await run.call(panel, s, 'hestara-a', null), sent === 1, 'conflict ' + pick);
     assert.equal(asked.length, 1, 'asked once (' + pick + ')');
     assert.equal(writes.length, sent, 'writes (' + pick + ')');
     assert.equal(panel._reloadAfterSave, reload, 'reload flag (' + pick + ')');
@@ -114,7 +114,7 @@ const tick = () => new Promise((r) => setTimeout(r, 0));
   {
     const { s, panel } = mk();
     panel._askSaveConflict = async () => { throw new Error('no question without a conflict'); };
-    assert.equal(await run.call(panel, s, 'casora-a', null), true, 'unchanged elsewhere: no question');
+    assert.equal(await run.call(panel, s, 'hestara-a', null), true, 'unchanged elsewhere: no question');
   }
   // Zwischen Bauen von cfg und Absenden liegt kein await mehr (Handy-Hälfte wird vorher gelesen).
   const body = method('async _saveRun(s, url_path, pair) {');
@@ -157,7 +157,7 @@ const tick = () => new Promise((r) => setTimeout(r, 0));
   };
   {
     const { calls, panel } = mk(true);
-    await create.call(panel, 'casora-neu', 'Neu', []);
+    await create.call(panel, 'hestara-neu', 'Neu', []);
     assert.deepEqual(calls.map((c) => c.type),
       ['lovelace/dashboards/create', 'lovelace/config/save', 'lovelace/dashboards/delete'], 'angelegt → wieder gelöscht');
     assert.equal(calls[2].dashboard_id, 'dash1');
@@ -165,7 +165,7 @@ const tick = () => new Promise((r) => setTimeout(r, 0));
   {
     const { calls, panel } = mk(false);
     panel._flowDone = () => { throw new Error('Anzeige'); };   // Fehler nach dem Speichern: Dashboard bleibt
-    await create.call(panel, 'casora-neu', 'Neu', []);
+    await create.call(panel, 'hestara-neu', 'Neu', []);
     assert.ok(!calls.some((c) => c.type === 'lovelace/dashboards/delete'), 'gespeichertes Dashboard bleibt');
   }
 }

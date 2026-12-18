@@ -1,4 +1,4 @@
-// @deckt: custom_components/casora/scripts/local/46-screensaver.js#mount
+// @deckt: custom_components/hestara/scripts/local/46-screensaver.js#mount
 // Screensaver mount (46-screensaver.js): a preview the Studio drew again leaves its old box behind. Its timer and its
 // repaint listener must go with it (the Studio never calls destroy), and destroy twice must not take another mount's
 // listener with it.
@@ -18,11 +18,11 @@ const box = {
   window: win, document: doc, console, Intl, Date, Math, parseFloat, isFinite, isNaN, parseInt, String, Number, JSON, Object, Array,
   setInterval: (fn) => { const id = nextId++; timers.set(id, fn); return id; },
   clearInterval: (id) => { timers.delete(id); },
-  location: { search: '?casora_saver=0', pathname: '/' },
+  location: { search: '?hestara_saver=0', pathname: '/' },
 };
 vm.createContext(box);
-vm.runInContext(read('custom_components/casora/scripts/local/46-screensaver.js'), box);
-const S = win._casoraSaver;
+vm.runInContext(read('custom_components/hestara/scripts/local/46-screensaver.js'), box);
+const S = win._hestaraSaver;
 const host = () => ({ isConnected: true, innerHTML: '', firstElementChild: null, getRootNode() { return doc; } });
 // Repaint listeners are seen through the data path: a forecast that arrives calls every listener once.
 let calls = 0, fc = 0;

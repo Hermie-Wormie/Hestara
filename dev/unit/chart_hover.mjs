@@ -1,18 +1,18 @@
-// casora-chart reading under the pointer (owner, 06./07.11.2026: „the charts stutter a bit“ while reading a value).
+// hestara-chart reading under the pointer (owner, 06./07.11.2026: „the charts stutter a bit“ while reading a value).
 //   1. The same point again writes nothing: a pointer moves a few px per event, a point lies every ~3 px – every move
 //      rewrote the readout, the popup's number and the hair line (measured: 456 moves → 3193 paints, 1988 after).
 //   2. A redraw (a new value from the history stream, a resize) continues a reading in progress at the same place: it
 //      fell back to „Jetzt“ and dropped the hair line until the pointer moved again (r594 in the browser).
 //   node dev/unit/chart_hover.mjs
-// @deckt: custom_components/casora/scripts/casora-chart.js#_bind,_draw
+// @deckt: custom_components/hestara/scripts/hestara-chart.js#_bind,_draw
 import fs from 'node:fs';
 import assert from 'node:assert/strict';
 
 let Chart = null;
-const win = { casoraLocale: () => 'de', casoraTr: (s) => s, casoraEsc: (s) => String(s) };
-new Function('window', 'customElements', 'HTMLElement', 'document', fs.readFileSync(new URL('../../custom_components/casora/scripts/casora-chart.js', import.meta.url), 'utf8'))(
+const win = { hestaraLocale: () => 'de', hestaraTr: (s) => s, hestaraEsc: (s) => String(s) };
+new Function('window', 'customElements', 'HTMLElement', 'document', fs.readFileSync(new URL('../../custom_components/hestara/scripts/hestara-chart.js', import.meta.url), 'utf8'))(
   win, { get: () => null, define: (n, c) => { Chart = c; } }, class {}, {});
-assert.ok(Chart, 'casora-chart class defined');
+assert.ok(Chart, 'hestara-chart class defined');
 const P = Chart.prototype;
 
 // A plot 300 px wide with 100 points (one every 3 px), at x = 0 on the page.

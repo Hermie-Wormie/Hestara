@@ -1,13 +1,13 @@
 // @zustand: arbeit
 // @parallel: ui
-// Gewünscht (05.10.2026): Die Liste unter der Welle (Casora-Look, Desktop/Tablet) ist offen, sobald
+// Gewünscht (05.10.2026): Die Liste unter der Welle (Hestara-Look, Desktop/Tablet) ist offen, sobald
 // etwas läuft – auch nach dem Neuladen. Selbst zugeklappt (Escape/Welle) bleibt sie auf
 // diesem Gerät zu, auch nach dem Neuladen, bis eine NEUE Wiedergabe startet. Schließt sie sich von
 // selbst (nichts läuft mehr), zählt das nicht als „zu“. Nur im Browser, gespeichert wird nichts.
-import { open, casoraDashboard, dashboard, fakeStates, check, need, finish } from './lib.mjs';
+import { open, hestaraDashboard, dashboard, fakeStates, check, need, finish } from './lib.mjs';
 
-const dash = await casoraDashboard((d) => /"casora_room"/.test(JSON.stringify(d.config)));
-await need('Casora-Dashboard mit Raumkarte', dash);
+const dash = await hestaraDashboard((d) => /"hestara_room"/.test(JSON.stringify(d.config)));
+await need('Hestara-Dashboard mit Raumkarte', dash);
 
 const IDS = ['media_player.qa_welle_1', 'media_player.qa_welle_2', 'media_player.qa_welle_3'];
 
@@ -16,7 +16,7 @@ const INIT = (ids) => {
   const fix = (o) => {
     if (!o || typeof o !== 'object') return;
     if (Array.isArray(o)) { o.forEach(fix); return; }
-    if (o.variables && [].concat(o.template || []).includes('casora_room')) {
+    if (o.variables && [].concat(o.template || []).includes('hestara_room')) {
       o.variables.show_now_playing = true;
       ids.forEach((id, i) => { o.variables['media_player_' + (i + 1)] = id; });
     }
@@ -26,7 +26,7 @@ const INIT = (ids) => {
   WebSocket.prototype.addEventListener = function (t, fn, opt) {
     if (t !== 'message') return add.call(this, t, fn, opt);
     return add.call(this, t, function (ev) {
-      if (typeof ev.data === 'string' && ev.data.includes('"casora_room"') && ev.data.includes('"views"')) {
+      if (typeof ev.data === 'string' && ev.data.includes('"hestara_room"') && ev.data.includes('"views"')) {
         try { const d = JSON.parse(ev.data); fix(d); ev = new MessageEvent('message', { data: JSON.stringify(d) }); } catch (e) { /* unverändert */ }
       }
       return fn.call(this, ev);
@@ -40,15 +40,15 @@ const player = (title, i) => ({ state: 'playing', attributes: { friendly_name: '
   supported_features: 4127295 } });
 
 
-const { page, context } = await open({ width: 1440, height: 900, dark: false, theme: 'Casora', scale: 1, welleAuto: true });
+const { page, context } = await open({ width: 1440, height: 900, dark: false, theme: 'Hestara', scale: 1, welleAuto: true });
 await context.addInitScript(INIT, IDS);
-const menu = () => page.evaluate(() => !!document.querySelector('.casora-welle-menu'));
-const memo = () => page.evaluate(() => { try { return JSON.parse(localStorage.getItem('casora.welle.offen') || 'null'); } catch (e) { return null; } });
+const menu = () => page.evaluate(() => !!document.querySelector('.hestara-welle-menu'));
+const memo = () => page.evaluate(() => { try { return JSON.parse(localStorage.getItem('hestara.welle.offen') || 'null'); } catch (e) { return null; } });
 const until = async (fn, want, ms = 6000) => { const t = Date.now(); let v; while (Date.now() - t < ms) { v = await fn(); if (v === want) return v; await page.waitForTimeout(250); } return v; };
 const play = (a, b) => fakeStates(page, { [IDS[0]]: a ? player(a, 1) : { state: 'off' }, [IDS[1]]: b ? player(b, 2) : { state: 'off' }, [IDS[2]]: { state: 'off' } }, { sticky: true });
 
 await dashboard(page, dash.url);
-await page.evaluate(() => localStorage.removeItem('casora.welle.offen'));
+await page.evaluate(() => localStorage.removeItem('hestara.welle.offen'));
 await play('Erster Titel', 'Zweiter Titel');
 await check('Läuft etwas: Liste öffnet von selbst', await until(menu, true));
 

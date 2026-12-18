@@ -1,6 +1,6 @@
 // @zustand: arbeit
 // @parallel: ui
-// @deckt: custom_components/casora/scripts/local/02-devices.js#_casoraPrint
+// @deckt: custom_components/hestara/scripts/local/02-devices.js#_hestaraPrint
 // Owner 05.11.2026 (iPhone screenshot, v3 popup of a Bambu Lab printer): with the camera switched off („Kamera
 // aktivieren“ off, ha-bambulab then drops the camera entity) the camera area showed HA's yellow warning „Entität nicht
 // gefunden“; the stage's dial at the top looked clipped. Expected (phone 393, desktop 1440), at rest, for the test house's
@@ -10,16 +10,16 @@
 //  - opened with the camera off: the same
 //  - the stage (dial and its word) stays whole inside the sheet in each case.
 //   R572_SHOTS=<dir> R572_TAG=<name>: picture of the phone popup after switching the camera off.
-import { open, usePage, casoraDashboard, dashboard, fakeStates, check, need, finish, atFinish } from './lib.mjs';
+import { open, usePage, hestaraDashboard, dashboard, fakeStates, check, need, finish, atFinish } from './lib.mjs';
 
-const d = await casoraDashboard();
-await need('ein Casora-Dashboard', d);
+const d = await hestaraDashboard();
+await need('ein Hestara-Dashboard', d);
 
 const findPrinter = (page) => page.evaluate(() => {
   const h = document.querySelector('home-assistant').hass, R = h.entities;
   const ids = Object.keys(R).filter((x) => R[x].translation_key === 'stage' && h.states[x]).sort();
   for (const id of ids) {
-    const c = window._casoraPrint && window._casoraPrint.auto(h.states[id], h);
+    const c = window._hestaraPrint && window._hestaraPrint.auto(h.states[id], h);
     if (c && c.status && c.cam && c.camSw && h.states[c.cam] && h.states[c.camSw]) return Object.assign({ stage: id }, c);
   }
   return null;
@@ -29,23 +29,23 @@ const openPrinter = (page, id) => page.evaluate((id) => {
   const old = ha.shadowRoot.getElementById('qa-r572');
   if (old) old.remove();
   return window.loadCardHelpers().then((hp) => {
-    const el = hp.createCardElement({ type: 'custom:button-card', template: 'casora_3d_printer', entity: id });
+    const el = hp.createCardElement({ type: 'custom:button-card', template: 'hestara_3d_printer', entity: id });
     el.id = 'qa-r572'; el.hass = ha.hass; el.style.cssText = 'position:fixed;left:20px;top:300px;width:200px;height:140px;z-index:99990;';
     ha.shadowRoot.appendChild(el);
   });
 }, id);
 const tap = (page) => page.evaluate(() => document.querySelector('home-assistant').shadowRoot.getElementById('qa-r572')
   ._handleAction({ detail: { action: 'tap' } }, { isIcon: false }));
-const closePopup = async (page) => { await page.evaluate(() => { try { window.casoraPopup && window.casoraPopup.close(); } catch (e) { /* closed */ } }); await page.waitForTimeout(800); };
+const closePopup = async (page) => { await page.evaluate(() => { try { window.hestaraPopup && window.hestaraPopup.close(); } catch (e) { /* closed */ } }); await page.waitForTimeout(800); };
 
 const info = (page) => page.evaluate(() => {
-  const s = window.casoraPopup && window.casoraPopup.surface;
+  const s = window.hestaraPopup && window.hestaraPopup.surface;
   if (!s) return null;
   const vis = (e) => { const r = e.getBoundingClientRect(); return r.width > 0 && r.height > 0; };
   const leaves = window.__pierce('*', s).filter((e) => e.children.length === 0 && vis(e)).map((e) => (e.textContent || '').trim()).filter(Boolean);
   const warn = window.__pierce('hui-warning', s).filter(vis).length + leaves.filter((t) => /nicht gefunden|not found/i.test(t)).length;
   const pic = window.__pierce('hui-picture-entity-card', s).filter(vis).length;
-  const st = window.__pierce('[data-casora-stage]', s).find(vis), dl = st && st.querySelector('.hui-dl');
+  const st = window.__pierce('[data-hestara-stage]', s).find(vis), dl = st && st.querySelector('.hui-dl');
   const sr = s.getBoundingClientRect(), dr = (dl || st) ? (dl || st).getBoundingClientRect() : null;
   // The dial's top must lie inside the sheet and not under a parent that clips it.
   let clip = null;
@@ -58,7 +58,7 @@ const info = (page) => page.evaluate(() => {
 });
 
 for (const [mode, w, h] of [['phone', 393, 852], ['desk', 1440, 1000]]) {
-  const { page } = await open({ width: w, height: h, theme: 'Casora', mobile: mode === 'phone' });
+  const { page } = await open({ width: w, height: h, theme: 'Hestara', mobile: mode === 'phone' });
   usePage(page);
   await dashboard(page, d.url, 3);
   const c = await findPrinter(page);

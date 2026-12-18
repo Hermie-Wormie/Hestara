@@ -5,7 +5,7 @@ import fs from 'node:fs';
 import assert from 'node:assert/strict';
 
 const read = (p) => fs.readFileSync(new URL('../../' + p, import.meta.url), 'utf8');
-const T = JSON.parse(read('dashboards/casora/button_card_templates.json'));
+const T = JSON.parse(read('dashboards/hestara/button_card_templates.json'));
 const all = JSON.stringify(T);
 
 // 1. Every list of air quality sensors passed to the popup has CO next to CO2.
@@ -15,8 +15,8 @@ lists.forEach((l) => assert.ok(/aqi_entity_co2,[^,]*aqi_entity_co\]/.test(l), 'C
 console.log('ok CO in', lists.length, 'sensor lists');
 
 // 2. The popup's threshold function: CO gets 9/35/100 ppm, CO2 keeps its own. (Its compact copy for the tiles of
-// the renderer without window._casoraUI went with that renderer, HACS review 5.)
-const m = T.casora_climate_popup.tap_action.casora_popup.content.match(/const sensorThresh = \(eid\) => \{[\s\S]*?\n {2}\};/);
+// the renderer without window._hestaraUI went with that renderer, HACS review 5.)
+const m = T.hestara_climate_popup.tap_action.hestara_popup.content.match(/const sensorThresh = \(eid\) => \{[\s\S]*?\n {2}\};/);
 assert.ok(m, 'sensorThresh found');
 const src = m[0];
 const limits = (f) => (eid) => { const r = f(eid); return { good: r.good, moderate: r.moderate, high: r.high }; };
@@ -36,6 +36,6 @@ assert.ok(co >= 6, 'CO checks: ' + co);
 console.log('ok CO checks:', co);
 
 // 4. Studio: the field and the phone's room-to-chips list.
-assert.ok(read('custom_components/casora/panel/casora-panel.js').includes('E("aqi_entity_co", "CO", ["sensor"]), classes: ["carbon_monoxide"]'), 'Studio field');
-assert.ok(read('custom_components/casora/scripts/casora-core.js').includes("'aqi_entity_co2', 'aqi_entity_co']"), 'phone room list');
+assert.ok(read('custom_components/hestara/panel/hestara-panel.js').includes('E("aqi_entity_co", "CO", ["sensor"]), classes: ["carbon_monoxide"]'), 'Studio field');
+assert.ok(read('custom_components/hestara/scripts/hestara-core.js').includes("'aqi_entity_co2', 'aqi_entity_co']"), 'phone room list');
 console.log('air_quality_co: ok');

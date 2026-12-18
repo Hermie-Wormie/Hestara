@@ -1,17 +1,17 @@
-// Studio fields of the vacuum tile (find.vac) use the card's own field table (casoraDevice.vacuumFields), so a
+// Studio fields of the vacuum tile (find.vac) use the card's own field table (hestaraDevice.vacuumFields), so a
 // key added for one integration (Dreame, issue #33) also fills the Studio's "Automatic: …". All entities invented.
 //   node dev/unit/vacuum_studio_fields.mjs
 import fs from 'node:fs';
 import assert from 'node:assert/strict';
 
-const read = (p) => fs.readFileSync(new URL('../../custom_components/casora/' + p, import.meta.url), 'utf8');
+const read = (p) => fs.readFileSync(new URL('../../custom_components/hestara/' + p, import.meta.url), 'utf8');
 const window = {};
 new Function('window', 'document', read('scripts/local/00-finder.js'))(window, { querySelector: () => null });
-const CD = window.casoraDevice;
-assert.ok(CD && CD.vacuumFields, 'casoraDevice.vacuumFields');
+const CD = window.hestaraDevice;
+assert.ok(CD && CD.vacuumFields, 'hestaraDevice.vacuumFields');
 
 // Every Studio vacuum field names a field of the table.
-const panel = read('panel/casora-panel.js');
+const panel = read('panel/hestara-panel.js');
 const studio = [...panel.matchAll(/find: \{ vac: "([A-Za-z]+)" \}/g)].map((m) => m[1]);
 assert.deepEqual(studio, ['status', 'room', 'progress', 'area', 'battery', 'dnd', 'drying'], 'Studio vacuum fields');
 studio.forEach((n) => assert.ok(CD.vacuumFields[n], 'table knows ' + n));
@@ -19,7 +19,7 @@ studio.forEach((n) => assert.ok(CD.vacuumFields[n], 'table knows ' + n));
 // The card no longer keeps its own copy.
 assert.doesNotMatch(read('scripts/local/02-devices.js'), /var VFIND = \{/, 'no second vacuum table in 02-devices.js');
 
-// Lookup as the Studio does it (casora-panel-types.js found(): map with siblings): Dreame keys and the dock.
+// Lookup as the Studio does it (hestara-panel-types.js found(): map with siblings): Dreame keys and the dock.
 const hass = { devices: { robot: { id: 'robot', name: 'Robot' }, dock: { id: 'dock', name: 'Robot Dock', via_device_id: 'robot' } },
   entities: {}, states: {} };
 const reg = (dev, domain, key, state) => {

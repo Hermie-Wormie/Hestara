@@ -7,11 +7,11 @@
 // und die gelöschte nicht mehr; nach neuem Laden zeigt das Dashboard die neue Kachel in der
 // Kachelreihe, ohne Fehlerkarte. Schreibt ins Prüf-Dashboard – am Ende wird der vorherige
 // Stand beider Dashboards zurückgeschrieben.
-import { open, studio, casoraDashboard, dashboard, check, need, finish, usePage, atFinish } from './lib.mjs';
+import { open, studio, hestaraDashboard, dashboard, check, need, finish, usePage, atFinish } from './lib.mjs';
 import { ws } from '../ws.mjs';
 
-const dash = await casoraDashboard();
-await need('Casora-Dashboard', dash);
+const dash = await hestaraDashboard();
+await need('Hestara-Dashboard', dash);
 const URLS = [dash.url, dash.phone && dash.phone.url].filter(Boolean);
 const saved0 = {};
 { const c = await ws(); for (const u of URLS) saved0[u] = await c.cmd({ type: 'lovelace/config', url_path: u }); c.close(); }
@@ -29,7 +29,7 @@ try {
 
   // Raum (nicht „Zuhause“) mit mindestens zwei Kacheln wählen.
   const room = await H(async () => {
-    const p = window.__panel(), I = window.__casoraPanelInternals, rooms = p._state.compact.rooms;
+    const p = window.__panel(), I = window.__hestaraPanelInternals, rooms = p._state.compact.rooms;
     for (let i = 0; i < rooms.length; i++) {
       if (I.isHomeRoom(rooms[i], rooms) || (rooms[i].tiles || []).length < 2) continue;
       p._room = i; p._sel = null; p._renderTabs(); p._syncPreview();
@@ -55,7 +55,7 @@ try {
   const take = o.page.getByRole('button', { name: /^(Übernehmen|Apply)$/ });
   if (await take.count()) { await take.last().click(); await o.page.waitForTimeout(1500); }
   const t1 = await tiles();
-  const added = t1.length === room.n + 1 && t1[t1.length - 1].tpl === 'casora_light';
+  const added = t1.length === room.n + 1 && t1[t1.length - 1].tpl === 'hestara_light';
   await check('Kachelart „Licht“ hinzugefügt (am Ende der Reihe)', added, t1.slice(-2));
 
   // Neue Kachel im Editor umbenennen (Namensfeld trägt den bisherigen Namen).
@@ -105,7 +105,7 @@ try {
   const desk = await cfgOf(dash.url);
   const view = (desk.views || []).find((v) => v.path === room.path);
   const vs = JSON.stringify(view || {});
-  await check('HA: umbenannte Licht-Kachel im Raum gespeichert', vs.includes('"template":"casora_light"') && vs.includes(JSON.stringify(NAME)));
+  await check('HA: umbenannte Licht-Kachel im Raum gespeichert', vs.includes('"template":"hestara_light"') && vs.includes(JSON.stringify(NAME)));
   const cnt = (s, name) => (s.match(new RegExp('"name":' + JSON.stringify(name).replace(/[.*+?^${}()|[\]\\]/g, '\\$&'), 'g')) || []).length;
   await check('HA: gelöschte Kachel steht nicht mehr im Raum', cnt(vs, victim) < cnt(JSON.stringify((saved0[dash.url].views || []).find((v) => v.path === room.path)), victim));
   if (dash.phone) {
@@ -116,7 +116,7 @@ try {
   // Dashboard neu laden: Kachel sichtbar, keine Fehlerkarte.
   await dashboard(o.page, dash.url + '/' + room.path);
   const shown = await H((name) => {
-    const row = window.__pierce('casora-smart-row')[0];
+    const row = window.__pierce('hestara-smart-row')[0];
     const names = row ? [...(row.shadowRoot || row).querySelectorAll('button-card')].map((k) => (k.shadowRoot && k.shadowRoot.querySelector('#name') || {}).textContent || '') : [];
     return { has: names.some((n) => n.trim() === name), errors: window.__pierce('hui-error-card').length };
   }, NAME);

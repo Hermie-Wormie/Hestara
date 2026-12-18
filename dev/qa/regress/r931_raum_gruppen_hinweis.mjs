@@ -1,13 +1,13 @@
 // @zustand: arbeit
-// @deckt: custom_components/casora/panel/casora-panel.js#_phoneMap, custom_components/casora/scripts/filter-overlay.js#_roomGroupSplit
+// @deckt: custom_components/hestara/panel/hestara-panel.js#_phoneMap, custom_components/hestara/scripts/filter-overlay.js#_roomGroupSplit
 // #245: "Group rooms by category on the phone" was on, but a room kept one heading, and nothing said why (the rule:
 // at least four tiles of two or more kinds). Expected in the Studio's phone preview with the switch on: every room
 // either shows its category headings or a note why not ("few": under four tiles, "one-kind": a single kind), never
 // both and never neither. With the switch off no room shows the note. Draft only: nothing is saved.
-import { open, usePage, casoraDashboard, studio, studioRetry, check, need, finish } from './lib.mjs';
+import { open, usePage, hestaraDashboard, studio, studioRetry, check, need, finish } from './lib.mjs';
 
-const dash = await casoraDashboard();
-await need('Casora dashboard with a phone layout', dash && dash.phone);
+const dash = await hestaraDashboard();
+await need('Hestara dashboard with a phone layout', dash && dash.phone);
 const sp = await open({ width: 1440, height: 1000, dark: true, studio: 'b' });
 usePage(sp.page);
 await studio(sp.page, dash.url);
@@ -31,7 +31,7 @@ const survey = (on) => studioRetry(sp.page, dash.url, () => sp.page.evaluate(asy
     for (let i = 0; i < 40; i++) {
       await new Promise((r) => setTimeout(r, 100));
       screen = P.shadowRoot.querySelector('.card.map .miniphone');
-      if (screen && (!on || window.casoraRoomGroups)) break;
+      if (screen && (!on || window.hestaraRoomGroups)) break;
     }
     if (!screen) return { err: 'no preview' };
     // Favorites are no room: the preview drops the filter and shows Home.

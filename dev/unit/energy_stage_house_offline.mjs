@@ -6,18 +6,18 @@
 // house circle (when that is known); inert as before only when the flow's sensors are gone as well, and in a popup
 // without a flow (one sensor, its chart) when that sensor is unavailable.
 //   node dev/unit/energy_stage_house_offline.mjs
-// @deckt: custom_components/casora/scripts/local/05-weich-mehr.js#_casoraSoftEnergy
+// @deckt: custom_components/hestara/scripts/local/05-weich-mehr.js#_hestaraSoftEnergy
 import fs from 'node:fs';
 import assert from 'node:assert/strict';
 
 const read = (p) => fs.readFileSync(new URL('../../' + p, import.meta.url), 'utf8');
 globalThis.window = globalThis;
-new Function(read('custom_components/casora/scripts/local/05-weich-mehr.js'))();
-const E = window._casoraSoftEnergy;
+new Function(read('custom_components/hestara/scripts/local/05-weich-mehr.js'))();
+const E = window._hestaraSoftEnergy;
 assert.equal(typeof E.stage3, 'function');
 
 let got = null;
-window._casoraUI = { stage: (kind, o) => { got = o; return 'S'; } };
+window._hestaraUI = { stage: (kind, o) => { got = o; return 'S'; } };
 // The flow's HTML needs a document; the stage's own options are what is checked here.
 E.flow = () => '';
 const hass = { locale: { language: 'de' }, language: 'de' };

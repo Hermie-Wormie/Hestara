@@ -1,7 +1,7 @@
 // Device assistant (Prüfrunde u01-01): a light group on a tile already covers its members. Lamps inside a group the
 // dashboard shows (light.* or group.* with attributes.entity_id, nested too) are not suggested as missing. Made-up entities.
 //   node dev/unit/assist_gruppe_mitglieder.mjs
-// @deckt: custom_components/casora/panel/casora-panel-assist.js#usedEntities
+// @deckt: custom_components/hestara/panel/hestara-panel-assist.js#usedEntities
 import fs from 'node:fs';
 import assert from 'node:assert/strict';
 
@@ -9,9 +9,9 @@ globalThis.window = globalThis;
 globalThis.document = { querySelector: () => null, addEventListener() {}, head: { appendChild() {} }, createElement: () => ({ style: {} }) };
 globalThis.addEventListener = () => {};
 globalThis.customElements = { whenDefined: () => new Promise(() => {}), get: () => null, define() {} };
-const src = (p) => fs.readFileSync(new URL('../../custom_components/casora/' + p, import.meta.url), 'utf8');
-new Function(src('panel/casora-panel-assist.js'))();
-const A = window.casoraAssist;
+const src = (p) => fs.readFileSync(new URL('../../custom_components/hestara/' + p, import.meta.url), 'utf8');
+new Function(src('panel/hestara-panel-assist.js'))();
+const A = window.hestaraAssist;
 
 const st = (attrs = {}) => ({ state: 'on', attributes: attrs });
 const hass = {

@@ -1,8 +1,8 @@
-// @deckt: custom_components/casora/scripts/local/12-tanken.js#K.advice
-// @deckt: custom_components/casora/scripts/local/13-schloss.js#L.when
-// @deckt: custom_components/casora/scripts/casora-chart.js#C.hm
+// @deckt: custom_components/hestara/scripts/local/12-tanken.js#K.advice
+// @deckt: custom_components/hestara/scripts/local/13-schloss.js#L.when
+// @deckt: custom_components/hestara/scripts/hestara-chart.js#C.hm
 // The Tanken tip time, the lock popup time and the chart hour label (energy history, smart meter) follow the profile's
-// 12/24-hour setting (hass.locale.time_format) like every other Casora time; with the profile on "language" they keep
+// 12/24-hour setting (hass.locale.time_format) like every other Hestara time; with the profile on "language" they keep
 // what the language shows.
 //   node dev/unit/profile_time_format.mjs
 process.env.TZ = 'Europe/Berlin';
@@ -10,20 +10,20 @@ import fs from 'node:fs';
 import assert from 'node:assert/strict';
 import { loadSaverClock } from './lib/core_clock.mjs';
 
-const read = (f) => fs.readFileSync(new URL('../../custom_components/casora/scripts/' + f, import.meta.url), 'utf8');
+const read = (f) => fs.readFileSync(new URL('../../custom_components/hestara/scripts/' + f, import.meta.url), 'utf8');
 let lang = 'en', fmt = 'language';
 const root = { get hass() { return { locale: { language: lang, time_format: fmt } }; } };
 const doc = { addEventListener() {}, querySelector: () => root };
 const win = globalThis.window = globalThis;
-win.casoraLocale = () => lang;
-win.casoraTr = (s) => s;
+win.hestaraLocale = () => lang;
+win.hestaraTr = (s) => s;
 win.addEventListener = () => {};
 globalThis.document = doc;
 loadSaverClock(win, { document: doc });
 new Function(read('local/12-tanken.js'))();
 new Function('window', 'document', read('local/13-schloss.js'))(win, doc);
-new Function('window', 'customElements', read('casora-chart.js'))(win, undefined);
-const K = win._casoraTank, L = win._casoraLockView, C = win.casoraChart;
+new Function('window', 'customElements', read('hestara-chart.js'))(win, undefined);
+const K = win._hestaraTank, L = win._hestaraLockView, C = win.hestaraChart;
 const nb = (s) => s.replace(/[  ]/g, ' ');
 
 // Evening is cheaper from 19:00 (the tip time); a lock event at 19:05 today.

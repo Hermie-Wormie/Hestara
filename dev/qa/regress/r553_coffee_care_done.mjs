@@ -1,35 +1,35 @@
 // @zustand: arbeit
-// @deckt: custom_components/casora/scripts/local/25-coffee.js#K.sec,K.roles,doneAct,CARE_DONE dev/casora_mock/coffee.py
+// @deckt: custom_components/hestara/scripts/local/25-coffee.js#K.sec,K.roles,doneAct,CARE_DONE dev/hestara_mock/coffee.py
 // Coffee machine popup: confirm care as done (owner, 04.11.2026: "ich kann die Wartung im Popup gar nicht zurücksetzen").
-// The made-up "Bohnenwerk" (power-curve integration like delonghi, dev/casora_mock/coffee.py) has a "<task>_done"
+// The made-up "Bohnenwerk" (power-curve integration like delonghi, dev/hestara_mock/coffee.py) has a "<task>_done"
 // button per task. Desktop 1440 and phone 393 (light):
 //   1. Due care rows (Entkalken "Fällig", Brühgruppe "Überfällig") and due warnings (Satzbehälter leeren, Milchsystem)
 //      show "Erledigt"; a care row that is not due (Wasserfilter) shows none.
 //   2. Tap → the row asks "Zurücksetzen" (same row mechanism as the vacuum's wear parts).
 //   3. Confirm → button.press on exactly that task's button, short note "Erledigt", the row updates live (not due).
 // The tile exists only in the browser (not saved); services act on the test device only.
-// Pictures: CASORA_KAFFEE_BILDER=<folder> stores popup and question per view.
+// Pictures: HESTARA_KAFFEE_BILDER=<folder> stores popup and question per view.
 import fs from 'node:fs';
-import { open, casoraDashboard, dashboard, check, need, finish, stable, atFinish, usePage, BASE } from './lib.mjs';
+import { open, hestaraDashboard, dashboard, check, need, finish, stable, atFinish, usePage, BASE } from './lib.mjs';
 import { tokens } from '../ws.mjs';
 
 const W = 'bohnenwerk';
 const SW = 'sensor.' + W + '_status';
-const BILDER = process.env.CASORA_KAFFEE_BILDER || '';
+const BILDER = process.env.HESTARA_KAFFEE_BILDER || '';
 if (BILDER) fs.mkdirSync(BILDER, { recursive: true });
 const tok = await tokens();
-const svc = (s, data) => fetch(BASE + '/api/services/casora_mock/' + s,
+const svc = (s, data) => fetch(BASE + '/api/services/hestara_mock/' + s,
   { method: 'POST', headers: { Authorization: 'Bearer ' + tok.access_token, 'Content-Type': 'application/json' }, body: JSON.stringify(data || {}) });
 const warn = (art) => svc('kaffee_warnung', { art, geraet: W });
 atFinish(async () => { await warn('aus'); });
 
-const dash = await casoraDashboard();
-await need('ein Casora-Dashboard', dash);
+const dash = await hestaraDashboard();
+await need('ein Hestara-Dashboard', dash);
 
 for (const view of [{ tag: 'Desktop', width: 1440, height: 1000, mobile: false, press: ['Entkalken', 'descale', 'sensor.' + W + '_entkalken_in', '42.5'] },
   { tag: 'Handy', width: 393, height: 852, mobile: true, press: ['Satzbehälter leeren', 'grounds', 'sensor.' + W + '_trester_leeren_in', '6'] }]) {
   const { tag, mobile } = view;
-  const { page } = await open({ width: view.width, height: view.height, mobile, dark: false, theme: 'Casora' });
+  const { page } = await open({ width: view.width, height: view.height, mobile, dark: false, theme: 'Hestara' });
   usePage(page);
   await dashboard(page, mobile && dash.phone ? dash.phone.url : dash.url, 3);
   await need(tag + ': Bohnenwerk im Testhaus (Mock)', await page.evaluate((id) => !!document.querySelector('home-assistant').hass.states[id], SW));
@@ -40,7 +40,7 @@ for (const view of [{ tag: 'Desktop', width: 1440, height: 1000, mobile: false, 
   await page.evaluate(([id, left]) => {
     const ha = document.querySelector('home-assistant');
     return window.loadCardHelpers().then((h) => {
-      const el = h.createCardElement({ type: 'custom:button-card', template: 'casora_coffee', entity: id, name: 'Kaffee' });
+      const el = h.createCardElement({ type: 'custom:button-card', template: 'hestara_coffee', entity: id, name: 'Kaffee' });
       el.classList.add('qa-r553');
       el.hass = ha.hass;
       el.style.cssText = 'position:fixed;left:' + left + 'px;top:200px;width:200px;height:160px;z-index:99990;';
@@ -53,7 +53,7 @@ for (const view of [{ tag: 'Desktop', width: 1440, height: 1000, mobile: false, 
   if (mobile) await page.touchscreen.tap(at.x, at.y); else await page.mouse.click(at.x, at.y);
   // Rows of the open popup: label, value, action, armed, question.
   const rows = () => stable(page, () => {
-    const pop = window.__pierce('casora-popup').find((p) => p.hasAttribute('open'));
+    const pop = window.__pierce('hestara-popup').find((p) => p.hasAttribute('open'));
     if (!pop) return null;
     return window.__pierce('.hui-srow', pop.shadowRoot).map((r) => {
       const ends = [...r.querySelectorAll('.hui-end')].map((n) => n.textContent.trim()).filter(Boolean);
@@ -76,7 +76,7 @@ for (const view of [{ tag: 'Desktop', width: 1440, height: 1000, mobile: false, 
   const [label, task, sensor, back] = view.press;
   const re = new RegExp('^' + label);
   const pt = await page.evaluate((src) => {
-    const pop = window.__pierce('casora-popup').find((p) => p.hasAttribute('open'));
+    const pop = window.__pierce('hestara-popup').find((p) => p.hasAttribute('open'));
     const r = window.__pierce('.hui-srow', pop.shadowRoot).find((x) => new RegExp(src).test(x.textContent.replace(/\s+/g, ' ').trim()));
     if (!r) return null;
     r.scrollIntoView({ block: 'center' });
@@ -96,7 +96,7 @@ for (const view of [{ tag: 'Desktop', width: 1440, height: 1000, mobile: false, 
     return Object.keys(S).filter((id) => id.startsWith('button.' + w + '_')).reduce((o, id) => { o[id] = S[id].state; return o; }, {}); }, W);
   await page.evaluate(() => { window.__qaNotes = []; document.querySelector('home-assistant').addEventListener('hass-notification', (e) => window.__qaNotes.push(e.detail && e.detail.message), { capture: true }); });
   const cf = await page.evaluate((src) => {
-    const pop = window.__pierce('casora-popup').find((p) => p.hasAttribute('open'));
+    const pop = window.__pierce('hestara-popup').find((p) => p.hasAttribute('open'));
     const r = window.__pierce('.hui-srow.armed', pop.shadowRoot).find((x) => new RegExp(src).test(x.textContent.replace(/\s+/g, ' ').trim()));
     const b = r && r.querySelector('.hui-cf');
     if (!b) return null;

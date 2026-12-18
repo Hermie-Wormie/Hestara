@@ -1,10 +1,10 @@
-// @deckt: custom_components/casora/scripts/local/57-system.js custom_components/casora/scripts/local/47-media-extra.js#_casoraCamTimeline
+// @deckt: custom_components/hestara/scripts/local/57-system.js custom_components/hestara/scripts/local/47-media-extra.js#_hestaraCamTimeline
 // Through button-card's state proxy every read subscribes the card to that entity. The System badge and tile and the
 // camera badge (#399) read the whole house for what they show and redrew on every change anywhere (gate: r341, r926).
 import assert from 'node:assert/strict';
 import fs from 'node:fs';
 
-const read = (p) => fs.readFileSync(new URL('../../custom_components/casora/scripts/' + p, import.meta.url), 'utf8');
+const read = (p) => fs.readFileSync(new URL('../../custom_components/hestara/scripts/' + p, import.meta.url), 'utf8');
 const old = new Date(Date.now() - 3 * 3600e3).toISOString();
 const states = {}, entities = {}, devices = { cam: { name: 'Camera' }, gone: { name: 'Plug' } };
 const add = (id, state, attributes = {}, reg = {}) => { states[id] = { entity_id: id, state, attributes, last_changed: old }; entities[id] = reg; };
@@ -16,10 +16,10 @@ add('camera.door', 'idle', {}, { device_id: 'cam' });
 add('binary_sensor.door_motion', 'off', { device_class: 'motion' }, { device_id: 'cam' });
 add('sensor.time', '12:00'); add('sun.sun', 'above_horizon');
 const root = { states, entities, devices };
-globalThis.window = { addEventListener() {}, CASORA_SETTINGS: {} };
+globalThis.window = { addEventListener() {}, HESTARA_SETTINGS: {} };
 globalThis.document = { querySelector: (s) => (s === 'home-assistant' ? { hass: root } : null), addEventListener() {} };
 new Function(read('local/57-system.js'))();
-const S = window._casoraSystem;
+const S = window._hestaraSystem;
 
 let seen;
 const proxied = () => { seen = new Set(); return new Proxy(states, { get: (t, k) => { if (typeof k === 'string') seen.add(k); return t[k]; } }); };

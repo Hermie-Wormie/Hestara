@@ -1,28 +1,28 @@
 // @zustand: arbeit
 // @parallel: ui
-// @deckt: custom_components/casora/scripts/casora-core.js custom_components/casora/scripts/local/06-kalender.js
+// @deckt: custom_components/hestara/scripts/hestara-core.js custom_components/hestara/scripts/local/06-kalender.js
 // Thermostat and floor-heating tiles read too busy (owner, 02.11.2026): „21,4° · Heizt auf 22°“, „22° · Ziel 22°“,
 // „21° · Automatik · 20–24°“, and an Automatik tile showed its icon grey like „Aus“. Now every tile width says only
 // „<room> · <state>“ – „Heizt“, „Kühlt“, „Bereit“ (idle at the target), „Automatik“, „Aus“ – no target, no range;
 // the icon is grey only when off. The popup keeps „Heizt auf 22°“. Automatik is „An“ like Heizt/Bereit: switch on
 // (desktop) and active surface; only Aus is inactive (owner, 02.11.2026).
 // States are faked in the browser only (fakeStates), on the desktop (1440×900) and on the phone (393×852), both light.
-// CASORA_LOCAL=1: casora_thermostat from this checkout is put under the dashboard in the browser only.
+// HESTARA_LOCAL=1: hestara_thermostat from this checkout is put under the dashboard in the browser only.
 // R483_SHOTS=<folder>: a picture of the tile per state and viewport.
 import fs from 'node:fs';
 import path from 'node:path';
-import { open, casoraDashboard, casoraDashboards, dashboard, fakeStates, check, need, finish, usePage } from './lib.mjs';
+import { open, hestaraDashboard, hestaraDashboards, dashboard, fakeStates, check, need, finish, usePage } from './lib.mjs';
 
-const LOCAL_TPL = process.env.CASORA_LOCAL
-  ? JSON.parse(fs.readFileSync(new URL('../../../dashboards/casora/button_card_templates.json', import.meta.url), 'utf8'))
+const LOCAL_TPL = process.env.HESTARA_LOCAL
+  ? JSON.parse(fs.readFileSync(new URL('../../../dashboards/hestara/button_card_templates.json', import.meta.url), 'utf8'))
   : null;
 const SHOTS = process.env.R483_SHOTS || '';
 if (SHOTS) fs.mkdirSync(SHOTS, { recursive: true });
 
-const ALL = await casoraDashboards();
-const hasT = (d) => !!d && JSON.stringify(d.config).includes('casora_thermostat');
-const dash = await casoraDashboard((d) => hasT(d) && hasT(ALL.find((x) => x.url === d.url + '-mobile')));
-await need('a Casora dashboard (with phone pair) with a thermostat tile', dash);
+const ALL = await hestaraDashboards();
+const hasT = (d) => !!d && JSON.stringify(d.config).includes('hestara_thermostat');
+const dash = await hestaraDashboard((d) => hasT(d) && hasT(ALL.find((x) => x.url === d.url + '-mobile')));
+await need('a Hestara dashboard (with phone pair) with a thermostat tile', dash);
 
 // A single thermostat (no group) that knows heat and auto.
 const pick = (pg) => pg.evaluate(() => window.__pierce('button-card').map((b, i) => {
@@ -30,14 +30,14 @@ const pick = (pg) => pg.evaluate(() => window.__pierce('button-card').map((b, i)
   const e = document.querySelector('home-assistant').hass.states[c.entity]; const r = b.getBoundingClientRect();
   return { i, t, id: c.entity, w: r.width, grp: !!(e && e.attributes && (e.attributes.member_entities || Array.isArray(e.attributes.entity_id))),
     modes: (e && e.attributes.hvac_modes) || [] };
-}).filter((c) => c.t.includes('casora_thermostat') && c.id && !c.grp && c.modes.includes('heat') && c.modes.includes('auto') && c.w > 40));
+}).filter((c) => c.t.includes('hestara_thermostat') && c.id && !c.grp && c.modes.includes('heat') && c.modes.includes('auto') && c.w > 40));
 
 const inject = async (pg) => {
   if (!LOCAL_TPL) return;
   await pg.evaluate((T) => {
     const pl = window.__pierce('ha-panel-lovelace')[0];
     const L = pl.lovelace;
-    pl._setLovelaceConfig({ ...L.config, button_card_templates: { ...(L.config.button_card_templates || {}), casora_thermostat: T.casora_thermostat } }, L.rawConfig, L.mode);
+    pl._setLovelaceConfig({ ...L.config, button_card_templates: { ...(L.config.button_card_templates || {}), hestara_thermostat: T.hestara_thermostat } }, L.rawConfig, L.mode);
   }, LOCAL_TPL);
   await pg.waitForTimeout(2500);
 };
@@ -45,16 +45,16 @@ const inject = async (pg) => {
 // The tile's state line (what is visible) and the colour of its icon circle.
 const read = (pg, id) => pg.evaluate((id) => {
   const b = window.__pierce('button-card').find((x) => x._config && x._config.entity === id
-    && [].concat(x._config.template || []).includes('casora_thermostat') && x.getBoundingClientRect().width > 40);
+    && [].concat(x._config.template || []).includes('hestara_thermostat') && x.getBoundingClientRect().width > 40);
   if (!b) return null;
   const sr = b.shadowRoot;
   const st = sr.querySelector('#state');
-  const circ = sr.querySelector('#temp_puck .casora-icon-circle') || [...sr.querySelectorAll('.casora-icon-circle')][0];
+  const circ = sr.querySelector('#temp_puck .hestara-icon-circle') || [...sr.querySelectorAll('.hestara-icon-circle')][0];
   const r = b.getBoundingClientRect();
   const ha = sr.querySelector('ha-card');
-  const ov = ha ? (ha.style.getPropertyValue('--casora-active-overlay-opacity').trim()
-    || getComputedStyle(ha).getPropertyValue('--casora-active-overlay-opacity').trim()) : '';
-  return { surface: ov === '1', toggle: window['_casora_toggle_' + id], text: st ? st.innerText.replace(/\s+/g, ' ').trim() : '', bg: circ ? getComputedStyle(circ).backgroundColor : '',
+  const ov = ha ? (ha.style.getPropertyValue('--hestara-active-overlay-opacity').trim()
+    || getComputedStyle(ha).getPropertyValue('--hestara-active-overlay-opacity').trim()) : '';
+  return { surface: ov === '1', toggle: window['_hestara_toggle_' + id], text: st ? st.innerText.replace(/\s+/g, ' ').trim() : '', bg: circ ? getComputedStyle(circ).backgroundColor : '',
     ink: circ && circ.firstElementChild ? getComputedStyle(circ.firstElementChild).backgroundColor : '',
     box: { x: r.x, y: r.y, width: r.width, height: r.height } };
 }, id);
@@ -124,11 +124,11 @@ const run = async (where, pg, hit) => {
   usePage(page);
   await dashboard(page, dash.phone.url + '/' + (dash.phone.config.views[0].path || '0'), 3);
   await inject(page);
-  await page.evaluate(() => window._casoraFilter && window._casoraFilter.set('climate'));
+  await page.evaluate(() => window._hestaraFilter && window._hestaraFilter.set('climate'));
   let list = [];
   for (const t0 = Date.now(); Date.now() - t0 < 8000 && !list.length; await page.waitForTimeout(250)) list = await pick(page);
   await need('phone: a single thermostat tile on the climate page', list.length, list);
   await run('phone', page, list[0]);
-  await page.evaluate(() => window._casoraFilter && window._casoraFilter.set('all')).catch(() => {});
+  await page.evaluate(() => window._hestaraFilter && window._hestaraFilter.set('all')).catch(() => {});
 }
 await finish();

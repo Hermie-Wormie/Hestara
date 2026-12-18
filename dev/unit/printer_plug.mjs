@@ -1,4 +1,4 @@
-// @deckt: 02-devices.js#_casoraPrint,_casoraLaundry; 01-basis.js#_hpPlantShow
+// @deckt: 02-devices.js#_hestaraPrint,_hestaraLaundry; 01-basis.js#_hpPlantShow
 // Issue 130: the 3D printer popup (v3) makes its smart plug usable. The plug's power is the one Verlauf under the dial
 // (richtlinien §7.1) with a fixed 24 Std. (d03-09: no range switch in a section; formerly 24 Std. · 7 Tage · 30 Tage);
 // the plug section (switch „Strom“ + power now, also in Soft) is the first list on the right. The phone reads
@@ -14,40 +14,40 @@ globalThis.document = { querySelector: () => null, querySelectorAll: () => [], a
   getElementById: () => null, createElement: () => ({ style: {}, setAttribute: () => {}, appendChild: () => {} }), documentElement: { style: {} } };
 globalThis.customElements = { get: () => null, define: () => {}, whenDefined: () => Promise.resolve() };
 globalThis.addEventListener = () => {};
-const src = (p) => fs.readFileSync(new URL('../../custom_components/casora/scripts/local/' + p, import.meta.url), 'utf8');
+const src = (p) => fs.readFileSync(new URL('../../custom_components/hestara/scripts/local/' + p, import.meta.url), 'utf8');
 try { new Function(src('02-devices.js'))(); } catch (e) { /* the rest needs a DOM – H and the printer exist before */ }
-const H = window._casoraHH, P = window._casoraPrint;
+const H = window._hestaraHH, P = window._hestaraPrint;
 assert.ok(H && H.layout && P && P.popup, 'layout helper and printer popup loaded');
 
 // Stubs for the parts that need a browser: Soft + v3 on, the shared UI blocks, the chart registry of 01-basis.js.
 H.on = () => true;
-window._casoraSoft = () => true;
-window._casoraDish = Object.assign(window._casoraDish || {}, { v3: () => true });
+window._hestaraSoft = () => true;
+window._hestaraDish = Object.assign(window._hestaraDish || {}, { v3: () => true });
 const esc = (v) => String(v).replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/"/g, '&quot;');
-window._casoraUI = Object.assign(window._casoraUI || {}, {
+window._hestaraUI = Object.assign(window._hestaraUI || {}, {
   settings: () => '<div>set</div>', empty: () => '<div>off</div>',
   segments: (items) => '<div class="hui-seg">' + items.map((it) => '<div class="hui-sg' + (it.active ? ' on' : '') + '"'
     + Object.keys(it.attrs || {}).map((k) => ' ' + k + '="' + esc(it.attrs[k]) + '"').join('') + '>' + esc(it.label) + '</div>').join('') + '</div>',
   group: (rows, label) => '<div>' + esc(label || '') + rows.map((r) => typeof r === 'string' ? r : '<div>' + esc(r.label) + ' ' + esc(r.value || '') + '</div>').join('') + '</div>',
-  row: Object.assign((window._casoraUI || {}).row || {}, { toggle: (o) => '<div>' + esc(o.label) + (o.on ? ' on' : ' off') + (o.confirm ? ' confirm=' + esc(o.confirm) : '') + '</div>' }),
+  row: Object.assign((window._hestaraUI || {}).row || {}, { toggle: (o) => '<div>' + esc(o.label) + (o.on ? ' on' : ' off') + (o.confirm ? ' confirm=' + esc(o.confirm) : '') + '</div>' }),
 });
 window._hpPlantCfg = {}; window._hpPlantMeta = {};
 const SPAN = { '4h': '4 Std.', '24h': '24 Std.', '7d': '7 Tage', '30d': '30 Tage' };
 window._hpChartCfg = (eid, label, span, color, height) => {
   window._hpPlantMeta[eid] = [label, span, color];
-  return (window._hpPlantCfg[eid] = { type: 'custom:casora-chart', kind: 'line', span, height, series: [{ entity: eid, name: label, color }] });
+  return (window._hpPlantCfg[eid] = { type: 'custom:hestara-chart', kind: 'line', span, height, series: [{ entity: eid, name: label, color }] });
 };
 window._hpChartTitle = (eid) => { const m = window._hpPlantMeta[eid]; return m ? m[0] + ' · ' + SPAN[m[1]] : ''; };
 window._hpChartInit = () => {};
 // Like 01-basis.js: consumption per day as bars from the long-term statistics (change per day).
 window._hpBarCfg = (key, eid, label, span, decimals) => {
   window._hpPlantMeta[key] = [label, span, 'accent'];
-  return (window._hpPlantCfg[key] = { type: 'custom:casora-chart', kind: 'bar', span, source: 'change', height: 150,
+  return (window._hpPlantCfg[key] = { type: 'custom:hestara-chart', kind: 'bar', span, source: 'change', height: 150,
     series: [{ entity: eid, name: label, unit: 'kWh', decimals: decimals == null ? 1 : decimals }] });
 };
-window._casoraLaundry.fetch = () => {};
+window._hestaraLaundry.fetch = () => {};
 // Device finder stub: the plug's readings as CD.map finds them; p_plug has an energy meter, p_plug2 has none.
-window.casoraDevice = {
+window.hestaraDevice = {
   deviceOf: () => null, printerKeys: [], printerFields: {}, companionPlug: () => null, entities: () => [],
   map: (hass, eid) => eid === 'switch.p_plug' ? { power: 'sensor.p_power', energy: 'sensor.p_energy' }
     : eid === 'switch.p_plug2' ? { power: 'sensor.p_power' } : {},
@@ -96,7 +96,7 @@ assert.equal(c24.series[0].entity, 'sensor.p_power', 'Verlauf 24 Std.: the plug 
 assert.ok(!window._hpPlantCfg['pw7:sensor.p_power'] && !window._hpPlantCfg['pw30:sensor.p_power'], 'Verlauf: no 7/30-day power charts registered');
 
 // The plug section: the switch and the power now, also in Soft (the plug is the printer's only power meter).
-const html = window._casoraLaundry.inner('plug', c, states);
+const html = window._hestaraLaundry.inner('plug', c, states);
 assert.match(html, /Strom on/, 'plug section: on/off switch');
 // Owner: switching the plug off asks first (a print would be ruined), while printing with „Trotzdem aus“.
 assert.match(html, /Strom on confirm=/, 'plug section: switching off asks for confirmation');

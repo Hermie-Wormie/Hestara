@@ -1,8 +1,8 @@
-"""casora.setup_overview against HA's real registries (issue #131, step 1).
+"""hestara.setup_overview against HA's real registries (issue #131, step 1).
 
   uv run --python 3.14 --with pytest-homeassistant-custom-component pytest dev/pytest/test_setup_overview.py -q
 
-Invented house: two areas on a floor, a lamp already on a Casora tile, a thermostat and a robot vacuum without
+Invented house: two areas on a floor, a lamp already on a Hestara tile, a thermostat and a robot vacuum without
 a tile, a lamp without an area (named after a room), a hub child without anything to operate, a service device.
 The service answers only (SupportsResponse.ONLY) and changes nothing.
 """
@@ -21,7 +21,7 @@ from homeassistant.helpers import device_registry as dr
 from homeassistant.helpers import entity_registry as er
 from homeassistant.helpers import floor_registry as fr
 
-DOMAIN = "casora"
+DOMAIN = "hestara"
 
 
 class Dash:
@@ -80,26 +80,26 @@ async def _house(hass: HomeAssistant):
     printer = device("Drucker", kueche.id)
     printer_e = entity("sensor", "drucker_status", printer, "idle", translation_key="print_status")
     entity("light", "drucker_licht", printer)
-    casora = {"button_card_templates": {"casora_light": {"variables": {"x": thermo_e}}},
-              "views": [{"cards": [{"template": "casora_room", "variables": {"name": "Küche"}},
-                                   {"template": "casora_light", "entity": lamp_e},
-                                   {"template": "casora_3d_printer", "entity": printer_e}]}]}
+    hestara = {"button_card_templates": {"hestara_light": {"variables": {"x": thermo_e}}},
+              "views": [{"cards": [{"template": "hestara_room", "variables": {"name": "Küche"}},
+                                   {"template": "hestara_light", "entity": lamp_e},
+                                   {"template": "hestara_3d_printer", "entity": printer_e}]}]}
     other = {"views": [{"cards": [{"type": "tile", "entity": loose_e}]}]}
-    dashes = {"casora-home": Dash(casora), "karte": Dash(other), "neu": Dash(None)}
+    dashes = {"hestara-home": Dash(hestara), "karte": Dash(other), "neu": Dash(None)}
     hass.data[LOVELACE_DATA] = SimpleNamespace(dashboards=dashes)
     return SimpleNamespace(kueche=kueche, wohnen=wohnen, lamp=lamp, thermo=thermo, thermo_e=thermo_e, robby=robby,
-                           printer=printer, loose=loose, loose_e=loose_e, plug=plug, child=child, dashes=dashes, casora=casora)
+                           printer=printer, loose=loose, loose_e=loose_e, plug=plug, child=child, dashes=dashes, hestara=hestara)
 
 
 async def test_setup_overview_answer(hass: HomeAssistant) -> None:
-    from custom_components.casora.setup_overview import async_setup_setup_overview  # noqa: PLC0415
+    from custom_components.hestara.setup_overview import async_setup_setup_overview  # noqa: PLC0415
 
     h = await _house(hass)
-    before = copy.deepcopy(h.casora)
+    before = copy.deepcopy(h.hestara)
     await async_setup_setup_overview(hass)
     res = await hass.services.async_call(DOMAIN, "setup_overview", {"entity_id": "all"}, blocking=True, return_response=True)
 
-    assert res["dashboards"] == ["casora-home"]
+    assert res["dashboards"] == ["hestara-home"]
     assert {"area_id": h.kueche.id, "name": "Küche", "floor": "Erdgeschoss"} in res["rooms"]
     assert {"area_id": h.wohnen.id, "name": "Wohnzimmer", "floor": None} in res["rooms"]
 
@@ -109,24 +109,24 @@ async def test_setup_overview_answer(hass: HomeAssistant) -> None:
     assert len(unassigned) == 2  # service device and devices with an area are not listed
 
     tiles = {r["device_id"]: r for r in res["devices_without_tile"]}
-    # The lamp is on a Casora tile; the thermostat only appears in a template, that is no tile.
+    # The lamp is on a Hestara tile; the thermostat only appears in a template, that is no tile.
     assert h.lamp.id not in tiles
     # An appliance tile shows a sensor: the printer on its tile is not listed again.
     assert h.printer.id not in tiles
     assert tiles[h.thermo.id] == {"device_id": h.thermo.id, "name": "Heizkörper", "area": "Wohnzimmer",
                                   "main_entity": h.thermo_e, "suggested_tile": "thermostat"}
     assert tiles[h.robby.id]["suggested_tile"] == "vacuum"
-    # On a non-Casora dashboard only: still without a Casora tile.
+    # On a non-Hestara dashboard only: still without a Hestara tile.
     assert tiles[h.loose.id]["suggested_tile"] == "light" and tiles[h.loose.id]["area"] is None
-    assert h.child.id not in tiles and h.plug.id not in tiles  # nothing to operate / no Casora tile type
+    assert h.child.id not in tiles and h.plug.id not in tiles  # nothing to operate / no Hestara tile type
     assert set(tiles) == {h.thermo.id, h.robby.id, h.loose.id}
 
     # Read only.
-    assert h.casora == before and all(d.saved == 0 for d in h.dashes.values())
+    assert h.hestara == before and all(d.saved == 0 for d in h.dashes.values())
 
 
 async def test_setup_overview_without_dashboards(hass: HomeAssistant) -> None:
-    from custom_components.casora.setup_overview import async_setup_overview  # noqa: PLC0415
+    from custom_components.hestara.setup_overview import async_setup_overview  # noqa: PLC0415
 
     res = await async_setup_overview(hass)
     assert res == {"rooms": res["rooms"], "unassigned_devices": [], "devices_without_tile": [], "dashboards": []}

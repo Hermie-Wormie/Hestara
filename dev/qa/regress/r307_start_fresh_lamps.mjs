@@ -1,9 +1,9 @@
 // @zustand: frisch
 // @parallel: ui
-// @deckt: custom_components/casora/panel/casora-panel-basis.js custom_components/casora/panel/casora-panel-assist.js dev/casora_mock/hubs.py dev/casora_mock/haus.py
+// @deckt: custom_components/hestara/panel/hestara-panel-basis.js custom_components/hestara/panel/hestara-panel-assist.js dev/hestara_mock/hubs.py dev/hestara_mock/haus.py
 // "Start fresh" shows every lamp in its room: lamps behind a bridge were not found from 1.0.3 until 26.10.41 and nobody
 // noticed, because the test house had none. Now it has a Hue-like bridge, a Zigbee coordinator and a two-channel
-// dimmer (dev/casora_mock/hubs.py, rooms "Garage" and "Garten"). Runs the real setup in the Studio (choose
+// dimmer (dev/hestara_mock/hubs.py, rooms "Garage" and "Garten"). Runs the real setup in the Studio (choose
 // rooms → fill rooms automatically → preview → Create) up to the point where the dashboard would be written, and
 // checks what would be created: every light with an area (not hidden, no config/diagnostic entity, no status LED,
 // not the chamber light of a printer) is on a tile of its room and on the room's Lights badge, the preview shows the
@@ -12,7 +12,7 @@ import { open, ready, check, need, finish } from './lib.mjs';
 
 const { page } = await open({ width: 1440, height: 1000 });
 const PANEL = () => { const p = window.__panel && window.__panel(); return !!(p && p._hass && (p._state !== undefined || p._flowMode)); };
-await ready(page, '/casora-studio', PANEL);
+await ready(page, '/hestara-studio', PANEL);
 const H = (fn, arg) => page.evaluate(fn, arg);
 
 // Nothing goes to HA: catch the creation, refuse writing calls.
@@ -25,13 +25,13 @@ await H(() => {
     ? Promise.reject(new Error('qa: blocked ' + m.type)) : o(m));
 });
 
-// The hub lamps of the test house (dev/casora_mock/hubs.py LAMPS).
+// The hub lamps of the test house (dev/hestara_mock/hubs.py LAMPS).
 const LAMPS = {
   'light.werkbanklampe': 'Garage', 'light.palmenleuchte': 'Garten', 'light.deckenlicht_garage': 'Garage',
   'light.werkbank_spots': 'Garage', 'light.wandlicht_garten': 'Garten',
 };
 const have = await H((ids) => ids.filter((id) => document.querySelector('home-assistant').hass.states[id]), Object.keys(LAMPS));
-await need('hub lamps in the test house (dev/casora_mock/hubs.py)', have.length === Object.keys(LAMPS).length, have);
+await need('hub lamps in the test house (dev/hestara_mock/hubs.py)', have.length === Object.keys(LAMPS).length, have);
 
 // 1) Rooms: all. Step 1 of 3 says "Weiter" since 26.11 (two steps follow; it said "Dashboard erstellen" before).
 await H(() => window.__panel()._createForm());

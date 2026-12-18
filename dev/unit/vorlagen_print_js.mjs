@@ -1,11 +1,11 @@
 // Rechnet Fingerabdrücke und refreshTemplates() mit dem echten Studio-Code, für den
-// Abgleich mit custom_components/casora/template_print.py (dev/unit/vorlagen_auto_test.py).
+// Abgleich mit custom_components/hestara/template_print.py (dev/unit/vorlagen_auto_test.py).
 //   node dev/unit/vorlagen_print_js.mjs <eingabe.json> <ausgabe.json>
 // Eingabe: {"prints": {name: vorlage}, "whole": [wert, …], "refresh": [{current, bundle, prior}, …]}
 import fs from 'node:fs';
 import assert from 'node:assert/strict';
 
-const src = fs.readFileSync(new URL('../../custom_components/casora/panel/casora-panel.js', import.meta.url), 'utf8');
+const src = fs.readFileSync(new URL('../../custom_components/hestara/panel/hestara-panel.js', import.meta.url), 'utf8');
 
 function grab(re) {
   const m = re.exec(src);

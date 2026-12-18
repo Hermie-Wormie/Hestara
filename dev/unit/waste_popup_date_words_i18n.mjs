@@ -3,7 +3,7 @@
 // so they stayed German in a Dutch setup. Runs the popup's own code and the real translator with a fixed clock
 // (Thursday 19.11.2026).
 //   LC_ALL=en_US.UTF-8 TZ=UTC node dev/unit/waste_popup_date_words_i18n.mjs
-// @deckt: 06-kalender.js#_casoraCalendar
+// @deckt: 06-kalender.js#_hestaraCalendar
 import fs from 'node:fs';
 import assert from 'node:assert/strict';
 import { phrases } from './lib/i18n_phrases.mjs';
@@ -19,14 +19,14 @@ globalThis.window = globalThis;
 globalThis.document = { querySelector: (q) => (q === 'home-assistant' ? { hass: { locale: { language: state.lang } } } : null), addEventListener() {} };
 globalThis.addEventListener = () => {};
 globalThis.setTimeout = () => 0;
-globalThis.__casoraI18nPhrases = phrases();
-const read = (p) => fs.readFileSync(new URL('../../custom_components/casora/' + p, import.meta.url), 'utf8');
-try { new Function('window', 'document', 'customElements', 'MutationObserver', read('scripts/casora-i18n.js'))(globalThis, document, { whenDefined: () => new Promise(() => {}), get: () => null }, class { observe() {} }); } catch (e) { /* DOM watcher without a browser */ }
-assert.ok(window.casoraTr && window.casoraLocale, 'translator loaded');
+globalThis.__hestaraI18nPhrases = phrases();
+const read = (p) => fs.readFileSync(new URL('../../custom_components/hestara/' + p, import.meta.url), 'utf8');
+try { new Function('window', 'document', 'customElements', 'MutationObserver', read('scripts/hestara-i18n.js'))(globalThis, document, { whenDefined: () => new Promise(() => {}), get: () => null }, class { observe() {} }); } catch (e) { /* DOM watcher without a browser */ }
+assert.ok(window.hestaraTr && window.hestaraLocale, 'translator loaded');
 loadSaverClock(globalThis);
 new Function(read('scripts/local/00-finder.js'))();
 new Function(read('scripts/local/06-kalender.js'))();
-window._casoraUI = {
+window._hestaraUI = {
   tokens: { ink: '#fff', ink2: '#ccc', ink3: '#999', fill: '#333', accent: '#0a84ff', green: '#30d158', font: 'system-ui' },
   esc: (t) => String(t), soft: () => false,
 };
@@ -34,8 +34,8 @@ window._casoraUI = {
 const states = { 'sensor.pmd': { entity_id: 'sensor.pmd', state: '1', attributes: { friendly_name: 'PMD', '2026-11-20': 'PMD', '2026-12-04': 'PMD' } } };
 const hass = { states, entities: {}, devices: {} };
 const vars = { trash_sensors: { 'sensor.pmd': 'PMD' } };
-const K = window._casoraCalendar;
-const text = (html) => window.casoraTr(html).replace(/<style[\s\S]*?<\/style>/g, '').replace(/<[^>]+>/g, ' ').replace(/\s+/g, ' ').trim();
+const K = window._hestaraCalendar;
+const text = (html) => window.hestaraTr(html).replace(/<style[\s\S]*?<\/style>/g, '').replace(/<[^>]+>/g, ' ').replace(/\s+/g, ' ').trim();
 // What the popup shows: the month title of December and the day card of Friday 4 December.
 const shown = (lang) => {
   state.lang = lang;

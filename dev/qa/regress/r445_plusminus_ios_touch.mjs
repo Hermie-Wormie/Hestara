@@ -1,6 +1,6 @@
 // @zustand: arbeit
 // @parallel: ui
-// @deckt: custom_components/casora/scripts/local/03-popups.js#stepNear,casoraClimateMembers,casoraClimateGroupLine,casoraRingGlyph,casoraRingUrl,_casoraFbhPopup,_casoraSuppressDismiss,_casoraBackNext
+// @deckt: custom_components/hestara/scripts/local/03-popups.js#stepNear,hestaraClimateMembers,hestaraClimateGroupLine,hestaraRingGlyph,hestaraRingUrl,_hestaraFbhPopup,_hestaraSuppressDismiss,_hestaraBackNext
 // Reported (the owner, real iPad and iPhone, HA Companion app, 26.11.2): turning the dial worked, but − / + under
 // the dial of the floor heating (room popup v3) did nothing – no display change, no service call. Cause: the
 // FBH popup is a button-card inside a button-card; the outer one stops the touchstart and dispatches a copy
@@ -8,12 +8,12 @@
 // Expected (WebKit, Companion user agent, iPad dialog and iPhone sheet; thermostat and floor heating popup):
 // a real touch tap steps exactly once (no second step from the click echo); a finger that wanders a few px
 // (2–14 px) still steps; one that slides far off the button does not; four quick taps count four steps;
-// the opt-in diagnostics (localStorage 'casora-debug-touch') write to system_log only when switched on.
+// the opt-in diagnostics (localStorage 'hestara-debug-touch') write to system_log only when switched on.
 // Service calls are recorded (and reach the test house's mock climate).
-import { open, casoraDashboard, dashboard, check, need, finish, usePage } from './lib.mjs';
+import { open, hestaraDashboard, dashboard, check, need, finish, usePage } from './lib.mjs';
 
-const dash = (await casoraDashboard((d) => d.url === 'qa-arbeit')) || (await casoraDashboard());
-await need('a Casora dashboard', dash);
+const dash = (await hestaraDashboard((d) => d.url === 'qa-arbeit')) || (await hestaraDashboard());
+await need('a Hestara dashboard', dash);
 const UA = 'Mozilla/5.0 (iPad; CPU OS 18_0 like Mac OS X) AppleWebKit/605.1.15 (KHTML, like Gecko) Mobile/15E148 Home Assistant/2026.10.0 (io.robbie.HomeAssistant; build:2026.1; iPadOS 27.2)';
 
 for (const [dev, opts] of [
@@ -44,11 +44,11 @@ for (const [dev, opts] of [
   const before = await page.evaluate((id) => { const s = document.querySelector('home-assistant').hass.states[id]; return { m: s.state, t: s.attributes.temperature }; }, id);
   const svc = (s, d) => page.evaluate(([id, s, d]) => document.querySelector('home-assistant').hass.callService('climate', s, d, { entity_id: id }).then(() => 1, () => 0), [id, s, d]);
   await svc('set_hvac_mode', { hvac_mode: 'heat' }); await svc('set_temperature', { temperature: 21 });
-  for (const [kind, tpl] of [['thermostat', 'casora_thermostat'], ['floor heating', ['casora_thermostat', 'casora_popup_fbh']]]) {
+  for (const [kind, tpl] of [['thermostat', 'hestara_thermostat'], ['floor heating', ['hestara_thermostat', 'hestara_popup_fbh']]]) {
     const tag = `${dev} ${kind}`;
     await page.evaluate(([id, tpl]) => new Promise((res) => {
-      if (window.casoraPopup) window.casoraPopup.close();
-      setTimeout(() => window._casoraNotifyOpenViaCard(id, res, { type: 'custom:button-card', template: tpl, entity: id, name: 'Heizung', variables: {} }), 500);
+      if (window.hestaraPopup) window.hestaraPopup.close();
+      setTimeout(() => window._hestaraNotifyOpenViaCard(id, res, { type: 'custom:button-card', template: tpl, entity: id, name: 'Heizung', variables: {} }), 500);
     }), [id, tpl]);
     await page.waitForTimeout(2500);
     const btns = () => page.evaluate(() => window.__pierce('.hui-st-b').filter((b) => b.getAttribute('role') === 'button' && b.getBoundingClientRect().width > 0)
@@ -107,12 +107,12 @@ for (const [dev, opts] of [
       await page.touchscreen.tap(use.x, use.y); await settle();
       let logs = await page.evaluate(() => window.__qaCalls.filter((c) => c.startsWith('system_log.')));
       await check(`${tag}: no touch diagnostics by default`, logs.length === 0, logs);
-      await page.evaluate(() => localStorage.setItem('casora-debug-touch', '1'));
+      await page.evaluate(() => localStorage.setItem('hestara-debug-touch', '1'));
       await reset();
       await page.touchscreen.tap(use.x, use.y); await page.waitForTimeout(1600);
       logs = await page.evaluate(() => window.__qaCalls.filter((c) => c.startsWith('system_log.write')));
-      await check(`${tag}: with 'casora-debug-touch' the − / + events go to the HA log`, logs.length >= 1 && /casora\.touch/.test(logs[0]) && /fb-step/.test(logs[0]), logs);
-      await page.evaluate(() => localStorage.removeItem('casora-debug-touch'));
+      await check(`${tag}: with 'hestara-debug-touch' the − / + events go to the HA log`, logs.length >= 1 && /hestara\.touch/.test(logs[0]) && /fb-step/.test(logs[0]), logs);
+      await page.evaluate(() => localStorage.removeItem('hestara-debug-touch'));
     }
   }
   if (before.t != null) await svc('set_temperature', { temperature: before.t });

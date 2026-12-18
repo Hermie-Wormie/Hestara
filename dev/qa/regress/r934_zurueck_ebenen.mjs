@@ -1,29 +1,29 @@
 // @zustand: arbeit
 // @parallel: ui
-// @deckt: custom_components/casora/scripts/casora-core.js#casoraBack,_backSync,_histPopup,_backBound
+// @deckt: custom_components/hestara/scripts/hestara-core.js#hestaraBack,_backSync,_histPopup,_backBound
 // u06-01 (check round 26.11.2026, phone 393×852): the phone's back (Android button, iOS swipe, browser back) left the
 // dashboard at once – an open popup, its sub page and an open room had no history entry of their own.
 // Expected: back closes the sub page first (as its ‹), then the popup, then the room goes Home, and only then the
 // dashboard is left. A popup closed by its X leaves no entry behind (the next back leaves at once). The address stays.
-process.env.CASORA_THEME = process.env.CASORA_THEME || 'Casora';
-import { open, usePage, casoraDashboard, dashboard, check, need, finish } from './lib.mjs';
+process.env.HESTARA_THEME = process.env.HESTARA_THEME || 'Hestara';
+import { open, usePage, hestaraDashboard, dashboard, check, need, finish } from './lib.mjs';
 
-const d = (await casoraDashboard((x) => x.url === 'qa-arbeit')) || (await casoraDashboard());
-await need('Casora dashboard with a phone twin', d && d.phone, d && d.url);
+const d = (await hestaraDashboard((x) => x.url === 'qa-arbeit')) || (await hestaraDashboard());
+await need('Hestara dashboard with a phone twin', d && d.phone, d && d.url);
 
-const { page, browser } = await open({ width: 393, height: 852, mobile: true, touch: true, scale: 2, theme: 'Casora' });
+const { page, browser } = await open({ width: 393, height: 852, mobile: true, touch: true, scale: 2, theme: 'Hestara' });
 usePage(page);
 const go = (u) => page.evaluate((u) => { history.pushState(null, '', u);
   window.dispatchEvent(new CustomEvent('location-changed', { detail: { replace: false } })); }, u);
 const back = async () => { await page.evaluate(() => history.back()); await page.waitForTimeout(1500); };
 const read = () => page.evaluate(() => {
-  const pop = window.__pierce('casora-popup').find((p) => p.hasAttribute('open'));
+  const pop = window.__pierce('hestara-popup').find((p) => p.hasAttribute('open'));
   return { path: location.pathname, open: !!pop, sub: !!(pop && pop.hasAttribute('has-back')),
     title: pop ? String(pop._headerTitle && pop._headerTitle.textContent || '') : '',
-    filter: window._casoraFilter && window._casoraFilter.get(), layers: window.casoraBack ? window.casoraBack.layers() : null };
+    filter: window._hestaraFilter && window._hestaraFilter.get(), layers: window.hestaraBack ? window.hestaraBack.layers() : null };
 });
-const popup = (title) => page.evaluate((t) => window.casoraPopup.open({ title: t, content: { type: 'markdown', content: 'u06-01' } }), title);
-const sub = (title) => page.evaluate((t) => window.casoraPopup.sub({ title: t, content: { type: 'markdown', content: 'sub' } }), title);
+const popup = (title) => page.evaluate((t) => window.hestaraPopup.open({ title: t, content: { type: 'markdown', content: 'u06-01' } }), title);
+const sub = (title) => page.evaluate((t) => window.hestaraPopup.sub({ title: t, content: { type: 'markdown', content: 'sub' } }), title);
 
 // Come from another HA page, as in the finding (Settings › Areas → phone dashboard).
 await dashboard(page, d.phone.url, 3);
@@ -69,7 +69,7 @@ await check('back in a room: Home, still on the dashboard', e2.filter === 'all' 
 const moreInfo = () => page.evaluate(() => {
   const id = Object.keys(document.querySelector('home-assistant').hass.states)[0];
   document.querySelector('home-assistant').dispatchEvent(new CustomEvent('hass-more-info',
-    { detail: { entityId: id, casoraNative: true }, bubbles: true, composed: true }));
+    { detail: { entityId: id, hestaraNative: true }, bubbles: true, composed: true }));
 });
 const haDialog = () => page.evaluate(() => !!(history.state && history.state.dialog));
 await moreInfo();
@@ -91,18 +91,18 @@ await back();
 const g1 = await read();
 await check('back over the popup closes only HA more-info', !(await haDialog()) && g1.open && g1.path === home, g1);
 await page.evaluate(() => {
-  const pop = window.__pierce('casora-popup').find((p) => p.hasAttribute('open'));
+  const pop = window.__pierce('hestara-popup').find((p) => p.hasAttribute('open'));
   pop.shadowRoot.querySelector('.header-close').click();
 });
 await page.waitForTimeout(1500);
-const g2 = await page.evaluate(() => ({ mark: !!(history.state && history.state.casoraBack), layers: window.casoraBack.layers() }));
+const g2 = await page.evaluate(() => ({ mark: !!(history.state && history.state.hestaraBack), layers: window.hestaraBack.layers() }));
 await check('X after a more-info takes the popup entry back', !g2.mark && !g2.layers.length, g2);
 
 // 3. Closed by its X: no entry left behind – the next back leaves the dashboard at once.
 await popup('X');
 await page.waitForTimeout(1200);
 await page.evaluate(() => {
-  const pop = window.__pierce('casora-popup').find((p) => p.hasAttribute('open'));
+  const pop = window.__pierce('hestara-popup').find((p) => p.hasAttribute('open'));
   pop.shadowRoot.querySelector('.header-close').click();
 });
 await page.waitForTimeout(1500);

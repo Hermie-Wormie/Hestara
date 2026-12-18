@@ -1,22 +1,22 @@
 // @zustand: arbeit
-// @deckt: custom_components/casora/scripts/local/27-chart.js#dotted,M.precision
-// Chart tile popup (casora_popup_chart, v3 stage S6) on the made-up "Testserver" sensors without a display precision:
+// @deckt: custom_components/hestara/scripts/local/27-chart.js#dotted,M.precision
+// Chart tile popup (hestara_popup_chart, v3 stage S6) on the made-up "Testserver" sensors without a display precision:
 // the decimals must not follow the raw state string. Opened at "44.38 %" the wheel read "44,38 %" and the average
 // "47,15 %", after the next value ("47.4") "47,4 %" and "47,2 %"; the maximum read "54,0 %" beside them.
 // Checked for a percentage (wheel) and a temperature (plate): stage value, highest/lowest value and average carry the
 // same number of decimals, before and after a new value with fewer decimals in its state.
 // Nothing is saved: the tiles only exist in the browser, states are pushed only in the browser (fakeStates).
 // R515_BILDER=<folder>: store pictures after opening and after the new value.
-import { open, casoraDashboard, dashboard, check, need, finish, stable, fakeStates } from './lib.mjs';
+import { open, hestaraDashboard, dashboard, check, need, finish, stable, fakeStates } from './lib.mjs';
 
 const CASES = [
   { tag: 'Percentage (wheel)', id: 'sensor.testserver_memory_use_percent', first: '44.38', next: '47.4', unit: '%' },
   { tag: 'Temperature (plate)', id: 'sensor.testserver_processor_temperature', first: '48.25', next: '48.5', unit: '°C' },
 ];
 const num = (v) => parseFloat(String(v || '').replace(/\./g, '').replace(',', '.'));
-const dash = await casoraDashboard();
-await need('a Casora dashboard', dash);
-const { page } = await open({ width: 1440, height: 1000, theme: 'Casora' });
+const dash = await hestaraDashboard();
+await need('a Hestara dashboard', dash);
+const { page } = await open({ width: 1440, height: 1000, theme: 'Hestara' });
 await dashboard(page, dash.url, 3);
 await need('Testserver in the test house (mock)', await page.evaluate((ids) => ids.every((id) => !!document.querySelector('home-assistant').hass.states[id]),
   CASES.map((c) => c.id)));
@@ -38,7 +38,7 @@ await need('Testserver sensors without a display precision (the case of the faul
 
 // Stage number and the values of the statistics list (Höchster/Tiefster Wert, Durchschnitt), each with its decimals.
 const info = () => {
-  const pop = window.__pierce('casora-popup').find((p) => p.hasAttribute('open'));
+  const pop = window.__pierce('hestara-popup').find((p) => p.hasAttribute('open'));
   if (!pop) return null;
   const n = window.__pierce('.hui-stage .hui-st-n', pop.shadowRoot).find((x) => x.getBoundingClientRect().height > 0);
   const parts = [];
@@ -51,7 +51,7 @@ const info = () => {
   walk(pop.shadowRoot);
   const txt = parts.join(' ').replace(/\s+/g, ' ');
   const stat = (label) => { const m = new RegExp(label + ' (?:[^0-9-]*?\\d{1,2}:\\d{2} )?(-?[\\d.]+(?:,\\d+)?)\\s?(%|°C)').exec(txt); return m ? m[1] : null; };
-  const ch = window.__pierce('casora-chart', pop.shadowRoot).filter((c) => c.getBoundingClientRect().width > 0)[0];
+  const ch = window.__pierce('hestara-chart', pop.shadowRoot).filter((c) => c.getBoundingClientRect().width > 0)[0];
   return { value: n ? n.textContent.trim() : '', max: stat('Höchster Wert'), min: stat('Tiefster Wert'), mean: stat('Durchschnitt'),
     paths: ch && ch.shadowRoot ? ch.shadowRoot.querySelectorAll('svg path').length : 0, txt: txt.slice(0, 400) };
 };
@@ -67,7 +67,7 @@ for (const c of CASES) {
   await page.evaluate(async ([entity, cls, col]) => {
     const ha = document.querySelector('home-assistant');
     const h = await window.loadCardHelpers();
-    const el = h.createCardElement({ type: 'custom:button-card', template: 'casora_chart', entity, name: 'Test' });
+    const el = h.createCardElement({ type: 'custom:button-card', template: 'hestara_chart', entity, name: 'Test' });
     el.classList.add(cls);
     el.hass = ha.hass;
     el.style.cssText = 'position:fixed;left:' + (400 + col * 260) + 'px;top:300px;width:220px;height:140px;z-index:99990;';
@@ -95,7 +95,7 @@ for (const c of CASES) {
   await check(c.tag + ': new value – the decimals stay as they were drawn on opening (' + (d0 && d0.join('/')) + ')',
     d0 && d1 && d1.join('/') === d0.join('/'), { p, d0, d1 });
 
-  await page.evaluate(() => window.__pierce('casora-popup').forEach((x) => x.hasAttribute('open') && x.close()));
+  await page.evaluate(() => window.__pierce('hestara-popup').forEach((x) => x.hasAttribute('open') && x.close()));
   await page.waitForTimeout(800);
 }
 await finish();

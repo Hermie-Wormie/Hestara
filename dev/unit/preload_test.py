@@ -2,10 +2,10 @@
 
   uv run --python 3.14 --with homeassistant python dev/unit/preload_test.py
 
-Covers the preload URL (exactly the resource URLs of i18n, core and loader, in that order, plus casora-time.js, which core
+Covers the preload URL (exactly the resource URLs of i18n, core and loader, in that order, plus hestara-time.js, which core
 imports with core's own ?v=; nothing else), the
 registration on every page (frontend.add_extra_js_url), the swap on a new stamp, none in yaml mode, the removal
-on unload, and the browser side (scripts/casora-preload.js: modulepreload only, not on settings pages).
+on unload, and the browser side (scripts/hestara-preload.js: modulepreload only, not on settings pages).
 """
 
 from __future__ import annotations
@@ -19,7 +19,7 @@ from urllib.parse import parse_qs, urljoin, urlsplit
 ROOT = os.path.dirname(os.path.dirname(os.path.dirname(os.path.abspath(__file__))))
 sys.path.insert(0, ROOT)
 
-from custom_components.casora import preload  # noqa: E402
+from custom_components.hestara import preload  # noqa: E402
 
 FAILS: list[str] = []
 
@@ -31,26 +31,26 @@ def check(cond, msg):
 
 
 RES = {
-    "casora-i18n.js": "/casora_scripts/casora-i18n.js?v=11",
-    "casora-core.js": "/casora_scripts/casora-core.js?v=22",
-    "casora-local.js": "/casora_scripts/casora-local.js?v=33",
-    "smart-row.js": "/casora_scripts/smart-row.js?v=44",
+    "hestara-i18n.js": "/hestara_scripts/hestara-i18n.js?v=11",
+    "hestara-core.js": "/hestara_scripts/hestara-core.js?v=22",
+    "hestara-local.js": "/hestara_scripts/hestara-local.js?v=33",
+    "smart-row.js": "/hestara_scripts/smart-row.js?v=44",
 }
 url = preload.preload_url(5, RES)
 parts = urlsplit(url)
 q = parse_qs(parts.query)
-check(parts.path == "/casora_scripts/casora-preload.js" and q["v"] == ["5"], f"preload script with its stamp: {url}")
-TIME = "/casora_scripts/casora-time.js?v=22"
-check(q["u"] == [",".join([RES["casora-i18n.js"], RES["casora-core.js"], TIME, RES["casora-local.js"]])],
-      "the resource URLs of i18n, core and loader, and casora-time.js after core")
-# The URL core imports casora-time.js from: next to core (import.meta.url), carrying core's own search.
+check(parts.path == "/hestara_scripts/hestara-preload.js" and q["v"] == ["5"], f"preload script with its stamp: {url}")
+TIME = "/hestara_scripts/hestara-time.js?v=22"
+check(q["u"] == [",".join([RES["hestara-i18n.js"], RES["hestara-core.js"], TIME, RES["hestara-local.js"]])],
+      "the resource URLs of i18n, core and loader, and hestara-time.js after core")
+# The URL core imports hestara-time.js from: next to core (import.meta.url), carrying core's own search.
 HOST = "https://ha.example"
-core_url = HOST + RES["casora-core.js"]
-imported = urljoin(core_url, "./casora-time.js" + urlsplit(core_url).query.join(["?", ""]))
+core_url = HOST + RES["hestara-core.js"]
+imported = urljoin(core_url, "./hestara-time.js" + urlsplit(core_url).query.join(["?", ""]))
 check(urljoin(HOST + "/lovelace/0", q["u"][0].split(",")[2]) == imported,
-      f"the preloaded casora-time.js URL is byte-identical to the one core imports: {imported}")
-check(preload.preload_url(5, {"casora-i18n.js": RES["casora-i18n.js"]}) is not None and "casora-time" not in preload.preload_url(5, {"casora-i18n.js": RES["casora-i18n.js"]}),
-      "no core resource: no casora-time.js either")
+      f"the preloaded hestara-time.js URL is byte-identical to the one core imports: {imported}")
+check(preload.preload_url(5, {"hestara-i18n.js": RES["hestara-i18n.js"]}) is not None and "hestara-time" not in preload.preload_url(5, {"hestara-i18n.js": RES["hestara-i18n.js"]}),
+      "no core resource: no hestara-time.js either")
 check('"' not in url and "<" not in url, "safe inside HA's import(\"…\")")
 check(preload.preload_url(5, {"smart-row.js": "x"}) is None, "nothing to preload: no script")
 
@@ -65,13 +65,13 @@ async def executor(fn, *args):
 
 
 hass = SimpleNamespace(data={}, async_add_executor_job=executor)
-scripts = os.path.join(ROOT, "custom_components", "casora", "scripts")
+scripts = os.path.join(ROOT, "custom_components", "hestara", "scripts")
 asyncio.run(preload.async_set_preload(hass, scripts, RES))
-check(len(registered) == 1 and next(iter(registered)).startswith("/casora_scripts/casora-preload.js?v="), "registered on every page")
+check(len(registered) == 1 and next(iter(registered)).startswith("/hestara_scripts/hestara-preload.js?v="), "registered on every page")
 first = next(iter(registered))
 asyncio.run(preload.async_set_preload(hass, scripts, RES))
 check(registered == {first}, "same URLs: unchanged")
-asyncio.run(preload.async_set_preload(hass, scripts, {**RES, "casora-core.js": "/casora_scripts/casora-core.js?v=23"}))
+asyncio.run(preload.async_set_preload(hass, scripts, {**RES, "hestara-core.js": "/hestara_scripts/hestara-core.js?v=23"}))
 check(len(registered) == 1 and first not in registered, "new stamp: the former one is replaced")
 asyncio.run(preload.async_set_preload(hass, scripts, None))
 check(not registered, "yaml mode (no resource URLs of its own): no preload")
@@ -80,10 +80,10 @@ preload.async_unload_preload(hass)
 check(not registered, "unload removes it")
 
 # Browser side
-js = open(os.path.join(scripts, "casora-preload.js"), encoding="utf-8").read()
+js = open(os.path.join(scripts, "hestara-preload.js"), encoding="utf-8").read()
 check("modulepreload" in js and "import(" not in js.replace("import.meta", ""), "only announces, runs nothing")
-check("config" in js and "casora-studio" in js, "not on settings pages or in the Studio")
-check("/casora_scripts/" in js and "location.origin" in js, "only Casora's own scripts on this server")
+check("config" in js and "hestara-studio" in js, "not on settings pages or in the Studio")
+check("/hestara_scripts/" in js and "location.origin" in js, "only Hestara's own scripts on this server")
 
 print("preload: " + ("ok" if not FAILS else f"{len(FAILS)} Fehler"))
 sys.exit(1 if FAILS else 0)

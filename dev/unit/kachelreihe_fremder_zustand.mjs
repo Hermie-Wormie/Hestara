@@ -4,7 +4,7 @@
 // one calm look per 5 s instead; a watched entity, an unknown card, the load phase and anything else on hass
 // re-check at once as before.
 //   node dev/unit/kachelreihe_fremder_zustand.mjs
-// @deckt: custom_components/casora/scripts/smart-row.js#_hassMatters,hass
+// @deckt: custom_components/hestara/scripts/smart-row.js#_hassMatters,hass
 import fs from 'node:fs';
 import assert from 'node:assert/strict';
 
@@ -19,7 +19,7 @@ const sandbox = {
   getComputedStyle: () => ({ display: 'block' }),
   setTimeout: (f, ms) => { timers.push({ f, ms }); return timers.length; }, clearTimeout() {}, ResizeObserver: class { observe() {} disconnect() {} },
 };
-new Function(...Object.keys(sandbox), read('custom_components/casora/scripts/smart-row.js'))(...Object.values(sandbox));
+new Function(...Object.keys(sandbox), read('custom_components/hestara/scripts/smart-row.js'))(...Object.values(sandbox));
 assert.ok(RowClass, 'row class defined');
 
 const tile = (mon, more) => Object.assign({ localName: 'button-card', _monitoredEntities: mon, _initialSetupComplete: true, n: 0, set hass(h) { this.n++; } }, more);

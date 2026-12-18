@@ -11,7 +11,7 @@ import re
 import string
 import sys
 
-ROOT = pathlib.Path(__file__).resolve().parents[2] / "custom_components" / "casora"
+ROOT = pathlib.Path(__file__).resolve().parents[2] / "custom_components" / "hestara"
 IDENT = re.compile(r"[a-zA-Z_][a-zA-Z0-9_]*")
 
 

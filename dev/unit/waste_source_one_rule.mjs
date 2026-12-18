@@ -1,13 +1,13 @@
-// One rule for "is this entity a waste source?": casoraWasteSource (scripts/local/00-finder.js). Auto-setup, the waste
+// One rule for "is this entity a waste source?": hestaraWasteSource (scripts/local/00-finder.js). Auto-setup, the waste
 // tile, the "Add tile" suggestion, the greeting and the Studio picker all ask it; none has a name-word list of its own.
 // Part 1: the rule on its own, a table of entity shapes. Part 2: one wiring case per caller. Made-up ids.
 //   node dev/unit/waste_source_one_rule.mjs
-// @deckt: custom_components/casora/scripts/local/00-finder.js#casoraWasteSource,waste,casoraCalendars custom_components/casora/panel/casora-panel.js#_entityList custom_components/casora/panel/casora-panel-basis.js#hasWaste custom_components/casora/panel/casora-panel-b-ux.js#_uxDevices
+// @deckt: custom_components/hestara/scripts/local/00-finder.js#hestaraWasteSource,waste,hestaraCalendars custom_components/hestara/panel/hestara-panel.js#_entityList custom_components/hestara/panel/hestara-panel-basis.js#hasWaste custom_components/hestara/panel/hestara-panel-b-ux.js#_uxDevices
 import assert from 'node:assert/strict';
 import { loadPanel } from './lib/testhaus.mjs';
 
 const { P } = await loadPanel();
-const F = (...a) => window.casoraWasteSource(...a);
+const F = (...a) => window.hestaraWasteSource(...a);
 let failed = 0;
 const t = async (name, fn) => {
   try { await fn(); console.log('ok   ' + name); } catch (e) { failed++; console.log('FAIL ' + name + ': ' + String(e.message).split('\n')[0]); }
@@ -59,24 +59,24 @@ await t('shape: missing, also when settings name it', () => assert.equal(F({ sta
 // Tile: a bin hidden in HA and not named in the settings is not found by itself, as everywhere else.
 await t('tile does not count a hidden WCS sensor', () => {
   const h = hass([['sensor.bin_a', '2', { friendly_name: 'Paper', daysTo: 2 }]], { 'sensor.bin_a': { ...WCS, hidden: true } });
-  assert.equal(window.casoraDevice.waste(h, {}).bins.length, 0);
+  assert.equal(window.hestaraDevice.waste(h, {}).bins.length, 0);
 });
 // Greeting and calendar tile: the waste calendar is no appointment, any other calendar is, whatever its name says.
-await t('casoraCalendars: waste calendar out, a calendar named like waste stays', () => {
+await t('hestaraCalendars: waste calendar out, a calendar named like waste stays', () => {
   const h = hass([['calendar.pickups', 'off', {}], ['calendar.muellabfuhr', 'off', {}], ['calendar.family', 'off', {}]],
     { 'calendar.pickups': WCS, 'calendar.muellabfuhr': { platform: 'remote_calendar' }, 'calendar.family': { platform: 'google' } });
-  window.casoraSettings = () => ({});
-  try { assert.deepEqual(window.casoraCalendars(h, null).map((c) => c.entity), ['calendar.family', 'calendar.muellabfuhr']); } finally { delete window.casoraSettings; }
+  window.hestaraSettings = () => ({});
+  try { assert.deepEqual(window.hestaraCalendars(h, null).map((c) => c.entity), ['calendar.family', 'calendar.muellabfuhr']); } finally { delete window.hestaraSettings; }
 });
 // Auto-setup: a waste tile on Home only for a real waste source.
-const B = window.casoraBasis;
+const B = window.hestaraBasis;
 const house = (list, entities) => {
   const h = hass([['light.k', 'off', {}], ...list], { 'light.k': { device_id: 'd', area_id: 'k' }, ...entities });
   h.devices = { d: { id: 'd', area_id: 'k' } };
   h.areas = { k: { area_id: 'k', name: 'Kitchen' } };
   return h;
 };
-const planHasWaste = (h, waste) => B.plan(h, ['Kitchen'], Object.assign({}, B.DEFAULTS, { waste })).rooms[0].items.some((x) => x.type === 'casora_trash');
+const planHasWaste = (h, waste) => B.plan(h, ['Kitchen'], Object.assign({}, B.DEFAULTS, { waste })).rooms[0].items.some((x) => x.type === 'hestara_trash');
 const muell = [['calendar.muellabfuhr', 'off', { friendly_name: 'Müllabfuhr' }]], muellReg = { 'calendar.muellabfuhr': { platform: 'remote_calendar' } };
 await t('auto-setup: a calendar named like waste from another integration gets no waste tile', () => assert.equal(planHasWaste(house(muell, muellReg), {}), false));
 await t('auto-setup: the same calendar named in the waste settings does', () => assert.equal(planHasWaste(house(muell, muellReg), { calendar: 'calendar.muellabfuhr' }), true));
@@ -86,8 +86,8 @@ await t('auto-setup: a WCS calendar does', () => assert.equal(planHasWaste(house
 const suggestsWaste = (h, cfg) => {
   const p = Object.create(P);
   p._hass = h; p._room = 0; p._state = { compact: { rooms: [{ path: 'home', name: 'Home', tiles: [], variables: {} }] } };
-  window.CASORA_SETTINGS = cfg ? { waste: cfg } : undefined;
-  try { return p._uxDevices().some((c) => c.type === 'casora_trash'); } finally { delete window.CASORA_SETTINGS; }
+  window.HESTARA_SETTINGS = cfg ? { waste: cfg } : undefined;
+  try { return p._uxDevices().some((c) => c.type === 'hestara_trash'); } finally { delete window.HESTARA_SETTINGS; }
 };
 await t('suggestion: a calendar named like waste from another integration is not offered', () => assert.equal(suggestsWaste(house(muell, muellReg)), false));
 await t('suggestion: a WCS calendar is, a hidden one is not', () => {
@@ -102,10 +102,10 @@ const pickerHass = hass([
   ['sensor.z_bin', D, {}], ['sensor.y_hidden', D, {}], ['calendar.aaa_family', 'off', {}], ['calendar.zzz_pickups', 'off', {}],
 ], { 'sensor.z_bin': WCS, 'sensor.y_hidden': { ...WCS, hidden: true }, 'calendar.zzz_pickups': WCS });
 await t('picker: with the finder not loaded yet, it loads it and then lists waste sources first', async () => {
-  const keep = window.casoraWasteSource;
-  delete window.casoraWasteSource;
+  const keep = window.hestaraWasteSource;
+  delete window.hestaraWasteSource;
   let redrawn = 0, loads = 0;
-  window.casoraImportScript = async () => { loads++; window.casoraWasteSource = keep; };   // the finder guards against a second load
+  window.hestaraImportScript = async () => { loads++; window.hestaraWasteSource = keep; };   // the finder guards against a second load
   const p = Object.create(P);
   p._hass = pickerHass; p.isConnected = true; p._renderForm = () => { redrawn++; };
   try {
@@ -115,7 +115,7 @@ await t('picker: with the finder not loaded yet, it loads it and then lists wast
     assert.equal(redrawn, 1, 'drawn again after the load');
     assert.deepEqual(P._entityList.call(p, ['sensor'], null, 'waste'), ['sensor.z_bin', 'sensor.b_days', 'sensor.c_date'], 'sources first; day count and date next; no temperature, no hidden');
     assert.deepEqual(P._entityList.call(p, ['calendar'], null, 'waste_calendar'), ['calendar.zzz_pickups', 'calendar.aaa_family'], 'waste calendars first, then all');
-  } finally { delete window.casoraImportScript; window.casoraWasteSource = keep; }
+  } finally { delete window.hestaraImportScript; window.hestaraWasteSource = keep; }
 });
 await t('picker: a hidden sensor with a day count is not offered', () => {
   const h = hass([['sensor.h_days', '2', {}], ['sensor.h_dt', '2', { daysTo: 2 }], ['sensor.z_bin', D, {}]],
@@ -140,19 +140,19 @@ await t('picker: a day-count sensor with a localized day unit is offered, a powe
 });
 await t('picker: a change in the waste settings is not served from the memo', () => {
   const p = Object.create(P); p._hass = pickerHass;
-  window.CASORA_SETTINGS = { waste: { sensors: [] } };
+  window.HESTARA_SETTINGS = { waste: { sensors: [] } };
   try {
     assert.equal(P._entityList.call(p, ['sensor'], null, 'waste').includes('sensor.y_hidden'), false);
-    window.CASORA_SETTINGS = { waste: { sensors: ['sensor.y_hidden'] } };
+    window.HESTARA_SETTINGS = { waste: { sensors: ['sensor.y_hidden'] } };
     assert.equal(P._entityList.call(p, ['sensor'], null, 'waste')[0], 'sensor.y_hidden');
-  } finally { delete window.CASORA_SETTINGS; }
+  } finally { delete window.HESTARA_SETTINGS; }
 });
 await t('picker: a hidden sensor named in the waste settings is offered', () => {
-  window.CASORA_SETTINGS = { waste: { sensors: ['sensor.y_hidden'] } };
+  window.HESTARA_SETTINGS = { waste: { sensors: ['sensor.y_hidden'] } };
   try {
     const p = Object.create(P); p._hass = pickerHass;
     assert.equal(P._entityList.call(p, ['sensor'], null, 'waste')[0], 'sensor.y_hidden');
-  } finally { delete window.CASORA_SETTINGS; }
+  } finally { delete window.HESTARA_SETTINGS; }
 });
 
 if (failed) { console.log(failed + ' failed'); process.exit(1); }

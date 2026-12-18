@@ -2,12 +2,12 @@
 //   node dev/unit/phone_preview_people.mjs
 // Reported: with "Separate people badges" or only one person, the People badge was missing from the
 // phone preview. _miniModel gives single people the ids people:0 …, and the phone row only let
-// PHONE_FILTERS ids through. Now they pass like on the real phone (casora_mobile_filter_badges, #40)
+// PHONE_FILTERS ids through. Now they pass like on the real phone (hestara_mobile_filter_badges, #40)
 // and open the person popup there instead of filtering. Climate stays one filter badge on the phone.
 import fs from 'node:fs';
 import assert from 'node:assert/strict';
 
-const src = fs.readFileSync(new URL('../../custom_components/casora/panel/casora-panel.js', import.meta.url), 'utf8');
+const src = fs.readFileSync(new URL('../../custom_components/hestara/panel/hestara-panel.js', import.meta.url), 'utf8');
 
 const start = src.indexOf('\n  _miniModel(room, opts) {');
 assert.ok(start > 0, '_miniModel not found');
@@ -18,9 +18,9 @@ const stubs = 'const numText = (n, d) => Number(n).toFixed(d); const trLabel = (
 globalThis.window = globalThis;
 const miniModel = new Function(stubs + body + '\nreturn _miniModel;')();
 
-// The phone start row's filter, as casora-panel.js has it.
+// The phone start row's filter, as hestara-panel.js has it.
 const PHONE_FILTERS = new Function(/^const PHONE_FILTERS = [^;]*;/m.exec(src)[0] + '\nreturn PHONE_FILTERS;')();
-const rowAt = src.indexOf('const bcard = cardOf("casora_mobile_filter_badges");');
+const rowAt = src.indexOf('const bcard = cardOf("hestara_mobile_filter_badges");');
 const row = src.slice(rowAt, src.indexOf('model.forEach', rowAt));
 const bidLine = /const bidOf = [^;]*;/.exec(row);
 assert.ok(bidLine, 'phone start row: bidOf');
@@ -51,7 +51,7 @@ assert.deepEqual(phone(clim).filter((id) => bidOf(id) === 'climate'), ['climate'
 assert.ok(miniModel.call(ctx, { variables: clim }, { place: 'room' }).some((b) => /^climate:/.test(b.id)),
   'desktop and phone room page: climate inline as before');
 
-// Soft look: the picture fills the same circle as a glyph's ring (casora_badge_base img_cell).
+// Soft look: the picture fills the same circle as a glyph's ring (hestara_badge_base img_cell).
 // Reported after 26.10.51: the person badge in the phone preview was smaller than its neighbours.
 const sizeOf = (sel) => {
   const m = new RegExp(sel.replace(/[.*+?^${}()|[\]\\]/g, '\\$&') + ' \\{[^}]*?width:([^;]+);').exec(src);
@@ -62,7 +62,7 @@ assert.equal(sizeOf('.card.map.soft .ppic'), sizeOf('.card.map.soft .pring'), 's
 
 // Soft look on the phone: the theme's mobile badge sizes (theme_weich.yaml), not the dark look's.
 // Reported after 26.10.51: phone preview pills 52 px high with a 42 px circle instead of 40 and 28.
-const weich = fs.readFileSync(new URL('../../custom_components/casora/theme_weich.yaml', import.meta.url), 'utf8');
+const weich = fs.readFileSync(new URL('../../custom_components/hestara/theme_weich.yaml', import.meta.url), 'utf8');
 const tok = (name) => parseFloat(new RegExp('^\\s*' + name + ':\\s*([\\d.]+)px', 'm').exec(weich)[1]);
 const phoneSoft = /\.card\.map\.soft \.miniphone \.mp-badges \.pbadge \{([^}]*)\}/.exec(src);
 assert.ok(phoneSoft, 'soft phone badge sizes');

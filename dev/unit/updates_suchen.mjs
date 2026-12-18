@@ -5,8 +5,8 @@
 import fs from 'node:fs';
 import assert from 'node:assert/strict';
 
-const src = fs.readFileSync(new URL('../../custom_components/casora/scripts/local/03-popups.js', import.meta.url), 'utf8');
-const a = src.lastIndexOf('(function () {', src.indexOf('if (window._casoraUpdCheck) return;'));
+const src = fs.readFileSync(new URL('../../custom_components/hestara/scripts/local/03-popups.js', import.meta.url), 'utf8');
+const a = src.lastIndexOf('(function () {', src.indexOf('if (window._hestaraUpdCheck) return;'));
 const b = src.indexOf('\n})();', a) + 6;
 assert.ok(a > 0 && b > a, 'Baustein gefunden');
 
@@ -16,8 +16,8 @@ globalThis.window = { addEventListener: () => {} };
 globalThis.document = { querySelector: () => (haHass ? { hass: haHass } : null) };
 globalThis.localStorage = { getItem: (k) => store[k] ?? null, setItem: (k, v) => { store[k] = String(v); } };
 new Function('window', 'document', 'localStorage', src.slice(a, b))(window, document, localStorage);
-const K = window._casoraUpdCheck;
-assert.ok(K && K.run && K.plan && K.html, 'window._casoraUpdCheck fehlt');
+const K = window._hestaraUpdCheck;
+assert.ok(K && K.run && K.plan && K.html, 'window._hestaraUpdCheck fehlt');
 K.SETTLE = 0;
 
 const upd = (on) => ({ state: on ? 'on' : 'off', attributes: {} });
@@ -83,7 +83,7 @@ const mk = (o = {}) => {
   assert.ok(/Jetzt nach Updates suchen/.test(html), 'Beschriftung');
   assert.ok(/Zuletzt gesucht: gerade eben/.test(html), 'Zuletzt gesucht');
   assert.ok(/1 neues Update gefunden/.test(html), 'Ergebnis');
-  assert.ok(JSON.parse(store['casora.updCheck']).t > 0, 'Zeitpunkt gemerkt');
+  assert.ok(JSON.parse(store['hestara.updCheck']).t > 0, 'Zeitpunkt gemerkt');
 }
 
 // HA 2026.11+ (Marketplace statt HACS): dieselben Schritte unter marketplace/…, aber nur mit verbundenem

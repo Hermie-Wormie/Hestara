@@ -1,15 +1,15 @@
-// Popup-Ränder: jedes Casora-Popup öffnen und messen, ob etwas abgeschnitten ist oder über den
+// Popup-Ränder: jedes Hestara-Popup öffnen und messen, ob etwas abgeschnitten ist oder über den
 // Rand ragt (Knöpfe, Pfeile, Schalter, Regler, Texte). Anlass 07.10.2026: abgeschnittene
 // Kalender-Pfeile im Abfall-Popup, die im Theme „Hemma 2“ nie auffielen – deshalb misst das
-// Werkzeug standardmäßig im Theme „Casora“ (Weich).
+// Werkzeug standardmäßig im Theme „Hestara“ (Weich).
 //
-//   CASORA_URL=http://localhost:<port> node dev/qa/popup-raender.mjs [Optionen]
-//     --dash <url_path>        Desktop-Dashboard (Standard: erstes Casora-Dashboard); Handy: <url>-mobile, falls da
-//     --theme "Casora"         HA-Theme (Standard Casora)
+//   HESTARA_URL=http://localhost:<port> node dev/qa/popup-raender.mjs [Optionen]
+//     --dash <url_path>        Desktop-Dashboard (Standard: erstes Hestara-Dashboard); Handy: <url>-mobile, falls da
+//     --theme "Hestara"         HA-Theme (Standard Hestara)
 //     --schemes hell,dunkel    Farbschemata
 //     --views handy,handy-klein,ipad-quer,ipad-hoch,desktop,laptop   Ansichten (Standard alle)
 //     --only <regex>           nur Popups, deren Schlüssel (Vorlage) passt
-//     --settings '<json>'      Casora-Einstellungen nur im Browser ergänzen, z. B. Abfall mit Monatskalender:
+//     --settings '<json>'      Hestara-Einstellungen nur im Browser ergänzen, z. B. Abfall mit Monatskalender:
 //                              '{"waste":{"calendar_popup":true}}' (am HA ändert sich nichts)
 //     --handy-raeume [n]       am Handy zusätzlich jeden Raum öffnen (Raumseite) und dort alle Kacheln/Badges
 //                              antippen (n = höchstens so viele Räume; Standard alle). Anlass 07.10.2026:
@@ -21,7 +21,7 @@
 //     --json <datei>           Rohdaten schreiben
 //     --shots <ordner>         je Fund ein Bild (--alle-bilder: von jedem Popup)
 //
-// Gemessen wird je offenem Popup (Casora-Popup bzw. sichtbarer HA-Dialog), durch alle Shadow-DOMs:
+// Gemessen wird je offenem Popup (Hestara-Popup bzw. sichtbarer HA-Dialog), durch alle Shadow-DOMs:
 //  - jedes sichtbare Bedienelement (button, [role=button|switch|slider|tab|checkbox], input, Schalter,
 //    Regler, a[href], ha-icon-button, oberstes Element mit cursor:pointer) und jeder Textblock muss
 //    ganz in jedem abschneidenden Vorfahren liegen (overflow hidden/clip = sichtbarer Rahmen,
@@ -38,7 +38,7 @@ import { tokens, ws } from './ws.mjs';
 import { MEASURE_GEO } from './popup-geo.mjs';
 
 const arg = (k, d) => { const i = process.argv.indexOf('--' + k); return i > 0 ? process.argv[i + 1] : d; };
-process.env.CASORA_THEME = arg('theme', process.env.CASORA_THEME || 'Casora');
+process.env.HESTARA_THEME = arg('theme', process.env.HESTARA_THEME || 'Hestara');
 await tokens();
 const H = await import('../e2e/harness.mjs');
 
@@ -66,14 +66,14 @@ for (const d of list.filter((x) => x.mode === 'storage' && !/^dashboard-hemma/.t
 // Ein im Benutzerprofil gespeichertes Theme schlägt die Browser-Vorgabe – leeren.
 try { await c.cmd({ type: 'frontend/set_user_data', key: 'theme', value: null }); } catch (e) { /* egal */ }
 c.close();
-const isCasora = (u) => cfgs[u] && /casora_room|casora_mobile/.test(JSON.stringify(cfgs[u]));
-const desk = arg('dash') || Object.keys(cfgs).find((u) => !/-mobile$/.test(u) && isCasora(u));
-if (!desk) { console.log('FAIL popup-raender – kein Casora-Dashboard'); process.exit(1); }
+const isHestara = (u) => cfgs[u] && /hestara_room|hestara_mobile/.test(JSON.stringify(cfgs[u]));
+const desk = arg('dash') || Object.keys(cfgs).find((u) => !/-mobile$/.test(u) && isHestara(u));
+if (!desk) { console.log('FAIL popup-raender – kein Hestara-Dashboard'); process.exit(1); }
 const phoneDash = cfgs[desk + '-mobile'] ? desk + '-mobile' : desk;
 const viewPaths = (u) => (cfgs[u].views || []).map((v, i) => v.path || String(i));
 
 // Kacheln, deren Antippen schaltet statt ein Popup zu öffnen, und Bedien-Knöpfe ohne Popup.
-const SKIP = /^casora_(scene|script|button|toggle|switch_tap|favorite|room|menu_icon|settings_button|now_playing|nav|chip|mobile_(nav|room|filter))/;
+const SKIP = /^hestara_(scene|script|button|toggle|switch_tap|favorite|room|menu_icon|settings_button|now_playing|nav|chip|mobile_(nav|room|filter))/;
 
 // ── im Browser: Popup finden und messen ──────────────────────────────────────
 const MEASURE = ({ phone }) => {
@@ -81,8 +81,8 @@ const MEASURE = ({ phone }) => {
   const up = (e) => { const p = parentOf(e); return p && p.nodeType === 11 ? p.host : p; };
   // Popup-Rahmen
   let frame = null, kind = '';
-  const cp = window.casoraPopup && window.casoraPopup.surface;
-  if (cp) { frame = cp; kind = 'casora'; }
+  const cp = window.hestaraPopup && window.hestaraPopup.surface;
+  if (cp) { frame = cp; kind = 'hestara'; }
   if (!frame) {
     for (const d of window.__pierce('ha-dialog, ha-adaptive-dialog, ha-md-dialog, ha-wa-dialog, ha-more-info-dialog, ha-voice-command-dialog')) {
       const sr = d.shadowRoot; const inner = sr && (sr.querySelector('dialog, .mdc-dialog__surface, [part~="dialog"], .surface, wa-dialog'));
@@ -272,14 +272,14 @@ const MEASURE = ({ phone }) => {
   return out;
 };
 
-const popupKey = (t) => t.filter((x) => /^casora_/.test(x) && x !== 'casora_entity' && x !== 'casora_default').join('+');
+const popupKey = (t) => t.filter((x) => /^hestara_/.test(x) && x !== 'hestara_entity' && x !== 'hestara_default').join('+');
 
 async function popupOpen(page) {
-  return page.evaluate(() => !!(window.casoraPopup && window.casoraPopup.surface) || window.__pierce('ha-dialog, ha-adaptive-dialog, ha-md-dialog, ha-wa-dialog, ha-more-info-dialog, ha-voice-command-dialog').some((d) => { const r = d.getBoundingClientRect(); return r.width > 80 && r.height > 80; }));
+  return page.evaluate(() => !!(window.hestaraPopup && window.hestaraPopup.surface) || window.__pierce('ha-dialog, ha-adaptive-dialog, ha-md-dialog, ha-wa-dialog, ha-more-info-dialog, ha-voice-command-dialog').some((d) => { const r = d.getBoundingClientRect(); return r.width > 80 && r.height > 80; }));
 }
 async function closeAll(page) {
   for (let i = 0; i < 3 && await popupOpen(page); i++) {
-    await page.evaluate(() => { if (window.casoraPopup) window.casoraPopup.close(); });
+    await page.evaluate(() => { if (window.hestaraPopup) window.hestaraPopup.close(); });
     await page.keyboard.press('Escape').catch(() => {});
     await page.waitForTimeout(500);
   }
@@ -292,9 +292,9 @@ const onTop = (page, i, at) => page.evaluate(([i, x, y]) => { const b = window._
   return false; }, [i, at.x, at.y]).catch(() => false);
 // Raumseite offen halten (Escape beim Schließen eines Popups darf sie nicht mitnehmen).
 const ensureRoom = async (page, room) => {
-  const shown = () => page.evaluate((k) => window.__pierce('casora-filter-overlay').some((o) => o._config && o._config.filter_category === k && o._showing), room).catch(() => false);
+  const shown = () => page.evaluate((k) => window.__pierce('hestara-filter-overlay').some((o) => o._config && o._config.filter_category === k && o._showing), room).catch(() => false);
   if (await shown()) return true;
-  await page.evaluate((k) => window._casoraFilter && window._casoraFilter.set(k), room).catch(() => {});
+  await page.evaluate((k) => window._hestaraFilter && window._hestaraFilter.set(k), room).catch(() => {});
   await page.waitForTimeout(2500);
   return shown();
 };
@@ -304,7 +304,7 @@ const stamp = Date.now();
 for (const scheme of schemes) for (const vn of views) {
   const V = VIEWS[vn];
   const o = await H.open({ ...V, dark: scheme === 'dunkel' });
-  await o.context.addInitScript(() => { window.CASORA_QA_NO_WELLE_AUTO = true; });
+  await o.context.addInitScript(() => { window.HESTARA_QA_NO_WELLE_AUTO = true; });
   // Fußball-Popup ohne Netz: feste ESPN-Antworten (dev/qa/fussball-espn.mjs).
   if (process.argv.includes('--espn-mock')) await (await import('./fussball-espn.mjs')).espnRoute(o.context);
   const page = o.page;
@@ -315,18 +315,18 @@ for (const scheme of schemes) for (const vn of views) {
   const passes = viewPaths(dash).map((v) => ({ v, room: null }));
   const roomArg = process.argv.indexOf('--handy-raeume');
   if (V.phone && roomArg > 0) {
-    await H.ready(page, '/' + dash + '/' + passes[0].v, "() => !!window._casoraFilter && window.__pierce('button-card').length >= 3", 60000).catch(() => {});
-    // Die Handy-Leiste (casora-mobile-nav, Modul 04) kommt erst mit den Modulen: auf sie warten, nicht nur 2,5 s
+    await H.ready(page, '/' + dash + '/' + passes[0].v, "() => !!window._hestaraFilter && window.__pierce('button-card').length >= 3", 60000).catch(() => {});
+    // Die Handy-Leiste (hestara-mobile-nav, Modul 04) kommt erst mit den Modulen: auf sie warten, nicht nur 2,5 s
     // (Prüfung 2 DH-22: unter Last stand sie noch nicht da – „Räume (keine)“). Rückfall: die Raumseiten
-    // (casora-filter-overlay mit room) aus der Dashboard-Konfiguration.
-    await page.waitForFunction(() => !!window._casoraLocalLoaded && window.__pierce('casora-mobile-nav').some((e) => e._rooms && e._rooms.length), null, { timeout: 30000 }).catch(() => {});
-    let keys = [...await page.evaluate(() => { const n = window.__pierce('casora-mobile-nav').find((e) => e._rooms && e._rooms.length);
+    // (hestara-filter-overlay mit room) aus der Dashboard-Konfiguration.
+    await page.waitForFunction(() => !!window._hestaraLocalLoaded && window.__pierce('hestara-mobile-nav').some((e) => e._rooms && e._rooms.length), null, { timeout: 30000 }).catch(() => {});
+    let keys = [...await page.evaluate(() => { const n = window.__pierce('hestara-mobile-nav').find((e) => e._rooms && e._rooms.length);
       return n ? n._rooms.map((r) => r.key).filter((k) => /^room_/.test(k) && k !== 'room_scenes') : []; }).catch(() => [])];
     if (!keys.length) {
       const cfg = cfgs[dash] || {};
       const found = [];
       (function walk(o) { if (!o || typeof o !== 'object') return; if (Array.isArray(o)) { o.forEach(walk); return; }
-        if (o.type === 'custom:casora-filter-overlay' && o.room && typeof o.filter_category === 'string' && /^room_/.test(o.filter_category)) found.push(o.filter_category);
+        if (o.type === 'custom:hestara-filter-overlay' && o.room && typeof o.filter_category === 'string' && /^room_/.test(o.filter_category)) found.push(o.filter_category);
         Object.values(o).forEach(walk); })(cfg.views || []);
       keys = [...new Set(found)].filter((k) => k !== 'room_scenes');
     }
@@ -335,21 +335,21 @@ for (const scheme of schemes) for (const vn of views) {
     for (const k of keys.slice(0, lim > 0 ? lim : keys.length)) passes.push({ v: passes[0].v, room: k });
   }
   for (const { v, room } of passes) {
-    if (room) await page.evaluate(() => { try { localStorage.setItem('casora_mobile_filter', 'all'); } catch (e) { /* leer */ } }).catch(() => {});
+    if (room) await page.evaluate(() => { try { localStorage.setItem('hestara_mobile_filter', 'all'); } catch (e) { /* leer */ } }).catch(() => {});
     await H.ready(page, '/' + dash + '/' + v, "() => window.__pierce('button-card').length >= 3", 60000).catch(() => {});
     // WebKit unter Last: ready() kehrt teils zurück, während HA noch „Loading…“ zeigt – auf Kacheln warten.
     for (let t0 = Date.now(); Date.now() - t0 < 60000; await page.waitForTimeout(1000))
       if (await page.evaluate(() => !!window.__pierce && window.__pierce('button-card').length >= 3).catch(() => false)) break;
     await page.waitForTimeout(2500);
     if (room) {
-      await page.evaluate((k) => window._casoraFilter && window._casoraFilter.set(k), room);
+      await page.evaluate((k) => window._hestaraFilter && window._hestaraFilter.set(k), room);
       await page.waitForTimeout(3000);
       if (!await ensureRoom(page, room)) { console.log(`  info   ${vn}: Raum ${room} öffnet nicht`); continue; }
     }
     const pre = room ? room.replace(/^room_/, '') + '/' : '';
     if (themeOk === null) themeOk = await page.evaluate(() => { const ha = document.querySelector('home-assistant'); const h = (ha && ha.hass) || (window.__pierce('home-assistant-main')[0] || {}).hass || {}; return { theme: h.selectedTheme && h.selectedTheme.theme, active: h.themes && h.themes.theme, dark: h.themes && h.themes.darkMode, bg: getComputedStyle(document.documentElement).getPropertyValue('--primary-background-color').trim() }; });
     // Sammel-Badges aufklappen (Unter-Badges öffnen die Popups) – nacheinander je Gruppe.
-    const groups = await page.evaluate(() => window.__pierce('button-card').map((b, i) => ({ i, t: [].concat((b._config || {}).template || []) })).filter((x) => x.t.some((t) => /^casora_badge_\w+_group$/.test(t) && !/lock_group|camera_group|contact_group/.test(t))).map((x) => x.i));
+    const groups = await page.evaluate(() => window.__pierce('button-card').map((b, i) => ({ i, t: [].concat((b._config || {}).template || []) })).filter((x) => x.t.some((t) => /^hestara_badge_\w+_group$/.test(t) && !/lock_group|camera_group|contact_group/.test(t))).map((x) => x.i));
     for (const gi of [null, ...groups]) {
       if (gi !== null) {
         const at = await page.evaluate((i) => { const b = window.__pierce('button-card')[i]; if (!b) return null; b.scrollIntoView({ block: 'center' }); const r = b.getBoundingClientRect(); return r.width ? { x: r.x + r.width / 2, y: r.y + r.height / 2 } : null; }, gi);
@@ -361,7 +361,7 @@ for (const scheme of schemes) for (const vn of views) {
       const tiles = await page.evaluate(() => window.__pierce('button-card').map((b, i) => {
         const t = [].concat((b._config || {}).template || []); const r = b.getBoundingClientRect();
         const e = (b._config || {}).entity || ''; return { i, t, e: e.split('.')[0], w: r.width, h: r.height };
-      }).filter((c) => c.w > 20 && c.h > 20 && c.t.some((x) => /^casora_/.test(x))));
+      }).filter((c) => c.w > 20 && c.h > 20 && c.t.some((x) => /^hestara_/.test(x))));
       for (const tile of tiles) {
         const key0 = popupKey(tile.t);
         if (!key0 || SKIP.test(key0)) continue;
@@ -375,8 +375,8 @@ for (const scheme of schemes) for (const vn of views) {
           return r.width ? { x: r.x + r.width / 2, y: r.y + r.height / 2 } : null; }, tile.i);
         if (!at) continue;
         if (room) { await page.waitForTimeout(250); if (!await onTop(page, tile.i, at)) continue; }
-        if (arg('settings')) await page.evaluate((x) => { const S = window.CASORA_SETTINGS || {}; const n = { ...S };
-          for (const [k, v] of Object.entries(x)) n[k] = (v && typeof v === 'object') ? { ...(S[k] || {}), ...v } : v; window.CASORA_SETTINGS = n; }, JSON.parse(arg('settings')));
+        if (arg('settings')) await page.evaluate((x) => { const S = window.HESTARA_SETTINGS || {}; const n = { ...S };
+          for (const [k, v] of Object.entries(x)) n[k] = (v && typeof v === 'object') ? { ...(S[k] || {}), ...v } : v; window.HESTARA_SETTINGS = n; }, JSON.parse(arg('settings')));
         await page.waitForTimeout(300);
         if (V.phone || V.touch) await page.touchscreen.tap(at.x, at.y); else await page.mouse.click(at.x, at.y);
         let opened = false;
@@ -388,7 +388,7 @@ for (const scheme of schemes) for (const vn of views) {
         // Warten, bis das Popup steht (Öffnen-Animation, nachgeladene Inhalte).
         // Spalten werden nach dem Öffnen ausgeglichen und Zeilen nachgeladen: warten, bis Höhe und
         // Anzahl der Elemente 800 ms gleich bleiben (höchstens 6 s).
-        const sig = () => { const s = window.casoraPopup && window.casoraPopup.surface; const c = s && s.querySelector('.content');
+        const sig = () => { const s = window.hestaraPopup && window.hestaraPopup.surface; const c = s && s.querySelector('.content');
           return c ? c.scrollHeight + ':' + c.scrollWidth + ':' + s.getBoundingClientRect().height : String(Date.now() % 7); };
         let last = '', since = Date.now();
         for (const t0 = Date.now(); Date.now() - t0 < 6000; await page.waitForTimeout(150)) {
@@ -411,14 +411,14 @@ for (const scheme of schemes) for (const vn of views) {
         // --hoehe: is the phone sheet taller than its content (empty space under the last element)?
         if (process.argv.includes('--hoehe')) {
           row.hoehe = await page.evaluate(() => {
-            const s = window.casoraPopup && window.casoraPopup.surface; if (!s) return null;
+            const s = window.hestaraPopup && window.hestaraPopup.surface; if (!s) return null;
             const R = s.getBoundingClientRect(); let bottom = R.top;
             const deep = (root, out) => { root.querySelectorAll('*').forEach((n) => { out.push(n); if (n.shadowRoot) deep(n.shadowRoot, out); }); return out; };
             deep(s, []).forEach((n) => {
               const q = n.getBoundingClientRect(); if (!q.width || !q.height || q.height > R.height * 0.8) return;
               const cs = getComputedStyle(n); if (cs.visibility === 'hidden' || +cs.opacity === 0) return;
               const leaf = !n.children.length && (n.textContent || '').trim();
-              const vis = leaf || /^(img|svg|canvas|ha-icon|ha-state-icon|casora-chart)$/i.test(n.localName) || (cs.backgroundColor && !/rgba\(0, 0, 0, 0\)|transparent/.test(cs.backgroundColor));
+              const vis = leaf || /^(img|svg|canvas|ha-icon|ha-state-icon|hestara-chart)$/i.test(n.localName) || (cs.backgroundColor && !/rgba\(0, 0, 0, 0\)|transparent/.test(cs.backgroundColor));
               if (vis && q.bottom > bottom && q.top < R.bottom) bottom = q.bottom;
             });
             return { top: Math.round(R.top), h: Math.round(R.height), empty: Math.round(R.bottom - bottom), vh: innerHeight };
@@ -429,7 +429,7 @@ for (const scheme of schemes) for (const vn of views) {
         // into the one-column width (stage 2 regressions: floor heating group, cover group, 27.10.2026).
         if (process.argv.includes('--spalten') && !V.phone) {
           row.spalten = await page.evaluate(() => {
-            const s = window.casoraPopup && window.casoraPopup.surface; if (!s) return null;
+            const s = window.hestaraPopup && window.hestaraPopup.surface; if (!s) return null;
             const R = s.getBoundingClientRect();
             const deep = (root, out) => { root.querySelectorAll('*').forEach((n) => { out.push(n); if (n.shadowRoot) deep(n.shadowRoot, out); }); return out; };
             const plates = deep(s, []).map((n) => ({ n, q: n.getBoundingClientRect(), cs: getComputedStyle(n) }))
@@ -448,13 +448,13 @@ for (const scheme of schemes) for (const vn of views) {
         }
         if (process.argv.includes('--geo')) {
           row.geo = await page.evaluate(MEASURE_GEO).catch((e) => ({ n: 0, finds: [], err: String(e).slice(0, 200) }));
-          row.title = await page.evaluate(() => { const s = window.casoraPopup && window.casoraPopup.surface; const t = s && s.querySelector('.header-title, .title'); return t ? t.textContent.trim().slice(0, 60) : ''; }).catch(() => '');
+          row.title = await page.evaluate(() => { const s = window.hestaraPopup && window.hestaraPopup.surface; const t = s && s.querySelector('.header-title, .title'); return t ? t.textContent.trim().slice(0, 60) : ''; }).catch(() => '');
           for (const f of row.geo.finds || []) console.log(`           GEO ${f.kind}: ${f.msg} – ${f.label} (${f.path})`);
         }
         if (shotsDir && m && (process.argv.includes('--alle-bilder') || m.cut.length || m.text.length || m.overlap.length || (m.shadow || []).length)) {
           row.shot = path.join(shotsDir, `${vn}_${scheme}_${key.replace(/[^\w-]+/g, '_')}.jpg`.slice(0, 120));
           // Unten abgeschnitten: ans Ende scrollen – zeigt, ob man es erreichen kann.
-          if (m.cut.some((x) => x.side === 'b')) await page.evaluate(() => { const c = window.casoraPopup && window.casoraPopup.surface && window.casoraPopup.surface.querySelector('.content'); if (c) c.scrollTop = c.scrollHeight; });
+          if (m.cut.some((x) => x.side === 'b')) await page.evaluate(() => { const c = window.hestaraPopup && window.hestaraPopup.surface && window.hestaraPopup.surface.querySelector('.content'); if (c) c.scrollTop = c.scrollHeight; });
           await page.waitForTimeout(400);
           await page.screenshot({ path: row.shot, type: 'jpeg', quality: 55 });
         }

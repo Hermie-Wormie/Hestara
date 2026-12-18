@@ -1,12 +1,12 @@
-// The "why" line in the Studio (#44): when Casora picked a value on its own, a hint under the field says why,
+// The "why" line in the Studio (#44): when Hestara picked a value on its own, a hint under the field says why,
 // so a wrong pick shows ("Netzbezugs-Spitze heute" as the house was only found by guessing).
 //   node dev/unit/auto_why.mjs
-// - casoraBasis.housePowerWhy agrees with housePower: the sensor it picks has a reason, the reason's stage is the
+// - hestaraBasis.housePowerWhy agrees with housePower: the sensor it picks has a reason, the reason's stage is the
 //   first stage that takes any sensor, the word is what the name (or else the entity ID) contains; a sensor the
 //   search never takes (peak, period value, inverter, a plug's total) has none.
-// - casoraBasis.homeEnergyWhy per marker: "prefs" (energy settings), "house" (name search), 2 (sum of the rooms);
+// - hestaraBasis.homeEnergyWhy per marker: "prefs" (energy settings), "house" (name search), 2 (sum of the rooms);
 //   the user's own choice (false) and an unmarked Home get no line.
-// - casoraFieldWhy (tile fields the device finder fills): same device, same room, the plug; integration names.
+// - hestaraFieldWhy (tile fields the device finder fills): same device, same room, the plug; integration names.
 // - Every text the Studio can show has its German translation, and the panel shows the lines as hints.
 // All IDs made up.
 import fs from 'node:fs';
@@ -18,15 +18,15 @@ globalThis.window = globalThis;
 globalThis.document = { querySelector: () => null, addEventListener: noop, head: { appendChild: noop }, createElement: () => ({ style: {} }) };
 globalThis.customElements = { whenDefined: () => new Promise(noop), get: () => null, define: noop };
 globalThis.addEventListener = noop;
-globalThis.location = { pathname: '/casora/home' };
-window.__casoraPanelInternals = { TILE_TYPES: [], clone: (x) => JSON.parse(JSON.stringify(x)) };
-new Function(src('custom_components/casora/scripts/local/00-finder.js'))();
-new Function(src('custom_components/casora/panel/casora-panel-basis.js'))();
-const B = window.casoraBasis;
-const types = src('custom_components/casora/panel/casora-panel-types.js');
-const e0 = types.indexOf('// Editor helpers for Casora tiles');
+globalThis.location = { pathname: '/hestara/home' };
+window.__hestaraPanelInternals = { TILE_TYPES: [], clone: (x) => JSON.parse(JSON.stringify(x)) };
+new Function(src('custom_components/hestara/scripts/local/00-finder.js'))();
+new Function(src('custom_components/hestara/panel/hestara-panel-basis.js'))();
+const B = window.hestaraBasis;
+const types = src('custom_components/hestara/panel/hestara-panel-types.js');
+const e0 = types.indexOf('// Editor helpers for Hestara tiles');
 new Function(types.slice(e0, types.indexOf('\n})();', e0) + 6))();
-assert.equal(typeof window.casoraFieldWhy, 'function', 'casoraFieldWhy loaded');
+assert.equal(typeof window.hestaraFieldWhy, 'function', 'hestaraFieldWhy loaded');
 
 function house() {
   const h = { states: {}, entities: {}, devices: {}, areas: {} };
@@ -68,11 +68,11 @@ const agree = (h, msg) => {
   assert.equal(B.housePowerWhy(h, 'sensor.pv_anlage_netzbezugs_spitze_heute'), null, 'a peak is never the house');
   assert.equal(B.housePowerWhy(h, 'sensor.stp_8000tl_20_grid_power'), null, "the inverter's output is never the house");
   assert.deepEqual(B.housePowerWhy(h, 'sensor.stromzahler_emh_power_curr'), { stage: 'grid', word: 'stromzahler', in: 'id' });
-  const V = { energy_power_entity: 'sensor.stromzahler_emh_power_curr', casora_energy_auto: 'house' };
+  const V = { energy_power_entity: 'sensor.stromzahler_emh_power_curr', hestara_energy_auto: 'house' };
   assert.deepEqual(B.homeEnergyWhy(h, V, 'energy_power_entity'),
     { text: 'Chosen automatically: the entity ID contains “{word}”.', word: 'stromzahler' });
-  // The old pick (before the fix) as Casora's: the line says what it went by, so the user sees it is a peak value.
-  assert.equal(B.homeEnergyWhy(h, { energy_power_entity: 'sensor.pv_anlage_netzbezugs_spitze_heute', casora_energy_auto: 'house' },
+  // The old pick (before the fix) as Hestara's: the line says what it went by, so the user sees it is a peak value.
+  assert.equal(B.homeEnergyWhy(h, { energy_power_entity: 'sensor.pv_anlage_netzbezugs_spitze_heute', hestara_energy_auto: 'house' },
     'energy_power_entity').text, 'Chosen automatically by its name.', 'a pick the search no longer takes: generic line');
   console.log('ok #44 house');
 }
@@ -85,7 +85,7 @@ const agree = (h, msg) => {
   assert.equal(agree(h, 'stages'), 'sensor.verbrauch');
   assert.deepEqual(B.housePowerWhy(h, 'sensor.verbrauch'), { stage: 'house', word: 'Hausverbrauch', in: 'name' });
   assert.deepEqual(B.housePowerWhy(h, 'sensor.netz'), { stage: 'grid', word: 'Netzbezug', in: 'name' });
-  assert.deepEqual(B.homeEnergyWhy(h, { energy_power_entity: 'sensor.netz', casora_energy_auto: 'house' }, 'energy_power_entity'),
+  assert.deepEqual(B.homeEnergyWhy(h, { energy_power_entity: 'sensor.netz', hestara_energy_auto: 'house' }, 'energy_power_entity'),
     { text: 'Chosen automatically: the name contains “{word}”.', word: 'Netzbezug' });
   // A three phase meter's total: stage "total"; a plug's total in a room: no reason.
   dev('d_em', 'hw', 'Shelly 3EM', { model: 'Shelly 3EM' });
@@ -99,7 +99,7 @@ const agree = (h, msg) => {
   assert.equal(agree(h, 'stages with meter'), 'sensor.verbrauch');
   delete h.states['sensor.verbrauch'];
   assert.equal(agree(h, 'meter total before grid'), 'sensor.em_total');
-  assert.deepEqual(B.homeEnergyWhy(h, { energy_power_entity: 'sensor.em_total', casora_energy_auto: 'house' }, 'energy_power_entity'),
+  assert.deepEqual(B.homeEnergyWhy(h, { energy_power_entity: 'sensor.em_total', hestara_energy_auto: 'house' }, 'energy_power_entity'),
     { text: 'Chosen automatically: the total of a power meter.' });
   delete h.states['sensor.em_total'];
   delete h.states['sensor.netz'];
@@ -112,23 +112,23 @@ const agree = (h, msg) => {
   const { h, ent } = house();
   ent('sensor.netz', { name: 'Netzbezug', state: '300' });
   const why = (V, k) => { const w = B.homeEnergyWhy(h, V, k); return w ? w.text : null; };
-  assert.equal(why({ energy_power_entity: 'sensor.netz', casora_energy_auto: 'prefs' }, 'energy_power_entity'),
+  assert.equal(why({ energy_power_entity: 'sensor.netz', hestara_energy_auto: 'prefs' }, 'energy_power_entity'),
     'Chosen automatically: your grid power from the Energy dashboard.');
-  assert.equal(why({ energy_entities: ['sensor.a', 'sensor.b'], casora_energy_auto: 'prefs' }, 'energy_entities'),
+  assert.equal(why({ energy_entities: ['sensor.a', 'sensor.b'], hestara_energy_auto: 'prefs' }, 'energy_entities'),
     'Chosen automatically: grid, solar and battery from the Energy dashboard, added up.');
-  assert.match(why({ energy_entities: ['sensor.a'], casora_energy_auto: 2 }, 'energy_entities'),
+  assert.match(why({ energy_entities: ['sensor.a'], hestara_energy_auto: 2 }, 'energy_entities'),
     /^Chosen automatically: the sum of the rooms – no sensor for the whole house found\./);
   // The user's choice, an unmarked Home, an empty field, a hidden badge: no line.
-  assert.equal(why({ energy_power_entity: 'sensor.netz', casora_energy_auto: false }, 'energy_power_entity'), null);
+  assert.equal(why({ energy_power_entity: 'sensor.netz', hestara_energy_auto: false }, 'energy_power_entity'), null);
   assert.equal(why({ energy_power_entity: 'sensor.netz' }, 'energy_power_entity'), null);
-  assert.equal(why({ energy_entities: ['sensor.a'], casora_energy_auto: false }, 'energy_entities'), null);
-  assert.equal(why({ casora_energy_auto: 2 }, 'energy_entities'), null);
-  assert.equal(why({ casora_energy_auto: 'house' }, 'energy_power_entity'), null);
-  assert.equal(why({ energy_power_entity: 'sensor.netz', casora_energy_auto: 'house', show_energy: false }, 'energy_power_entity'), null);
+  assert.equal(why({ energy_entities: ['sensor.a'], hestara_energy_auto: false }, 'energy_entities'), null);
+  assert.equal(why({ hestara_energy_auto: 2 }, 'energy_entities'), null);
+  assert.equal(why({ hestara_energy_auto: 'house' }, 'energy_power_entity'), null);
+  assert.equal(why({ energy_power_entity: 'sensor.netz', hestara_energy_auto: 'house', show_energy: false }, 'energy_power_entity'), null);
   // A sensor beside the list: the sensor counts, the list gets no "sum" line.
-  assert.equal(why({ energy_power_entity: 'sensor.netz', energy_entities: ['sensor.a'], casora_energy_auto: 2 }, 'energy_entities'), null);
+  assert.equal(why({ energy_power_entity: 'sensor.netz', energy_entities: ['sensor.a'], hestara_energy_auto: 2 }, 'energy_entities'), null);
   // The "house" line under the sensor only, never under the list.
-  assert.equal(why({ energy_power_entity: 'sensor.netz', casora_energy_auto: 'house' }, 'energy_entities'), null);
+  assert.equal(why({ energy_power_entity: 'sensor.netz', hestara_energy_auto: 'house' }, 'energy_entities'), null);
   console.log('ok markers');
 }
 
@@ -144,12 +144,12 @@ const agree = (h, msg) => {
   ent('sensor.room_power', { dev: 'd_room', name: 'Lüfter', state: '9', platform: 'some_thing' });
   dev('d_far', 'ku', 'Kühlschrank');
   ent('sensor.far_power', { dev: 'd_far', name: 'Kühlschrank', state: '80', platform: 'ha_washdata' });
-  const CD = window.casoraDevice;
+  const CD = window.hestaraDevice;
   let got = null;
-  window.casoraDevice = { ...CD, map: () => ({ x: got }), companionPlug: () => ({ switch: got }) };
+  window.hestaraDevice = { ...CD, map: () => ({ x: got }), companionPlug: () => ({ switch: got }) };
   const tile = { entity: 'sensor.wm_state' };
   const f = { key: 'x', domains: ['sensor'], find: { dc: 'power' } };
-  const at = (id, fld) => { got = id; return window.casoraFieldWhy(fld || f, tile, h); };
+  const at = (id, fld) => { got = id; return window.hestaraFieldWhy(fld || f, tile, h); };
   assert.deepEqual(at('sensor.wm_left'), { id: 'sensor.wm_left', text: 'Found automatically on the same device ({source}).', source: 'Miele' });
   assert.deepEqual(at('sensor.dock_power'), { id: 'sensor.dock_power', text: 'Found automatically on the same device ({source}).',
     source: 'Home Connect Alt' }, 'a linked device (dock) counts as the same device');
@@ -161,25 +161,25 @@ const agree = (h, msg) => {
   // HA's own integration title wins when it is loaded.
   h.localize = (k) => (k === 'component.miele.title' ? 'Miele Cloud' : '');
   assert.equal(at('sensor.wm_left').source, 'Miele Cloud');
-  window.casoraDevice = CD;
+  window.hestaraDevice = CD;
   console.log('ok tile fields');
 }
 
 // 5. Every text has its German translation; the panel shows both lines as hints, translated before {word}/{source}.
 {
-  const de = JSON.parse(src('custom_components/casora/translations/panel/de.json')).exact;
-  const basis = src('custom_components/casora/panel/casora-panel-basis.js');
+  const de = JSON.parse(src('custom_components/hestara/translations/panel/de.json')).exact;
+  const basis = src('custom_components/hestara/panel/hestara-panel-basis.js');
   const texts = [...basis.matchAll(/text: "(Chosen automatically[^"]*)"/g)].map((m) => m[1]);
   assert.ok(texts.length >= 7, 'energy texts found');
   for (const w of ['', ' on the same device', ' in the same room', ': the plug named after this device'])
     for (const s of [' ({source}).', '.']) texts.push('Found automatically' + w + s);
   for (const t of texts) assert.ok(de[t], 'German for: ' + t);
   for (const t of texts) assert.ok(!/\bSie\b/.test(de[t]), 'du form: ' + t);
-  const panel = src('custom_components/casora/panel/casora-panel.js');
+  const panel = src('custom_components/hestara/panel/hestara-panel.js');
   assert.match(panel, /B\.homeEnergyWhy\(this\._hass, room\.variables, f\.key\)/, 'badge fields ask for the reason');
   assert.equal((panel.match(/addHint\(\);\n\s+addWhy\(\);/g) || []).length, 2, 'both energy fields (sensor and list) show the line');
   assert.match(panel, /trLabel\(w\.text\)\.replace\("\{word\}"/, 'energy line translated before the word goes in');
-  assert.match(panel, /window\.casoraFieldWhy\(f, tile, this\._hass\)/, 'tile fields ask for the reason');
+  assert.match(panel, /window\.hestaraFieldWhy\(f, tile, this\._hass\)/, 'tile fields ask for the reason');
   assert.match(panel, /trLabel\(why\.text\)\.replace\("\{source\}"/, 'tile line translated before the name goes in');
   console.log('ok texts');
 }

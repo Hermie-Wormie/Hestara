@@ -2,11 +2,11 @@
 // 260 ms shake and focus on a field without a focus ring). Expected: the field says „Erst Code eingeben“ and is
 // outlined until someone types; no service call. With a code the call goes out as before.
 //   node dev/unit/alarm_code_fehlt.mjs
-// @deckt: custom_components/casora/scripts/local/07-weich-spezial.js#AL.askCode,_casoraAlarmTap
+// @deckt: custom_components/hestara/scripts/local/07-weich-spezial.js#AL.askCode,_hestaraAlarmTap
 import assert from 'node:assert/strict';
 import fs from 'node:fs';
 
-const src = fs.readFileSync(new URL('../../custom_components/casora/scripts/local/07-weich-spezial.js', import.meta.url), 'utf8');
+const src = fs.readFileSync(new URL('../../custom_components/hestara/scripts/local/07-weich-spezial.js', import.meta.url), 'utf8');
 const listeners = {};
 const calls = [];
 const states = { 'alarm_control_panel.code': { state: 'disarmed', attributes: { code_format: 'number', code_arm_required: true, supported_features: 3 } } };
@@ -14,7 +14,7 @@ const hass = { states, callService: (d, s, data) => { calls.push([d, s, data]); 
 const win = {
   CSS: null, removeEventListener: () => {},
   addEventListener: (t, fn) => { (listeners[t] = listeners[t] || []).push(fn); },
-  _casoraUI: { quick: () => '', page: () => {} },
+  _hestaraUI: { quick: () => '', page: () => {} },
 };
 const doc = { querySelector: (q) => (q === 'home-assistant' ? { hass } : null), addEventListener: () => {} };
 new Function('window', 'document', 'CSS', src)(win, doc, null);
@@ -25,7 +25,7 @@ const mkInput = (value) => {
     addEventListener(t, fn) { ev[t] = fn; }, fire(t) { if (ev[t]) ev[t](); } };
 };
 const tap = (inp) => {
-  const el = { dataset: { casoraAlarm: JSON.stringify({ s: 'alarm_arm_away', e: 'alarm_control_panel.code' }) },
+  const el = { dataset: { hestaraAlarm: JSON.stringify({ s: 'alarm_arm_away', e: 'alarm_control_panel.code' }) },
     getRootNode: () => ({ querySelector: (q) => (q === '.cal-code input' ? inp : null) }), getAttribute: () => null };
   const ev = { type: 'click', composedPath: () => [el], stopImmediatePropagation() {}, stopPropagation() {}, preventDefault() {}, cancelable: true };
   listeners.click.forEach((fn) => fn(ev));

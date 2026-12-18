@@ -2,11 +2,11 @@
 // its title on the photo – no hint, as if it were still loading. The desktop's row says „Noch keine Geräte“. Now the
 // room page shows the empty hint the category pages have, once the room's row is there; late scenes take it out again.
 //   node dev/unit/handy_raum_leer.mjs
-// @deckt: custom_components/casora/scripts/filter-overlay.js#_ensureAutoSections,_insertLateScenes,_appendEmptyHint
+// @deckt: custom_components/hestara/scripts/filter-overlay.js#_ensureAutoSections,_insertLateScenes,_appendEmptyHint
 import fs from 'node:fs';
 import assert from 'node:assert/strict';
 
-const fo = fs.readFileSync(new URL('../../custom_components/casora/scripts/filter-overlay.js', import.meta.url), 'utf8');
+const fo = fs.readFileSync(new URL('../../custom_components/hestara/scripts/filter-overlay.js', import.meta.url), 'utf8');
 const method = (name) => {
   const m = new RegExp('\\n    ' + name + '\\(\\) \\{([\\s\\S]*?)\\n    \\}\\n').exec(fo);
   assert.ok(m, name + ' found');
@@ -25,14 +25,14 @@ const run = (self, body) => new Function(...names, body).call(self, ...names.map
 
 const page = (cards, scenes) => {
   const content = { children: [], insertBefore(f) { this.children.push(...(f.kids || [])); } };
-  const header = { _cfg: { template: 'casora_mobile_header', name: 'Garage', variables: {} } };
+  const header = { _cfg: { template: 'hestara_mobile_header', name: 'Garage', variables: {} } };
   const row = { _cfg: null, querySelector: () => ({ _config: { cards } }) };
   const self = {
     _config: { room: 'Garage' }, _container: { children: [header, row] }, _helpers: {}, _contentEl: content, _cardEls: [],
     _getBC: (kid) => (kid._cfg ? { _config: kid._cfg } : null),
     _appendRevealCard: (cfg, parent) => { (parent.kids || parent.children).push({ cfg }); },
     _appendEntityGrid: (cs, parent) => { if (cs.length) parent.children.push({ grid: cs.length }); else parent.children.push({ grid: 0 }); },
-    _appendRoomScenes: (room, ents, parent) => { if (!window._casoraSC || !scenes()) return false; (parent.kids || parent.children).push({ scenes: true }); return true; },
+    _appendRoomScenes: (room, ents, parent) => { if (!window._hestaraSC || !scenes()) return false; (parent.kids || parent.children).push({ scenes: true }); return true; },
     _primeSceneList: () => {},
     hints: 0,
     _appendEmptyHint() { if (this._emptyHintEl && this._emptyHintEl.isConnected) return; this.hints++;
@@ -45,7 +45,7 @@ globalThis.window = globalThis;
 globalThis.document = { createDocumentFragment: () => ({ kids: [] }) };
 
 // The reported case: no tiles, no scenes.
-window._casoraSC = { list: () => [] };
+window._hestaraSC = { list: () => [] };
 {
   const p = page([], () => false);
   run(p, ensure);
@@ -70,12 +70,12 @@ window._casoraSC = { list: () => [] };
 }
 // Scenes arriving late take the hint out.
 {
-  delete window._casoraSC;
+  delete window._hestaraSC;
   let has = false;
   const p = page([], () => has);
   run(p, ensure);
   assert.equal(p.hints, 1);
-  window._casoraSC = { list: () => [] };
+  window._hestaraSC = { list: () => [] };
   has = true;
   run(p, late);
   assert.ok(!p._contentEl.children.some((x) => x.hint), 'late scenes: hint gone');

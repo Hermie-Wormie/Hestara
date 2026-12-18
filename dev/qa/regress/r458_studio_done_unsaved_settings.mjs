@@ -1,6 +1,6 @@
 // @zustand: arbeit
 // @parallel: allein
-// @deckt: custom_components/casora/panel/casora-panel.js custom_components/casora/panel/casora-panel-settings.js
+// @deckt: custom_components/hestara/panel/hestara-panel.js custom_components/hestara/panel/hestara-panel-settings.js
 // A global setting (saved with "Save settings", e.g. a waste switch) changed in the Studio and left unsaved was
 // silently lost when "Done" closed the Studio. Expected: "Done" first asks "Save settings?" with Save / Discard /
 // Back. Back stays in the Studio with the change still unsaved; Save writes it to HA, then leaves; Discard leaves
@@ -9,10 +9,10 @@ import { open, usePage, studio, studioDashboard, check, need, finish, atFinish }
 import { ws } from '../ws.mjs';
 
 const dash = await studioDashboard();
-await need('Casora dashboard for the Studio', dash);
-const readSettings = async () => { const c = await ws(); try { return (await c.cmd({ type: 'casora/settings/get' })).settings || {}; } finally { c.close(); } };
+await need('Hestara dashboard for the Studio', dash);
+const readSettings = async () => { const c = await ws(); try { return (await c.cmd({ type: 'hestara/settings/get' })).settings || {}; } finally { c.close(); } };
 const settings0 = await readSettings();
-atFinish(async () => { const c = await ws(); await c.cmd({ type: 'casora/settings/set', settings: settings0 }); c.close(); });
+atFinish(async () => { const c = await ws(); await c.cmd({ type: 'hestara/settings/set', settings: settings0 }); c.close(); });
 
 const { page } = await open({ width: 1440, height: 900, dark: false });
 usePage(page);
@@ -35,7 +35,7 @@ const changeWaste = async () => {
     return { dirty: p._csDirty(), waste: JSON.stringify((p._cs.S || {}).waste || {}) };`);
   return r;
 };
-const leftStudio = () => page.waitForFunction(() => !/casora/.test(location.pathname.split('/')[1] || '') || !window.__panel || !window.__panel(), null, { timeout: 15000 })
+const leftStudio = () => page.waitForFunction(() => !/hestara/.test(location.pathname.split('/')[1] || '') || !window.__panel || !window.__panel(), null, { timeout: 15000 })
   .then(() => true).catch(() => false);
 
 // 1) Back: stays, still unsaved.

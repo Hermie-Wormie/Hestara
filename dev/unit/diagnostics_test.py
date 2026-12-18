@@ -1,10 +1,10 @@
-"""HA diagnostics download of the Casora entry (diagnostics.py), without a running HA.
+"""HA diagnostics download of the Hestara entry (diagnostics.py), without a running HA.
 
   uv run --python 3.14 --with homeassistant python dev/unit/diagnostics_test.py
 
 V27a (14.11.2026). Checks: versions, counts and switches are in it; nothing personal is (entity ids, names, areas,
 zone names, dashboard addresses/titles, calendar and event titles, keys, tokens, URLs, coordinates, error texts),
-even where such values sit under Casora's own keys; the list of named integrations equals the Studio's.
+even where such values sit under Hestara's own keys; the list of named integrations equals the Studio's.
 """
 
 from __future__ import annotations
@@ -20,8 +20,8 @@ from types import SimpleNamespace
 ROOT = os.path.dirname(os.path.dirname(os.path.dirname(os.path.abspath(__file__))))
 sys.path.insert(0, ROOT)
 
-from custom_components.casora import diagnostics as dg  # noqa: E402
-from custom_components.casora.const import DOMAIN, VERSION  # noqa: E402
+from custom_components.hestara import diagnostics as dg  # noqa: E402
+from custom_components.hestara.const import DOMAIN, VERSION  # noqa: E402
 
 FAILS: list[str] = []
 
@@ -54,15 +54,15 @@ OPTIONS = {
     "price_kwh": 0.32, "ki_plan_update": "manual", "update_push": False, "ki_hinweise": "Zahnarzt Dr. Huber",
     "outdoor_temperature": "sensor.test_waste_bio", "Tante Erna": "x", "beta_updates": True,
 }
-CFG_CASORA = {
+CFG_HESTARA = {
     "title": "Wohnzimmer Anna",
-    "button_card_templates": {"casora_room": {}, "mein_anna_template": {}},
+    "button_card_templates": {"hestara_room": {}, "mein_anna_template": {}},
     "views": [
         {"title": "Wohnzimmer Anna", "path": "wohnzimmer_anna", "cards": [
-            {"type": "custom:button-card", "template": "casora_room", "entity": "light.kinderzimmer_lena",
+            {"type": "custom:button-card", "template": "hestara_room", "entity": "light.kinderzimmer_lena",
              "name": "Annas Handy"},
             {"type": "vertical-stack", "cards": [
-                {"type": "custom:button-card", "template": ["casora_light", "mein_anna_template"],
+                {"type": "custom:button-card", "template": ["hestara_light", "mein_anna_template"],
                  "entity": "light.kinderzimmer_lena"},
                 {"type": "map", "entities": ["person.anna"], "default_zoom": 48.1371},
                 {"type": "custom:Annas Handy"},
@@ -71,7 +71,7 @@ CFG_CASORA = {
         {"title": "Büro Hauptstraße", "cards": [{"type": "calendar", "entities": ["calendar.familie_mueller"]}]},
     ],
 }
-CFG_MOBILE = {"views": [{"cards": [{"type": "custom:button-card", "template": "casora_mobile_bg"}]}]}
+CFG_MOBILE = {"views": [{"cards": [{"type": "custom:button-card", "template": "hestara_mobile_bg"}]}]}
 CFG_OTHER = {"title": "Familie Müller", "views": [{"cards": [{"type": "markdown", "content": "Zahnarzt Dr. Huber"}]}]}
 
 
@@ -80,7 +80,7 @@ class Entry(SimpleNamespace):
 
 
 async def run() -> dict:
-    entries = [Entry(domain=d) for d in ("casora", "frigate", "frigate", "tankerkoenig", "my_secret_anna_integration",
+    entries = [Entry(domain=d) for d in ("hestara", "frigate", "frigate", "tankerkoenig", "my_secret_anna_integration",
                                          "openai_conversation", "marketplace")]
     hass = SimpleNamespace(
         data={DOMAIN: {
@@ -101,7 +101,7 @@ async def run() -> dict:
     hass.async_add_executor_job = executor
 
     async def configs(_hass):
-        return {"dashboard-anna": CFG_CASORA, "anna-handy": CFG_MOBILE, "familie": CFG_OTHER,
+        return {"dashboard-anna": CFG_HESTARA, "anna-handy": CFG_MOBILE, "familie": CFG_OTHER,
                 "kaputt": dg.UNREADABLE}
 
     async def settings(_hass):
@@ -120,7 +120,7 @@ print(json.dumps(res, ensure_ascii=False, indent=1)[:2500])
 
 leaked = [s for s in SECRETS if s.lower() in text.lower()]
 check(not leaked, f"nothing personal in it {leaked}")
-check(res["casora_version"] == VERSION and res["ha_version"], "versions")
+check(res["hestara_version"] == VERSION and res["ha_version"], "versions")
 opts = res["entry"]["options"]
 check(opts.get("lueften_push") is True and opts.get("update_push") is False and opts.get("beta_updates") is True,
       "switches stay")
@@ -132,10 +132,10 @@ check(st.get("stored") is True and st.get("calendars") == {"count": 1} and st.ge
       "settings: sections counted")
 check("unknown_section" not in st, "settings: only known sections")
 d = res["dashboards"]
-check(len(d["casora"]) == 2 and d["other"] == 1 and d["unreadable"] == 1, f"dashboards counted {d}")
-wide = next((x for x in d["casora"] if x["kind"] == "wide"), {})
-check(wide.get("views") == 2 and wide.get("tiles", {}).get("casora_room") == 1
-      and wide.get("tiles", {}).get("casora_light") == 1, f"tiles counted {wide.get('tiles')}")
+check(len(d["hestara"]) == 2 and d["other"] == 1 and d["unreadable"] == 1, f"dashboards counted {d}")
+wide = next((x for x in d["hestara"] if x["kind"] == "wide"), {})
+check(wide.get("views") == 2 and wide.get("tiles", {}).get("hestara_room") == 1
+      and wide.get("tiles", {}).get("hestara_light") == 1, f"tiles counted {wide.get('tiles')}")
 check(wide.get("own_templates") == 1 and "mein_anna_template" not in text, "own templates only counted")
 check(res["integrations"]["known"] == {"frigate": 2, "marketplace": 1, "tankerkoenig": 1}
       and res["integrations"]["other_count"] == 2, f"integrations {res['integrations']}")
@@ -147,7 +147,7 @@ check(res["checks"]["charging"]["code"] == "set", "free text as error code: only
 check("ki" in res["running"], "running modules")
 
 # Same named integrations as the Studio's diagnostics.
-with open(os.path.join(ROOT, "custom_components/casora/panel/casora-panel-diagnostics.js"), encoding="utf-8") as fh:
+with open(os.path.join(ROOT, "custom_components/hestara/panel/hestara-panel-diagnostics.js"), encoding="utf-8") as fh:
     js = fh.read()
 m = re.search(r"const KNOWN_PLATFORMS = \[(.*?)\];", js, re.S)
 js_list = re.findall(r'"([a-z0-9_]+)"', m.group(1)) if m else []
