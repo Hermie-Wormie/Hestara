@@ -956,7 +956,7 @@
           if (bad) throw new Error(t("The AI returned broken code") + " (" + bad + ").");
         } catch (e) {
           btn.disabled = false;
-          say(t("AI didn't work: ") + ((e && e.message) || e), true);
+          say(t("AI didn't work: " + ((e && e.message) || e)), true);
           return;
         }
         btn.disabled = false;

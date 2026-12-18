@@ -187,7 +187,7 @@ async def async_setup_entry(hass: HomeAssistant, entry: ConfigEntry, async_add_e
             if old:
                 reg.async_remove(old)
         except Exception as err:  # noqa: BLE001 – cleanup must never break the startup
-            _LOGGER.debug("Hestara: alte Update-Entität nicht entfernt: %s", err)
+            _LOGGER.debug("Hestara: old update entity not removed: %s", err)
     if not hacs:
         # Not update_before_add: without internet that would delay Hestara's startup by up to 20 s.
         async_add_entities([HestaraUpdate(hass, entry)])
@@ -226,7 +226,7 @@ class HestaraUpdate(UpdateEntity):
             # Not /releases/latest: that could be a card update ("karten-…").
             rels = await fetch_releases(self.hass)
         except Exception as err:  # noqa: BLE001 – offline or GitHub limit: try again later
-            _LOGGER.debug("Hestara: Update-Prüfung fehlgeschlagen: %s", err)
+            _LOGGER.debug("Hestara: update check failed: %s", err)
             data[DATA_LAST_ERROR] = error_code(err)
             return
         data[DATA_LAST_ERROR] = None

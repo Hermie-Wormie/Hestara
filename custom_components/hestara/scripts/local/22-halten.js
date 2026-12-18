@@ -506,7 +506,7 @@
     var ha = document.querySelector('home-assistant');
     if (!ha) return;
     var ev = new Event('hass-notification', { bubbles: true, composed: true });
-    ev.detail = { message: T('Hat nicht geklappt') + (e && e.message ? ': ' + e.message : '') };
+    ev.detail = { message: T('Hat nicht geklappt') + (e && e.message ? ': ' + T(e.message) : '') };
     ha.dispatchEvent(ev);
   };
   var call = function (service, data) {

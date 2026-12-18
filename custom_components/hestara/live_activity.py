@@ -928,7 +928,7 @@ class LiveActivity:
         try:
             self.found = find_devices(self.hass)
         except Exception:  # noqa: BLE001 – a broken registry must not stop Hestara
-            _LOGGER.exception("Live-Aktivitäten: Geräte nicht gefunden")
+            _LOGGER.exception("Hestara live activities: finding the devices failed")
             self.found = []
         self._subscribe()
 
@@ -1201,7 +1201,7 @@ class LiveActivity:
                 await self.hass.services.async_call("notify", target, payload, blocking=True)
                 sent.append(target)
             except Exception as err:  # noqa: BLE001 – one broken recipient must not stop the others
-                _LOGGER.warning("Live-Aktivität an notify.%s fehlgeschlagen: %s", target, err)
+                _LOGGER.warning("Hestara live activity to notify.%s failed: %s", target, err)
         d = payload.get("data") or {}
         self.log.append({"time": now.isoformat(), "targets": sent, "device_id": device_id, "phase": phase,
                          "tag": d.get("tag"), "title": payload.get("title") or title, "message": payload.get("message"),

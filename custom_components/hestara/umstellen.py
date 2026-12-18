@@ -122,7 +122,7 @@ async def async_setup_umstellen(hass: HomeAssistant) -> None:
                     reg.async_remove(entry.entity_id)
         if not dry and result["dashboards"]:
             result["sicherung"] = backup
-            _LOGGER.info("Hestara: Dashboards umgestellt %s, Sicherung in %s", result["dashboards"], backup)
+            _LOGGER.info("Hestara: dashboards converted %s, backup in %s", result["dashboards"], backup)
         return result
 
     # Nur für Admins: schreibt alle Dashboards um und räumt die Entitäts-Registry auf.

@@ -162,7 +162,7 @@ def main() -> None:
         if home:
             s = home[0]
             s.update_data()
-            check(f"{label}: sensor name", s.name == "Zuhause günstigster Preis E10")
+            check(f"{label}: sensor name", (s.translation_key, s.translation_placeholders) == ("fuel_home", {"fuel": "E10"}))
             check(f"{label}: origin is home", s._data.get("origin") == "home")
             check(f"{label}: price from the source", s.native_value is not None)
             check(f"{label}: the Studio radius is used", s._data.get("radius_km") == 5.0)

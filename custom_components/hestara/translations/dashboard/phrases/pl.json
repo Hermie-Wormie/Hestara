@@ -2847,6 +2847,16 @@
     "Zu viele offene Aufträge für deinen Assistenten": "Za dużo otwartych zadań dla twojego asystenta",
     "Der Auftrag für deinen Assistenten wurde abgebrochen": "Zadanie dla twojego asystenta zostało anulowane",
     "Neustart: der Auftrag für deinen Assistenten ist verfallen": "Restart: zadanie dla twojego asystenta przepadło",
+    "Hestara wurde entfernt, der Auftrag ist verfallen": "Hestara została usunięta, zadanie przepadło",
+    "Keine Antwort der KI": "Brak odpowiedzi AI",
+    "Keine Thermostate gefunden": "Nie znaleziono termostatów",
+    "Keine Feuchtesensoren in Bereichen gefunden": "Nie znaleziono czujników wilgotności w obszarach",
+    "Keine Werte des E-Bikes gefunden": "Nie znaleziono wartości e-bike'a",
+    "Im Energie-Dashboard ist kein Netzbezug eingerichtet.": "W panelu Energia nie skonfigurowano poboru z sieci.",
+    "Keine Einkaufsliste gefunden": "Nie znaleziono listy zakupów",
+    "Schlüssel abgelehnt": "Klucz odrzucony",
+    "Zu viele Abfragen": "Zbyt wiele zapytań",
+    "Unerwartete Antwort": "Nieoczekiwana odpowiedź",
     "Claude prüft das Rad …": "Claude sprawdza rower …",
     "Claude wertet die Heizwoche aus …": "Claude analizuje tydzień ogrzewania …",
     "Claude wertet die letzten 7 Tage aus …": "Claude analizuje ostatnie 7 dni …",
@@ -5074,6 +5084,10 @@
     [
       "^Umkreis (\\d+) km um das Auto$",
       "Promień {1} km od auta"
+    ],
+    [
+      "^Verbindung fehlgeschlagen \\((\\w+)\\)$",
+      "Połączenie nieudane ({=1})"
     ],
     [
       "^Tankerkönig antwortet gerade nicht: (.+)$",

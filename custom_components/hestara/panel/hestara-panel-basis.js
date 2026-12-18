@@ -1205,7 +1205,7 @@
           p = await this._fillAi(p);
           note.textContent = "";
         } catch (e) {
-          note.textContent = tr("AI didn't work: ") + ((e && e.message) || e) + " – " + tr("showing the automatic setup.");
+          note.textContent = tr("AI didn't work: " + ((e && e.message) || e)) + " – " + tr("showing the automatic setup.");
         }
       }
       const grid = el("div", "bs-grid", s.body);

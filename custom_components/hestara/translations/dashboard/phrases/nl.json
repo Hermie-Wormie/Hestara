@@ -2847,6 +2847,16 @@
     "Zu viele offene Aufträge für deinen Assistenten": "Te veel openstaande opdrachten voor je assistent",
     "Der Auftrag für deinen Assistenten wurde abgebrochen": "De opdracht voor je assistent is geannuleerd",
     "Neustart: der Auftrag für deinen Assistenten ist verfallen": "Herstart: de opdracht voor je assistent is vervallen",
+    "Hestara wurde entfernt, der Auftrag ist verfallen": "Hestara is verwijderd, de opdracht is vervallen",
+    "Keine Antwort der KI": "Geen antwoord van de AI",
+    "Keine Thermostate gefunden": "Geen thermostaten gevonden",
+    "Keine Feuchtesensoren in Bereichen gefunden": "Geen vochtigheidssensoren gevonden in de ruimtes",
+    "Keine Werte des E-Bikes gefunden": "Geen waarden van de e-bike gevonden",
+    "Im Energie-Dashboard ist kein Netzbezug eingerichtet.": "Er is geen netverbruik ingesteld in het energiedashboard.",
+    "Keine Einkaufsliste gefunden": "Geen boodschappenlijst gevonden",
+    "Schlüssel abgelehnt": "Sleutel geweigerd",
+    "Zu viele Abfragen": "Te veel verzoeken",
+    "Unerwartete Antwort": "Onverwacht antwoord",
     "Claude prüft das Rad …": "Claude controleert de fiets…",
     "Claude wertet die Heizwoche aus …": "Claude analyseert de verwarmingsweek…",
     "Claude wertet die letzten 7 Tage aus …": "Claude analyseert de laatste 7 dagen…",
@@ -5074,6 +5084,10 @@
     [
       "^Umkreis (\\d+) km um das Auto$",
       "{1} km rond de auto"
+    ],
+    [
+      "^Verbindung fehlgeschlagen \\((\\w+)\\)$",
+      "Verbinding mislukt ({=1})"
     ],
     [
       "^Tankerkönig antwortet gerade nicht: (.+)$",

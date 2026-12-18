@@ -391,6 +391,12 @@
       },
       "timers": {
         "name": "Hestara Wyłączniki czasowe"
+      },
+      "fuel_home": {
+        "name": "Najniższa cena {fuel} w domu"
+      },
+      "fuel_car": {
+        "name": "{car} najniższa cena {fuel}"
       }
     },
     "binary_sensor": {

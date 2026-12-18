@@ -391,6 +391,12 @@
       },
       "timers": {
         "name": "Hestara Minuteries"
+      },
+      "fuel_home": {
+        "name": "Prix le plus bas {fuel} à la maison"
+      },
+      "fuel_car": {
+        "name": "{car} prix le plus bas {fuel}"
       }
     },
     "binary_sensor": {

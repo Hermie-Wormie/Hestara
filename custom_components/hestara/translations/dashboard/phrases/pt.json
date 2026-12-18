@@ -2847,6 +2847,16 @@
     "Zu viele offene Aufträge für deinen Assistenten": "Demasiados trabalhos pendentes para o teu assistente",
     "Der Auftrag für deinen Assistenten wurde abgebrochen": "O trabalho para o teu assistente foi cancelado",
     "Neustart: der Auftrag für deinen Assistenten ist verfallen": "Reinício: o trabalho para o teu assistente perdeu-se",
+    "Hestara wurde entfernt, der Auftrag ist verfallen": "O Hestara foi removido, o trabalho perdeu-se",
+    "Keine Antwort der KI": "Sem resposta da IA",
+    "Keine Thermostate gefunden": "Nenhum termóstato encontrado",
+    "Keine Feuchtesensoren in Bereichen gefunden": "Nenhum sensor de humidade encontrado nas áreas",
+    "Keine Werte des E-Bikes gefunden": "Nenhum valor encontrado para a e-bike",
+    "Im Energie-Dashboard ist kein Netzbezug eingerichtet.": "Não há consumo da rede configurado no painel Energia.",
+    "Keine Einkaufsliste gefunden": "Nenhuma lista de compras encontrada",
+    "Schlüssel abgelehnt": "Chave rejeitada",
+    "Zu viele Abfragen": "Demasiados pedidos",
+    "Unerwartete Antwort": "Resposta inesperada",
     "Claude prüft das Rad …": "O Claude está a verificar a bicicleta…",
     "Claude wertet die Heizwoche aus …": "O Claude está a analisar a semana de aquecimento…",
     "Claude wertet die letzten 7 Tage aus …": "O Claude está a analisar os últimos 7 dias…",
@@ -5074,6 +5084,10 @@
     [
       "^Umkreis (\\d+) km um das Auto$",
       "{1} km à volta do carro"
+    ],
+    [
+      "^Verbindung fehlgeschlagen \\((\\w+)\\)$",
+      "A ligação falhou ({=1})"
     ],
     [
       "^Tankerkönig antwortet gerade nicht: (.+)$",

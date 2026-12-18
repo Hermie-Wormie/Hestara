@@ -16,6 +16,7 @@ lassen sie deshalb unangetastet (refresh_templates: „foreign“).
 from __future__ import annotations
 
 import json
+import logging
 from typing import Any
 
 import voluptuous as vol
@@ -25,6 +26,8 @@ from homeassistant.core import HomeAssistant, callback
 
 from .const import DOMAIN
 from .settings import _apply_ops, _json_list, ai_text_language
+
+_LOGGER = logging.getLogger(__name__)
 
 PREFIX = "own_"
 MAX_CHARS = 60000        # Vorlage, die die KI ändern soll
@@ -102,14 +105,15 @@ def tile_type_result(template: dict, res: Any) -> tuple[dict, list[str], int]:
     """Antwort der KI anwenden. ValueError, wenn sie nicht passt."""
     ops = _json_list((res or {}).get("ops") if isinstance(res, dict) else None)
     if not isinstance(ops, list):
-        raise ValueError("Die KI hat keine gültigen Änderungen geliefert")
+        raise ValueError("The AI didn't return valid changes.")
     # Die Erbfolge bestimmt Hestara, nicht die KI.
     ops = [o for o in ops if not (isinstance(o, dict)
                                   and str(o.get("path") or "").strip("/").split("/")[0] == "template")]
     try:
         out = _apply_ops(template, ops)
     except (ValueError, IndexError, KeyError, TypeError, AttributeError) as err:
-        raise ValueError(f"Die Änderungen der KI passen nicht zur Vorlage ({err})") from err
+        _LOGGER.warning("Hestara: the AI's changes don't fit the tile template: %s", err)
+        raise ValueError("The AI's changes don't fit the template.") from err
     changes = res.get("changes") if isinstance(res, dict) else None
     if isinstance(changes, str):
         changes = [changes]
@@ -129,22 +133,22 @@ def tile_type_result(template: dict, res: Any) -> tuple[dict, list[str], int]:
 @websocket_api.async_response
 async def ws_tile_type(hass: HomeAssistant, connection: websocket_api.ActiveConnection, msg: dict) -> None:
     """Eigene Kachelart: die Hestara-Vorlage nach dem Wunsch des Nutzers ändern lassen."""
-    from .ki import ai_models, ask_ai
+    from .ki import ai_models, ask_ai, studio_error
 
     entries = hass.config_entries.async_entries(DOMAIN)
     if not entries:
-        connection.send_error(msg["id"], "not_set_up", "Hestara ist nicht eingerichtet")
+        connection.send_error(msg["id"], "not_set_up", "Hestara is not set up")
         return
     best = next((m for m in ai_models(hass) if m["ok"]), None)
     if not best:
-        connection.send_error(msg["id"], "weak_ai", "Keine ausreichend starke KI eingerichtet")
+        connection.send_error(msg["id"], "weak_ai", "No AI that is capable enough is set up.")
         return
     wish = " ".join(str(msg["wish"]).split())[:MAX_WISH]
     if not wish:
-        connection.send_error(msg["id"], "no_wish", "Was soll anders sein?")
+        connection.send_error(msg["id"], "no_wish", "What should be different?")
         return
     if len(json.dumps(msg["template"], ensure_ascii=False)) > MAX_CHARS:
-        connection.send_error(msg["id"], "too_big", "Die Vorlage ist für die KI zu groß")
+        connection.send_error(msg["id"], "too_big", "The tile is too large for the AI.")
         return
     lang = ai_text_language(hass)
     prompt = tile_type_prompt(msg["name"], msg["template"], wish, msg["label"].strip()[:60], msg["parents"], lang)
@@ -152,7 +156,7 @@ async def ws_tile_type(hass: HomeAssistant, connection: websocket_api.ActiveConn
         res = await ask_ai(hass, entries[0], "Hestara Kachelart: Vorlage anpassen", prompt, TILE_TYPE_STRUCTURE,
                            entity=best["entity_id"])
     except Exception as err:  # noqa: BLE001 (dem Studio als Meldung zeigen)
-        connection.send_error(msg["id"], "ai_failed", str(err))
+        connection.send_error(msg["id"], "ai_failed", studio_error(err))
         return
     try:
         tpl, notes, n = tile_type_result(msg["template"], res)

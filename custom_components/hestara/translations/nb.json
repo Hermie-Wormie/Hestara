@@ -391,6 +391,12 @@
       },
       "timers": {
         "name": "Hestara Tidsur"
+      },
+      "fuel_home": {
+        "name": "Laveste pris {fuel} hjemme"
+      },
+      "fuel_car": {
+        "name": "{car} laveste pris {fuel}"
       }
     },
     "binary_sensor": {

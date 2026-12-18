@@ -131,7 +131,7 @@ async def _releases(hass: HomeAssistant) -> list[dict]:
     except UpdateSourceError as err:
         if err.code != "not_found":
             raise
-        _LOGGER.debug("Hestara: %s nicht öffentlich erreichbar (404) – keine Updates", UPDATE_REPO)
+        _LOGGER.debug("Hestara: %s not publicly reachable (404), no updates", UPDATE_REPO)
         return []
     return body if isinstance(body, list) else []
 

@@ -44,6 +44,26 @@ PLAYING = ("playing", "buffering")
 
 _DIR = os.path.dirname(__file__)
 
+# Notice when helpers could not be created, in Home Assistant's language (like legacy_cleanup.TEXT).
+FAILED = {
+    "de": "Diese Helfer konnte Hestara nicht selbst anlegen:",
+    "en": "Hestara could not create these helpers:",
+    "es": "Hestara no pudo crear estos ayudantes:",
+    "fr": "Hestara n'a pas pu créer ces entrées :",
+    "it": "Hestara non è riuscito a creare questi aiutanti:",
+    "nb": "Hestara kunne ikke opprette disse hjelperne:",
+    "nl": "Hestara kon deze helpers niet aanmaken:",
+    "pl": "Hestara nie mogła utworzyć tych pomocników:",
+    "pt": "O Hestara não conseguiu criar estes auxiliares:",
+    "sk": "Hestara nedokázala vytvoriť týchto pomocníkov:",
+}
+
+
+def failed_text(language: Any, failed: list[str]) -> str:
+    """Text of the notice: the helpers Hestara could not create."""
+    intro = FAILED.get(str(language or "")[:2], FAILED["en"])
+    return intro + "\n\n" + "\n".join(f"- `{i}`" for i in failed)
+
 
 def _read(name: str) -> Any:
     return load_yaml(os.path.join(_DIR, name))
@@ -90,9 +110,9 @@ async def _add_options(coll, key: str, wanted: list[str]) -> None:
         return
     try:
         await coll.async_update_item(key, {**{k: v for k, v in item.items() if k != "id"}, "options": have + missing})
-        _LOGGER.info("Hestara: input_select.%s um %s ergänzt", key, ", ".join(missing))
+        _LOGGER.info("Hestara: input_select.%s: added %s", key, ", ".join(missing))
     except Exception:  # noqa: BLE001
-        _LOGGER.exception("Hestara: Optionen für input_select.%s konnten nicht ergänzt werden", key)
+        _LOGGER.exception("Hestara: could not add the options of input_select.%s", key)
 
 
 async def _ensure_helpers(hass: HomeAssistant, spec: dict) -> tuple[list[str], list[str]]:
@@ -122,7 +142,7 @@ async def _ensure_helpers(hass: HomeAssistant, spec: dict) -> tuple[list[str], l
                 await coll.async_update_item(item_id, {**conf, "name": conf.get("name", key)})
                 created.append(entity_id)
             except Exception:  # noqa: BLE001
-                _LOGGER.exception("Hestara: Helfer %s konnte nicht angelegt werden", entity_id)
+                _LOGGER.exception("Hestara: helper %s could not be created", entity_id)
                 failed.append(entity_id)
     return created, failed
 
@@ -207,8 +227,7 @@ async def async_einrichten(hass: HomeAssistant) -> dict[str, Any]:
     hass.async_create_task(hass.services.async_call("persistent_notification", "create", {
         "notification_id": "hestara_einrichten",
         "title": "Hestara",
-        "message": "Diese Helfer konnte Hestara nicht selbst anlegen:\n\n"
-                   + "\n".join(f"- `{i}`" for i in failed),
+        "message": failed_text(hass.config.language, failed),
     }))
     return result
 

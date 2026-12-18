@@ -23,6 +23,7 @@ opens. Read over the logged-in WebSocket – unlike /local not readable without 
 
 from __future__ import annotations
 
+import logging
 from typing import Any
 
 import voluptuous as vol
@@ -34,6 +35,8 @@ from homeassistant.helpers.storage import Store
 from .assets import settings_file_stamp
 from .bin_types import BIN_TYPES_MAX, BIN_WORDS_MAX, bin_type_records  # noqa: F401 – limits for the tests
 from .const import DOMAIN
+
+_LOGGER = logging.getLogger(__name__)
 
 STORAGE_KEY = f"{DOMAIN}.settings"
 STORAGE_VERSION = 1
@@ -358,10 +361,10 @@ def _apply_ops(base: dict, ops: list) -> dict:
     out = copy.deepcopy(base)
     for op in ops:
         if not isinstance(op, dict) or op.get("op") not in ("set", "remove"):
-            raise ValueError("Unbekannte Änderung")
+            raise ValueError("unknown change")
         parts = [p for p in str(op.get("path") or "").strip("/").split("/") if p != ""]
         if not parts:
-            raise ValueError("Änderung ohne Pfad")
+            raise ValueError("change without a path")
         node = out
         for key in parts[:-1]:
             if isinstance(node, list):
@@ -399,16 +402,16 @@ async def ws_merge_template(hass: HomeAssistant, connection: websocket_api.Activ
     """Migration: carry personal changes of an old Hemma template over into Hestara's current version."""
     import json
 
-    from .ki import ai_models, ask_ai
+    from .ki import ai_models, ask_ai, studio_error
 
     entries = hass.config_entries.async_entries(DOMAIN)
     if not entries:
-        connection.send_error(msg["id"], "not_set_up", "Hestara ist nicht eingerichtet")
+        connection.send_error(msg["id"], "not_set_up", "Hestara is not set up")
         return
     # Only with a strong model – a half broken migration is worse than none.
     best = next((m for m in ai_models(hass) if m["ok"]), None)
     if not best:
-        connection.send_error(msg["id"], "weak_ai", "Keine ausreichend starke KI eingerichtet")
+        connection.send_error(msg["id"], "weak_ai", "No AI that is capable enough is set up.")
         return
     lang = ai_text_language(hass)
     instructions = (
@@ -442,16 +445,17 @@ async def ws_merge_template(hass: HomeAssistant, connection: websocket_api.Activ
         res = await ask_ai(hass, entries[0], "Hestara Umzug: Vorlage anpassen", instructions, MERGE_STRUCTURE,
                            entity=best["entity_id"])
     except Exception as err:  # noqa: BLE001 – show it to the Studio as a message
-        connection.send_error(msg["id"], "ai_failed", str(err))
+        connection.send_error(msg["id"], "ai_failed", studio_error(err))
         return
     ops = _json_list((res or {}).get("ops"))
     if not isinstance(ops, list):
-        connection.send_error(msg["id"], "bad_json", "Die KI hat keine gültigen Änderungen geliefert")
+        connection.send_error(msg["id"], "bad_json", "The AI didn't return valid changes.")
         return
     try:
         tpl = _apply_ops(msg["hestara"], ops)
     except (ValueError, IndexError, KeyError, TypeError, AttributeError) as err:
-        connection.send_error(msg["id"], "bad_ops", f"Die Änderungen der KI passen nicht zur Vorlage ({err})")
+        _LOGGER.warning("Hestara: the AI's changes don't fit %s: %s", msg["name"], err)
+        connection.send_error(msg["id"], "bad_ops", "The AI's changes don't fit the template.")
         return
     changes = (res or {}).get("changes") or []
     if isinstance(changes, str):
@@ -531,7 +535,7 @@ def adapt_card_result(card: dict, res: Any, lang: str) -> tuple[dict, list[str]]
     if isinstance(out, dict) and "type" not in out and isinstance(out.get("card"), dict):
         out = out["card"]
     if not isinstance(out, dict) or not isinstance(out.get("type"), str) or not out["type"].strip():
-        raise ValueError("Die KI hat keine gültige Karte geliefert")
+        raise ValueError("The AI didn't return a valid card.")
     changes = res.get("changes") if isinstance(res, dict) else None
     if isinstance(changes, str):
         changes = [changes]
@@ -554,29 +558,29 @@ async def ws_adapt_card(hass: HomeAssistant, connection: websocket_api.ActiveCon
     """Studio → tile → popup: adapt a pasted card to Hestara's style (its function stays)."""
     import json
 
-    from .ki import ai_models, ask_ai
+    from .ki import ai_models, ask_ai, studio_error
 
     entries = hass.config_entries.async_entries(DOMAIN)
     if not entries:
-        connection.send_error(msg["id"], "not_set_up", "Hestara ist nicht eingerichtet")
+        connection.send_error(msg["id"], "not_set_up", "Hestara is not set up")
         return
     best = next((m for m in ai_models(hass) if m["ok"]), None)
     if not best:
-        connection.send_error(msg["id"], "weak_ai", "Keine ausreichend starke KI eingerichtet")
+        connection.send_error(msg["id"], "weak_ai", "No AI that is capable enough is set up.")
         return
     card = msg["card"]
     if not isinstance(card.get("type"), str):
-        connection.send_error(msg["id"], "bad_card", "Eine Karte braucht type")
+        connection.send_error(msg["id"], "bad_card", "A card needs a type.")
         return
     if len(json.dumps(card, ensure_ascii=False)) > ADAPT_MAX_CHARS:
-        connection.send_error(msg["id"], "too_big", "Die Karte ist für die KI zu groß")
+        connection.send_error(msg["id"], "too_big", "The card is too large for the AI.")
         return
     lang = ai_text_language(hass)
     try:
         res = await ask_ai(hass, entries[0], "Hestara: Karte anpassen", adapt_card_prompt(card, msg["context"], lang),
                            ADAPT_STRUCTURE, entity=best["entity_id"])
     except Exception as err:  # noqa: BLE001 – show it to the Studio as a message
-        connection.send_error(msg["id"], "ai_failed", str(err))
+        connection.send_error(msg["id"], "ai_failed", studio_error(err))
         return
     try:
         out, notes = adapt_card_result(card, res, lang)
@@ -603,15 +607,15 @@ async def ws_basis(hass: HomeAssistant, connection: websocket_api.ActiveConnecti
     """New dashboard: let an AI refine the automatically filled rooms."""
     import json
 
-    from .ki import ai_models, ask_ai
+    from .ki import ai_models, ask_ai, studio_error
 
     entries = hass.config_entries.async_entries(DOMAIN)
     if not entries:
-        connection.send_error(msg["id"], "not_set_up", "Hestara ist nicht eingerichtet")
+        connection.send_error(msg["id"], "not_set_up", "Hestara is not set up")
         return
     best = next((m for m in ai_models(hass) if m["ok"]), None)
     if not best:
-        connection.send_error(msg["id"], "weak_ai", "Keine ausreichend starke KI eingerichtet")
+        connection.send_error(msg["id"], "weak_ai", "No AI that is capable enough is set up.")
         return
     lang = ai_text_language(hass)
     instructions = (
@@ -636,11 +640,11 @@ async def ws_basis(hass: HomeAssistant, connection: websocket_api.ActiveConnecti
         res = await ask_ai(hass, entries[0], "Hestara Einrichtung: Räume füllen", instructions, BASIS_STRUCTURE,
                            entity=best["entity_id"])
     except Exception as err:  # noqa: BLE001 – show it to the Studio as a message
-        connection.send_error(msg["id"], "ai_failed", str(err))
+        connection.send_error(msg["id"], "ai_failed", studio_error(err))
         return
     plan = _json_obj((res or {}).get("plan"))
     if not isinstance(plan, dict) or not isinstance(plan.get("rooms"), list):
-        connection.send_error(msg["id"], "bad_json", "Die KI hat keinen gültigen Plan geliefert")
+        connection.send_error(msg["id"], "bad_json", "The AI didn't return a valid plan.")
         return
     connection.send_result(msg["id"], {"rooms": plan["rooms"]})
 

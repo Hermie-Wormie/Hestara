@@ -391,6 +391,12 @@
       },
       "timers": {
         "name": "Hestara Časovače"
+      },
+      "fuel_home": {
+        "name": "Najnižšia cena {fuel} doma"
+      },
+      "fuel_car": {
+        "name": "{car} najnižšia cena {fuel}"
       }
     },
     "binary_sensor": {

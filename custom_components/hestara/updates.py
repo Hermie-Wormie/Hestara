@@ -135,7 +135,7 @@ async def _remote(hass: HomeAssistant, force: bool, lang: str = "en") -> tuple[l
     try:
         body = await fetch_releases(hass)
     except Exception as err:  # noqa: BLE001 – offline/GitHub limit: the Studio shows the CHANGELOG
-        _LOGGER.debug("Hestara: Releases nicht abrufbar: %s", err)
+        _LOGGER.debug("Hestara: releases not loaded: %s", err)
         code = error_code(err)
         data["releases_cache"] = {**cache, "at": time.monotonic(), "error": code}
         return from_github(cache.get("body") or [], lang), code

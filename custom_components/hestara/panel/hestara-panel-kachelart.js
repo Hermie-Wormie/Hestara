@@ -501,7 +501,7 @@
       clearInterval(tick);
       if (!s.box.isConnected) return;
       if (err) {
-        a.error = tr("AI didn't work: ") + err;
+        a.error = tr("AI didn't work: " + err);
         return a.current ? this._kaPreview(a) : this._kaName(a);
       }
       a.error = null;
