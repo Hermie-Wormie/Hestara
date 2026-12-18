@@ -1,0 +1,377 @@
+{
+ "quelle": "Energie-Einstellungen mit Netz, Solar und Akku (Qualitätsrunde A, 23.10.2026), erfunden nach HA 2026.10; 24.10. einzelne Geräte, Akkustand und Wallbox-/MPPT-Störer nach #44",
+ "areas": {
+  "ke": {
+   "area_id": "ke",
+   "name": "Keller"
+  },
+  "wz": {
+   "area_id": "wz",
+   "name": "Wohnzimmer"
+  }
+ },
+ "devices": {
+  "d_wr": {
+   "id": "d_wr",
+   "name": "Wechselrichter",
+   "area_id": "ke"
+  },
+  "d_zr": {
+   "id": "d_zr",
+   "name": "Zähler",
+   "area_id": "ke"
+  },
+  "d_sp": {
+   "id": "d_sp",
+   "name": "Speicher",
+   "area_id": "ke"
+  },
+  "d_tv": {
+   "id": "d_tv",
+   "name": "Fernseher",
+   "area_id": "wz"
+  },
+  "d_wm": {
+   "id": "d_wm",
+   "name": "Waschmaschine",
+   "area_id": "ke"
+  },
+  "d_wb": {
+   "id": "d_wb",
+   "name": "Wallbox",
+   "area_id": "ke"
+  }
+ },
+ "entities": {
+  "sensor.zaehler_leistung": {
+   "entity_id": "sensor.zaehler_leistung",
+   "device_id": "d_zr",
+   "area_id": null,
+   "platform": "shelly"
+  },
+  "sensor.wechselrichter_ac_leistung": {
+   "entity_id": "sensor.wechselrichter_ac_leistung",
+   "device_id": "d_wr",
+   "area_id": null,
+   "platform": "fronius"
+  },
+  "sensor.speicher_leistung": {
+   "entity_id": "sensor.speicher_leistung",
+   "device_id": "d_sp",
+   "area_id": null,
+   "platform": "modbus"
+  },
+  "sensor.hausverbrauch_steckdose": {
+   "entity_id": "sensor.hausverbrauch_steckdose",
+   "device_id": "d_tv",
+   "area_id": null,
+   "platform": "shelly"
+  },
+  "sensor.fernseher_total_power": {
+   "entity_id": "sensor.fernseher_total_power",
+   "device_id": "d_tv",
+   "area_id": null,
+   "platform": "shelly"
+  },
+  "sensor.waschmaschine_energie": {
+   "entity_id": "sensor.waschmaschine_energie",
+   "device_id": "d_wm",
+   "area_id": null,
+   "platform": "shelly"
+  },
+  "sensor.waschmaschine_leistung": {
+   "entity_id": "sensor.waschmaschine_leistung",
+   "device_id": "d_wm",
+   "area_id": null,
+   "platform": "shelly"
+  },
+  "sensor.fernseher_energie": {
+   "entity_id": "sensor.fernseher_energie",
+   "device_id": "d_tv",
+   "area_id": null,
+   "platform": "shelly"
+  },
+  "sensor.ofen_energie_heute": {
+   "entity_id": "sensor.ofen_energie_heute",
+   "device_id": null,
+   "area_id": null,
+   "platform": "template"
+  },
+  "sensor.speicher_ladestand": {
+   "entity_id": "sensor.speicher_ladestand",
+   "device_id": "d_sp",
+   "area_id": null,
+   "platform": "modbus"
+  },
+  "sensor.speicher_wirkungsgrad": {
+   "entity_id": "sensor.speicher_wirkungsgrad",
+   "device_id": "d_sp",
+   "area_id": null,
+   "platform": "modbus"
+  },
+  "sensor.wallbox_bdc_rated_power": {
+   "entity_id": "sensor.wallbox_bdc_rated_power",
+   "device_id": "d_wb",
+   "area_id": null,
+   "platform": "modbus"
+  },
+  "sensor.wallbox_vehicle_auxiliary": {
+   "entity_id": "sensor.wallbox_vehicle_auxiliary",
+   "device_id": "d_wb",
+   "area_id": null,
+   "platform": "modbus"
+  },
+  "sensor.wechselrichter_mppt1_leistung": {
+   "entity_id": "sensor.wechselrichter_mppt1_leistung",
+   "device_id": "d_wr",
+   "area_id": null,
+   "platform": "fronius"
+  },
+  "sensor.wechselrichter_mppt2_leistung": {
+   "entity_id": "sensor.wechselrichter_mppt2_leistung",
+   "device_id": "d_wr",
+   "area_id": null,
+   "platform": "fronius"
+  }
+ },
+ "states": {
+  "sensor.zaehler_leistung": {
+   "entity_id": "sensor.zaehler_leistung",
+   "state": "-350",
+   "attributes": {
+    "device_class": "power",
+    "unit_of_measurement": "W",
+    "friendly_name": "Zähler Leistung"
+   }
+  },
+  "sensor.wechselrichter_ac_leistung": {
+   "entity_id": "sensor.wechselrichter_ac_leistung",
+   "state": "2.4",
+   "attributes": {
+    "device_class": "power",
+    "unit_of_measurement": "kW",
+    "friendly_name": "Wechselrichter AC-Leistung"
+   }
+  },
+  "sensor.speicher_leistung": {
+   "entity_id": "sensor.speicher_leistung",
+   "state": "-600",
+   "attributes": {
+    "device_class": "power",
+    "unit_of_measurement": "W",
+    "friendly_name": "Speicher Leistung"
+   }
+  },
+  "sensor.hausverbrauch_steckdose": {
+   "entity_id": "sensor.hausverbrauch_steckdose",
+   "state": "40",
+   "attributes": {
+    "device_class": "power",
+    "unit_of_measurement": "W",
+    "friendly_name": "Hausverbrauch Steckdose"
+   }
+  },
+  "sensor.fernseher_total_power": {
+   "entity_id": "sensor.fernseher_total_power",
+   "state": "60",
+   "attributes": {
+    "device_class": "power",
+    "unit_of_measurement": "W",
+    "friendly_name": "Fernseher Total power"
+   }
+  },
+  "sensor.waschmaschine_energie": {
+   "entity_id": "sensor.waschmaschine_energie",
+   "state": "812.4",
+   "attributes": {
+    "device_class": "energy",
+    "state_class": "total_increasing",
+    "unit_of_measurement": "kWh",
+    "friendly_name": "Waschmaschine Energie"
+   }
+  },
+  "sensor.waschmaschine_leistung": {
+   "entity_id": "sensor.waschmaschine_leistung",
+   "state": "1200",
+   "attributes": {
+    "device_class": "power",
+    "unit_of_measurement": "W",
+    "friendly_name": "Waschmaschine Leistung"
+   }
+  },
+  "sensor.fernseher_energie": {
+   "entity_id": "sensor.fernseher_energie",
+   "state": "120.0",
+   "attributes": {
+    "device_class": "energy",
+    "state_class": "total_increasing",
+    "unit_of_measurement": "kWh",
+    "friendly_name": "Fernseher Energie"
+   }
+  },
+  "sensor.ofen_energie_heute": {
+   "entity_id": "sensor.ofen_energie_heute",
+   "state": "1.8",
+   "attributes": {
+    "device_class": "energy",
+    "state_class": "total_increasing",
+    "unit_of_measurement": "kWh",
+    "friendly_name": "Ofen Energie heute"
+   }
+  },
+  "sensor.speicher_ladestand": {
+   "entity_id": "sensor.speicher_ladestand",
+   "state": "40",
+   "attributes": {
+    "device_class": "battery",
+    "unit_of_measurement": "%",
+    "friendly_name": "Speicher Ladestand"
+   }
+  },
+  "sensor.speicher_wirkungsgrad": {
+   "entity_id": "sensor.speicher_wirkungsgrad",
+   "state": "94",
+   "attributes": {
+    "unit_of_measurement": "%",
+    "friendly_name": "Speicher Wirkungsgrad"
+   }
+  },
+  "sensor.wallbox_bdc_rated_power": {
+   "entity_id": "sensor.wallbox_bdc_rated_power",
+   "state": "8000",
+   "attributes": {
+    "device_class": "power",
+    "unit_of_measurement": "W",
+    "friendly_name": "Wallbox BDC rated power"
+   }
+  },
+  "sensor.wallbox_vehicle_auxiliary": {
+   "entity_id": "sensor.wallbox_vehicle_auxiliary",
+   "state": "400",
+   "attributes": {
+    "device_class": "power",
+    "unit_of_measurement": "W",
+    "friendly_name": "Wallbox Vehicle Auxiliary"
+   }
+  },
+  "sensor.wechselrichter_mppt1_leistung": {
+   "entity_id": "sensor.wechselrichter_mppt1_leistung",
+   "state": "1300",
+   "attributes": {
+    "device_class": "power",
+    "unit_of_measurement": "W",
+    "friendly_name": "Wechselrichter MPPT1 Leistung"
+   }
+  },
+  "sensor.wechselrichter_mppt2_leistung": {
+   "entity_id": "sensor.wechselrichter_mppt2_leistung",
+   "state": "1100",
+   "attributes": {
+    "device_class": "power",
+    "unit_of_measurement": "W",
+    "friendly_name": "Wechselrichter MPPT2 Leistung"
+   }
+  }
+ },
+ "expect": {
+  "house_list": [
+   "sensor.zaehler_leistung",
+   "sensor.wechselrichter_ac_leistung",
+   "sensor.speicher_leistung"
+  ],
+  "energy_roles": {
+   "sensor.zaehler_leistung": "grid",
+   "sensor.wechselrichter_ac_leistung": "solar",
+   "sensor.speicher_leistung": "battery"
+  },
+  "energy_peers": {
+   "grid": "sensor.zaehler_leistung",
+   "solar": "sensor.wechselrichter_ac_leistung",
+   "battery": "sensor.speicher_leistung"
+  },
+  "energy_night": {
+   "states": {
+    "sensor.wechselrichter_ac_leistung": "unavailable",
+    "sensor.zaehler_leistung": "400",
+    "sensor.speicher_leistung": "300"
+   },
+   "home": "700 W",
+   "focus": {
+    "solar": "0 W",
+    "grid": "400 W"
+   }
+  },
+  "energy_consumers": [
+   {
+    "id": "sensor.waschmaschine_energie",
+    "power": "sensor.waschmaschine_leistung",
+    "name": "Waschmaschine"
+   },
+   {
+    "id": "sensor.fernseher_energie",
+    "power": "sensor.fernseher_total_power",
+    "name": "Fernseher"
+   },
+   {
+    "id": "sensor.ofen_energie_heute",
+    "power": null,
+    "name": "Backofen"
+   }
+  ],
+  "energy_not_consumers": [
+   "sensor.wallbox_bdc_rated_power",
+   "sensor.wallbox_vehicle_auxiliary",
+   "sensor.wechselrichter_mppt1_leistung",
+   "sensor.wechselrichter_mppt2_leistung",
+   "sensor.wechselrichter_ertrag",
+   "sensor.hausverbrauch_steckdose"
+  ],
+  "energy_battery_soc": {
+   "sensor.speicher_leistung": {
+    "soc": "sensor.speicher_ladestand",
+    "row": "Lädt · 40 %"
+   }
+  }
+ },
+ "energy_prefs": {
+  "energy_sources": [
+   {
+    "type": "grid",
+    "stat_energy_from": "sensor.zaehler_bezug",
+    "stat_energy_to": "sensor.zaehler_einspeisung",
+    "stat_rate": "sensor.zaehler_leistung",
+    "cost_adjustment_day": 0
+   },
+   {
+    "type": "solar",
+    "stat_energy_from": "sensor.wechselrichter_ertrag",
+    "stat_rate": "sensor.wechselrichter_ac_leistung"
+   },
+   {
+    "type": "battery",
+    "stat_energy_from": "sensor.speicher_entladen",
+    "stat_energy_to": "sensor.speicher_laden",
+    "stat_rate": "sensor.speicher_leistung",
+    "power_config": {
+     "stat_rate": "sensor.speicher_leistung"
+    }
+   }
+  ],
+  "device_consumption": [
+   {
+    "stat_consumption": "sensor.waschmaschine_energie"
+   },
+   {
+    "stat_consumption": "sensor.fernseher_energie",
+    "stat_rate": "sensor.fernseher_total_power"
+   },
+   {
+    "stat_consumption": "sensor.ofen_energie_heute",
+    "name": "Backofen"
+   },
+   {
+    "stat_consumption": "sensor.wechselrichter_ertrag"
+   }
+  ]
+ }
+}

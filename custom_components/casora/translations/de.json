@@ -1,0 +1,428 @@
+{
+  "config": {
+    "step": {
+      "user": {
+        "title": "Casora",
+        "description": "Fügt Casora Studio zur Seitenleiste hinzu."
+      }
+    },
+    "create_entry": {
+      "default": "Öffne jetzt **Casora Studio** in der Seitenleiste: Dort richtest du dein Dashboard ein."
+    },
+    "abort": {
+      "already_configured": "Casora ist bereits eingerichtet."
+    }
+  },
+  "options": {
+    "step": {
+      "init": {
+        "title": "Casora – Einstellungen",
+        "description": "Leere Felder wählt Casora selbst: die Standard-KI aus Einstellungen → KI-Aufgaben und Außensensoren über ihren Namen.",
+        "data": {
+          "ai_task_entity": "KI für Coaches, Kamera und Pflanzen",
+          "ai_task_web_entity": "KI mit Websuche (Update-Analyse, Rezept)",
+          "outdoor_temperature": "Außentemperatur",
+          "outdoor_humidity": "Außenfeuchte",
+          "price_kwh": "Strompreis",
+          "ki_hinweise": "Hinweise für die KI",
+          "rezept_liste": "Einkaufsliste für die Zutaten (Rezept der Woche)",
+          "ki_plan_energie": "Energie-Coach automatisch",
+          "ki_plan_heizung": "Heizungs-Coach automatisch",
+          "ki_plan_lueftung": "Lüftungs-Coach automatisch",
+          "ki_plan_rezept": "Rezept der Woche automatisch",
+          "ki_plan_update": "Update-Check",
+          "lueften_push": "Lüften-Hinweise per Push an",
+          "lueften_personen": "Lüften nur melden, wenn zuhause",
+          "update_push": "Bei neuen Casora-Versionen benachrichtigen",
+          "gefahr_push": "Alarm bei Rauch, Gas, CO und Wasser an",
+          "beta_updates": "Beta-Versionen"
+        },
+        "data_description": {
+          "ki_hinweise": "Wird jeder Auswertung mitgegeben, z. B. „Fenster im Schlafzimmer stehen bewusst auf Kipp.“",
+          "ki_plan_energie": "Automatisch: sonntags 18 Uhr. Eigene Zeit z. B. „sun 18:00“ (Wochentag englisch, mon bis sun).",
+          "ki_plan_heizung": "Automatisch: montags 7 Uhr, nur in der Heizsaison.",
+          "ki_plan_lueftung": "Automatisch: samstags 10 Uhr.",
+          "ki_plan_rezept": "Automatisch: montags 6 Uhr.",
+          "ki_plan_update": "Täglich: einmal am Tag. Aus: keine KI-Einschätzung im Update-Popup.",
+          "lueften_push": "„Jetzt lüften“ (7–22 Uhr), „Fenster schließen“ (7–23 Uhr) nach 10 Min., CO₂ über 2500 ppm sofort. Leer = keine Push-Meldungen.",
+          "lueften_personen": "„Jetzt lüften“ nur, wenn eine dieser Personen zuhause ist. Leer = irgendjemand.",
+          "update_push": "Ein Push je neuer Version an die gewählten Handys. Antippen öffnet die Casora-Updates. Leer = aus.",
+          "gefahr_push": "Sofort als kritische Meldung, auch im Nicht-stören-Modus, wenn ein Rauch-, Gas-, CO- oder Wassermelder anschlägt oder eine Alarmanlage auslöst. Danach eine Entwarnung. Leer = aus.",
+          "beta_updates": "Neue Funktionen früher testen. Betas können Fehler haben. Mit dem Marketplace schaltest du Betas stattdessen im Marketplace ein."
+        }
+      }
+    },
+    "error": {
+      "invalid_plan": "Ungültige Zeit. Erlaubt: Aus, Automatisch oder z. B. „sun 18:00“.",
+      "invalid": "Ungültige Eingabe."
+    }
+  },
+  "selector": {
+    "ki_plan": {
+      "options": {
+        "off": "Aus",
+        "auto": "Automatisch"
+      }
+    },
+    "ki_plan_update": {
+      "options": {
+        "off": "Aus",
+        "daily": "Täglich",
+        "manual": "Nur auf Knopfdruck"
+      }
+    },
+    "ai_choice": {
+      "options": {
+        "mcp": "Eigener Assistent (MCP)"
+      }
+    }
+  },
+  "services": {
+    "energie_coach": {
+      "name": "Energie-Coach",
+      "description": "Wertet die letzte Woche aus dem Energie-Dashboard per KI aus.",
+      "fields": {}
+    },
+    "heizungs_coach": {
+      "name": "Heizungs-Coach",
+      "description": "Wertet Heizdauer, Raum- und Außentemperatur der letzten Woche per KI aus.",
+      "fields": {
+        "nur_heizsaison": {
+          "name": "Nur in der Heizsaison",
+          "description": "Nur in der Heizsaison"
+        }
+      }
+    },
+    "lueftungs_coach": {
+      "name": "Lüftungs-Coach",
+      "description": "Wertet Feuchte, CO₂ und Fensteröffnungen der letzten Woche per KI aus.",
+      "fields": {}
+    },
+    "kamera_beschreiben": {
+      "name": "Kamerabild beschreiben",
+      "description": "Lässt die KI das aktuelle Kamerabild beschreiben.",
+      "fields": {
+        "entity_id": {
+          "name": "Entität",
+          "description": "Entität"
+        }
+      }
+    },
+    "pflanzen_doktor": {
+      "name": "Pflanzen-Doktor",
+      "description": "Pflegetipp für eine Pflanze aus 7 Tagen Messwerten.",
+      "fields": {
+        "plant": {
+          "name": "Pflanze",
+          "description": "Pflanze"
+        }
+      }
+    },
+    "aquarium_doktor": {
+      "name": "Aquarium-Doktor",
+      "description": "KI-Einschätzung eines Aquariums aus 7 Tagen Temperatur, Technik, Licht und Lecksensor.",
+      "fields": {
+        "temp": {
+          "name": "Temperaturfühler",
+          "description": "Wassertemperatur des Beckens"
+        },
+        "name": {
+          "name": "Name",
+          "description": "Name des Beckens"
+        },
+        "devices": {
+          "name": "Technik",
+          "description": "Liste der Geräte: label, entity, power"
+        },
+        "light": {
+          "name": "Licht",
+          "description": "Beckenlicht"
+        },
+        "leak": {
+          "name": "Lecksensor",
+          "description": "Lecksensor am Becken"
+        }
+      }
+    },
+    "ebike_check": {
+      "name": "Rad-Check",
+      "description": "KI-Einschätzung des E-Bikes: Service, Verschleiß nach Kilometern und Akku-Pflege.",
+      "fields": {
+        "entities": {
+          "name": "Entitäten",
+          "description": "Entitäten des Rads"
+        },
+        "name": {
+          "name": "Name",
+          "description": "Name des Rads"
+        }
+      }
+    },
+    "update_pruefen": {
+      "name": "Update per KI prüfen",
+      "description": "Prüft Release-Notes anstehender Updates gegen dieses System.",
+      "fields": {
+        "entity_id": {
+          "name": "Entität",
+          "description": "Entität"
+        }
+      }
+    },
+    "update_bestaetigen": {
+      "name": "KI-Check bestätigen",
+      "description": "Gibt „Aktualisieren“ nach gelesener Warnung frei.",
+      "fields": {
+        "entity_id": {
+          "name": "Entität",
+          "description": "Entität"
+        }
+      }
+    },
+    "rezept_neu": {
+      "name": "Neue Rezept-Idee",
+      "description": "Lässt die KI ein Rezept der Woche vorschlagen.",
+      "fields": {}
+    },
+    "rezept_auf_liste": {
+      "name": "Zutaten auf Einkaufsliste",
+      "description": "Setzt die Zutaten der Rezeptidee auf die Einkaufsliste.",
+      "fields": {}
+    },
+    "umstellen": {
+      "name": "Auf Casora-Namen umstellen",
+      "description": "Stellt ältere Dashboards auf Casora-Namen um (mit Sicherung).",
+      "fields": {
+        "probelauf": {
+          "name": "Nur zählen, nichts ändern",
+          "description": "Nur zählen, nichts ändern"
+        }
+      }
+    },
+    "einrichten": {
+      "name": "Einrichten",
+      "description": "Legt fehlende Casora-Helfer und -Skripte an (passiert beim Start automatisch) und meldet, was fehlt."
+    },
+    "setup_overview": {
+      "name": "Einrichtungs-Übersicht",
+      "description": "Nur lesen: Räume, Geräte ohne Bereich und Geräte, die noch auf keiner Casora-Kachel liegen, je mit vorgeschlagenem Kacheltyp. Für eigene Assistenten, z. B. über einen MCP-Server."
+    },
+    "setup_plan": {
+      "name": "Aufteilung vorschlagen",
+      "description": "Prüft eine vorgeschlagene Aufteilung (welches Gerät in welchem Bereich auf eine Kachel kommt, mit Kachelname und -typ) und antwortet mit einer Vorschau. Ändert kein Dashboard: Das Casora Studio zeigt den Vorschlag, du prüfst ihn, baust die Kacheln ein und speicherst. Für eigene Assistenten, z. B. über einen MCP-Server.",
+      "fields": {
+        "dashboard": {
+          "name": "Dashboard",
+          "description": "Adresse (url_path) eines Casora-Dashboards. Leer: das einzige, sonst das erste."
+        },
+        "rooms": {
+          "name": "Räume",
+          "description": "Liste aus (area_id, devices: [(device_id, name?, tile?)]): name ist der Kachelname, tile der Kacheltyp (leer: Casoras Vorschlag)."
+        }
+      }
+    },
+    "set_timer": {
+      "name": "Zeitschalter setzen",
+      "description": "Schaltet eine Entität nach einigen Minuten aus oder an. Ersetzt einen bestehenden Zeitschalter derselben Entität. Endet der Zeitschalter, feuert Casora das Ereignis casora_timer_finished (entity_id, action, reason: expired, manual oder cancelled). Antwortet auf Wunsch mit entity_id, at und start.",
+      "fields": {
+        "entity_id": {
+          "name": "Entität",
+          "description": "Entität, die geschaltet wird"
+        },
+        "minutes": {
+          "name": "Minuten",
+          "description": "Nach wie vielen Minuten (ganze Zahl, 1–1440)"
+        },
+        "action": {
+          "name": "Aktion",
+          "description": "turn_off (Standard) oder turn_on"
+        }
+      }
+    },
+    "cancel_timer": {
+      "name": "Zeitschalter löschen",
+      "description": "Löscht den Zeitschalter einer Entität (Ereignis casora_timer_finished mit reason cancelled).",
+      "fields": {
+        "entity_id": {
+          "name": "Entität",
+          "description": "Entität"
+        }
+      }
+    },
+    "ai_generate": {
+      "name": "Mit KI erzeugen",
+      "description": "Wie KI-Aufgabe: Daten erzeugen, nimmt ohne gewählte KI aber die erste KI-Aufgabe. Für Casoras KI-Abläufe.",
+      "fields": {
+        "task_name": {
+          "name": "Aufgabenname",
+          "description": "Name der Aufgabe."
+        },
+        "instructions": {
+          "name": "Anweisungen",
+          "description": "Was die KI tun soll."
+        },
+        "entity_id": {
+          "name": "KI-Aufgabe",
+          "description": "Leer: die bevorzugte KI-Aufgabe aus den Einstellungen, sonst die erste."
+        },
+        "structure": {
+          "name": "Struktur",
+          "description": "Felder der Antwort."
+        },
+        "attachments": {
+          "name": "Anhänge",
+          "description": "Bilder und andere Medien."
+        }
+      }
+    },
+    "light_smart_toggle": {
+      "name": "Licht klug schalten",
+      "description": "Schaltet ein Licht oder eine Lichtgruppe um. Beim Ausschalten merkt sich Casora, welche Lampen an waren, und schaltet beim Einschalten genau diese wieder ein.",
+      "fields": {
+        "light_entity": {
+          "name": "Licht",
+          "description": "Licht oder Lichtgruppe"
+        }
+      }
+    },
+    "thermostat_overlay_toggle": {
+      "name": "Thermostat-Regler auf/zu",
+      "description": "Öffnet die Temperaturregler einer Thermostat-Kachel, schließt sie beim zweiten Tippen oder wechselt zu einer anderen Kachel.",
+      "fields": {
+        "thermostat_entity_id": {
+          "name": "Kachel",
+          "description": "Schlüssel der getippten Thermostat-Kachel"
+        }
+      }
+    },
+    "actions_overlay_toggle": {
+      "name": "Aktionen auf/zu",
+      "description": "Öffnet die Aktionen einer Kachel, schließt sie beim zweiten Tippen oder wechselt zu einer anderen Kachel.",
+      "fields": {
+        "actions_entity_id": {
+          "name": "Kachel",
+          "description": "Schlüssel der getippten Kachel"
+        }
+      }
+    },
+    "restart_toggle": {
+      "name": "Neustart mit Bestätigung",
+      "description": "Erstes Tippen fragt nach, zweites Tippen startet das Gerät neu und zeigt „Erledigt“, ein Tippen darauf blendet es aus.",
+      "fields": {
+        "button_entity": {
+          "name": "Neustart-Knopf",
+          "description": "Knopf, der das Gerät neu startet"
+        },
+        "helper_entity": {
+          "name": "Bestätigungs-Helfer",
+          "description": "Schalter, der die Nachfrage anzeigt"
+        },
+        "done_entity": {
+          "name": "Erledigt-Helfer",
+          "description": "Schalter, der „Erledigt“ anzeigt"
+        }
+      }
+    },
+    "ai_jobs": {
+      "name": "Offene KI-Aufträge",
+      "description": "Nur lesen: die KI-Aufträge, die auf deinen eigenen Assistenten warten (KI-Option „Eigener Assistent (MCP)“), mit Anweisungen, Antwortfeldern und Anhängen."
+    },
+    "ai_answer": {
+      "name": "KI-Auftrag beantworten",
+      "description": "Dein eigener Assistent beantwortet einen offenen KI-Auftrag. Prüft die Antwort gegen die Felder des Auftrags und meldet ok oder die Fehler.",
+      "fields": {
+        "job_id": {
+          "name": "Auftrag",
+          "description": "job_id aus casora.ai_jobs."
+        },
+        "data": {
+          "name": "Antwort",
+          "description": "Ein Objekt mit den Schlüsseln der Felder des Auftrags."
+        }
+      }
+    },
+    "ai_cancel": {
+      "name": "KI-Auftrag abbrechen",
+      "description": "Verwirft einen offenen KI-Auftrag; die Funktion, die darauf wartet, meldet einen Fehler.",
+      "fields": {
+        "job_id": {
+          "name": "Auftrag",
+          "description": "job_id aus casora.ai_jobs."
+        }
+      }
+    }
+  },
+  "entity": {
+    "sensor": {
+      "media_paused": {
+        "name": "Casora Medien pausiert"
+      },
+      "vacuum_rooms": {
+        "name": "Casora Raumreinigung"
+      },
+      "lueften": {
+        "name": "Casora Lüften"
+      },
+      "energie": {
+        "name": "Casora Energie-Coach"
+      },
+      "heizung": {
+        "name": "Casora Heizungs-Coach"
+      },
+      "lueftung": {
+        "name": "Casora Lüftungs-Coach"
+      },
+      "rezept": {
+        "name": "Casora Rezept der Woche"
+      },
+      "kamera": {
+        "name": "Casora Kamera-KI"
+      },
+      "pflanzen": {
+        "name": "Casora Pflanzen-KI"
+      },
+      "update": {
+        "name": "Casora Update-KI-Analyse"
+      },
+      "aquarium": {
+        "name": "Casora Aquarium-KI"
+      },
+      "ebike": {
+        "name": "Casora E-Bike-KI"
+      },
+      "timers": {
+        "name": "Casora Zeitschalter"
+      }
+    },
+    "binary_sensor": {
+      "lueften_hinweis": {
+        "name": "Casora Lüften-Hinweis"
+      },
+      "solar_tipp": {
+        "name": "Casora Solar-Tipp"
+      }
+    }
+  },
+  "exceptions": {
+    "timer_domain_blocked": {
+      "message": "Zeitschalter ist für {domain} nicht erlaubt: {entity_id}"
+    },
+    "timer_entity_not_found": {
+      "message": "Entität nicht gefunden: {entity_id}"
+    },
+    "timer_invalid_minutes": {
+      "message": "Ungültige Minuten: {minutes}. Erlaubt ist eine ganze Zahl von 1 bis {max}."
+    },
+    "setup_plan_no_dashboard": {
+      "message": "Es gibt noch kein Casora-Dashboard. Lege zuerst eins im Casora Studio an."
+    },
+    "setup_plan_not_casora": {
+      "message": "{dashboard} ist kein Casora-Dashboard. Casora-Dashboards: {dashboards}"
+    }
+  },
+  "issues": {
+    "kept_scripts": {
+      "title": "Casora hat alte Skripte behalten",
+      "description": "Frühere Casora-Versionen haben Skripte in scripts.yaml eingetragen. Casora hat sie entfernt, diese aber behalten, weil sie noch verwendet werden, von dir geändert wurden oder nicht in scripts.yaml stehen: {scripts}. Casoras Karten brauchen sie nicht mehr (sie nutzen eigene Aktionen wie casora.light_smart_toggle). Wenn du sie selbst nicht mehr brauchst, kannst du sie unter Einstellungen › Automationen & Szenen › Skripte löschen."
+    }
+  }
+}

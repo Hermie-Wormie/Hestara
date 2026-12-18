@@ -1,0 +1,186 @@
+energie_coach:
+heizungs_coach:
+  fields:
+    nur_heizsaison:
+      selector:
+        boolean:
+lueftungs_coach:
+kamera_beschreiben:
+  fields:
+    entity_id:
+      required: true
+      selector:
+        entity:
+          domain: camera
+pflanzen_doktor:
+  fields:
+    plant:
+      required: true
+      selector:
+        entity:
+          domain: plant
+aquarium_doktor:
+  fields:
+    temp:
+      required: true
+      selector:
+        entity:
+          domain: sensor
+    name:
+      selector:
+        text:
+    devices:
+      selector:
+        object:
+    light:
+      selector:
+        entity:
+          domain: light
+    leak:
+      selector:
+        entity:
+          domain: binary_sensor
+ebike_check:
+  fields:
+    entities:
+      required: true
+      selector:
+        entity:
+          multiple: true
+    name:
+      selector:
+        text:
+update_pruefen:
+  fields:
+    entity_id:
+      selector:
+        entity:
+          domain: update
+update_bestaetigen:
+  fields:
+    entity_id:
+      required: true
+      selector:
+        entity:
+          domain: update
+rezept_neu:
+rezept_auf_liste:
+umstellen:
+  fields:
+    probelauf:
+      selector:
+        boolean:
+einrichten:
+setup_overview:
+setup_plan:
+  fields:
+    dashboard:
+      required: false
+      example: "casora-home"
+      selector:
+        text:
+    rooms:
+      required: true
+      example: '[{"area_id": "kitchen", "devices": [{"device_id": "0123456789abcdef0123456789abcdef", "name": "Ceiling light"}]}]'
+      selector:
+        object:
+set_timer:
+  fields:
+    entity_id:
+      required: true
+      selector:
+        entity:
+    minutes:
+      required: true
+      selector:
+        number:
+          min: 1
+          max: 1440
+          step: 1
+          unit_of_measurement: min
+    action:
+      default: turn_off
+      selector:
+        select:
+          options:
+            - turn_off
+            - turn_on
+cancel_timer:
+  fields:
+    entity_id:
+      required: true
+      selector:
+        entity:
+ai_generate:
+  fields:
+    task_name:
+      required: true
+      selector:
+        text:
+    instructions:
+      required: true
+      selector:
+        text:
+          multiline: true
+    entity_id:
+      selector:
+        entity:
+          domain: ai_task
+    structure:
+      selector:
+        object:
+    attachments:
+      selector:
+        object:
+ai_jobs:
+ai_answer:
+  fields:
+    job_id:
+      required: true
+      selector:
+        text:
+    data:
+      required: true
+      selector:
+        object:
+ai_cancel:
+  fields:
+    job_id:
+      required: true
+      selector:
+        text:
+light_smart_toggle:
+  fields:
+    light_entity:
+      required: true
+      selector:
+        entity:
+          domain: light
+thermostat_overlay_toggle:
+  fields:
+    thermostat_entity_id:
+      required: true
+      selector:
+        text:
+actions_overlay_toggle:
+  fields:
+    actions_entity_id:
+      required: true
+      selector:
+        text:
+restart_toggle:
+  fields:
+    button_entity:
+      required: true
+      selector:
+        entity:
+          domain: button
+    helper_entity:
+      required: true
+      selector:
+        entity:
+          domain: input_boolean
+    done_entity:
+      selector:
+        entity:
+          domain: input_boolean

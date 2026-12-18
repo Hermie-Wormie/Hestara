@@ -1,0 +1,117 @@
+scenario:
+  fields:
+    name:
+      required: true
+      example: drucker_druckt
+      selector:
+        select:
+          options:
+            - drucker_druckt
+            - drucker_heizt
+            - drucker_abgebrochen
+            - waesche_laeuft
+            - trockner_laeuft
+            - geschirrspueler_laeuft
+            - sauger_reinigt
+            - alarm_ausgeloest
+reset:
+live_lauf:
+  name: Live-Testlauf
+  description: Spielt an einem Testgerät einen Durchgang durch (Start → Fortschritt → Fertig → aus), für Live-Aktivitäten.
+  fields:
+    geraet:
+      required: true
+      example: waschmaschine_a
+      selector:
+        select:
+          options:
+            - waschmaschine_a
+            - waschmaschine_b
+            - geschirrspueler
+            - trockner
+            - sauger
+            - drucker
+    sekunden:
+      required: false
+      example: 90
+      selector:
+        number:
+          min: 10
+          max: 3600
+          unit_of_measurement: s
+live_stopp:
+  name: Live-Testlauf anhalten
+  description: Bricht laufende Testläufe ab.
+repair_create:
+  name: Test-Reparatur anlegen
+  description: Legt eine HA-Reparatur an (#379), z. B. domain homeassistant_alerts mit translation_key alert.
+  fields:
+    domain:
+      required: true
+      example: homeassistant_alerts
+      selector:
+        text:
+    issue_id:
+      required: true
+      example: qa_alert.markdown_homeassistant
+      selector:
+        text:
+    severity:
+      required: false
+      example: warning
+      selector:
+        select:
+          options:
+            - critical
+            - error
+            - warning
+    translation_key:
+      required: false
+      selector:
+        text:
+    translation_placeholders:
+      required: false
+      selector:
+        object:
+    issue_domain:
+      required: false
+      selector:
+        text:
+    learn_more_url:
+      required: false
+      selector:
+        text:
+    is_fixable:
+      required: false
+      selector:
+        boolean:
+    is_persistent:
+      required: false
+      selector:
+        boolean:
+repair_delete:
+  name: Test-Reparatur entfernen
+  fields:
+    domain:
+      required: true
+      selector:
+        text:
+    issue_id:
+      required: true
+      selector:
+        text:
+repair_ignore:
+  name: Test-Reparatur ignorieren
+  fields:
+    domain:
+      required: true
+      selector:
+        text:
+    issue_id:
+      required: true
+      selector:
+        text:
+    ignore:
+      required: false
+      selector:
+        boolean:

@@ -1,0 +1,33 @@
+name: Validate
+
+on:
+  push:
+  pull_request:
+  workflow_dispatch:
+
+# Read only: hassfest, hacs/action and the changelog check only read the repo (CodeQL actions/missing-workflow-permissions).
+permissions:
+  contents: read
+
+jobs:
+  hassfest:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: home-assistant/actions/hassfest@master
+
+  # Studio → „Updates“ liest die mitgelieferte Kopie der CHANGELOG (tools/sync-changelog.py).
+  changelog:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - run: python3 tools/sync-changelog.py --check
+
+  # HACS/Marketplace check on every run (Casora is in the default list since 05.11.2026).
+  hacs:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: hacs/action@main
+        with:
+          category: integration

@@ -1,0 +1,88 @@
+{
+  "$comment": "Content of the README title. Render with sh1ft-w.github.io/theme/v2/readme-images (node render.mjs <this repo>): banner 1280 x 440 light and dark, social preview 1280 x 640. Used fields: title.name, title.line, title.lanes, title.logo, colors.*.bg/ink/ink2, colors.light.accent. The other fields are from the v1 title and no longer read.",
+  "title": {
+    "name": "Casora",
+    "eyebrow": "For Home Assistant",
+    "lead": "Your home. <em>At ease.</em>",
+    "sub": "A calm, photo-backed dashboard that sets itself up. Shape the rest room by room in a visual studio. No YAML.",
+    "pills": [
+      [
+        "No YAML"
+      ],
+      [
+        "Studio",
+        "v"
+      ],
+      [
+        "Marketplace"
+      ]
+    ],
+    "logo": "custom_components/casora/brand/icon@2x.png",
+    "shot": {
+      "light": "docs/images/casora-desktop-light.webp",
+      "dark": "docs/images/casora-desktop-dark.webp",
+      "srcW": 1600,
+      "winW": 1600,
+      "s": 0.56,
+      "strips": [
+        [
+          0,
+          1000
+        ]
+      ],
+      "bar": "Home Assistant › Casora",
+      "left": 600,
+      "top": 80
+    },
+    "layout": "center",
+    "line": "A calm dashboard for Home Assistant, room by room.",
+    "lanes": [
+      "Sets itself up",
+      "Visual studio",
+      "No YAML"
+    ],
+    "nameFont": "\"Inter\", system-ui, sans-serif"
+  },
+  "fonts": {
+    "display": "\"Inter\", system-ui, sans-serif",
+    "body": "\"Inter\", system-ui, sans-serif",
+    "mono": "ui-monospace, \"SF Mono\", Menlo, monospace",
+    "google": "https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800&display=swap"
+  },
+  "colors": {
+    "light": {
+      "bg": "#F4EFE7",
+      "bg2": "#FBF8F3",
+      "ink": "#3A322B",
+      "ink2": "#62574C",
+      "ink3": "#8C7F70",
+      "accentText": "#94603B",
+      "accent": "#B67A50",
+      "accent2": "#4E9E95",
+      "glow1": "rgba(217,162,122,0.30)",
+      "glow2": "rgba(78,158,149,0.16)",
+      "frame": "rgba(58,50,43,0.10)",
+      "pillBg": "#FBF8F3",
+      "pillLine": "rgba(58,50,43,0.08)",
+      "win": "#F4EFE7",
+      "bar": "linear-gradient(#FBF8F3, #F0E9DF)"
+    },
+    "dark": {
+      "bg": "#24211E",
+      "bg2": "#1C1A18",
+      "ink": "#F2EBE1",
+      "ink2": "rgba(205,194,180,0.88)",
+      "ink3": "rgba(205,194,180,0.55)",
+      "accentText": "#D9A27A",
+      "accent": "#D9A27A",
+      "accent2": "#4E9E95",
+      "glow1": "rgba(217,162,122,0.18)",
+      "glow2": "rgba(78,158,149,0.14)",
+      "frame": "rgba(255,255,255,0.10)",
+      "pillBg": "rgba(255,255,255,0.06)",
+      "pillLine": "rgba(255,255,255,0.10)",
+      "win": "#2E2A26",
+      "bar": "linear-gradient(#342F2A, #2E2A26)"
+    }
+  }
+}
