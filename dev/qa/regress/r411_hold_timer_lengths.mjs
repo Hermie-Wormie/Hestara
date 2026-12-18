@@ -1,15 +1,15 @@
 // @zustand: arbeit
 // @parallel: ui
-// @deckt: custom_components/casora/scripts/local/22-halten.js custom_components/casora/scripts/casora-core.js#_casoraHoldTimers custom_components/casora/panel/casora-panel.js
+// @deckt: custom_components/hestara/scripts/local/22-halten.js custom_components/hestara/scripts/hestara-core.js#_hestaraHoldTimers custom_components/hestara/panel/hestara-panel.js
 // #411: own timer lengths in the quick menu (hold on a tile). Empty = 15 min, 30 min, 1 h, 2 h as before; with
-// hold_timers the menu shows those (desktop from the room card, phone from casora_mobile_bg) and starts the timer with
+// hold_timers the menu shows those (desktop from the room card, phone from hestara_mobile_bg) and starts the timer with
 // the length tapped. The Studio has the field under Tapping & tablet › Hold and sort tiles. Nothing is saved, no timer starts.
-import { open, dashboard, casoraDashboards, studio, check, need, finish, usePage } from './lib.mjs';
+import { open, dashboard, hestaraDashboards, studio, check, need, finish, usePage } from './lib.mjs';
 
-const all = await casoraDashboards();
-const desk = all.find((d) => !d.mobile && d.url === (process.env.CASORA_QA_DASH || 'qa-arbeit')) || all.find((d) => !d.mobile);
+const all = await hestaraDashboards();
+const desk = all.find((d) => !d.mobile && d.url === (process.env.HESTARA_QA_DASH || 'qa-arbeit')) || all.find((d) => !d.mobile);
 const phone = all.find((d) => d.mobile && desk && d.url === desk.url + '-mobile');
-await need('Casora dashboard with phone layout', desk && phone, all.map((d) => d.url));
+await need('Hestara dashboard with phone layout', desk && phone, all.map((d) => d.url));
 const SHOT = process.env.R411_SHOT;
 
 const set = (page, value) => page.evaluate((value) => {
@@ -20,7 +20,7 @@ const set = (page, value) => page.evaluate((value) => {
     if (!o || typeof o !== 'object' || d > 14) return;
     if (Array.isArray(o)) { o.forEach((x) => put(x, d + 1)); return; }
     const t = [].concat(o.template || []);
-    if (t.includes('casora_room') || t.includes('casora_mobile_bg')) o.variables = { ...(o.variables || {}), hold_timers: value };
+    if (t.includes('hestara_room') || t.includes('hestara_mobile_bg')) o.variables = { ...(o.variables || {}), hold_timers: value };
     Object.keys(o).forEach((k) => { if (k !== 'variables') put(o[k], d + 1); });
   };
   put(cfg.views, 0);
@@ -30,7 +30,7 @@ const set = (page, value) => page.evaluate((value) => {
 const spot = (page) => page.evaluate(() => {
   const ha = document.querySelector('home-assistant').hass;
   const b = window.__pierce('button-card').find((x) => { const id = (x._config || {}).entity || '', r = x.getBoundingClientRect();
-    return [].concat((x._config || {}).template || []).includes('casora_light') && ha.states[id] && /^(on|off)$/.test(ha.states[id].state) && r.width > 60 && r.height > 60; });
+    return [].concat((x._config || {}).template || []).includes('hestara_light') && ha.states[id] && /^(on|off)$/.test(ha.states[id].state) && r.width > 60 && r.height > 60; });
   if (!b) return null;
   b.scrollIntoView({ block: 'center', inline: 'center' });
   const r = b.getBoundingClientRect();
@@ -42,15 +42,15 @@ const menu = async (page) => {
   await page.waitForTimeout(700); p = await spot(page);
   await page.mouse.move(p.x, p.y); await page.mouse.down(); await page.waitForTimeout(1100); await page.mouse.up();
   await page.waitForTimeout(1200);
-  return page.evaluate(() => { const m = document.querySelector('casora-hold-menu');
+  return page.evaluate(() => { const m = document.querySelector('hestara-hold-menu');
     return m ? [...m.shadowRoot.querySelectorAll('[data-k="timer"]')].map((x) => x.textContent.trim()) : null; });
 };
 const close = async (page) => { await page.keyboard.press('Escape'); await page.waitForTimeout(700); };
 const has = (got, re) => !!got && got.length === re.length && re.every((r, i) => r.test(got[i]));
 
-const views = desk.config.views, path = (views.find((v) => /"casora_light"/.test(JSON.stringify(v))) || {}).path;
+const views = desk.config.views, path = (views.find((v) => /"hestara_light"/.test(JSON.stringify(v))) || {}).path;
 for (const [name, size, url] of [['desktop', { width: 1440, height: 900 }, desk.url + '/' + (path || '0')], ['phone', { width: 393, height: 852, mobile: true }, phone.url]]) {
-  const { page } = await open({ ...size, dark: false, theme: 'Casora' });
+  const { page } = await open({ ...size, dark: false, theme: 'Hestara' });
   usePage(page);
   await dashboard(page, url);
   await need(name + ': a light tile to hold', await spot(page), null);
@@ -67,9 +67,9 @@ for (const [name, size, url] of [['desktop', { width: 1440, height: 900 }, desk.
   await page.evaluate(() => {
     window.__qaSent = [];
     const conn = document.querySelector('home-assistant').hass.connection, orig = conn.sendMessagePromise.bind(conn);
-    conn.sendMessagePromise = (m) => { if (m && m.type === 'call_service' && m.domain === 'casora') { window.__qaSent.push(m); return Promise.resolve({ context: {}, response: {} }); } return orig(m); };
+    conn.sendMessagePromise = (m) => { if (m && m.type === 'call_service' && m.domain === 'hestara') { window.__qaSent.push(m); return Promise.resolve({ context: {}, response: {} }); } return orig(m); };
   });
-  const b = await page.evaluate(() => { const r = [...document.querySelector('casora-hold-menu').shadowRoot.querySelectorAll('[data-k="timer"]')].pop().getBoundingClientRect(); return { x: r.x + r.width / 2, y: r.y + r.height / 2 }; });
+  const b = await page.evaluate(() => { const r = [...document.querySelector('hestara-hold-menu').shadowRoot.querySelectorAll('[data-k="timer"]')].pop().getBoundingClientRect(); return { x: r.x + r.width / 2, y: r.y + r.height / 2 }; });
   await page.mouse.click(b.x, b.y); await page.waitForTimeout(1000);
   const sent = await page.evaluate(() => window.__qaSent.map((m) => [m.service, (m.service_data || {}).minutes]));
   await check(name + ': a tap on 8 h starts 480 minutes', JSON.stringify(sent) === '[["set_timer",480]]', sent);

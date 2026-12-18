@@ -4,9 +4,9 @@
   uv run --python 3.14 --with homeassistant python dev/unit/legacy_cleanup_test.py
 
 Owner request: the repair notices for the old scripts and the old theme file should not ask the user to clean up;
-Casora removes its own leftovers once and then tells. HACS review (hacs/default#12143, point 3): no editing of
-the user's YAML, nothing written on every start. Covers: fingerprints of the scripts exactly as Casora wrote
-them (dev/unit/legacy_scripts.yaml) match, an edited one does not; the theme file goes only with Casora's
+Hestara removes its own leftovers once and then tells. HACS review (hacs/default#12143, point 3): no editing of
+the user's YAML, nothing written on every start. Covers: fingerprints of the scripts exactly as Hestara wrote
+them (dev/unit/legacy_scripts.yaml) match, an edited one does not; the theme file goes only with Hestara's
 marker; the whole run happens once (store); in-use scripts stay in a repair notice; the notification lists
 only what really happened, in the installation's language; the old repair notices go away.
 """
@@ -25,8 +25,8 @@ sys.path.insert(0, ROOT)
 
 from homeassistant.util.yaml import load_yaml  # noqa: E402
 
-from custom_components.casora import legacy_cleanup as lc  # noqa: E402
-from custom_components.casora import theme  # noqa: E402
+from custom_components.hestara import legacy_cleanup as lc  # noqa: E402
+from custom_components.hestara import theme  # noqa: E402
 
 FAILS: list[str] = []
 
@@ -39,75 +39,75 @@ def check(cond, msg):
 
 OLD = load_yaml(os.path.join(ROOT, "dev/unit/legacy_scripts.yaml"))
 
-# 1. Fingerprints: what Casora wrote matches, any change to alias or sequence does not
+# 1. Fingerprints: what Hestara wrote matches, any change to alias or sequence does not
 check(sorted(OLD) == sorted(lc.OBJECT_IDS), f"fixture has the four former scripts: {sorted(OLD)}")
 for oid, conf in OLD.items():
     plain = copy.deepcopy(dict(conf))
-    check(lc.matches(oid, plain), f"{oid}: Casora's own version matches")
+    check(lc.matches(oid, plain), f"{oid}: Hestara's own version matches")
     desc = dict(plain, description="mine")
-    check(lc.matches(oid, desc), f"{oid}: a changed description still counts as Casora's")
+    check(lc.matches(oid, desc), f"{oid}: a changed description still counts as Hestara's")
     alias = dict(plain, alias="My toggle")
     check(not lc.matches(oid, alias), f"{oid}: changed alias does not match")
     seq = dict(plain, sequence=[*plain["sequence"], {"delay": {"seconds": 1}}])
     check(not lc.matches(oid, seq), f"{oid}: changed sequence does not match")
-check(not lc.matches("casora_light_smart_toggle", OLD["casora_restart_toggle"]), "fingerprint is per script")
-check(not lc.matches("other", OLD["casora_restart_toggle"]) and not lc.matches("casora_restart_toggle", None),
+check(not lc.matches("hestara_light_smart_toggle", OLD["hestara_restart_toggle"]), "fingerprint is per script")
+check(not lc.matches("other", OLD["hestara_restart_toggle"]) and not lc.matches("hestara_restart_toggle", None),
       "unknown id / no config: no match")
 
 # 2. Notification texts
-title, msg = lc.notification_text({"removed": list(lc.OBJECT_IDS), "theme": {"path": "themes/casora-themes.yaml", "removed": True}}, "de")
-check(title == "Casora hat aufgeräumt" and msg.startswith(
-    "Casora hat alte Einträge entfernt: 4 Skripte aus früheren Versionen und die Datei `themes/casora-themes.yaml`. "
-    "Casora braucht sie nicht mehr."), f"de, both: {msg!r}")
-_, msg = lc.notification_text({"removed": ["casora_restart_toggle"]}, "de")
+title, msg = lc.notification_text({"removed": list(lc.OBJECT_IDS), "theme": {"path": "themes/hestara-themes.yaml", "removed": True}}, "de")
+check(title == "Hestara hat aufgeräumt" and msg.startswith(
+    "Hestara hat alte Einträge entfernt: 4 Skripte aus früheren Versionen und die Datei `themes/hestara-themes.yaml`. "
+    "Hestara braucht sie nicht mehr."), f"de, both: {msg!r}")
+_, msg = lc.notification_text({"removed": ["hestara_restart_toggle"]}, "de")
 check("1 Skript aus einer früheren Version." in msg and "Datei" not in msg and "Behalten" not in msg, f"de, one script only: {msg!r}")
-check("script." not in msg and "casora_restart_toggle" not in msg, f"E28: no IDs of removed scripts: {msg!r}")
-_, msg = lc.notification_text({"theme": {"path": "themes/casora-themes.yaml", "removed": True}}, "en-GB")
-check(msg.startswith("Casora removed old entries: the file `themes/casora-themes.yaml`. Casora no longer needs it.")
+check("script." not in msg and "hestara_restart_toggle" not in msg, f"E28: no IDs of removed scripts: {msg!r}")
+_, msg = lc.notification_text({"theme": {"path": "themes/hestara-themes.yaml", "removed": True}}, "en-GB")
+check(msg.startswith("Hestara removed old entries: the file `themes/hestara-themes.yaml`. Hestara no longer needs it.")
       and "script" not in msg, f"en, theme only: {msg!r}")
-_, msg = lc.notification_text({"removed": ["casora_light_smart_toggle", "casora_restart_toggle"],
-                               "kept": {"casora_actions_overlay_toggle": {"reason": "in_use", "by": ["automation.mine"]},
-                                        "casora_thermostat_overlay_toggle": {"reason": "edited"}}}, "de")
-check("2 Skripte" in msg and "Behalten hat Casora:" in msg
-      and "`script.casora_actions_overlay_toggle`: wird noch verwendet (von `automation.mine`)" in msg
-      and "`script.casora_thermostat_overlay_toggle`: wurde von dir geändert" in msg, f"de, kept with reasons: {msg!r}")
+_, msg = lc.notification_text({"removed": ["hestara_light_smart_toggle", "hestara_restart_toggle"],
+                               "kept": {"hestara_actions_overlay_toggle": {"reason": "in_use", "by": ["automation.mine"]},
+                                        "hestara_thermostat_overlay_toggle": {"reason": "edited"}}}, "de")
+check("2 Skripte" in msg and "Behalten hat Hestara:" in msg
+      and "`script.hestara_actions_overlay_toggle`: wird noch verwendet (von `automation.mine`)" in msg
+      and "`script.hestara_thermostat_overlay_toggle`: wurde von dir geändert" in msg, f"de, kept with reasons: {msg!r}")
 # u09-12: sentences, not IDs: the kept script and what uses it by name, the dashboard by its title (old reports
 # still say „dashboard <url_path>“), the ID small after the name; one removed thing is „it“, not „them“.
-names = {"script.casora_light_smart_toggle": "Light smart toggle", "script.mine": "My script"}
-_, msg = lc.notification_text({"kept": {"casora_light_smart_toggle": {"reason": "in_use", "by": [
+names = {"script.hestara_light_smart_toggle": "Light smart toggle", "script.mine": "My script"}
+_, msg = lc.notification_text({"kept": {"hestara_light_smart_toggle": {"reason": "in_use", "by": [
     "dashboard:Hemma", "dashboard dashboard-hemma-mobile", "script.mine", "automation.gone"]}}}, "en", names)
-check("- Light smart toggle (`script.casora_light_smart_toggle`): is still in use (by dashboard \"Hemma\", "
+check("- Light smart toggle (`script.hestara_light_smart_toggle`): is still in use (by dashboard \"Hemma\", "
       "dashboard \"dashboard-hemma-mobile\", My script, `automation.gone`)" in msg, f"en, kept in words: {msg!r}")
 check("dashboard dashboard" not in msg, "no doubled „dashboard“")
-_, msg = lc.notification_text({"theme": {"path": "themes/casora-themes.yaml", "removed": True}}, "en")
-check(msg.startswith("Casora removed old entries: the file `themes/casora-themes.yaml`. Casora no longer needs it."), f"en, one file: it: {msg!r}")
-_, msg = lc.notification_text({"removed": ["casora_restart_toggle"]}, "en")
-check("Casora no longer needs it." in msg, f"en, one script: it: {msg!r}")
-_, msg = lc.notification_text({"removed": ["casora_restart_toggle"], "theme": {"path": "x", "removed": True}}, "en")
-check("Casora no longer needs them." in msg, f"en, two things: them: {msg!r}")
-_, msg = lc.notification_text({"kept": {"casora_restart_toggle": {"reason": "not_in_scripts_yaml"}}}, "en")
+_, msg = lc.notification_text({"theme": {"path": "themes/hestara-themes.yaml", "removed": True}}, "en")
+check(msg.startswith("Hestara removed old entries: the file `themes/hestara-themes.yaml`. Hestara no longer needs it."), f"en, one file: it: {msg!r}")
+_, msg = lc.notification_text({"removed": ["hestara_restart_toggle"]}, "en")
+check("Hestara no longer needs it." in msg, f"en, one script: it: {msg!r}")
+_, msg = lc.notification_text({"removed": ["hestara_restart_toggle"], "theme": {"path": "x", "removed": True}}, "en")
+check("Hestara no longer needs them." in msg, f"en, two things: them: {msg!r}")
+_, msg = lc.notification_text({"kept": {"hestara_restart_toggle": {"reason": "not_in_scripts_yaml"}}}, "en")
 check("removed" not in msg.split("\n")[0] and "is not in scripts.yaml" in msg, f"en, nothing removed: {msg!r}")
-_, msg = lc.notification_text({"theme": {"path": "themes/casora-themes.yaml", "removed": False}}, "de")
+_, msg = lc.notification_text({"theme": {"path": "themes/hestara-themes.yaml", "removed": False}}, "de")
 check("ließ sich nicht löschen" in msg and "entfernt" not in msg, f"de, theme file not removable: {msg!r}")
 check(lc.notification_text({}, "de") is None and lc.notification_text({"removed": [], "kept": {}}, "de") is None, "nothing: no text")
 keys = set(lc.TEXT["de"])
 for lang in ("en", "es", "fr", "it", "nl", "pl", "pt", "nb", "sk"):
     check(set(lc.TEXT[lang]) == keys, f"{lang}: same text keys as de")
     t = lc.notification_text({"removed": list(lc.OBJECT_IDS), "theme": {"path": "x", "removed": True},
-                              "kept": {"casora_restart_toggle": {"reason": r} for r in lc.REASONS[:1]}}, lang)
+                              "kept": {"hestara_restart_toggle": {"reason": r} for r in lc.REASONS[:1]}}, lang)
     check(t and "4" in t[1] and "`x`" in t[1], f"{lang}: text renders")
-_, msg = lc.notification_text({"removed": ["casora_restart_toggle"]}, "xx")
-check(msg.startswith("Casora removed old entries"), "unknown language: English")
+_, msg = lc.notification_text({"removed": ["hestara_restart_toggle"]}, "xx")
+check(msg.startswith("Hestara removed old entries"), "unknown language: English")
 
 
-# 3. Theme file: only with Casora's marker
+# 3. Theme file: only with Hestara's marker
 def config_dir(d, marker=True):
     with open(os.path.join(d, "configuration.yaml"), "w", encoding="utf-8") as f:
         f.write("frontend:\n  themes: !include_dir_merge_named themes\n")
     os.makedirs(os.path.join(d, "themes"), exist_ok=True)
     first = theme.OLD_THEME_MARKER + " und bei jedem Start aktualisiert – nicht bearbeiten.\n" if marker else "# my themes\n"
     with open(os.path.join(d, "themes", theme.OLD_THEME_FILE), "w", encoding="utf-8") as f:
-        f.write(first + "Casora: {}\n")
+        f.write(first + "Hestara: {}\n")
 
 
 with tempfile.TemporaryDirectory() as d:
@@ -173,13 +173,13 @@ def make_hass(d, states, language="de"):
 
 
 # name like HA's State.name (the friendly name, else the object id)
-loaded = SimpleNamespace(state="off", attributes={}, name="Old Casora script")
+loaded = SimpleNamespace(state="off", attributes={}, name="Old Hestara script")
 restored = SimpleNamespace(state="unavailable", attributes={"restored": True}, name="Restored")
 
 with tempfile.TemporaryDirectory() as d:
     config_dir(d)
     states = {f"script.{o}": loaded for o in lc.OBJECT_IDS}
-    states["script.casora_actions_overlay_toggle"] = restored
+    states["script.hestara_actions_overlay_toggle"] = restored
     states["automation.mine"] = SimpleNamespace(state="on", attributes={}, name="Morning")
     FakeStore.saved = {}
     issues.update({"leftover_scripts": {}, "leftover_theme_file": {}})
@@ -191,9 +191,9 @@ with tempfile.TemporaryDirectory() as d:
     check(not os.path.exists(os.path.join(d, "themes", theme.OLD_THEME_FILE)), "theme file removed at setup")
     check(("frontend", "reload_themes") in calls, f"themes reloaded: {calls}")
     check("leftover_scripts" not in issues and "leftover_theme_file" not in issues, f"old repair notices gone: {issues}")
-    check(sorted(rt.pending) == ["casora_light_smart_toggle", "casora_restart_toggle", "casora_thermostat_overlay_toggle"],
+    check(sorted(rt.pending) == ["hestara_light_smart_toggle", "hestara_restart_toggle", "hestara_thermostat_overlay_toggle"],
           f"pending: loaded scripts only, not the restored placeholder ({rt.pending})")
-    check(len(js) == 1 and js[0].startswith("/casora_scripts/casora-legacy-cleanup.js?v="), f"browser module loaded: {js}")
+    check(len(js) == 1 and js[0].startswith("/hestara_scripts/hestara-legacy-cleanup.js?v="), f"browser module loaded: {js}")
     check(not notes, "no notification yet while scripts wait (one notice for everything)")
     check(FakeStore.saved[lc.STORAGE_KEY]["theme"] == {"path": os.path.join("themes", theme.OLD_THEME_FILE), "removed": True},
           "theme result stored")
@@ -202,8 +202,8 @@ with tempfile.TemporaryDirectory() as d:
     sent = []
     conn = SimpleNamespace(user=SimpleNamespace(is_admin=True), send_result=lambda i, r: sent.append(r),
                            send_error=lambda *a: sent.append(("error", a)))
-    lc.ws_scripts(hass, conn, {"id": 1, "type": "casora/legacy/scripts"})
-    lc.ws_scripts(hass, conn, {"id": 2, "type": "casora/legacy/scripts"})
+    lc.ws_scripts(hass, conn, {"id": 1, "type": "hestara/legacy/scripts"})
+    lc.ws_scripts(hass, conn, {"id": 2, "type": "hestara/legacy/scripts"})
     check(len(sent[0]["pending"]) == 3 and sent[1] == {"pending": []}, f"claimed once: {sent}")
     # A host up for less than CLAIM_SECONDS (fresh CI runner, HA just booted): the first claim must still work.
     real = lc.time.monotonic
@@ -217,30 +217,30 @@ with tempfile.TemporaryDirectory() as d:
         rt0.claimed = fresh.claimed
         early = []
         conn2 = SimpleNamespace(user=SimpleNamespace(is_admin=True), send_result=lambda i, r: early.append(r), send_error=lambda *a: early.append(("error", a)))
-        lc.ws_scripts(hass, conn2, {"id": 9, "type": "casora/legacy/scripts"})
+        lc.ws_scripts(hass, conn2, {"id": 9, "type": "hestara/legacy/scripts"})
         check(len(early[0]["pending"]) == 3, f"claim right after boot: {early}")
         rt0.pending, rt0.claimed = saved
     finally:
         lc.time.monotonic = real
-    configs = {"casora_light_smart_toggle": dict(OLD["casora_light_smart_toggle"]),
-               "casora_thermostat_overlay_toggle": dict(OLD["casora_thermostat_overlay_toggle"], alias="Mine")}
+    configs = {"hestara_light_smart_toggle": dict(OLD["hestara_light_smart_toggle"]),
+               "hestara_thermostat_overlay_toggle": dict(OLD["hestara_thermostat_overlay_toggle"], alias="Mine")}
     lc.ws_match(hass, conn, {"id": 3, "configs": configs})
-    check(sent[2] == {"match": ["casora_light_smart_toggle"]}, f"match: only the unchanged one ({sent[2]})")
+    check(sent[2] == {"match": ["hestara_light_smart_toggle"]}, f"match: only the unchanged one ({sent[2]})")
 
     # 4c. Report: removed one, kept one in use and one edited
-    asyncio.run(lc.async_record(hass, rt, ["casora_light_smart_toggle", "casora_unknown"], {
-        "casora_restart_toggle": {"reason": "in_use", "by": ["automation.mine"]},
-        "casora_thermostat_overlay_toggle": {"reason": "edited"},
+    asyncio.run(lc.async_record(hass, rt, ["hestara_light_smart_toggle", "hestara_unknown"], {
+        "hestara_restart_toggle": {"reason": "in_use", "by": ["automation.mine"]},
+        "hestara_thermostat_overlay_toggle": {"reason": "edited"},
     }))
-    states.pop("script.casora_light_smart_toggle")
+    states.pop("script.hestara_light_smart_toggle")
     check(rt.pending == [] and js == [], f"nothing pending, module off ({rt.pending}, {js})")
     check(len(notes) == 1 and notes[0][0] == lc.NOTIFICATION_ID, f"one notification: {notes}")
     msg = notes[0][2]
-    check("1 Skript aus einer früheren Version und die Datei `themes/casora-themes.yaml`" in msg
-          and "`script.casora_light_smart_toggle`" not in msg and "- Old Casora script (`script.casora_restart_toggle`): wird noch verwendet (von Morning)" in msg
-          and "wurde von dir geändert" in msg and "casora_unknown" not in msg, f"notification text: {msg!r}")
+    check("1 Skript aus einer früheren Version und die Datei `themes/hestara-themes.yaml`" in msg
+          and "`script.hestara_light_smart_toggle`" not in msg and "- Old Hestara script (`script.hestara_restart_toggle`): wird noch verwendet (von Morning)" in msg
+          and "wurde von dir geändert" in msg and "hestara_unknown" not in msg, f"notification text: {msg!r}")
     kept = issues.get(lc.ISSUE_KEPT, {})
-    check(kept.get("translation_placeholders", {}).get("scripts") == "script.casora_thermostat_overlay_toggle, script.casora_restart_toggle"
+    check(kept.get("translation_placeholders", {}).get("scripts") == "script.hestara_thermostat_overlay_toggle, script.hestara_restart_toggle"
           and kept.get("is_fixable") is False and kept.get("severity") == "warning", f"kept scripts in a repair notice: {kept}")
 
     # 4d. Next start: nothing runs again, nothing is written, the repair notice stays while they exist
@@ -252,8 +252,8 @@ with tempfile.TemporaryDirectory() as d:
     check(os.path.exists(os.path.join(d, "themes", theme.OLD_THEME_FILE)) and not calls2, "second start: theme file not touched")
     check(lc._rt(hass2).pending == [] and js == [] and len(notes) == 1, "second start: nothing pending, no new notification")
     check(lc.ISSUE_KEPT in issues, "kept scripts still listed")
-    states.pop("script.casora_restart_toggle")
-    states.pop("script.casora_thermostat_overlay_toggle")
+    states.pop("script.hestara_restart_toggle")
+    states.pop("script.hestara_thermostat_overlay_toggle")
     asyncio.run(lc.async_run(make_hass(d, states)[0]))
     check(lc.ISSUE_KEPT not in issues, "user deleted the kept scripts: repair notice gone")
 
@@ -263,13 +263,13 @@ with tempfile.TemporaryDirectory() as d:
     FakeStore.saved, notes[:] = {}, []
     hass, calls = make_hass(d, {}, language="en")
     asyncio.run(lc.async_run(hass))
-    check(js == [] and len(notes) == 1 and notes[0][2].startswith("Casora removed old entries: the file"), f"theme only: {notes}")
+    check(js == [] and len(notes) == 1 and notes[0][2].startswith("Hestara removed old entries: the file"), f"theme only: {notes}")
     # Fresh install: nothing found, nothing stored, nothing told
     FakeStore.saved, notes[:], FakeStore.saves = {}, [], 0
     asyncio.run(lc.async_run(make_hass(d, {})[0]))
     check(FakeStore.saves == 0 and not notes and not issues, f"fresh install: no store write, no notice ({issues})")
 
-# 6. A file that is not Casora's stays, and nothing is said about it
+# 6. A file that is not Hestara's stays, and nothing is said about it
 with tempfile.TemporaryDirectory() as d:
     config_dir(d, marker=False)
     FakeStore.saved, notes[:] = {}, []

@@ -5,12 +5,12 @@
 //  w06-04 the guide said „Settings › Extras › AI“; the tile is Settings › AI.
 // Every „Settings › …“ path in these texts has to be made of tiles and blocks the settings page really has.
 //   node dev/unit/studio_path_hints.mjs
-// @deckt: custom_components/casora/panel/casora-panel-b-mehr.js, custom_components/casora/panel/casora-panel-umzug.js, docs/guide.md
+// @deckt: custom_components/hestara/panel/hestara-panel-b-mehr.js, custom_components/hestara/panel/hestara-panel-umzug.js, docs/guide.md
 import fs from 'node:fs';
 import assert from 'node:assert/strict';
 
 const read = (p) => fs.readFileSync(new URL('../../' + p, import.meta.url), 'utf8');
-const SET = read('custom_components/casora/panel/casora-panel-settings.js');
+const SET = read('custom_components/hestara/panel/hestara-panel-settings.js');
 const top = SET.slice(SET.indexOf('{ id: "look"'), SET.indexOf('const NEU_START'));
 const tiles = new Set([...top.matchAll(/\{ id: "[a-z]+", label: "([^"]+)"/g)].map((m) => m[1]));
 const blocks = new Set([...top.matchAll(/\btitle: "([^"]+)"/g)].map((m) => m[1]));
@@ -25,19 +25,19 @@ function checkPath(path, where) {
   seg.slice(2).filter((s) => s !== 'Advanced').forEach((s) => assert.ok(blocks.has(s) || subs.has(s), where + ': „' + s + '“ is a block'));
 }
 
-const MEHR = read('custom_components/casora/panel/casora-panel-b-mehr.js');
+const MEHR = read('custom_components/hestara/panel/hestara-panel-b-mehr.js');
 const hold = /tr\("What holding this tile does\. Same as dashboard follows ([^"]+)\."\)/.exec(MEHR);
 assert.ok(hold, 'hold hint');
 checkPath(hold[1], 'hold hint');
 
-const UMZ = read('custom_components/casora/panel/casora-panel-umzug.js');
-const off = /"Casora won't look for Hemma dashboards anymore – switch it back on under ([^"]+)\."/.exec(UMZ);
+const UMZ = read('custom_components/hestara/panel/hestara-panel-umzug.js');
+const off = /"Hestara won't look for Hemma dashboards anymore – switch it back on under ([^"]+)\."/.exec(UMZ);
 assert.ok(off, 'Hemma hint');
 checkPath(off[1], 'Hemma hint');
 
 // Both texts in every Studio language, the old keys gone.
 for (const l of ['de', 'es', 'fr', 'it', 'nl', 'pl', 'pt', 'nb']) {
-  const T = JSON.parse(read(`custom_components/casora/translations/panel/${l}.json`)).exact;
+  const T = JSON.parse(read(`custom_components/hestara/translations/panel/${l}.json`)).exact;
   [hold[0].slice(4, -2), off[0].slice(1, -1)].forEach((k) => assert.ok(T[k], l + ': ' + k));
   assert.ok(!Object.keys(T).some((k) => /Controls › Tiles|back on under Personal\./.test(k)), l + ': old keys removed');
 }

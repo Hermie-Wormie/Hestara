@@ -2,11 +2,11 @@
 // The car tile is named „Auto“ by default. The Studio's word list maps the option word „Auto“ to „Automatisch“, so the
 // tile list, the inspector head and the preview showed „Automatisch“. Names stay as typed (shownRoomName rule): the
 // head marks such a label literal and every place that paints it sets data-no-i18n.
-// @deckt: casora-panel.js#_headFor,_syncPreview,_tileCard,_paintTile
+// @deckt: hestara-panel.js#_headFor,_syncPreview,_tileCard,_paintTile
 import fs from 'node:fs';
 import assert from 'node:assert/strict';
 
-const src = fs.readFileSync(new URL('../../custom_components/casora/panel/casora-panel.js', import.meta.url), 'utf8');
+const src = fs.readFileSync(new URL('../../custom_components/hestara/panel/hestara-panel.js', import.meta.url), 'utf8');
 const a = src.indexOf('\n  _headFor(g, room) {');
 assert.ok(a > 0, '_headFor');
 const body = src.slice(a, src.indexOf('\n  }\n', a) + 4);

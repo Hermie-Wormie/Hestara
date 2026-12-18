@@ -1,12 +1,12 @@
-// @deckt: custom_components/casora/scripts/local/03-popups.js#R.next,R.heroHtml
-// Recipe tile (03-popups.js, _casoraRecipe): the meal plan's next seven days are counted by the calendar. In the
+// @deckt: custom_components/hestara/scripts/local/03-popups.js#R.next,R.heroHtml
+// Recipe tile (03-popups.js, _hestaraRecipe): the meal plan's next seven days are counted by the calendar. In the
 // week the clocks go back (25.10.) a dish six days ahead lay 145 hours away and was dropped as „more than six days“.
 //   node dev/unit/rezept_woche_umstellung.mjs
 process.env.TZ = 'Europe/Berlin';
 import fs from 'node:fs';
 import assert from 'node:assert/strict';
 
-const src = fs.readFileSync(new URL('../../custom_components/casora/scripts/local/03-popups.js', import.meta.url), 'utf8');
+const src = fs.readFileSync(new URL('../../custom_components/hestara/scripts/local/03-popups.js', import.meta.url), 'utf8');
 const pick = (re) => { const m = re.exec(src); assert.ok(m, 'not found: ' + re); return m[0]; };
 const code = pick(/  var dayStart = function \(d\) \{[^\n]*\n/) + pick(/  R\.next = function \(states\) \{[\s\S]*?\n  \};\n/);
 const NOW = new Date(2026, 9, 20, 18, 0).getTime();

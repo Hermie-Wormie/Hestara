@@ -1,15 +1,15 @@
 // @zustand: arbeit
 // @parallel: ui
-// @deckt: custom_components/casora/scripts/local/34-security-covers.js
+// @deckt: custom_components/hestara/scripts/local/34-security-covers.js
 // Issue #76 follow-up (27.10.2026): the security badge on Home counted an open security blind („▢ 1 ▤ 1“), but its tap
 // opened „Türen & Fenster“ with only doors and windows – the blind was missing. Expected: the house's popup lists the
 // counted blinds as a section „Jalousien“ with „Schließen“ (and „Alle schließen“ for several), only while they count
 // („Nur abends und nachts“ off here so the test does not depend on the time); a room's doors popup stays without.
 // Desktop 1440 and phone 393. Settings and states only in the browser.
-import { open, casoraDashboard, dashboard, check, need, finish, usePage, fakeStates } from './lib.mjs';
+import { open, hestaraDashboard, dashboard, check, need, finish, usePage, fakeStates } from './lib.mjs';
 
-const dash = await casoraDashboard((d) => (d.config.views || []).length > 1);
-await need('Casora dashboard with its phone counterpart', dash && dash.phone);
+const dash = await hestaraDashboard((d) => (d.config.views || []).length > 1);
+await need('Hestara dashboard with its phone counterpart', dash && dash.phone);
 
 const run = async (tag, url, o) => {
   const { page, browser } = await open(o);
@@ -23,16 +23,16 @@ const run = async (tag, url, o) => {
     [covers[1]]: { state: 'closed', attributes: { current_position: 0, supported_features: 15 }, last_changed: now } }, { sticky: true });
   const pop = async (covOn) => {
     await page.evaluate(([ids, on]) => {
-      const S = window.CASORA_SETTINGS || {};
-      window.CASORA_SETTINGS = { ...S, security: { ...(S.security || {}), covers: on ? ids : [], covers_night: false } };
-      window.casoraPopup && window.casoraPopup.close();
+      const S = window.HESTARA_SETTINGS || {};
+      window.HESTARA_SETTINGS = { ...S, security: { ...(S.security || {}), covers: on ? ids : [], covers_night: false } };
+      window.hestaraPopup && window.hestaraPopup.close();
     }, [covers, covOn]);
     await page.waitForTimeout(700);
     await page.evaluate(() => document.querySelector('home-assistant').dispatchEvent(new CustomEvent('ll-custom',
-      { bubbles: true, composed: true, detail: { casora_contacts_open: true } })));
+      { bubbles: true, composed: true, detail: { hestara_contacts_open: true } })));
     await page.waitForTimeout(3000);
     return page.evaluate(() => {
-      const s = window.casoraPopup && window.casoraPopup.surface;
+      const s = window.hestaraPopup && window.hestaraPopup.surface;
       if (!s) return null;
       const txt = (n) => n.textContent.replace(/\s+/g, ' ').trim();
       return { labels: window.__pierce('*', s).filter((n) => !n.children.length && n.getBoundingClientRect().height > 0).map(txt).filter(Boolean),
@@ -48,6 +48,6 @@ const run = async (tag, url, o) => {
   await browser.close();
 };
 
-await run('Desktop', dash.url + '/home', { width: 1440, height: 900, theme: 'Casora', dark: false });
-await run('Phone', dash.phone.url + '/home', { width: 393, height: 852, mobile: true, safari: true, scale: 2, theme: 'Casora', dark: false });
+await run('Desktop', dash.url + '/home', { width: 1440, height: 900, theme: 'Hestara', dark: false });
+await run('Phone', dash.phone.url + '/home', { width: 393, height: 852, mobile: true, safari: true, scale: 2, theme: 'Hestara', dark: false });
 await finish();

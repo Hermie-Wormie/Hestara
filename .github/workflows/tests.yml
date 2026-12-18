@@ -29,23 +29,23 @@ jobs:
       - uses: astral-sh/setup-uv@v6
         with:
           enable-cache: true
-          cache-dependency-glob: custom_components/casora/manifest.json
+          cache-dependency-glob: custom_components/hestara/manifest.json
 
       - name: JavaScript-Syntax
         run: |
           set -e
-          for f in custom_components/casora/panel/*.js custom_components/casora/scripts/*.js \
-                   custom_components/casora/scripts/local/*.js; do
+          for f in custom_components/hestara/panel/*.js custom_components/hestara/scripts/*.js \
+                   custom_components/hestara/scripts/local/*.js; do
             node --check "$f"
           done
 
       - name: Kartenvorlagen ([[[ … ]]] ohne Fehler)
-        run: node dev/qa/check-templates.mjs dashboards/casora/button_card_templates.json custom_components/casora/panel/casora-templates.json
+        run: node dev/qa/check-templates.mjs dashboards/hestara/button_card_templates.json custom_components/hestara/panel/hestara-templates.json
 
       - name: Vorlagen-Bündel aktuell
         run: |
           python3 tools/build-templates.py
-          git diff --exit-code custom_components/casora/panel/casora-templates.json
+          git diff --exit-code custom_components/hestara/panel/hestara-templates.json
 
       - name: Übersetzungen
         run: |
@@ -77,7 +77,7 @@ jobs:
           exit $bad
 
       # Zwei HA-Versionen: pytest-homeassistant-custom-component ist seit 03.11.2026 eingestellt und hängt an
-      # HA 2026.10.4 (Casoras Weg mit HACS als eigener Integration). Ab HA 2026.11 (HACS als Marketplace eingebaut)
+      # HA 2026.10.4 (Hestaras Weg mit HACS als eigener Integration). Ab HA 2026.11 (HACS als Marketplace eingebaut)
       # HAs eigenes Testpaket pytest-homeassistant (Version = HA-Version, braucht -p no:respx); auf 2026.11.x
       # begrenzt, damit eine Beta von 2026.12 hier nichts blockiert. dev/pytest/ha_common.py nimmt das jeweils da ist.
       - name: Integrationstests HA 2026.10 (pytest-homeassistant-custom-component)

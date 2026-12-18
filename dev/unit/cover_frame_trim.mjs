@@ -1,6 +1,6 @@
-// @deckt: custom_components/casora/scripts/casora-core.js#casoraCoverFrame,casoraCoverTrim,casoraCoverPixels
+// @deckt: custom_components/hestara/scripts/hestara-core.js#hestaraCoverFrame,hestaraCoverTrim,hestaraCoverPixels
 // Cover frame (Hemma 2.6.4 idea, 10.12.2026): album covers with a solid white or black band baked into all four
-// edges looked clipped inside Casora's rounded cover boxes. casoraCoverFrame finds such a band, casoraCoverTrim cuts
+// edges looked clipped inside Hestara's rounded cover boxes. hestaraCoverFrame finds such a band, hestaraCoverTrim cuts
 // it where covers are shown. Every other cover must stay exactly as it is: no frame, a band thicker than 12 % (a white
 // cover with a small motif), transparent edges (an icon), a band on three sides only, and pixels that cannot be read
 // (a foreign cover without CORS headers taints the canvas).
@@ -9,7 +9,7 @@ import assert from 'node:assert/strict';
 import fs from 'node:fs';
 import vm from 'node:vm';
 
-const core = fs.readFileSync(new URL('../../custom_components/casora/scripts/casora-core.js', import.meta.url), 'utf8');
+const core = fs.readFileSync(new URL('../../custom_components/hestara/scripts/hestara-core.js', import.meta.url), 'utf8');
 
 // ── Pictures as RGBA arrays ──
 const S = 600;
@@ -84,9 +84,9 @@ function env({ taint = false, pics = {}, session = {} } = {}) {
     sessionStorage: { getItem: (k) => store[k] ?? null, setItem: (k, v) => { store[k] = v; } } };
   win.dispatchEvent = () => {};
   vm.createContext(box);
-  for (const [from, to] of [['  window.casoraCoverPixels = function', '\n  };\n'], ['  // casora-cover-trim:begin', '  // casora-cover-trim:end']]) {
+  for (const [from, to] of [['  window.hestaraCoverPixels = function', '\n  };\n'], ['  // hestara-cover-trim:begin', '  // hestara-cover-trim:end']]) {
     const a = core.indexOf(from), b = core.indexOf(to, a);
-    assert.ok(a > 0 && b > a, from.trim() + ' found in casora-core.js');
+    assert.ok(a > 0 && b > a, from.trim() + ' found in hestara-core.js');
     vm.runInContext(core.slice(a, b + to.length), box);
   }
   return { win, loads, store };
@@ -94,7 +94,7 @@ function env({ taint = false, pics = {}, session = {} } = {}) {
 
 const tick = () => new Promise((r) => setTimeout(r, 5));
 const { win } = env();
-const frame = (p) => win.casoraCoverFrame(win.casoraCoverPixels(p, 160), 160);
+const frame = (p) => win.hestaraCoverFrame(win.hestaraCoverPixels(p, 160), 160);
 
 // Detection.
 const white = frame(picture({ band: 42 }));
@@ -107,12 +107,12 @@ assert.equal(frame(picture({ band: 90 })), null, 'band of 15 % (> 12 %) is desig
 assert.equal(frame(picture({ band: 42, color: [255, 255, 255, 0] })), null, 'transparent band (an icon): unchanged');
 assert.equal(frame(picture({ band: 42, sides: 'ltr' })), null, 'band on three sides only: unchanged');
 assert.equal(frame(picture({ band: 2 })), null, 'a hairline (below 2 analysis pixels) is no frame');
-assert.equal(win.casoraCoverFrame(null, 160), null);
+assert.equal(win.hestaraCoverFrame(null, 160), null);
 
 // Where covers are shown: first call starts the reading, then src/css give the cut.
 {
   const e = env({ pics: { '/weiss.png': picture({ band: 42 }), '/ohne.png': picture() } });
-  const T = e.win.casoraCoverTrim;
+  const T = e.win.hestaraCoverTrim;
   assert.equal(T.src('/local/weiss.png?token=a'), '/local/weiss.png?token=a', 'unknown yet: url unchanged');
   assert.equal(T.css('/local/ohne.png'), '');
   await tick();
@@ -124,15 +124,15 @@ assert.equal(win.casoraCoverFrame(null, 160), null);
   // Verdict kept for the next page load: a known cover is cut on first paint (css at once), a known plain one is
   // not even loaded again.
   const again = env({ pics: { '/weiss.png': picture({ band: 42 }), '/ohne.png': picture() }, session: e.store });
-  assert.match(again.win.casoraCoverTrim.css('/local/weiss.png?token=c'), /^background-size/, 'known frame: css on first paint');
-  assert.equal(again.win.casoraCoverTrim.css('/local/ohne.png'), '');
+  assert.match(again.win.hestaraCoverTrim.css('/local/weiss.png?token=c'), /^background-size/, 'known frame: css on first paint');
+  assert.equal(again.win.hestaraCoverTrim.css('/local/ohne.png'), '');
   assert.ok(!again.loads.some((u) => u.indexOf('ohne') > -1), 'known plain cover is not read again');
 }
 
 // Unreadable pixels (cross-origin without CORS) and a failed load leave the cover as it is.
 {
   const e = env({ taint: true, pics: { 'cdn.example': picture({ band: 42 }) } });
-  const T = e.win.casoraCoverTrim, u = 'https://cdn.example/cover.jpg';
+  const T = e.win.hestaraCoverTrim, u = 'https://cdn.example/cover.jpg';
   T.src(u); await tick();
   assert.equal(T.src(u), u, 'tainted canvas: url unchanged');
   assert.equal(T.css(u), '', 'tainted canvas: no css');

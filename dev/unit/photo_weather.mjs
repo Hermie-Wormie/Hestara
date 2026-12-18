@@ -1,4 +1,4 @@
-// @deckt: custom_components/casora/scripts/local/52-photo-weather.js#_casoraPhotoWx
+// @deckt: custom_components/hestara/scripts/local/52-photo-weather.js#_hestaraPhotoWx
 // Living house photo (52-photo-weather.js): which weather draws what, the wind in every unit, the Studio choice (off /
 // Home only / everywhere, old boolean values included) with the switch per room (#374), why
 // nothing is drawn, how many particles a photo gets, that text over the layer keeps its contrast, and on a small fake
@@ -9,14 +9,14 @@ import assert from 'node:assert/strict';
 import fs from 'node:fs';
 import vm from 'node:vm';
 
-const SRC = fs.readFileSync(new URL('../../custom_components/casora/scripts/local/52-photo-weather.js', import.meta.url), 'utf8');
+const SRC = fs.readFileSync(new URL('../../custom_components/hestara/scripts/local/52-photo-weather.js', import.meta.url), 'utf8');
 const st = (state, attributes = {}) => ({ entity_id: 'weather.home', state, attributes });
 
 // ── Pure parts, without a document ──
 {
   const win = {};
   vm.runInNewContext(SRC, { window: win, Math, Date, parseFloat, isFinite, String, Number });
-  const W = win._casoraPhotoWx;
+  const W = win._hestaraPhotoWx;
   assert.ok(W && typeof W.mood === 'function', 'module loads without a document');
   assert.equal(W.attach({}, {}, {}), '0', 'attach is a no-op without a document');
 
@@ -136,7 +136,7 @@ const st = (state, attributes = {}) => ({ entity_id: 'weather.home', state, attr
   const box = { window: win, document, Math, Date, parseFloat, isFinite, String, Number,
     setTimeout: (f) => { timers.set(++tid, f); return tid; }, clearTimeout: (i) => timers.delete(i) };
   vm.runInNewContext(SRC, box);
-  const W = win._casoraPhotoWx;
+  const W = win._hestaraPhotoWx;
   const run = (n = 1) => { for (let i = 0; i < n; i++) { const t = [...timers]; timers.clear(); t.forEach(([, f]) => f()); const r = rafs; rafs = []; r.forEach((f) => f()); } };
 
   const mkCard = () => {
@@ -148,7 +148,7 @@ const st = (state, attributes = {}) => ({ entity_id: 'weather.home', state, attr
   };
   const hassOf = (s, dark = false) => ({ states: { 'weather.home': s }, themes: { darkMode: dark } });
   const vars = { weather_entity: 'weather.home' };
-  const layer = (c) => c.ha.children.find((x) => x.className === 'casora-pwx');
+  const layer = (c) => c.ha.children.find((x) => x.className === 'hestara-pwx');
 
   const c = mkCard();
   W.attach(c, vars, hassOf(st('sunny')), 'room');
@@ -159,9 +159,9 @@ const st = (state, attributes = {}) => ({ entity_id: 'weather.home', state, attr
   const L = layer(c);
   assert.ok(L, 'rain: layer in the hero card');
   assert.equal(L.attrs['aria-hidden'], 'true', 'layer is hidden from screen readers');
-  assert.ok(c.shadowRoot.getElementById('casora-pwx-css'), 'style in the card');
-  assert.match(c.shadowRoot.getElementById('casora-pwx-css').textContent, /z-index:-9/, 'between photo and content');
-  assert.match(c.shadowRoot.getElementById('casora-pwx-css').textContent, /prefers-reduced-motion/, 'CSS guard for reduced motion');
+  assert.ok(c.shadowRoot.getElementById('hestara-pwx-css'), 'style in the card');
+  assert.match(c.shadowRoot.getElementById('hestara-pwx-css').textContent, /z-index:-9/, 'between photo and content');
+  assert.match(c.shadowRoot.getElementById('hestara-pwx-css').textContent, /prefers-reduced-motion/, 'CSS guard for reduced motion');
   const cv = L.children.find((x) => x.tag === 'canvas');
   run(3);
   assert.ok(cv.draws >= 2, 'rain draws frames (' + cv.draws + ')');
@@ -169,7 +169,7 @@ const st = (state, attributes = {}) => ({ entity_id: 'weather.home', state, attr
 
   // Same weather again (every hass update): no second layer, no second loop.
   W.attach(c, vars, hassOf(st('rainy')), 'room');
-  assert.equal(c.ha.children.filter((x) => x.className === 'casora-pwx').length, 1, 'one layer');
+  assert.equal(c.ha.children.filter((x) => x.className === 'hestara-pwx').length, 1, 'one layer');
   assert.ok(timers.size <= 1, 'one loop');
 
   // Page hidden: the loop stops; visible again: it goes on.
@@ -182,12 +182,12 @@ const st = (state, attributes = {}) => ({ entity_id: 'weather.home', state, attr
   assert.ok(cv.draws > before, 'visible again: draws');
 
   // Screensaver: the layer hides and only a slow check remains.
-  win._casoraSaver = { shown: () => true };
+  win._hestaraSaver = { shown: () => true };
   const d0 = cv.draws; run(2);
   assert.equal(cv.draws, d0, 'screensaver: no frames');
   assert.equal(L.style.display, 'none', 'screensaver: layer hidden');
   assert.equal(timers.size, 1, 'screensaver: one slow check');
-  win._casoraSaver = { shown: () => false };
+  win._hestaraSaver = { shown: () => false };
   run(2);
   assert.ok(cv.draws > d0, 'screensaver gone: draws again');
 
@@ -204,10 +204,10 @@ const st = (state, attributes = {}) => ({ entity_id: 'weather.home', state, attr
   // Switch off, performance mode, reduced motion: no layer.
   W.attach(c, { ...vars, photo_weather: false }, hassOf(st('snowy')), 'room');
   assert.equal(layer(c), undefined, 'switch off: no layer');
-  win._casoraPerf = { on: () => true };
+  win._hestaraPerf = { on: () => true };
   W.attach(c, vars, hassOf(st('snowy')), 'room');
   assert.equal(layer(c), undefined, 'performance mode: no layer');
-  win._casoraPerf = { on: () => false };
+  win._hestaraPerf = { on: () => false };
   mq.reduced = true;
   W.attach(c, vars, hassOf(st('snowy')), 'room');
   assert.equal(layer(c), undefined, 'reduced motion: no layer');
@@ -215,7 +215,7 @@ const st = (state, attributes = {}) => ({ entity_id: 'weather.home', state, attr
 
   // The choice per room (#374). Home only: the Home view gets the layer, a room does not, unless it is switched on.
   const viewOf = new Map();
-  win.casoraOnHomeView = (card) => (viewOf.has(card) ? viewOf.get(card) : null);
+  win.hestaraOnHomeView = (card) => (viewOf.has(card) ? viewOf.get(card) : null);
   const hm = mkCard(), rm = mkCard();
   viewOf.set(hm, true); viewOf.set(rm, false);
   const homeOnly = { ...vars, photo_weather: 'home' };
@@ -233,7 +233,7 @@ const st = (state, attributes = {}) => ({ entity_id: 'weather.home', state, attr
   assert.ok(layer(rm), 'everywhere: layer in the room');
   W.attach(rm, { ...vars, photo_weather: 'off', photo_weather_room: 'on' }, hassOf(st('rainy')), 'room');
   assert.equal(layer(rm), undefined, 'off: nowhere, also not in a room switched on');
-  // A card not in a view yet (casoraOnHomeView → null) counts as a room and is asked again on the next draw.
+  // A card not in a view yet (hestaraOnHomeView → null) counts as a room and is asked again on the next draw.
   const late = mkCard();
   W.attach(late, homeOnly, hassOf(st('rainy')), 'room');
   assert.equal(layer(late), undefined, 'Home only, view unknown: no layer yet');
@@ -248,13 +248,13 @@ const st = (state, attributes = {}) => ({ entity_id: 'weather.home', state, attr
   assert.equal(layer(ph), undefined, 'phone shell with Home switched off: no layer');
   [hm, rm, late, ph].forEach((x) => { x.shadowRoot.root = false; });
   run(2);
-  delete win.casoraOnHomeView;
+  delete win.hestaraOnHomeView;
 
   // Phone: same layer, marked for the phone's mask.
   const p = mkCard();
   W.attach(p, vars, hassOf(st('snowy'), true), 'phone');
   assert.equal(layer(p).attrs['data-where'], 'phone', 'phone layer');
-  assert.match(p.shadowRoot.getElementById('casora-pwx-css').textContent, /data-where="phone"[^}]*mobile-hero-p-handoff/, 'phone layer fades with the dissolve');
+  assert.match(p.shadowRoot.getElementById('hestara-pwx-css').textContent, /data-where="phone"[^}]*mobile-hero-p-handoff/, 'phone layer fades with the dissolve');
 
   // Phone shell without a weather entity of its own: the header names it, drawn before or after.
   const p2 = mkCard();
@@ -281,7 +281,7 @@ const st = (state, attributes = {}) => ({ entity_id: 'weather.home', state, attr
   assert.ok(!W._mounts.some((M) => M.card === r), 'parked view leaves the loop');
   r.shadowRoot.root = true;
   W.attach(r, vars, hassOf(st('rainy')), 'room');
-  assert.equal(r.ha.children.filter((x) => x.className === 'casora-pwx').length, 1, 'back again: still one layer');
+  assert.equal(r.ha.children.filter((x) => x.className === 'hestara-pwx').length, 1, 'back again: still one layer');
   assert.ok(W._mounts.some((M) => M.card === r), 'back again: in the loop');
   const r0 = rcv.draws; run(2);
   assert.ok(rcv.draws > r0, 'back again: draws');
@@ -294,15 +294,15 @@ const st = (state, attributes = {}) => ({ entity_id: 'weather.home', state, attr
 // Wired up: loader, both hero templates, the Studio field and its block, the phone mirror.
 {
   const rd = (p) => fs.readFileSync(new URL('../../' + p, import.meta.url), 'utf8');
-  assert.ok(rd('custom_components/casora/scripts/casora-local.js').includes("'52-photo-weather'"), 'module in MODULES');
-  const T = JSON.parse(rd('dashboards/casora/button_card_templates.json'));
-  for (const [tpl, where] of [['casora_room', 'room'], ['casora_mobile_bg', 'phone']]) {
-    const hit = T[tpl].styles.card.find((x) => x['--casora-photo-wx']);
-    assert.ok(hit && hit['--casora-photo-wx'].includes("attach(this, variables, hass, '" + where + "')"), tpl + ' attaches the layer');
+  assert.ok(rd('custom_components/hestara/scripts/hestara-local.js').includes("'52-photo-weather'"), 'module in MODULES');
+  const T = JSON.parse(rd('dashboards/hestara/button_card_templates.json'));
+  for (const [tpl, where] of [['hestara_room', 'room'], ['hestara_mobile_bg', 'phone']]) {
+    const hit = T[tpl].styles.card.find((x) => x['--hestara-photo-wx']);
+    assert.ok(hit && hit['--hestara-photo-wx'].includes("attach(this, variables, hass, '" + where + "')"), tpl + ' attaches the layer');
     assert.ok('photo_weather' in T[tpl].variables, tpl + ' declares photo_weather');
     assert.ok('photo_weather_room' in T[tpl].variables, tpl + ' declares photo_weather_room');
   }
-  const panel = rd('custom_components/casora/panel/casora-panel.js');
+  const panel = rd('custom_components/hestara/panel/hestara-panel.js');
   assert.match(panel, /key: "photo_weather", sub: "chrome", label: "Weather effects on the dashboard", type: "select", seg: true/, 'Studio field, a choice');
   assert.match(panel, /options: \["off", "home", ""\],\s*optionLabels: \{ off: "Off", home: "Home only", "": "Everywhere" \}/, 'off, Home only, everywhere (the default, stored as nothing)');
   assert.match(panel, /key: "photo_weather_room", label: "Weather effect in this room", type: "photowx"/, 'room switch under Appearance');
@@ -310,13 +310,13 @@ const st = (state, attributes = {}) => ({ entity_id: 'weather.home', state, attr
   // The Studio reads the stored value like the dashboard does (old boolean included).
   const fn = (name) => new Function('return (' + panel.match(new RegExp('const ' + name + ' = (.*);'))[1] + ')')();
   const mode = fn('photoWxMode'), shows = fn('photoWxShows');
-  const D = (() => { const w = {}; vm.runInNewContext(SRC, { window: w, Math, Date, parseFloat, isFinite, String, Number }); return w._casoraPhotoWx; })();
+  const D = (() => { const w = {}; vm.runInNewContext(SRC, { window: w, Math, Date, parseFloat, isFinite, String, Number }); return w._hestaraPhotoWx; })();
   for (const g of [undefined, null, '', true, false, 'false', 'off', 'home', 'all']) {
     assert.equal(mode(g), D.mode({ photo_weather: g }), 'Studio mode of ' + JSON.stringify(g));
     for (const r of [undefined, 'on', 'off']) for (const home of [true, false]) {
       assert.equal(shows(mode(g), r, home), D.shows({ photo_weather: g, photo_weather_room: r }, home), 'Studio shows ' + JSON.stringify([g, r, home]));
     }
   }
-  assert.match(rd('custom_components/casora/panel/casora-panel-settings.js'), /k: "photowx", sec: "General", sub: "chrome", keys: \["photo_weather"\]/, 'block under Look & feel');
+  assert.match(rd('custom_components/hestara/panel/hestara-panel-settings.js'), /k: "photowx", sec: "General", sub: "chrome", keys: \["photo_weather"\]/, 'block under Look & feel');
 }
 console.log('photo_weather: ok');

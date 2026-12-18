@@ -6,25 +6,25 @@
 import fs from 'node:fs';
 import assert from 'node:assert/strict';
 
-const core = fs.readFileSync(new URL('../../custom_components/casora/scripts/casora-core.js', import.meta.url), 'utf8');
+const core = fs.readFileSync(new URL('../../custom_components/hestara/scripts/hestara-core.js', import.meta.url), 'utf8');
 const cut = (src, a, b) => { const i = src.indexOf(a), j = src.indexOf(b, i); assert.ok(i > -1 && j > i, 'Block fehlt: ' + a); return src.slice(i, j); };
 const window = {};
-new Function('window', cut(core, '// casora-battery:start', '// casora-battery:end'))(window);
-new Function('window', cut(core, '// casora-battery-hints:start', '// casora-battery-hints:end'))(window);
-const H = window.casoraBatteryHints;
+new Function('window', cut(core, '// hestara-battery:start', '// hestara-battery:end'))(window);
+new Function('window', cut(core, '// hestara-battery-hints:start', '// hestara-battery-hints:end'))(window);
+const H = window.hestaraBatteryHints;
 
-const geraete = fs.readFileSync(new URL('../../custom_components/casora/scripts/local/02-devices.js', import.meta.url), 'utf8');
-const evSrc = cut(geraete, '  window._casoraAqEval = function', '  /* Aquarium doctor');
+const geraete = fs.readFileSync(new URL('../../custom_components/hestara/scripts/local/02-devices.js', import.meta.url), 'utf8');
+const evSrc = cut(geraete, '  window._hestaraAqEval = function', '  /* Aquarium doctor');
 new Function('window', evSrc)(window);
-const ev = window._casoraAqEval;
+const ev = window._hestaraAqEval;
 
 const tile = (tpl, extra) => Object.assign({ type: 'custom:button-card', template: tpl }, extra || {});
-const withBat = { views: [{ path: 'home', cards: [{ type: 'custom:smart-row', cards: [tile(['casora_battery']), tile('casora_aquarium_tank')] }] }] };
-const ohneBat = { views: [{ path: 'home', cards: [tile('casora_aquarium_tank')] }] };
-const batAus = { views: [{ cards: [tile('casora_battery', { variables: { enabled: false } })] }] };
+const withBat = { views: [{ path: 'home', cards: [{ type: 'custom:smart-row', cards: [tile(['hestara_battery']), tile('hestara_aquarium_tank')] }] }] };
+const ohneBat = { views: [{ path: 'home', cards: [tile('hestara_aquarium_tank')] }] };
+const batAus = { views: [{ cards: [tile('hestara_battery', { variables: { enabled: false } })] }] };
 // Nur die Vorlage in der Sammlung zählt nicht als Kachel.
-const nurVorlage = { button_card_templates: { x: { template: 'casora_battery' } }, views: [{ cards: [] }] };
-const tiefImRaum = { views: [{ path: 'home', cards: [] }, { path: 'wohnzimmer', sections: [{ cards: [{ card: tile('casora_battery') }] }] }] };
+const nurVorlage = { button_card_templates: { x: { template: 'hestara_battery' } }, views: [{ cards: [] }] };
+const tiefImRaum = { views: [{ path: 'home', cards: [] }, { path: 'wohnzimmer', sections: [{ cards: [{ card: tile('hestara_battery') }] }] }] };
 
 // 1) Entscheidung
 assert.equal(H.mode(undefined), 'auto');
@@ -51,7 +51,7 @@ const S = {
   'sensor.leck_akku': { entity_id: 'sensor.leck_akku', state: '18', attributes: { device_class: 'battery' } },
 };
 const V = { leak_entity: 'binary_sensor.leck', leak_battery: 'sensor.leck_akku' };
-const run = (cfg, vars, states) => { window._casoraLovelaceCfg = () => cfg; return ev(states.__ent || states['sensor.becken_temp'], Object.assign({}, V, vars), states, null); };
+const run = (cfg, vars, states) => { window._hestaraLovelaceCfg = () => cfg; return ev(states.__ent || states['sensor.becken_temp'], Object.assign({}, V, vars), states, null); };
 
 let r = run(ohneBat, {}, S);
 assert.equal(r.level, 1);
@@ -67,14 +67,14 @@ r = run(ohneBat, { battery_hints: 'never' }, S);
 assert.equal(r.level, 0);
 
 // Nur die eigene Ansicht zählt: Batterien-Kachel auf Home, Aquarium im Raum ohne Batterien-Kachel → Hinweis bleibt.
-const zweiSeiten = { views: [{ path: 'home', cards: [tile(['casora_battery'])] }, { path: 'wohnzimmer', cards: [tile('casora_aquarium_tank')] }] };
-assert.equal(H.view(zweiSeiten, '/casora/wohnzimmer').path, 'wohnzimmer');
-assert.equal(H.view(zweiSeiten, '/casora/1').path, 'wohnzimmer');
-assert.equal(H.view(zweiSeiten, '/casora').path, 'home');
-window.location = { pathname: '/casora/wohnzimmer' };
+const zweiSeiten = { views: [{ path: 'home', cards: [tile(['hestara_battery'])] }, { path: 'wohnzimmer', cards: [tile('hestara_aquarium_tank')] }] };
+assert.equal(H.view(zweiSeiten, '/hestara/wohnzimmer').path, 'wohnzimmer');
+assert.equal(H.view(zweiSeiten, '/hestara/1').path, 'wohnzimmer');
+assert.equal(H.view(zweiSeiten, '/hestara').path, 'home');
+window.location = { pathname: '/hestara/wohnzimmer' };
 r = run(zweiSeiten, {}, S);
 assert.equal(r.level, 1, 'Raum ohne Batterien-Kachel: Akku-Hinweis bleibt');
-window.location = { pathname: '/casora/home' };
+window.location = { pathname: '/hestara/home' };
 r = run(zweiSeiten, {}, S);
 assert.equal(r.level, 0, 'Home mit Batterien-Kachel: Aquarium ruhig');
 delete window.location;
@@ -91,7 +91,7 @@ assert.equal(r.level, 1);
 assert.equal(r.text, 'Prüfen · Lecksensor offline');
 
 // 3) Vorlage kennt die Variable mit Standard auto.
-const tpl = JSON.parse(fs.readFileSync(new URL('../../dashboards/casora/button_card_templates.json', import.meta.url), 'utf8'));
-assert.equal(tpl.casora_aquarium_tank.variables.battery_hints, 'auto');
+const tpl = JSON.parse(fs.readFileSync(new URL('../../dashboards/hestara/button_card_templates.json', import.meta.url), 'utf8'));
+assert.equal(tpl.hestara_aquarium_tank.variables.battery_hints, 'auto');
 
 console.log('akku_hinweise: ok');

@@ -1,20 +1,20 @@
 // @zustand: arbeit
 // @parallel: ui
-// Gemeldet (07.10.2026): Im Abfall-Popup waren im Theme „Casora“ (Weich) die Kalender-Pfeile oben
+// Gemeldet (07.10.2026): Im Abfall-Popup waren im Theme „Hestara“ (Weich) die Kalender-Pfeile oben
 // abgeschnitten – die Tests liefen bis dahin fast nur im Theme „Hemma 2“. Dieser Test öffnet jedes
-// Popup des Prüf-Dashboards im Theme „Casora“ (hell, Handy 390×844 und Desktop 1600×1000) und misst
+// Popup des Prüf-Dashboards im Theme „Hestara“ (hell, Handy 390×844 und Desktop 1600×1000) und misst
 // mit dev/qa/popup-raender.mjs: kein Knopf, Pfeil, Schalter, Regler, Symbol oder Text darf über den
 // Rand seines Popups bzw. eines abschneidenden Rahmens ragen, Bedienelemente dürfen sich nicht
 // überlappen. Seit 07.10.2026 (Pflanzen-Popup am Handy) zusätzlich am Handy die Raumseiten: drei Räume
 // öffnen und dort jede Kachel/Badge antippen (--handy-raeume) – Popups aus Räumen wurden vorher nie gemessen.
 // Den vollen Lauf (alle Ansichten, hell + dunkel) startet man vor Releases von Hand:
-//   CASORA_URL=… node dev/qa/popup-raender.mjs
+//   HESTARA_URL=… node dev/qa/popup-raender.mjs
 import { spawnSync } from 'node:child_process';
 import { fileURLToPath } from 'node:url';
-import { casoraDashboard, check, need, finish } from './lib.mjs';
+import { hestaraDashboard, check, need, finish } from './lib.mjs';
 
-const dash = await casoraDashboard();
-await need('ein Casora-Dashboard', dash);
+const dash = await hestaraDashboard();
+await need('ein Hestara-Dashboard', dash);
 const tool = fileURLToPath(new URL('../popup-raender.mjs', import.meta.url));
 const r = spawnSync(process.execPath, [tool, '--dash', dash.url, '--views', 'handy,desktop', '--schemes', 'hell',
   // Abfall auch mit Monatskalender (nur im Browser eingeschaltet, am HA ändert sich nichts).

@@ -4,8 +4,8 @@
 # Versionen sind Kalender-Versionen YY.M.N (Jahr zweistellig, Monat ohne Null, N = laufende Nummer des
 # Releases im Monat ab 1, veröffentlichte GitHub-Releases des Monats zählen, auch alte X.Y.Z) – Tag „vYY.M.N“, z. B. v26.10.31.
 # Die nächste Nummer rechnet tools/next-version aus.
-# The tag keeps its "v" for now: every Casora version released so far only recognises "v…" tags in its own update
-# entity and in the Studio (release_notes.CASORA_TAG). tools/next-version counts tags with and without "v" and prints
+# The tag keeps its "v" for now: every Hestara version released so far only recognises "v…" tags in its own update
+# entity and in the Studio (release_notes.HESTARA_TAG). tools/next-version counts tags with and without "v" and prints
 # the bare number; the checks below treat both spellings as taken.
 #
 #   tools/release.sh                   Version von tools/next-version, prüft alles, zeigt die Befehle
@@ -15,7 +15,7 @@
 #   tools/release.sh 26.10.32 --andere-version   Version weicht bewusst von tools/next-version ab
 #   tools/release.sh 26.10.32 --patch   Fix-Release unter der Woche: Patch-Gate (dev/qa/gate.sh --patch) zugelassen
 #   tools/release.sh --beta [--publish] Beta für Tester: nächste Nummer mit bK (26.10.58b1, b2 …), Vorabversion auf
-#                                       GitHub (HACS „Beta-Versionen anzeigen“; ohne HACS meldet sie Casoras Update-Entität mit der Option „Beta-Versionen“). Patch-Gate
+#                                       GitHub (HACS „Beta-Versionen anzeigen“; ohne HACS meldet sie Hestaras Update-Entität mit der Option „Beta-Versionen“). Patch-Gate
 #                                       reicht; Pflicht nur .qa/release-notes-<version>.md (englisch, von Hand);
 #                                       kein CHANGELOG/WHATS_NEW/Website. Gepusht wird nur der Tag, main nicht –
 #                                       die Website zeigt weiter die stabile Version. Betas zählen nicht als Nummer.
@@ -24,13 +24,13 @@
 # Prüft: Version im Schema YY.M.N und = tools/next-version, sauberer Arbeitsstand, .qa/gate-<HEAD>.json
 # grün und vollständig (Kalender-Version: volles Gate, dev/qa/gate.sh --voll; Patch-Gate nur mit --patch),
 # CHANGELOG in der Integration aktuell (sync-changelog --check), manifest-Version = <version>,
-# CHANGELOG.md und CHANGELOG.de.md haben je einen Abschnitt „## <version>“, WHATS_NEW (casora-panel-welcome.js) gefüllt
+# CHANGELOG.md und CHANGELOG.de.md haben je einen Abschnitt „## <version>“, WHATS_NEW (hestara-panel-welcome.js) gefüllt
 # und seit dem letzten Release geändert. Versionshinweise: .qa/release-notes-<version>.md.
-# Verteilung: Das GitHub-Release ist die Quelle; Casora (update_source.py, anonym über die
+# Verteilung: Das GitHub-Release ist die Quelle; Hestara (update_source.py, anonym über die
 # öffentliche GitHub-API, meldet nur) und HACS (installiert) finden es von selbst. Jedes Release (auch --beta) bekommt das Paket
-# casora.zip (tools/build-release-zip.py: custom_components/casora des Release-Commits, Dateien im Zip-Root,
+# hestara.zip (tools/build-release-zip.py: custom_components/hestara des Release-Commits, Dateien im Zip-Root,
 # deterministisch). HACS lädt wegen hacs.json „zip_release“ nur dieses Paket statt des ganzen Repo-Archivs,
-# Casora selbst lädt nichts herunter. Ohne Paket scheitert die HACS-Installation dieses Releases.
+# Hestara selbst lädt nichts herunter. Ohne Paket scheitert die HACS-Installation dieses Releases.
 set -eu
 REPO="$(cd "$(dirname "$0")/.." && pwd)"
 cd "$REPO"
@@ -78,10 +78,10 @@ fi
 TAG="v$VER"
 tag_taken() { git rev-parse -q --verify "refs/tags/$VER" >/dev/null || git rev-parse -q --verify "refs/tags/v$VER" >/dev/null; }
 
-# 0b) Release-Paket casora.zip aus HEAD (= dem Commit, der den Tag bekommt), nicht aus dem Arbeitsstand
-ZIP=".qa/release-$VER/casora.zip"
+# 0b) Release-Paket hestara.zip aus HEAD (= dem Commit, der den Tag bekommt), nicht aus dem Arbeitsstand
+ZIP=".qa/release-$VER/hestara.zip"
 ZIP_COMMIT="$(git rev-parse HEAD)"
-ZIP_MSG="$(python3 tools/build-release-zip.py "$ZIP" --ref "$ZIP_COMMIT")" || fail "casora.zip nicht gebaut"
+ZIP_MSG="$(python3 tools/build-release-zip.py "$ZIP" --ref "$ZIP_COMMIT")" || fail "hestara.zip nicht gebaut"
 ok "Paket $ZIP_MSG"
 
 # 1) Gate (inkl. sauberem Arbeitsstand; Kalender-Versionen brauchen das volle Gate, Patch-Gate nur mit --patch)
@@ -98,7 +98,7 @@ python3 tools/sync-changelog.py --check >/dev/null || fail "CHANGELOG veraltet �
 ok "CHANGELOG in der Integration aktuell"
 
 # 3) Version im manifest
-MV="$(python3 -c 'import json;print(json.load(open("custom_components/casora/manifest.json"))["version"])')"
+MV="$(python3 -c 'import json;print(json.load(open("custom_components/hestara/manifest.json"))["version"])')"
 [ "$MV" = "$VER" ] || fail "manifest.json hat Version $MV, nicht $VER"
 ok "manifest.json: $MV"
 ZV="$(python3 -c 'import json,sys,zipfile;print(json.loads(zipfile.ZipFile(sys.argv[1]).read("manifest.json"))["version"])' "$ZIP")"
@@ -128,13 +128,13 @@ if [ $BETA = 1 ]; then
 fi
 
 # 3b) Website: statischer Fallback der Versionszeile (docs/index.html liest live aus manifest.json, der Text ist die Reserve)
-WV="$(grep -o 'id="casora-version">Version [0-9.]*' docs/index.html | grep -o '[0-9][0-9.]*$')"
+WV="$(grep -o 'id="hestara-version">Version [0-9.]*' docs/index.html | grep -o '[0-9][0-9.]*$')"
 [ "$WV" = "$VER" ] || fail "docs/index.html zeigt als Fallback Version $WV, nicht $VER (Versionszeile im Hero anpassen)"
 ok "docs/index.html Fallback: $WV"
 tag_taken && fail "Tag $VER bzw. v$VER gibt es schon"
 
 # 4) CHANGELOG-Abschnitte → Versionshinweise auf GitHub nur englisch (seit 26.10.34). CHANGELOG.de.md bleibt Pflicht:
-#    Casora liest bei deutscher Oberfläche die deutsche Fassung aus CHANGELOG.de.md (Updates-Popup).
+#    Hestara liest bei deutscher Oberfläche die deutsche Fassung aus CHANGELOG.de.md (Updates-Popup).
 mkdir -p .qa
 NOTES=".qa/release-notes-$VER.md"
 python3 - "$VER" "$NOTES" <<'PY' || fail "Versionshinweise für $VER unvollständig (siehe oben)"
@@ -158,7 +158,7 @@ PY
 ok "Versionshinweise (englisch) aus CHANGELOG.md: $NOTES ($(wc -l <"$NOTES" | tr -d ' ') Zeilen)"
 
 # 5) WHATS_NEW gefüllt (und neu)
-WN_FILE=custom_components/casora/panel/casora-panel-welcome.js
+WN_FILE=custom_components/hestara/panel/hestara-panel-welcome.js
 wn() { python3 -c '
 import re, sys
 s = sys.stdin.read()
@@ -176,7 +176,7 @@ if [ -n "$LAST" ] && [ $SAME_WN = 0 ]; then
   BEFORE="$(git show "$LAST:$WN_FILE" 2>/dev/null | wn || true)"
   if [ "$NOW" = "$BEFORE" ]; then
     # Einträge verweisen auf Übersetzungsschlüssel – dann müssen sich wenigstens deren Texte ändern.
-    git diff --quiet "$LAST" HEAD -- custom_components/casora/panel/casora-panel-welcome.js custom_components/casora/translations/panel \
+    git diff --quiet "$LAST" HEAD -- custom_components/hestara/panel/hestara-panel-welcome.js custom_components/hestara/translations/panel \
       && fail "WHATS_NEW unverändert seit $LAST – neu füllen (oder --same-whats-new)"
   fi
 fi
@@ -194,11 +194,11 @@ if [ $PUBLISH = 1 ]; then
   git push origin HEAD "$TAG"
   gh release create "$TAG" --title "$TAG" --notes-file "$NOTES" "$ZIP"
   ok "Release $TAG veröffentlicht"
-  # The test HA follows every release (owner, 02.11.2026: casora-test still ran 26.11.1, so new tests were green there
+  # The test HA follows every release (owner, 02.11.2026: hestara-test still ran 26.11.1, so new tests were green there
   # and red in the gate). Only the files of this checkout, no state switch; skipped without Docker/test HA.
-  if docker ps --format '{{.Names}}' 2>/dev/null | grep -qx casora-test; then
-    sh dev/haus.sh sync --if-changed --no-wait >/dev/null 2>&1 && ok "casora-test auf $VER gebracht" \
-      || echo "  Hinweis: casora-test nicht gesynct – dev/haus.sh sync von Hand"
+  if docker ps --format '{{.Names}}' 2>/dev/null | grep -qx hestara-test; then
+    sh dev/haus.sh sync --if-changed --no-wait >/dev/null 2>&1 && ok "hestara-test auf $VER gebracht" \
+      || echo "  Hinweis: hestara-test nicht gesynct – dev/haus.sh sync von Hand"
   fi
 else
   echo "(nichts ausgeführt – mit --publish ausführen)"

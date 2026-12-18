@@ -9,12 +9,12 @@ globalThis.window = globalThis;
 globalThis.document = { querySelector: () => null, addEventListener: () => {} };
 globalThis.addEventListener = () => {};
 globalThis.setTimeout = () => 0;
-const load = (p) => new Function(fs.readFileSync(new URL('../../custom_components/casora/scripts/local/' + p, import.meta.url), 'utf8'))();
+const load = (p) => new Function(fs.readFileSync(new URL('../../custom_components/hestara/scripts/local/' + p, import.meta.url), 'utf8'))();
 loadSaverClock(globalThis);
 load('00-finder.js');
 load('15-person.js');
 load('26-haustier.js');
-const P = window._casoraPet;
+const P = window._hestaraPet;
 
 const states = {}, entities = {};
 const add = (id, state, attrs, reg) => {
@@ -51,14 +51,14 @@ const of = () => P.of(states[ID], hass);
 let s = of();
 assert.equal(P.tileState(s), 'Zuhause · 82 %');
 assert.ok(P.active(s));
-assert.equal(P.color(s), window._casoraPerson.zoneHue('home'));
+assert.equal(P.color(s), window._hestaraPerson.zoneHue('home'));
 
 // Away with live tracking: distance instead of battery.
 states[ID].state = 'not_home'; states[ID].attributes.latitude = 50.0126;
 states['switch.tracker_live'].state = 'on';
 s = of();
 assert.match(P.tileState(s), /^Live · Unterwegs · 1,4 km$/);
-assert.equal(P.color(s), window._casoraPerson.zoneHue('not_home'));
+assert.equal(P.color(s), window._hestaraPerson.zoneHue('not_home'));
 
 // Other zone keeps the zone name.
 states[ID].state = 'Hundewiese'; states['switch.tracker_live'].state = 'off';
@@ -92,7 +92,7 @@ states[ID].attributes.battery_level = 55;
 assert.equal(P.status(noBat, states, hass).battery, 55);
 
 // Popup parts with a minimal UI kit.
-window._casoraUI = {
+window._hestaraUI = {
   tokens: { ink: '#fff', ink2: '#ccc', ink3: '#999', font: 'system-ui' }, esc: (t) => String(t),
   line: (v, rest) => '<line>' + v + ' | ' + rest.join(' | ') + '</line>',
   group: (rows, t) => '<group ' + t + '>' + rows.map((r) => r.label + '=' + (r.value || '') + '/' + (r.sub || '')).join(';') + '</group>',
@@ -112,20 +112,20 @@ assert.match(today, /9 Std\. 40 Min\./, 'rest');
 assert.match(today, /8 Std\. 20 Min\./, 'night sleep');
 // Power saving (issue #25): Tractive makes the switches unavailable and HA skips the call silently - the keys stay
 // visible but dimmed, without an action, with a line saying why.
-assert.match(hero, /data-casora-svc/, 'available switches have an action');
+assert.match(hero, /data-hestara-svc/, 'available switches have an action');
 assert.ok(!/aria-disabled/.test(hero), 'nothing dimmed while available');
 for (const k of ['live', 'buzzer', 'led']) states[c[k]].state = 'unavailable';
 const cs = Object.assign({}, c, { saving: 'switch.tracker_power_saving' });
 states[cs.saving] = { entity_id: cs.saving, state: 'on', attributes: {} };
 const saving = P.sec('hero', cs, states, hass, null);
-assert.ok(!/data-casora-svc/.test(saving), 'no action on an unavailable switch');
+assert.ok(!/data-hestara-svc/.test(saving), 'no action on an unavailable switch');
 assert.equal((saving.match(/aria-disabled="true"/g) || []).length, 3, 'three dimmed keys');
 assert.match(saving, /Energiesparen ist an/);
 states[cs.saving].state = 'off';
 assert.match(P.sec('hero', cs, states, hass, null), /nicht erreichbar/, 'unavailable without power saving');
 states[c.live].state = 'off'; states[c.buzzer].state = 'off'; states[c.led].state = 'off';
 const mixed = P.sec('hero', c, states, hass, null);
-assert.equal((mixed.match(/data-casora-svc/g) || []).length, 3, 'back to normal');
+assert.equal((mixed.match(/data-hestara-svc/g) || []).length, 3, 'back to normal');
 assert.ok(!/nicht erreichbar|Energiesparen ist an/.test(mixed), 'no hint when everything works');
 // No switches (other tracker model): no buttons.
 assert.ok(!/Live-Tracking/.test(P.sec('hero', Object.assign({}, c, { live: null, buzzer: null, led: null }), states, hass, null)));

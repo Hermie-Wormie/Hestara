@@ -1,17 +1,17 @@
 // @zustand: arbeit
 // @parallel: ui
-// @deckt: dashboards/casora/button_card_templates.json#casora_badge_base
-// Issue #267: in the Casora theme the header badges mixed white and dark symbols in their coloured circles (Klima,
+// @deckt: dashboards/hestara/button_card_templates.json#hestara_badge_base
+// Issue #267: in the Hestara theme the header badges mixed white and dark symbols in their coloured circles (Klima,
 // Updates white; Sicherheit, Szenen, Personen dark), because the default badge colours sit right at the contrast
 // threshold. Owner, 29.11.2026: the symbol in a badge circle is always white. Expected: every badge with a filled
 // circle draws its symbol white.
-import { open, casoraDashboards, dashboard, check, need, finish, usePage } from './lib.mjs';
+import { open, hestaraDashboards, dashboard, check, need, finish, usePage } from './lib.mjs';
 
-const all = await casoraDashboards();
+const all = await hestaraDashboards();
 const desk = all.find((d) => !d.mobile && d.url === 'qa-arbeit') || all.find((d) => !d.mobile);
-await need('a Casora dashboard', desk, all.map((d) => d.url));
+await need('a Hestara dashboard', desk, all.map((d) => d.url));
 
-const { page } = await open({ width: 1440, height: 900, dark: false, theme: 'Casora' });
+const { page } = await open({ width: 1440, height: 900, dark: false, theme: 'Hestara' });
 usePage(page);
 await dashboard(page, desk.url);
 await page.waitForTimeout(2500);
@@ -22,7 +22,7 @@ const cells = await page.evaluate(() => {
   const out = [];
   for (const b of window.__pierce('button-card')) {
     const tpl = [].concat((b._config && b._config.template) || []).join(',');
-    if (!/casora_badge/.test(tpl) || !b.shadowRoot) continue;
+    if (!/hestara_badge/.test(tpl) || !b.shadowRoot) continue;
     const cell = b.shadowRoot.querySelector('#img-cell');
     const r = cell && cell.getBoundingClientRect();
     if (!r || !r.width || r.top < 0 || r.bottom > innerHeight) continue;

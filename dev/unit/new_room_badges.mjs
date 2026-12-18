@@ -1,17 +1,17 @@
 // Issue #57: a room added in the Studio showed only its own badges on the desktop, none of the built-in ones, and on
 // the phone no badges at all.
-//   1. Studio (fillNewRoomBadges): a new room gets its HA area's devices like a new dashboard (casoraBasis.fillBadges);
-//      on load once more for a room still without any badge device (marker casora_badges_auto). Rooms with devices,
+//   1. Studio (fillNewRoomBadges): a new room gets its HA area's devices like a new dashboard (hestaraBasis.fillBadges);
+//      on load once more for a room still without any badge device (marker hestara_badges_auto). Rooms with devices,
 //      marked rooms, Home and switched-off badges stay as they are.
-//   2. Phone (casoraPhoneRoom.merge): own badges alone make the room page's badge row show (_any).
-//   3. Templates: the badge row of casora_room and of the phone room page carries the built-in badges and the own
+//   2. Phone (hestaraPhoneRoom.merge): own badges alone make the room page's badge row show (_any).
+//   3. Templates: the badge row of hestara_room and of the phone room page carries the built-in badges and the own
 //      badges' card after them, so standard + own badges show together on both.
 //   node dev/unit/new_room_badges.mjs
 import fs from 'node:fs';
 import assert from 'node:assert/strict';
 
 const read = (p) => fs.readFileSync(new URL('../../' + p, import.meta.url), 'utf8');
-const T = JSON.parse(read('dashboards/casora/button_card_templates.json'));
+const T = JSON.parse(read('dashboards/hestara/button_card_templates.json'));
 
 globalThis.window = globalThis;
 globalThis.document = { addEventListener: () => {}, querySelector: () => null, documentElement: {}, createElement: () => ({ style: {} }) };
@@ -20,13 +20,13 @@ globalThis.location = { pathname: '/qa-haus-mobile/home' };
 
 // ── 1. Studio: fill a new room from its area ─────────────────────────────────
 const isHomeRoom = (room, rooms) => !!room && (room.path === 'home' || (Array.isArray(rooms) && rooms[0] === room && !rooms.some((r) => r && r.path === 'home')));
-window.__casoraPanelInternals = { TILE_TYPES: [], clone: (x) => JSON.parse(JSON.stringify(x)), isHomeRoom };
-new Function(read('custom_components/casora/panel/casora-panel-basis.js'))();
-assert.ok(window.casoraBasis && window.casoraBasis.fillBadges, 'casoraBasis.fillBadges');
+window.__hestaraPanelInternals = { TILE_TYPES: [], clone: (x) => JSON.parse(JSON.stringify(x)), isHomeRoom };
+new Function(read('custom_components/hestara/panel/hestara-panel-basis.js'))();
+assert.ok(window.hestaraBasis && window.hestaraBasis.fillBadges, 'hestaraBasis.fillBadges');
 
-const panel = read('custom_components/casora/panel/casora-panel.js');
+const panel = read('custom_components/hestara/panel/hestara-panel.js');
 const src = panel.match(/const ROOM_BADGE_VAR = [\s\S]*?\nfunction fillNewRoomBadges\([\s\S]*?\n}\n/);
-assert.ok(src, 'fillNewRoomBadges in casora-panel.js');
+assert.ok(src, 'fillNewRoomBadges in hestara-panel.js');
 const emptyVal = (v) => v === undefined || v === null || v === '' || (Array.isArray(v) && !v.length);
 const { fillNewRoomBadges } = new Function('window', 'isHomeRoom', 'emptyVal', src[0] + '\nreturn { fillNewRoomBadges };')(window, isHomeRoom, emptyVal);
 // _addRoom and the load both use it.
@@ -56,7 +56,7 @@ const lightsOf = (V) => Object.keys(V).filter((k) => /^light_entity_\d+$/.test(k
   assert.deepEqual(got, [fresh], 'the new room is filled');
   assert.deepEqual(lightsOf(fresh.variables), ['light.demo_garten_1', 'light.demo_garten_2'], 'its area\'s lights on the Lights badge');
   assert.equal(fresh.variables.temp_sensor_1, 'sensor.demo_garten_temp', 'its temperature on the Climate badge');
-  assert.equal(fresh.variables.casora_badges_auto, true, 'marked as filled');
+  assert.equal(fresh.variables.hestara_badges_auto, true, 'marked as filled');
   assert.deepEqual(Object.keys(home.variables), [], 'Home untouched');
 
   // Emptied by the user afterwards: never filled again.
@@ -66,7 +66,7 @@ const lightsOf = (V) => Object.keys(V).filter((k) => /^light_entity_\d+$/.test(k
 {
   // The state #57 left behind: saved with only an own badge – filled on load.
   const h = house();
-  const own = { name: 'Garten', path: 'garten', variables: { custom_badges: [{ entity: 'light.demo_bad_1' }], casora_ui_managed: true } };
+  const own = { name: 'Garten', path: 'garten', variables: { custom_badges: [{ entity: 'light.demo_bad_1' }], hestara_ui_managed: true } };
   const set = { name: 'Bad', path: 'bad', variables: { light_entity_1: 'light.demo_bad_1' } };
   const rooms = [{ name: 'Home', path: 'home', variables: {} }, own, set];
   const got = fillNewRoomBadges(h, rooms);
@@ -87,24 +87,24 @@ const lightsOf = (V) => Object.keys(V).filter((k) => /^light_entity_\d+$/.test(k
 }
 
 // ── 2. Phone: own badges alone show the room page's badge row ────────────────
-const core = read('custom_components/casora/scripts/casora-core.js');
-const energyAt = core.indexOf('window._casoraEnergyOn = function (V) {');
+const core = read('custom_components/hestara/scripts/hestara-core.js');
+const energyAt = core.indexOf('window._hestaraEnergyOn = function (V) {');
 new Function(core.slice(energyAt, core.indexOf('\n  };', energyAt) + 4))();
 const coreAt = core.indexOf('// Raum-Badges am Handy wie im Raum-Kopf am Desktop/Tablet');
-const coreEnd = core.indexOf('\n})();\n', core.indexOf('window.casoraPhoneRoom = {', coreAt)) + 6;
+const coreEnd = core.indexOf('\n})();\n', core.indexOf('window.hestaraPhoneRoom = {', coreAt)) + 6;
 new Function(core.slice(coreAt, coreEnd))();
-const PR = window.casoraPhoneRoom;
+const PR = window.hestaraPhoneRoom;
 assert.equal(PR.merge({}, null, 'Garten')._any, false, 'no badges: no row');
 assert.equal(PR.merge({ custom_badges: [{ entity: 'light.demo_bad_1' }] }, null, 'Garten')._any, true, 'device badge alone: row shows');
 assert.equal(PR.merge({ custom_badges: [{ template: "{{ 'x' }}" }] }, null, 'Garten')._any, true, 'template badge alone: row shows');
 assert.equal(PR.merge({ custom_badges: [{}, { entity: '' }, { template: '  ' }, null] }, null, 'Garten')._any, false, 'empty entries do not count');
 assert.equal(PR.merge({ light_entity_1: 'light.demo_bad_1', custom_badges: [{ entity: 'light.demo_bad_1' }] }, null, 'Garten')._any, true);
 
-const C = T.casora_mobile_sensor_chips, R = T.casora_room;
+const C = T.hestara_mobile_sensor_chips, R = T.hestara_room;
 const body = (s) => String(s).trim().replace(/^\[\[\[/, '').replace(/\]\]\]$/, '');
 const disp = C.styles.custom_fields.rooms_row.find((x) => 'display' in x).display;
 const rowDisplay = (rv) => new Function('variables', 'states', 'hass', 'user', body(disp))(
-  { casora_rv: rv }, { 'input_select.casora_mobile_filter': { state: 'room_garten' } }, {}, null);
+  { hestara_rv: rv }, { 'input_select.hestara_mobile_filter': { state: 'room_garten' } }, {}, null);
 assert.equal(rowDisplay(PR.merge({ custom_badges: [{ entity: 'light.demo_bad_1' }] }, null, 'Garten')), 'block', 'phone row shown for own badges only');
 assert.equal(rowDisplay(PR.merge({}, null, 'Garten')), 'none');
 
@@ -112,15 +112,15 @@ assert.equal(rowDisplay(PR.merge({}, null, 'Garten')), 'none');
 const desk = R.custom_fields.badges.card.cards;
 const phone = C.custom_fields.rooms_row.card.cards;
 for (const [where, cards, place] of [['desktop', desk, 'room'], ['phone', phone, 'phone']]) {
-  const at = cards.findIndex((c) => c.type === 'custom:casora-custom-badges');
+  const at = cards.findIndex((c) => c.type === 'custom:hestara-custom-badges');
   assert.ok(at > 0, where + ': own badges card in the badge row');
   assert.equal(cards[at].place, place, where + ': place');
-  assert.ok(cards.slice(0, at).some((c) => c.template === 'casora_badge_light_group'), where + ': Lights badge before the own badges');
-  assert.ok(cards.slice(0, at).some((c) => c.template === 'casora_badge_climate_group'), where + ': Climate badge before the own badges');
-  assert.ok(cards.slice(at + 1).every((c) => /^casora_badge_(motion|base)$/.test(c.template || '')), where + ': nothing built-in after the own badges but the phone\'s motion extra');
+  assert.ok(cards.slice(0, at).some((c) => c.template === 'hestara_badge_light_group'), where + ': Lights badge before the own badges');
+  assert.ok(cards.slice(0, at).some((c) => c.template === 'hestara_badge_climate_group'), where + ': Climate badge before the own badges');
+  assert.ok(cards.slice(at + 1).every((c) => /^hestara_badge_(motion|base)$/.test(c.template || '')), where + ': nothing built-in after the own badges but the phone\'s motion extra');
 }
-// The own badges' list on the phone comes from the desktop room's variables (casora_rv), as for the built-in ones.
-const pc = phone.find((c) => c.type === 'custom:casora-custom-badges');
-const list = new Function('variables', 'user', body(pc.badges))({ casora_rv: { custom_badges: [{ entity: 'light.demo_bad_1' }] } }, null);
+// The own badges' list on the phone comes from the desktop room's variables (hestara_rv), as for the built-in ones.
+const pc = phone.find((c) => c.type === 'custom:hestara-custom-badges');
+const list = new Function('variables', 'user', body(pc.badges))({ hestara_rv: { custom_badges: [{ entity: 'light.demo_bad_1' }] } }, null);
 assert.deepEqual(list, [{ entity: 'light.demo_bad_1' }]);
 console.log('new_room_badges ok');

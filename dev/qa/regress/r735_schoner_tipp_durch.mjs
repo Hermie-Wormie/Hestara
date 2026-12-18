@@ -1,6 +1,6 @@
 // @zustand: arbeit
 // @parallel: ui
-// @deckt: custom_components/casora/scripts/local/46-screensaver.js#_casoraSaver
+// @deckt: custom_components/hestara/scripts/local/46-screensaver.js#_hestaraSaver
 // Alltag round (14.11.2026), wall tablet: the tap that wakes the dashboard from the screensaver went on to the tile
 // or badge underneath (the screensaver closed on pointerdown, the rest of the tap – pointerup, the click – landed on
 // the dashboard): waking expanded the Klima badge, on a light icon it would switch the light. Expected: the waking tap
@@ -10,19 +10,19 @@
 import { ws } from '../ws.mjs';
 import { open, ready, check, need, finish, atFinish, BASE } from './lib.mjs';
 
-const DASH = process.env.CASORA_QA_DASH || 'qa-arbeit';
+const DASH = process.env.HESTARA_QA_DASH || 'qa-arbeit';
 const c = await ws();
 const before = await c.cmd({ type: 'lovelace/config', url_path: DASH });
 atFinish(async () => { await c.cmd({ type: 'lovelace/config/save', url_path: DASH, config: before }); c.close(); });
 const cfg = JSON.parse(JSON.stringify(before));
 for (const v of cfg.views || []) {
   const h = (v.cards || [])[0];
-  if (h && h.variables) h.variables.casora_screensaver_kind = 'himmel';
+  if (h && h.variables) h.variables.hestara_screensaver_kind = 'himmel';
 }
 await c.cmd({ type: 'lovelace/config/save', url_path: DASH, config: cfg });
 const { page } = await open({ width: 1180, height: 820, touch: true, scale: 1.5, dark: false,
   userAgent: 'Mozilla/5.0 (iPad; CPU OS 18_5 like Mac OS X) AppleWebKit/605.1.15 (KHTML, like Gecko) Version/18.5 Mobile/15E148 Safari/604.1' });
-await ready(page, '/' + DASH + '/home?casora_saver=1', () => window.__pierce && window.__pierce('button-card').length > 3 && !!window._casoraSaver);
+await ready(page, '/' + DASH + '/home?hestara_saver=1', () => window.__pierce && window.__pierce('button-card').length > 3 && !!window._hestaraSaver);
 await page.waitForTimeout(2500);
 
 // A visible badge with an action of its own (Klima, else any header badge) – the spot the finger lands on.
@@ -30,7 +30,7 @@ const at = await page.evaluate(() => {
   const vis = (x) => { const r = x.getBoundingClientRect(); return r.width > 40 && r.height > 20 && r.top > 0 && r.bottom < innerHeight && r.left > 0 && r.right < innerWidth; };
   const tpl = (x) => [].concat((x._config || {}).template || []);
   const cards = window.__pierce('button-card').filter(vis);
-  const b = cards.find((x) => tpl(x).includes('casora_badge_climate_group')) || cards.find((x) => tpl(x).some((t) => /^casora_badge_/.test(t)));
+  const b = cards.find((x) => tpl(x).includes('hestara_badge_climate_group')) || cards.find((x) => tpl(x).some((t) => /^hestara_badge_/.test(t)));
   if (!b) return null;
   const r = b.getBoundingClientRect();
   return { x: r.x + r.width / 2, y: r.y + r.height / 2, tpl: tpl(b).join(',') };
@@ -47,7 +47,7 @@ await page.evaluate(() => {
   const orig = h.hass.callService.bind(h.hass);
   h.hass.callService = (d, s, ...a) => { window.__r731.push('callService ' + d + '.' + s); return orig(d, s, ...a); };
 });
-await page.evaluate(() => window._casoraSaver.start());
+await page.evaluate(() => window._hestaraSaver.start());
 await page.waitForFunction(() => !!document.querySelector('.cs-sv-layer'), null, { timeout: 10000 }).catch(() => {});
 await need('screensaver shown (started by hand)', await page.evaluate(() => !!document.querySelector('.cs-sv-layer')));
 await page.waitForTimeout(1200);

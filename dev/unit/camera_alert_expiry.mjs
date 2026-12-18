@@ -1,4 +1,4 @@
-// @deckt: dashboards/casora/button_card_templates.json#global custom_components/casora/scripts/casora-core.js#casoraTimeUnusable
+// @deckt: dashboards/hestara/button_card_templates.json#global custom_components/hestara/scripts/hestara-core.js#hestaraTimeUnusable
 // A Ring-style camera alert must expire even when sensor.time is absent,
 // and also when sensor.time exists but has no usable value (unavailable, unknown, empty).
 import assert from 'node:assert/strict';
@@ -7,14 +7,14 @@ import { loadSlotWord } from './_slot_word.mjs';
 import fs from 'node:fs';
 import { testhaus } from './lib/testhaus.mjs';
 
-const templates = JSON.parse(fs.readFileSync(new URL('../../dashboards/casora/button_card_templates.json', import.meta.url)));
+const templates = JSON.parse(fs.readFileSync(new URL('../../dashboards/hestara/button_card_templates.json', import.meta.url)));
 const run = (source, card, hass, entity, variables) =>
   new Function('hass', 'states', 'entity', 'variables', source.trim().slice(3, -3))
     .call(card, hass, hass.states, entity, variables);
 globalThis.window = globalThis;
-// The badges' plain state words come from the security slot rule (casora-core.js, #369).
+// The badges' plain state words come from the security slot rule (hestara-core.js, #369).
 loadSlotWord();
-// The clock helpers (casora-time.js): the templates ask window.casoraTimeUnusable whether a sensor.time has a usable value.
+// The clock helpers (hestara-time.js): the templates ask window.hestaraTimeUnusable whether a sensor.time has a usable value.
 const { loadCoreClock } = await import('./lib/core_clock.mjs');
 loadCoreClock(globalThis, { querySelector: () => ({ hass: null }) });
 const realNow = Date.now;
@@ -47,7 +47,7 @@ const freshCard = (name, field) => ({ isConnected: true, addController(controlle
   requestUpdate() { this.output = run(templates[name][field], this, hass, hass.states[camera], vars); } });
 const card = { isConnected: true, requestUpdate() { this.output = render(); }, addController(controller) { this.controller = controller; } };
 loadCameraAlert();
-const render = () => run(templates.casora_badge_camera_group.name, card, hass, hass.states[camera], vars);
+const render = () => run(templates.hestara_badge_camera_group.name, card, hass, hass.states[camera], vars);
 
 assert.match(render(), /klingel/i, 'ring is visible during the window');
 assert.equal(pending.size, 1, 'an expiry redraw is scheduled without sensor.time');
@@ -67,10 +67,10 @@ card.controller.hostConnected();
 assert.equal(pending.size, 1, 'reconnecting the card resumes expiry checks');
 card.controller.hostDisconnected();
 for (const [name, field] of [
-  ['casora_cameras', 'state_display'],
-  ['casora_badge_camera_group', 'name'],
-  ['casora_badge_security', 'name'],
-  ['casora_badge_contact_group', 'name'],
+  ['hestara_cameras', 'state_display'],
+  ['hestara_badge_camera_group', 'name'],
+  ['hestara_badge_security', 'name'],
+  ['hestara_badge_contact_group', 'name'],
 ]) {
   const fresh = freshCard(name, field);
   hass.states[ding].state = '2026-01-01T12:00:00Z';
@@ -101,8 +101,8 @@ delete hass.states['sensor.time'];
 // A sensor.time without a usable value never changes, so the minute tick never comes: the timer has to end the alert.
 for (const clockState of ['unavailable', 'unknown', '']) {
   for (const [name, field] of [
-    ['casora_badge_camera_group', 'name'],
-    ['casora_cameras', 'state_display'],
+    ['hestara_badge_camera_group', 'name'],
+    ['hestara_cameras', 'state_display'],
   ]) {
     pending.clear();
     now = Date.parse('2026-01-01T12:00:00Z');
@@ -120,29 +120,29 @@ for (const clockState of ['unavailable', 'unknown', '']) {
 }
 // Without the module, preserve the original missing-sensor-only timer.
 {
-  const helper = window.casoraTimeUnusable;
-  delete window.casoraTimeUnusable;
+  const helper = window.hestaraTimeUnusable;
+  delete window.hestaraTimeUnusable;
   try {
-    delete window.casoraCameraAlert;
+    delete window.hestaraCameraAlert;
     pending.clear();
     now = Date.parse('2026-01-01T12:00:00Z');
     hass.states[ding].state = '2026-01-01T12:00:00Z';
     hass.states[motion].state = 'unknown';
-    const fresh = freshCard('casora_badge_camera_group', 'name');
+    const fresh = freshCard('hestara_badge_camera_group', 'name');
     loadCameraAlert();
     for (const state of ['12:00', 'unavailable', 'unknown', '']) {
       hass.states['sensor.time'] = { state };
-      assert.match(run(templates.casora_badge_camera_group.name, fresh, hass, hass.states[camera], vars), /klingel/i);
+      assert.match(run(templates.hestara_badge_camera_group.name, fresh, hass, hass.states[camera], vars), /klingel/i);
       assert.equal(pending.size, 0, `without the module: no timer for present sensor.time "${state}"`);
     }
     delete hass.states['sensor.time'];
-    assert.match(run(templates.casora_badge_camera_group.name, fresh, hass, hass.states[camera], vars), /klingel/i);
+    assert.match(run(templates.hestara_badge_camera_group.name, fresh, hass, hass.states[camera], vars), /klingel/i);
     assert.equal(pending.size, 1, 'without the module: a missing sensor schedules a timer');
     advance(301000);
     assert.match(fresh.output, /Ruhig/i, 'without the module: the alert expires');
     assert.equal(pending.size, 0, 'without the module: no timer remains after expiry');
   } finally {
-    window.casoraTimeUnusable = helper;
+    window.hestaraTimeUnusable = helper;
   }
 }
 delete hass.states['sensor.time'];

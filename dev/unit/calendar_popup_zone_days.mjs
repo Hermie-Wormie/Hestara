@@ -1,7 +1,7 @@
 // The calendar popup sorts appointments into days, reads their clock times and finds "today" in the Display zone, like the
 // Day line and the Week screensaver. Browser in America/New_York, profile "server" = Europe/Amsterdam: a month edge and both
 // Amsterdam clock-change days (25 Oct 2026, 25 hours; 28 Mar 2027, 23 hours). Device mode keeps the browser's zone.
-// @deckt: custom_components/casora/scripts/local/06-kalender.js#onDay,row,monthHtml,K.html,loadCache
+// @deckt: custom_components/hestara/scripts/local/06-kalender.js#onDay,row,monthHtml,K.html,loadCache
 //   node dev/unit/calendar_popup_zone_days.mjs
 process.env.TZ = 'America/New_York';   // the browser (device) zone
 import assert from 'node:assert/strict';
@@ -11,7 +11,7 @@ import { loadCalendars } from './lib/calendars_block.mjs';
 import { loadDayWordIn } from './lib/day_word.mjs';
 import { loadCalendarWindowIn } from './lib/calendar_window.mjs';
 
-const read = (p) => fs.readFileSync(new URL(`../../custom_components/casora/scripts/local/${p}`, import.meta.url), 'utf8');
+const read = (p) => fs.readFileSync(new URL(`../../custom_components/hestara/scripts/local/${p}`, import.meta.url), 'utf8');
 const settle = () => new Promise(resolve => setImmediate(resolve));
 const clockAt = (now) => class extends Date {
   constructor(...args) { super(...(args.length ? args : [now])); }
@@ -32,14 +32,14 @@ async function popup(profile, now, events) {
   };
   const variables = { calendars: [{ entity: CALENDAR }] };
   const ha = { hass, shadowRoot: { querySelectorAll: () => [] } };
-  const win = { casoraSettings: () => ({}), addEventListener() {} };
+  const win = { hestaraSettings: () => ({}), addEventListener() {} };
   loadCalendars(win);
   const ctx = vm.createContext({ window: win, document: { querySelector: () => ha }, Date: clockAt(now), setTimeout: () => 0, console });
   loadDayWordIn(ctx);
   loadCalendarWindowIn(ctx);
   vm.runInContext(read('06a-kalender-filter.js'), ctx);
   vm.runInContext(read('06-kalender.js'), ctx);
-  const K = win._casoraCalendar;
+  const K = win._hestaraCalendar;
   K.load(hass, variables);
   await settle();
   // The day's rows as "time name" ("ganztägig" for an all-day one), and the day-view texts.

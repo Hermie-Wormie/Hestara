@@ -1,17 +1,17 @@
 // @zustand: arbeit
 // @parallel: ui
-// @deckt: custom_components/casora/scripts/casora-core.js#casoraCamRefresh,casoraCamMode,casoraCamDetectAt,casoraCamShouldFetch custom_components/casora/panel/casora-panel-types.js
+// @deckt: custom_components/hestara/scripts/hestara-core.js#hestaraCamRefresh,hestaraCamMode,hestaraCamDetectAt,hestaraCamShouldFetch custom_components/hestara/panel/hestara-panel-types.js
 // #399 (maintainer's decision): the doorbell tile's „Bild auffrischen“ gets „Nur bei Erkennung“ next to „Nie“. Expected:
 // one still when the tile appears, no fetch on a timer or a token change (like „Nie“, r625), and exactly one new still
 // when a detection of the doorbell comes in. The Studio offers the choice at the doorbell tile.
 // Creates a neutral camera and detection state and the dashboard qa-klingel-erkennung, and removes them. The
-// doorbell's detection entities are pinned in the browser (casoraCamDetectIds); stills come from page.route.
+// doorbell's detection entities are pinned in the browser (hestaraCamDetectIds); stills come from page.route.
 import zlib from 'node:zlib';
-import { open, usePage, studio, casoraDashboard, dashboard, check, need, finish, atFinish } from './lib.mjs';
+import { open, usePage, studio, hestaraDashboard, dashboard, check, need, finish, atFinish } from './lib.mjs';
 
 const pic = (id, t) => `/api/camera_proxy/${id}?token=${t}`;
 
-// Small PNG with a gradient (a one-colour picture counts as a placeholder in the Casora theme).
+// Small PNG with a gradient (a one-colour picture counts as a placeholder in the Hestara theme).
 const T = []; for (let n = 0; n < 256; n++) { let c = n; for (let k = 0; k < 8; k++) c = c & 1 ? 0xedb88320 ^ (c >>> 1) : c >>> 1; T[n] = c >>> 0; }
 const crc = (b) => { let r = 0xffffffff; for (const x of b) r = T[(r ^ x) & 255] ^ (r >>> 8); return (r ^ 0xffffffff) >>> 0; };
 const chunk = (ty, d) => { const l = Buffer.alloc(4); l.writeUInt32BE(d.length); const td = Buffer.concat([Buffer.from(ty), d]);
@@ -27,9 +27,9 @@ function png(seed, w = 64, h = 36) {
 
 const URL_PATH = 'qa-klingel-erkennung';
 const CAM = 'camera.qa_erk_klingel', DET = 'binary_sensor.qa_erk_person';
-const src = await casoraDashboard();
-await need('a Casora dashboard as template', src);
-const roomView = src.config.views.find((v, i) => i > 0 && ((v.cards || [])[0] || {}).template === 'casora_room');
+const src = await hestaraDashboard();
+await need('a Hestara dashboard as template', src);
+const roomView = src.config.views.find((v, i) => i > 0 && ((v.cards || [])[0] || {}).template === 'hestara_room');
 await need('a room view', roomView);
 
 const S = { [CAM]: { token: 't1', n: 0 } };
@@ -42,12 +42,12 @@ const route = async (r) => {
   return r.fulfill({ status: 200, contentType: 'image/png', body: png(s.n * 37) });
 };
 
-const { page } = await open({ width: 1440, height: 900, dark: true, theme: 'Casora' });
+const { page } = await open({ width: 1440, height: 900, dark: true, theme: 'Hestara' });
 usePage(page);
 await page.route('**/api/camera_proxy/**', route);
 await page.addInitScript(([cam, det]) => {
-  const pin = () => { if (!window.casoraCamDetectIds || window.casoraCamDetectIds.qa) return;
-    const own = window.casoraCamDetectIds; window.casoraCamDetectIds = (h, id) => (id === cam ? [det] : own(h, id)); window.casoraCamDetectIds.qa = true; };
+  const pin = () => { if (!window.hestaraCamDetectIds || window.hestaraCamDetectIds.qa) return;
+    const own = window.hestaraCamDetectIds; window.hestaraCamDetectIds = (h, id) => (id === cam ? [det] : own(h, id)); window.hestaraCamDetectIds.qa = true; };
   setInterval(pin, 50);
 }, [CAM, DET]);
 const H = (fn, arg) => page.evaluate(fn, arg);
@@ -71,7 +71,7 @@ await detState(false);
 const cfg = JSON.parse(JSON.stringify(src.config));
 const view = JSON.parse(JSON.stringify(roomView));
 view.cards[2].cards = [
-  { type: 'custom:button-card', template: 'casora_reolink_doorbell', entity: CAM, name: 'QA Klingel', variables: { refresh_s: 'detect' } },
+  { type: 'custom:button-card', template: 'hestara_reolink_doorbell', entity: CAM, name: 'QA Klingel', variables: { refresh_s: 'detect' } },
 ];
 view.path = 'raum';
 cfg.views = [view];
@@ -87,7 +87,7 @@ const look = (id) => page.evaluate((i) => {
   const b = window.__pierce('button-card').find((x) => x._config && x._config.entity === i && x.shadowRoot
     && x.shadowRoot.querySelector('ha-card') && x.getBoundingClientRect().width > 0);
   if (!b) return null;
-  const blob = (b.style.getPropertyValue('--casora-cam-img').match(/blob:[^")]+/) || [''])[0];
+  const blob = (b.style.getPropertyValue('--hestara-cam-img').match(/blob:[^")]+/) || [''])[0];
   return { shown: !!blob, blob };
 }, id);
 

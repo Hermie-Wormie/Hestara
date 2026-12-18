@@ -1,26 +1,26 @@
 // @zustand: arbeit
 // @parallel: allein
-// @deckt: custom_components/casora/share.py custom_components/casora/panel/casora-panel-share.js
+// @deckt: custom_components/hestara/share.py custom_components/hestara/panel/hestara-panel-share.js
 // Studio → ⋯ → „Exportieren …“ / „Aus Datei importieren …“ (Wunsch Marco, 01.11.2026).
-// Expected: (1) Export with phone layout, settings and photos gives a .casora file. (2) Importing it as a new
+// Expected: (1) Export with phone layout, settings and photos gives a .hestara file. (2) Importing it as a new
 // dashboard under a second name shows the preview (rooms, tiles, photos) and creates desktop + phone with the
 // same rooms, tiles and entities, links pointing at the new address; the dashboard draws as many tiles as the
 // original. (3) A file with a missing entity lists it („Fehlt hier (1)“) with a same-domain suggestion; „Replace“
 // asks first – Cancel leaves the dashboard untouched – and after confirming, the state before is under Rewind and
 // the suggestion is in the config. (4) A damaged file is refused with a message. Everything created is removed.
-// CASORA_SHARE_SHOTS=<dir>: screenshots of the dialogs (desktop + phone) for the review.
+// HESTARA_SHARE_SHOTS=<dir>: screenshots of the dialogs (desktop + phone) for the review.
 import fs from 'node:fs';
 import os from 'node:os';
 import path from 'node:path';
 import { execFileSync } from 'node:child_process';
-import { open, studio, casoraDashboard, check, need, finish, usePage, atFinish, ready, BASE } from './lib.mjs';
+import { open, studio, hestaraDashboard, check, need, finish, usePage, atFinish, ready, BASE } from './lib.mjs';
 import { ws } from '../ws.mjs';
 
-const SHOTS = process.env.CASORA_SHARE_SHOTS || '';
+const SHOTS = process.env.HESTARA_SHARE_SHOTS || '';
 if (SHOTS) fs.mkdirSync(SHOTS, { recursive: true });
-const TMP = fs.mkdtempSync(path.join(os.tmpdir(), 'casora-share-'));
-const dash = await casoraDashboard((d) => /^test-neu$/.test(d.url)) || await casoraDashboard();
-await need('Casora dashboard with phone layout', dash && dash.phone, dash && dash.url);
+const TMP = fs.mkdtempSync(path.join(os.tmpdir(), 'hestara-share-'));
+const dash = await hestaraDashboard((d) => /^test-neu$/.test(d.url)) || await hestaraDashboard();
+await need('Hestara dashboard with phone layout', dash && dash.phone, dash && dash.url);
 const cmd = async (m) => { const c = await ws(); try { return await c.cmd(m); } finally { c.close(); } };
 const made = [];
 atFinish(async () => {
@@ -36,7 +36,7 @@ atFinish(async () => {
 const tiles = (cfg) => { let n = 0; const walk = (o) => {
   if (Array.isArray(o)) return o.forEach(walk);
   if (!o || typeof o !== 'object') return;
-  if (o.type === 'custom:button-card') { const t = [].concat(o.template || [])[0]; if (t !== 'casora_room') n++; return; }
+  if (o.type === 'custom:button-card') { const t = [].concat(o.template || [])[0]; if (t !== 'hestara_room') n++; return; }
   Object.values(o).forEach(walk); }; walk((cfg || {}).views || []); return n; };
 const ents = (cfg) => { const out = new Set(); const walk = (o, k) => {
   if (Array.isArray(o)) return o.forEach((v) => walk(v, k));
@@ -86,7 +86,7 @@ await snap('1-export-desktop');
 const [download] = await Promise.all([pg.waitForEvent('download', { timeout: 180000 }), tapFoot(/^Exportieren$/)]);
 const file = path.join(TMP, download.suggestedFilename());
 await download.saveAs(file);
-await check('file name casora-<name>-<date>.casora', /^casora-[a-z0-9-]+-\d{4}-\d{2}-\d{2}\.casora$/.test(download.suggestedFilename()), download.suggestedFilename());
+await check('file name hestara-<name>-<date>.hestara', /^hestara-[a-z0-9-]+-\d{4}-\d{2}-\d{2}\.hestara$/.test(download.suggestedFilename()), download.suggestedFilename());
 const listing = execFileSync('python3', ['-c', 'import sys,zipfile,json;z=zipfile.ZipFile(sys.argv[1]);print(json.dumps({"names":z.namelist(),"m":json.loads(z.read("manifest.json"))}))', file]).toString();
 const zip = JSON.parse(listing);
 await check('file: dashboard, phone layout, settings, photos', ['dashboard.json', 'mobile.json'].every((n) => zip.names.includes(n))
@@ -125,7 +125,7 @@ await check('same tiles (phone)', !!np && tiles(np) === tiles(origPhone), [np &&
 await check('same entities', JSON.stringify(ents(nc)) === JSON.stringify(ents(orig)));
 const links = JSON.stringify(nc.views);
 await check('links point at the new dashboard', !links.includes('"/' + dash.url + '/') && (!JSON.stringify(orig.views).includes('"/' + dash.url + '/') || links.includes('"/' + nd.url_path + '/')));
-const vers = await cmd({ type: 'casora/versions/list', url_path: nd.url_path });
+const vers = await cmd({ type: 'hestara/versions/list', url_path: nd.url_path });
 await check('Rewind: „Importiert“ entry', (vers.versions || []).some((v) => /imported/.test(v.summary || '')), vers.versions && vers.versions.slice(0, 2));
 
 // Drawn like the original: same number of tiles on the first room page.
@@ -144,7 +144,7 @@ await check('imported dashboard draws as many tiles as the original', a > 3 && a
 const light = ents(orig).find((e) => e.startsWith('light.'));
 await need('a light on the dashboard', !!light);
 const gone = light + '_9';
-const file2 = path.join(TMP, 'missing.casora');
+const file2 = path.join(TMP, 'missing.hestara');
 execFileSync('python3', ['-c', `import sys,zipfile,json
 src,dst,old,new=sys.argv[1:5]
 zi=zipfile.ZipFile(src); zo=zipfile.ZipFile(dst,'w',zipfile.ZIP_DEFLATED)
@@ -186,13 +186,13 @@ await H(() => { const c = window.__pierce('.askcard')[0]; const b = [...c.queryS
 await pg.waitForFunction(() => !window.__panel()._flowMode, null, { timeout: 180000 }).catch(() => {});
 const after = await cmd({ type: 'lovelace/config', url_path: nd.url_path });
 await check('replaced: suggestion written instead of the missing entity', !JSON.stringify(after).includes('"' + gone + '"') && ents(after).includes(light));
-const vers2 = await cmd({ type: 'casora/versions/list', url_path: nd.url_path });
+const vers2 = await cmd({ type: 'hestara/versions/list', url_path: nd.url_path });
 const ids0 = (vers.versions || []).map((v) => v.id), ids2 = (vers2.versions || []).map((v) => v.id);
 await check('state before kept under Rewind (earlier entry still there, a new one on top)', ids0.length > 0 && ids0.every((x) => ids2.includes(x)) && ids2.length > ids0.length, [ids0, ids2]);
 await check('replaced: renamed room arrived', JSON.stringify(after.views.map((v) => v.title)).includes(' QA'));
 
 // ── (4) Damaged file ────────────────────────────────────────────────────────
-const bad = path.join(TMP, 'kaputt.casora');
+const bad = path.join(TMP, 'kaputt.hestara');
 fs.writeFileSync(bad, fs.readFileSync(file).subarray(0, 50000));
 await chooseFile(bad);
 const pv3 = await flowText();

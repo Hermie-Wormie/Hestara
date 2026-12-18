@@ -1,7 +1,7 @@
 // Own bin types (settings bin_types): rows like the built-in table, checked before it. Colour (any CSS colour)
 // and icon of the first match; entries without words are skipped; nothing stored = the built-in table as before.
 //   LC_ALL=en_US.UTF-8 TZ=UTC node dev/unit/waste_own_bin_types.mjs
-// @deckt: custom_components/casora/scripts/local/00-finder.js#waste custom_components/casora/scripts/local/50-waste-out.js dashboards/casora/button_card_templates.json#casora_trash
+// @deckt: custom_components/hestara/scripts/local/00-finder.js#waste custom_components/hestara/scripts/local/50-waste-out.js dashboards/hestara/button_card_templates.json#hestara_trash
 import fs from 'node:fs';
 import assert from 'node:assert/strict';
 
@@ -11,18 +11,18 @@ globalThis.window = globalThis;
 globalThis.document = { querySelector: () => null };
 globalThis.addEventListener = () => {};
 globalThis.localStorage = { getItem: (k) => store[k] ?? null, setItem: (k, v) => { store[k] = String(v); } };
-new Function(read('custom_components/casora/scripts/local/00-finder.js'))();
+new Function(read('custom_components/hestara/scripts/local/00-finder.js'))();
 
 const iso = (n) => { const d = new Date(); d.setHours(0, 0, 0, 0); d.setDate(d.getDate() + n);
   return d.getFullYear() + '-' + String(d.getMonth() + 1).padStart(2, '0') + '-' + String(d.getDate()).padStart(2, '0'); };
 const CAL = 'calendar.waste';
 const hass = { states: { [CAL]: { state: 'off', attributes: { friendly_name: 'Waste' } } }, entities: {}, devices: {} };
 const wasteOf = (title, bin_types) => {
-  window.CASORA_SETTINGS = bin_types === undefined ? {} : { bin_types };
-  window._casoraTrashCal = { id: CAL, ts: Date.now(), ev: [{ summary: title, start: { date: iso(1) }, end: { date: iso(2) } }] };
-  return window.casoraDevice.waste(hass, { trash_calendar: CAL });
+  window.HESTARA_SETTINGS = bin_types === undefined ? {} : { bin_types };
+  window._hestaraTrashCal = { id: CAL, ts: Date.now(), ev: [{ summary: title, start: { date: iso(1) }, end: { date: iso(2) } }] };
+  return window.hestaraDevice.waste(hass, { trash_calendar: CAL });
 };
-const pink = 'var(--casora-color-pink, #ff4d70)';
+const pink = 'var(--hestara-color-pink, #ff4d70)';
 const textile = { words: ['textil'], color: pink, icon: 'mdi:tshirt-crew' };
 
 let W = wasteOf('Textilsammlung', { list: [textile] });
@@ -43,10 +43,10 @@ assert.equal(W.bins[0].icon, null, 'no own icon: none');
 assert.ok(!('icon' in W.next), 'no own icon: next has no icon key');
 
 // The Soft look keeps the own colour too.
-window._casoraSoft = () => true;
+window._hestaraSoft = () => true;
 W = wasteOf('Biotonne', { list: [{ words: ['bio'], color: '#8F7E6D' }] });
 assert.match(W.bins[0].color, /#8F7E6D/);
-delete window._casoraSoft;
+delete window._hestaraSoft;
 
 // Words are plain text, not regex.
 W = wasteOf('Biotonne', { list: [{ words: ['b.o'], color: '#111111' }] });
@@ -70,7 +70,7 @@ for (const bad of [{ list: 'x' }, { list: { a: 1 } }, { list: [{ words: 'textil'
 // taken. A url(), an escape or !important would let a stored value load from elsewhere or override the look.
 const own = (color, icon) => wasteOf('Textilsammlung', { list: [{ words: ['textil'], color, icon }] }).bins[0];
 for (const ok of ['#8F7E6D', '#abc', pink, 'rgb(1, 2, 3)', 'hsl(10 50% 50% / .5)', 'rebeccapurple',
-  'color-mix(in srgb, var(--casora-color-pink, #ff4d70) 60%, black)']) {
+  'color-mix(in srgb, var(--hestara-color-pink, #ff4d70) 60%, black)']) {
   assert.equal(own(ok).color, ok, 'colour kept: ' + ok);
 }
 for (const bad of ['url(https://example.invalid/t.png)', 'URL(//example.invalid/t.png)', 'image-set(x 1x)',
@@ -87,49 +87,49 @@ for (const bad of ['trash', '../x', 'mdi:x" onload="y', 'mdi:', ':x', 'mdi:a b',
 }
 
 // Popup: each bin row carries its bin's icon.
-const T = JSON.parse(read('dashboards/casora/button_card_templates.json'));
-const popup = new Function('states', 'entity', 'user', 'hass', 'variables', 'html', T.casora_trash.tap_action.casora_popup.content.trim().replace(/^\[\[\[/, '').replace(/\]\]\]$/, ''));
+const T = JSON.parse(read('dashboards/hestara/button_card_templates.json'));
+const popup = new Function('states', 'entity', 'user', 'hass', 'variables', 'html', T.hestara_trash.tap_action.hestara_popup.content.trim().replace(/^\[\[\[/, '').replace(/\]\]\]$/, ''));
 const popIcons = (bt) => {
   const icons = [];
   wasteOf('Textilsammlung', bt);
-  window._casoraUI = { tokens: {}, esc: String, hero: () => '', stage: () => '', group: (r, t) => { if (t === 'Tonnen') r.forEach((x) => icons.push(x.icon)); return ''; } };
-  try { popup(hass.states, null, {}, hass, { trash_calendar: CAL }, null); } finally { delete window._casoraUI; }
+  window._hestaraUI = { tokens: {}, esc: String, hero: () => '', stage: () => '', group: (r, t) => { if (t === 'Tonnen') r.forEach((x) => icons.push(x.icon)); return ''; } };
+  try { popup(hass.states, null, {}, hass, { trash_calendar: CAL }, null); } finally { delete window._hestaraUI; }
   return icons;
 };
 assert.deepEqual(popIcons({ list: [textile] }), ['mdi:tshirt-crew'], 'popup row icon');
 assert.deepEqual(popIcons({ list: [] }), ['mdi:trash-can-outline'], 'popup row default icon');
 
 // Tile picture: empty with an own icon (the icon is drawn instead), the trash picture without.
-const pic = new Function('hass', 'variables', T.casora_trash.entity_picture.trim().replace(/^\[\[\[/, '').replace(/\]\]\]$/, ''));
+const pic = new Function('hass', 'variables', T.hestara_trash.entity_picture.trim().replace(/^\[\[\[/, '').replace(/\]\]\]$/, ''));
 wasteOf('Textilsammlung', { list: [textile] });
 assert.equal(pic(hass, { trash_calendar: CAL }), '', 'own icon: no picture');
 wasteOf('Textilsammlung', { list: [] });
-assert.equal(pic(hass, { trash_calendar: CAL }), '/casora_assets/icons/trash.svg', 'no own icon: the trash picture');
+assert.equal(pic(hass, { trash_calendar: CAL }), '/hestara_assets/icons/trash.svg', 'no own icon: the trash picture');
 
 // Tile icon colour in the Soft look: the light glyph only where the tile is active (state value, full bin circle);
 // off duty the tile stays quiet on the sand circle, so the own icon keeps its bin colour (a white glyph vanished).
 const tpl = (s) => new Function('hass', 'variables', s.trim().replace(/^\[\[\[/, '').replace(/\]\]\]$/, ''));
-const iconColor = tpl(T.casora_trash.styles.icon[0].color), active = tpl(T.casora_trash.state[0].value);
-const realDevice = window.casoraDevice;
-window._casoraSoft = () => true;
+const iconColor = tpl(T.hestara_trash.styles.icon[0].color), active = tpl(T.hestara_trash.state[0].value);
+const realDevice = window.hestaraDevice;
+window._hestaraSoft = () => true;
 try {
   for (const [duty, days] of [[true, 1], [null, 0], [false, 1], [false, 0], [true, 3]]) {
-    window.casoraDevice = { waste: () => ({ duty, days, next: { label: 'Textil', color: pink, icon: 'mdi:tshirt-crew' } }) };
-    const want = active(hass, {}) ? 'var(--casora-waste-glyph, #fff) !important' : pink + ' !important';
+    window.hestaraDevice = { waste: () => ({ duty, days, next: { label: 'Textil', color: pink, icon: 'mdi:tshirt-crew' } }) };
+    const want = active(hass, {}) ? 'var(--hestara-waste-glyph, #fff) !important' : pink + ' !important';
     assert.equal(iconColor(hass, {}), want, 'tile icon colour, duty ' + duty + ', days ' + days);
   }
-} finally { window.casoraDevice = realDevice; delete window._casoraSoft; }
+} finally { window.hestaraDevice = realDevice; delete window._hestaraSoft; }
 
 // Put-out row: the own icon, and it stays after the toggle.
 const notice = [];
-window.casoraNotice = (d) => notice.push(d);
-window.casoraDayWord = () => 'Morgen';
-window._casoraUI = { group: (rows) => '<div>' + rows.map((r) => r.icon + '|' + r.endHtml).join('') + '</div>' };
-const core = read('custom_components/casora/scripts/casora-core.js');
-new Function('window', core.slice(core.indexOf('// casora-tap:start'), core.indexOf('// casora-tap:end')))(window);
-new Function(read('custom_components/casora/scripts/local/50-waste-out.js'))();
+window.hestaraNotice = (d) => notice.push(d);
+window.hestaraDayWord = () => 'Morgen';
+window._hestaraUI = { group: (rows) => '<div>' + rows.map((r) => r.icon + '|' + r.endHtml).join('') + '</div>' };
+const core = read('custom_components/hestara/scripts/hestara-core.js');
+new Function('window', core.slice(core.indexOf('// hestara-tap:start'), core.indexOf('// hestara-tap:end')))(window);
+new Function(read('custom_components/hestara/scripts/local/50-waste-out.js'))();
 W = wasteOf('Textilsammlung', { list: [textile] });
-const html = window._casoraWasteOut.rowHtml(null, W);
+const html = window._hestaraWasteOut.rowHtml(null, W);
 assert.match(html, /mdi:tshirt-crew\|/, 'row icon');
 assert.match(html, /&quot;icon&quot;:&quot;mdi:tshirt-crew&quot;/, 'icon is kept in the box data for the redraw');
 console.log('waste own bin types ok');

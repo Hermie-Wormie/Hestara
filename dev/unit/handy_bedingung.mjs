@@ -3,9 +3,9 @@
 import fs from 'node:fs';
 import assert from 'node:assert/strict';
 
-// Das ganze Panel mit einem Mini-DOM laden; die Bausteine stehen dann in window.__casoraPanelInternals.
-const dir = new URL('../../custom_components/casora/panel/', import.meta.url);
-const fix = (s) => s.replace(/import\.meta\.url/g, '"http://x/casora-panel.js?v=0"');
+// Das ganze Panel mit einem Mini-DOM laden; die Bausteine stehen dann in window.__hestaraPanelInternals.
+const dir = new URL('../../custom_components/hestara/panel/', import.meta.url);
+const fix = (s) => s.replace(/import\.meta\.url/g, '"http://x/hestara-panel.js?v=0"');
 const noop = () => {};
 const stub = () => new Proxy(function () {}, { get: (t, k) => (k === Symbol.toPrimitive ? () => '' : stub()), apply: () => stub(), construct: () => stub() });
 globalThis.window = { addEventListener: noop, location: { pathname: '/' }, matchMedia: () => ({ matches: false, addEventListener: noop }) };
@@ -15,10 +15,10 @@ globalThis.document = stub();
 globalThis.localStorage = { getItem: () => null, setItem: noop };
 const log = console.info;
 console.info = noop;
-new Function(fix(fs.readFileSync(new URL('casora-panel-types.js', dir), 'utf8')))();
-new Function(fix(fs.readFileSync(new URL('casora-panel.js', dir), 'utf8')))();
+new Function(fix(fs.readFileSync(new URL('hestara-panel-types.js', dir), 'utf8')))();
+new Function(fix(fs.readFileSync(new URL('hestara-panel.js', dir), 'utf8')))();
 console.info = log;
-const I = window.__casoraPanelInternals;
+const I = window.__hestaraPanelInternals;
 assert.ok(I && I.syncPairTiles && I.syncTwinTile, 'Bausteine fehlen');
 
 const t = (template, entity, vars) => ({ type: 'custom:button-card', template, entity, ...(vars ? { variables: vars } : {}) });
@@ -33,8 +33,8 @@ const pairOf = (desk, phone) => ({
 {
   const modes = ['armed_home', 'armed_away'];
   const p = pairOf(
-    [cond(['armed_vacation', 'triggered'], t('casora_alarm', 'alarm_control_panel.haus', { modes }))],
-    [cond(['armed_away', 'armed_vacation', 'triggered'], t('casora_alarm', 'alarm_control_panel.haus', { modes: ['armed_home'], mobile_filter_category: 'security' }))],
+    [cond(['armed_vacation', 'triggered'], t('hestara_alarm', 'alarm_control_panel.haus', { modes }))],
+    [cond(['armed_away', 'armed_vacation', 'triggered'], t('hestara_alarm', 'alarm_control_panel.haus', { modes: ['armed_home'], mobile_filter_category: 'security' }))],
   );
   const r = I.syncPairTiles(p);
   const m = p.mobile.compact.rooms[0].tiles;
@@ -51,8 +51,8 @@ const pairOf = (desk, phone) => ({
 // Studio-Hinweis: gespeicherter Handy-Stand je bedingter Raum-Kachel; nach dem Abgleich gleich.
 {
   const p = pairOf(
-    [cond(['triggered'], t('casora_alarm', 'alarm_control_panel.haus')), t('casora_lock', 'lock.tuer')],
-    [cond(['armed_away', 'triggered'], t('casora_alarm', 'alarm_control_panel.haus')), t('casora_lock', 'lock.tuer')],
+    [cond(['triggered'], t('hestara_alarm', 'alarm_control_panel.haus')), t('hestara_lock', 'lock.tuer')],
+    [cond(['armed_away', 'triggered'], t('hestara_alarm', 'alarm_control_panel.haus')), t('hestara_lock', 'lock.tuer')],
   );
   const shell = p.desktop.compact.rooms[0].tiles[0];
   const snap = I.phoneCondSnapshot(p);
@@ -65,8 +65,8 @@ const pairOf = (desk, phone) => ({
 // Verschachtelt (Bedingung in Bedingung): beide Ebenen.
 {
   const p = pairOf(
-    [{ type: 'conditional', conditions: [{ condition: 'screen', media_query: '(min-width: 0px)' }], card: cond(['triggered'], t('casora_alarm', 'alarm_control_panel.haus')) }],
-    [{ type: 'conditional', conditions: [], card: cond(['armed_away'], t('casora_alarm', 'alarm_control_panel.haus')) }],
+    [{ type: 'conditional', conditions: [{ condition: 'screen', media_query: '(min-width: 0px)' }], card: cond(['triggered'], t('hestara_alarm', 'alarm_control_panel.haus')) }],
+    [{ type: 'conditional', conditions: [], card: cond(['armed_away'], t('hestara_alarm', 'alarm_control_panel.haus')) }],
   );
   I.syncPairTiles(p);
   const m = p.mobile.compact.rooms[0].tiles[0];
@@ -76,7 +76,7 @@ const pairOf = (desk, phone) => ({
 
 // Sammelkarte darin (Swipe): nur die Bedingung, die Karten darin bleiben am Handy.
 {
-  const sw = (n) => ({ type: 'custom:casora-swipe-card', cards: Array.from({ length: n }, (_, i) => t('casora_camera', 'camera.c' + i)) });
+  const sw = (n) => ({ type: 'custom:hestara-swipe-card', cards: Array.from({ length: n }, (_, i) => t('hestara_camera', 'camera.c' + i)) });
   const p = pairOf([cond(['triggered'], sw(2))], [cond(['armed_away'], sw(3))]);
   I.syncPairTiles(p);
   const m = p.mobile.compact.rooms[0].tiles[0];
@@ -86,7 +86,7 @@ const pairOf = (desk, phone) => ({
 
 // Normale Kachel wie bisher.
 {
-  const p = pairOf([t('casora_lock', 'lock.tuer', { size: 'large' })], [t('casora_lock', 'lock.tuer')]);
+  const p = pairOf([t('hestara_lock', 'lock.tuer', { size: 'large' })], [t('hestara_lock', 'lock.tuer')]);
   I.syncPairTiles(p);
   const m = p.mobile.compact.rooms[0].tiles[0];
   assert.equal(m.variables.size, 'large');
@@ -97,8 +97,8 @@ const pairOf = (desk, phone) => ({
 // stand die Kachel ohne Hülle – sie fiel beim Speichern weg und kam nicht wieder. Erwartet: Handy-Kachel
 // bekommt die Hülle samt Bedingung, Handy-eigene Werte bleiben, keine zweite Kachel.
 {
-  const car = (v) => ({ type: 'custom:button-card', template: 'casora_car', ...(v ? { variables: v } : {}) });
-  const p = pairOf([cond(['triggered'], car({ size: 'large' }))], [car({ casora_from_room: true, mobile_filter_category: 'x' })]);
+  const car = (v) => ({ type: 'custom:button-card', template: 'hestara_car', ...(v ? { variables: v } : {}) });
+  const p = pairOf([cond(['triggered'], car({ size: 'large' }))], [car({ hestara_from_room: true, mobile_filter_category: 'x' })]);
   I.syncPairTiles(p);
   const m = p.mobile.compact.rooms[0].tiles;
   assert.equal(m.length, 1, 'genau eine Auto-Kachel');
@@ -118,17 +118,17 @@ const pairOf = (desk, phone) => ({
 
 // Bedingte Kachel, die das Handy noch gar nicht hat (ownData ohne Entität): wird kopiert.
 {
-  const p = pairOf([cond(['triggered'], { type: 'custom:button-card', template: 'casora_ebike' })], []);
+  const p = pairOf([cond(['triggered'], { type: 'custom:button-card', template: 'hestara_ebike' })], []);
   I.syncPairTiles(p);
   const m = p.mobile.compact.rooms[0].tiles;
   assert.equal(m.length, 1);
   assert.equal(m[0].type, 'conditional');
-  assert.equal(m[0].card.variables.casora_from_room, true, 'Markierung an der Kachel darin');
+  assert.equal(m[0].card.variables.hestara_from_room, true, 'Markierung an der Kachel darin');
 }
 
 // Saugroboter aus Hemma: oder mit „nicht (… ist …)“ darin – als Zeilen bearbeitbar, gleiche Bedeutung.
 {
-  const sh = { type: 'conditional', card: t('casora_vacuum', 'vacuum.v'), conditions: [{ condition: 'or', conditions: [
+  const sh = { type: 'conditional', card: t('hestara_vacuum', 'vacuum.v'), conditions: [{ condition: 'or', conditions: [
     { condition: 'not', conditions: [{ condition: 'state', entity: 'sensor.v_status', state: ['idle', 'charging'] }] },
     { condition: 'state', entity: 'binary_sensor.tank', state: 'on' }] }] };
   const m = I.condModel(sh);
@@ -139,7 +139,7 @@ const pairOf = (desk, phone) => ({
   I.condWrite(sh, m);
   assert.deepEqual(sh.conditions[0].conditions[0], { condition: 'state', entity: 'sensor.v_status', state_not: ['idle', 'charging'] });
   // Ohne Bedingung (frisch angelegt): leere Zeilen, nicht „nicht bearbeitbar“.
-  assert.deepEqual(I.condModel({ type: 'conditional', conditions: [], card: t('casora_car') }), { mode: 'all', rows: [] });
+  assert.deepEqual(I.condModel({ type: 'conditional', conditions: [], card: t('hestara_car') }), { mode: 'all', rows: [] });
 }
 
 console.log('ok handy_bedingung');

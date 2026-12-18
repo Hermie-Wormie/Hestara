@@ -1,6 +1,6 @@
 // @zustand: arbeit
 // @parallel: allein
-// @deckt: custom_components/casora/scripts/local/03-popups.js#_casoraLightSoft,S.rowOrder,S.lampAlone custom_components/casora/scripts/local/01-basis.js#casoraLightTally,_casoraLightTallyIds
+// @deckt: custom_components/hestara/scripts/local/03-popups.js#_hestaraLightSoft,S.rowOrder,S.lampAlone custom_components/hestara/scripts/local/01-basis.js#hestaraLightTally,_hestaraLightTallyIds
 // Issue 126: a room with two lamps (no group) and no light tile. A light tile added by hand in the Studio
 // („+ Kachel hinzufügen“ → „Andere Kachelart …“ → „Licht“), once with one of the lamps as its device and once without
 // one, „Lichter im Popup“ = both lamps in the other order than the room's badge, saved.
@@ -9,11 +9,11 @@
 // the tile's own entity counted for „active“). Expected: the tile is active (icon lit) whenever its count has a lamp
 // on. Since 05.11.2026 (owner, issue 126) the lamp's page lists no lamps at all; ‹ leads back to the tile's list in its
 // order. Desktop 1440×900 and phone 393×852. Saves both dashboards and writes them back at the end; the lamps get their states back.
-import { open, studio, casoraDashboard, dashboard, check, need, finish, usePage, atFinish, shot } from './lib.mjs';
+import { open, studio, hestaraDashboard, dashboard, check, need, finish, usePage, atFinish, shot } from './lib.mjs';
 import { ws } from '../ws.mjs';
 
-const dash = await casoraDashboard();
-await need('Casora dashboard with a phone layout', dash && dash.phone);
+const dash = await hestaraDashboard();
+await need('Hestara dashboard with a phone layout', dash && dash.phone);
 const URLS = [dash.url, dash.phone.url];
 const c0 = await ws();
 const saved0 = {};
@@ -25,7 +25,7 @@ const isGrp = (id) => S0[id] && Array.isArray(S0[id].attributes.entity_id);
 // A room whose light badge lists two lamps or more one by one (no HA group): the reporter's room.
 const room = (() => {
   for (const v of saved0[dash.url].views || []) {
-    const hero = (v.cards || []).find((x) => [].concat(x.template || []).includes('casora_room'));
+    const hero = (v.cards || []).find((x) => [].concat(x.template || []).includes('hestara_room'));
     const V = (hero && hero.variables) || {};
     const lamps = Object.keys(V).filter((k) => /^light_entity_\d+$/.test(k)).sort((a, b) => +a.split('_')[2] - +b.split('_')[2])
       .map((k) => V[k]).filter((x) => typeof x === 'string' && S0[x] && !isGrp(x));
@@ -102,7 +102,7 @@ try {
       }
       const t = (await tiles()).slice(-1)[0];
       await check(variant + ': light tile added with „Lichter im Popup“ ' + nm(B) + ', ' + nm(A),
-        (await tiles()).length === n0 + 1 && t.tpl === 'casora_light' && JSON.stringify(t.v.lights) === JSON.stringify([B, A])
+        (await tiles()).length === n0 + 1 && t.tpl === 'hestara_light' && JSON.stringify(t.v.lights) === JSON.stringify([B, A])
           && (variant === 'a' ? t.e === A : !t.e || t.e === ''), t);
       if (variant === 'a') await pg.screenshot({ path: (process.env.R568_SHOTS || '/tmp') + '/r568-studio.png' }).catch(() => {});
     }
@@ -120,7 +120,7 @@ try {
   // Phone room key (as r44): the room's overlay, else from its name.
   const kids = (((saved0[dash.phone.url].views || [])[0] || {}).cards || [])[1];
   const keyOf = (name) => {
-    const ov = ((kids && kids.cards) || []).find((k) => k && k.type === 'custom:casora-filter-overlay' && k.room === name);
+    const ov = ((kids && kids.cards) || []).find((k) => k && k.type === 'custom:hestara-filter-overlay' && k.room === name);
     return (ov && ov.filter_category) || 'room_' + String(name).trim().toLowerCase().replace(/[^a-z0-9]+/g, '');
   };
 
@@ -128,28 +128,28 @@ try {
     ['desktop', { width: 1440, height: 900 }, dash.url + '/' + room.path],
     ['phone', { width: 393, height: 852, mobile: true, safari: true }, dash.phone.url + '/' + ((saved0[dash.phone.url].views[0] || {}).path || '0')],
   ]) {
-    const o = await open({ ...size, dark: true, theme: 'Casora' });
+    const o = await open({ ...size, dark: true, theme: 'Hestara' });
     const pg = o.page; usePage(pg);
     await dashboard(pg, url, 3);
     if (label === 'phone') {
       const hero = (saved0[dash.url].views.find((v) => v.path === room.path).cards || [])[0];
       const key = keyOf((hero && typeof hero.name === 'string' && hero.name.indexOf('[[[') < 0 ? hero.name : null) || room.title);
-      await pg.evaluate((k) => window._casoraFilter && window._casoraFilter.set(k), key);
+      await pg.evaluate((k) => window._hestaraFilter && window._hestaraFilter.set(k), key);
       await pg.waitForTimeout(2500);
     }
     const tap = async (p) => { if (size.mobile) await pg.touchscreen.tap(p.x, p.y); else await pg.mouse.click(p.x, p.y); };
-    // The two new tiles: casora_light with lights [B, A].
+    // The two new tiles: hestara_light with lights [B, A].
     const tileInfo = () => pg.evaluate(([A, B]) => window.__pierce('button-card').filter((b) => {
       const c = b._config || {}; const v = c.variables || {};
-      return [].concat(c.template || []).includes('casora_light') && Array.isArray(v.lights) && v.lights.join() === [B, A].join()
+      return [].concat(c.template || []).includes('hestara_light') && Array.isArray(v.lights) && v.lights.join() === [B, A].join()
         && b.getBoundingClientRect().width > 0;
     }).map((b) => {
       const card = b.shadowRoot.querySelector('ha-card'); const cs = getComputedStyle(card);
       const r = b.getBoundingClientRect();
       return { entity: (b._config || {}).entity || null, state: ((b.shadowRoot.querySelector('#state') || {}).textContent || '').trim(),
-        active: cs.getPropertyValue('--casora-active-overlay-opacity').trim() === '1', ic: cs.getPropertyValue('--casora-icon-color-current').trim(), x: r.x + r.width / 2, y: r.y + r.height / 2 };
+        active: cs.getPropertyValue('--hestara-active-overlay-opacity').trim() === '1', ic: cs.getPropertyValue('--hestara-icon-color-current').trim(), x: r.x + r.width / 2, y: r.y + r.height / 2 };
     }), [A, B]);
-    // The phone layout takes only tiles with a device (a tile without one counts as not set up, casora-panel.js).
+    // The phone layout takes only tiles with a device (a tile without one counts as not set up, hestara-panel.js).
     const want = label === 'phone' ? 1 : 2;
     let ti = [];
     for (let i = 0; i < 20 && ti.length < want; i++) { ti = await tileInfo(); if (ti.length < want) await pg.waitForTimeout(500); }
@@ -166,7 +166,7 @@ try {
 
     // Popup of the tile with device A → tap the first lamp row (B) → its page keeps the order B, A with B marked.
     const rows = () => pg.evaluate(() => {
-      const e = window.casoraPopup && window.casoraPopup.element; if (!e || !e.hasAttribute('open')) return null;
+      const e = window.hestaraPopup && window.hestaraPopup.element; if (!e || !e.hasAttribute('open')) return null;
       const vis = (x) => x && x.getBoundingClientRect().width > 0;
       return window.__pierce('.lps-rows .lps-row', e.shadowRoot).filter(vis).map((r) => {
         let d = null; try { d = JSON.parse(r.getAttribute('data-lps-tap') || 'null'); } catch (err) { d = null; }
@@ -189,7 +189,7 @@ try {
     const page2 = await until((r) => r.length === 0);
     await shot(label + '_lamp_page');
     if (process.env.R568_SHOTS) await pg.screenshot({ path: process.env.R568_SHOTS + '/r568-' + label + '-lamp.png' });
-    const hd = await pg.evaluate(() => { const e = window.casoraPopup.element; const b = e._headerBack && !e._headerBack.hidden ? e._headerBack.getBoundingClientRect() : null;
+    const hd = await pg.evaluate(() => { const e = window.hestaraPopup.element; const b = e._headerBack && !e._headerBack.hidden ? e._headerBack.getBoundingClientRect() : null;
       return { title: (e._headerTitle.textContent || '').replace(/\u200B/g, '').trim(), back: b ? { x: b.x + b.width / 2, y: b.y + b.height / 2 } : null }; });
     await check(label + ': lamp page lists no lamps (single-device page) and has ‹', Array.isArray(page2) && page2.length === 0 && !!hd.back, { page2, hd });
     if (hd.back) {
@@ -198,7 +198,7 @@ try {
       await check(label + ': ‹ leads back to the tile popup, in its order (' + nm(B) + ', ' + nm(A) + ')',
         list2 && list2[0].id === B && list2[1].id === A, list2 && list2.map((r) => r.id));
     }
-    await pg.evaluate(() => window.casoraPopup && window.casoraPopup.close && window.casoraPopup.close());
+    await pg.evaluate(() => window.hestaraPopup && window.hestaraPopup.close && window.hestaraPopup.close());
     await pg.context().close();
   }
 } catch (e) {

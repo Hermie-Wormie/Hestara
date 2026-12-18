@@ -2,7 +2,7 @@
 // open door as for all of them. Expected (wortliste, as groups say it elsewhere): „Alle geschlossen“, „2 geöffnet“,
 // „Alle geöffnet“, only tilted ones „2 gekippt“; a single contact keeps „Geöffnet“/„Geschlossen“; offline as before.
 //   node dev/unit/security_group_counts.mjs
-// @deckt: dashboards/casora/button_card_templates.json#casora_badge_contact_group
+// @deckt: dashboards/hestara/button_card_templates.json#hestara_badge_contact_group
 import fs from 'node:fs';
 import assert from 'node:assert/strict';
 
@@ -10,11 +10,11 @@ globalThis.window = globalThis;
 globalThis.document = { querySelector: () => null };
 globalThis.customElements = { whenDefined: () => new Promise(() => {}), get: () => null };
 const read = (p) => fs.readFileSync(new URL('../../' + p, import.meta.url), 'utf8');
-new Function(read('custom_components/casora/scripts/local/00-finder.js'))();
-window.CASORA_SETTINGS = {};
-const T = JSON.parse(read('dashboards/casora/button_card_templates.json'));
+new Function(read('custom_components/hestara/scripts/local/00-finder.js'))();
+window.HESTARA_SETTINGS = {};
+const T = JSON.parse(read('dashboards/hestara/button_card_templates.json'));
 const fn = (src) => new Function('states', 'entity', 'user', 'hass', 'variables', src.trim().replace(/^\[\[\[/, '').replace(/\]\]\]$/, ''));
-const nameOf = fn(T.casora_badge_contact_group.name);
+const nameOf = fn(T.hestara_badge_contact_group.name);
 const st = (state, dc, extra) => ({ state, attributes: { device_class: dc, ...(extra || {}) } });
 const D = ['binary_sensor.d1', 'binary_sensor.d2', 'binary_sensor.d3'];
 const sub = (states, ids) => {

@@ -1,8 +1,8 @@
-// @deckt: custom_components/casora/scripts/local/46-screensaver.js#wakeEntity,wakeScreen,wakePhase,wakeMsg,wakeEdge,screenSwitch,_screenOn,hide,nightSpot,nightHtml,wake,wakeNow,_wakeSync,vars
-// Wake on presence (46-screensaver.js): a binary_sensor picked in the Studio (casora_screensaver_wake) ends the
+// @deckt: custom_components/hestara/scripts/local/46-screensaver.js#wakeEntity,wakeScreen,wakePhase,wakeMsg,wakeEdge,screenSwitch,_screenOn,hide,nightSpot,nightHtml,wake,wakeNow,_wakeSync,vars
+// Wake on presence (46-screensaver.js): a binary_sensor picked in the Studio (hestara_screensaver_wake) ends the
 // screensaver when it turns on. By day Home shows, at night (22–5) only a dimmed clock. One subscribe_entities
 // subscription for that sensor, none while nothing is picked or on a phone; the outside API is
-// window.casoraScreensaver.wake(reason).
+// window.hestaraScreensaver.wake(reason).
 //   node dev/unit/screensaver_wake.mjs
 import assert from 'node:assert/strict';
 import fs from 'node:fs';
@@ -10,7 +10,7 @@ import vm from 'node:vm';
 import { loadSaverClock } from './lib/core_clock.mjs';
 
 const read = (p) => fs.readFileSync(new URL('../../' + p, import.meta.url), 'utf8');
-const SRC = read('custom_components/casora/scripts/local/46-screensaver.js');
+const SRC = read('custom_components/hestara/scripts/local/46-screensaver.js');
 let clock = Date.parse('2026-11-22T14:00:00');
 class FakeDate extends Date {
   constructor(...a) { if (a.length) super(...a); else super(clock); }
@@ -18,7 +18,7 @@ class FakeDate extends Date {
 }
 
 // A small page: one dashboard (hui-root), a hass with a connection that records subscriptions.
-const boot = ({ search = '?casora_saver=1', tablet = false, vars = {}, fully = null } = {}) => {
+const boot = ({ search = '?hestara_saver=1', tablet = false, vars = {}, fully = null } = {}) => {
   const subs = [], calls = [], pushed = [], timers = [];
   const el = () => {
     const e = { style: {}, children: [], attrs: {}, isConnected: true, innerHTML: '', removed: false,
@@ -36,12 +36,12 @@ const boot = ({ search = '?casora_saver=1', tablet = false, vars = {}, fully = n
   const hass = { states: { 'binary_sensor.hall_motion': { state: 'off', attributes: {} }, 'switch.tab_screen': { state: 'off', attributes: {} } },
     entities: { 'switch.tab_screen': { platform: 'fully_kiosk', translation_key: 'screen_on', area_id: 'hall' }, 'binary_sensor.hall_motion': { area_id: 'hall' } }, devices: {}, locale: { time_format: '24' }, themes: {},
     connection: conn, callService: (d, s, data) => { calls.push([d, s, data]); return Promise.resolve(); } };
-  const cfg = { views: [{ path: 'home', cards: [{ variables: Object.assign({ casora_screensaver_kind: 'wort' }, vars) }] }, { path: 'kitchen', cards: [] }] };
+  const cfg = { views: [{ path: 'home', cards: [{ variables: Object.assign({ hestara_screensaver_kind: 'wort' }, vars) }] }, { path: 'kitchen', cards: [] }] };
   const rootEl = { isConnected: true, lovelace: { editMode: false, config: cfg } };
   const doc = { nodeType: 9, hidden: false, body: el(), head: el(), getElementById: () => null, createElement: el, addEventListener() {},
     querySelector: (t) => (t === 'hui-root' ? rootEl : t === 'home-assistant' ? { hass } : null), querySelectorAll: () => [] };
-  const loc = { search, pathname: '/casora-dash/kitchen' };
-  const win = { matchMedia: () => ({ matches: false }), addEventListener() {}, dispatchEvent() {}, casoraIsWallTablet: () => tablet };
+  const loc = { search, pathname: '/hestara-dash/kitchen' };
+  const win = { matchMedia: () => ({ matches: false }), addEventListener() {}, dispatchEvent() {}, hestaraIsWallTablet: () => tablet };
   loadSaverClock(win);
   if (fully) win.fully = fully;
   win.document = doc;
@@ -51,18 +51,18 @@ const boot = ({ search = '?casora_saver=1', tablet = false, vars = {}, fully = n
   vm.createContext(box);
   vm.runInContext(SRC, box);
   const loop = timers[timers.length - 1];
-  return { S: win._casoraSaver, win, doc, cfg, hass, subs, calls, pushed, loop, loc };
+  return { S: win._hestaraSaver, win, doc, cfg, hass, subs, calls, pushed, loop, loc };
 };
 const tick = () => new Promise((ok) => setImmediate(ok));
 
 // Pure pieces.
 {
-  const { S } = boot({ search: '?casora_saver=0' });
+  const { S } = boot({ search: '?hestara_saver=0' });
   assert.equal(S.wakeEntity({}), '', 'nothing picked: off');
-  assert.equal(S.wakeEntity({ casora_screensaver_wake: 'binary_sensor.hall_motion' }), 'binary_sensor.hall_motion');
-  assert.equal(S.wakeEntity({ casora_screensaver_wake: 'light.hall' }), '', 'only binary sensors');
+  assert.equal(S.wakeEntity({ hestara_screensaver_wake: 'binary_sensor.hall_motion' }), 'binary_sensor.hall_motion');
+  assert.equal(S.wakeEntity({ hestara_screensaver_wake: 'light.hall' }), '', 'only binary sensors');
   assert.equal(S.wakeScreen({}), true, 'screen on by default');
-  assert.equal(S.wakeScreen({ casora_screensaver_wake_screen: false }), false);
+  assert.equal(S.wakeScreen({ hestara_screensaver_wake_screen: false }), false);
   assert.deepEqual([4, 5, 10, 11, 16, 17, 21, 22, 23, 0].map(S.wakePhase),
     ['night', 'morning', 'morning', 'day', 'day', 'evening', 'evening', 'night', 'night', 'night']);
   const id = 'binary_sensor.hall_motion';
@@ -97,7 +97,7 @@ const tick = () => new Promise((ok) => setImmediate(ok));
   assert.match(h, /opacity:\.3/);
   assert.deepEqual(S.nightSpot(t0), S.nightSpot(t0 + 9 * 60000), 'stands still within ten minutes');
   assert.notDeepEqual(S.nightSpot(t0), S.nightSpot(t0 + 10 * 60000), 'moves after ten');
-  assert.equal(S.vars({ views: [{ cards: [{ variables: { casora_screensaver_wake: id, casora_screensaver_wake_screen: false } }] }] }).casora_screensaver_wake_screen, false);
+  assert.equal(S.vars({ views: [{ cards: [{ variables: { hestara_screensaver_wake: id, hestara_screensaver_wake_screen: false } }] }] }).hestara_screensaver_wake_screen, false);
 }
 
 // Nothing picked: no subscription at all (idle cost zero).
@@ -105,20 +105,20 @@ const tick = () => new Promise((ok) => setImmediate(ok));
   const p = boot();
   p.loop(); p.loop();
   assert.equal(p.subs.length, 0, 'no pick, no subscription');
-  assert.equal(typeof p.win.casoraScreensaver.wake, 'function', 'outside API');
-  assert.equal(p.win.casoraScreensaver.wake('doorbell'), false, 'nothing on show');
+  assert.equal(typeof p.win.hestaraScreensaver.wake, 'function', 'outside API');
+  assert.equal(p.win.hestaraScreensaver.wake('doorbell'), false, 'nothing on show');
 }
 
-// A phone (not a wall tablet, no ?casora_saver=1): never subscribes.
+// A phone (not a wall tablet, no ?hestara_saver=1): never subscribes.
 {
-  const p = boot({ search: '', tablet: false, vars: { casora_screensaver_wake: 'binary_sensor.hall_motion' } });
+  const p = boot({ search: '', tablet: false, vars: { hestara_screensaver_wake: 'binary_sensor.hall_motion' } });
   p.loop();
   assert.equal(p.subs.length, 0, 'phone: no subscription');
 }
 
 // A wall tablet with a pick: one subscription for that entity only; by day the saver ends and Home shows.
 {
-  const p = boot({ search: '', tablet: true, vars: { casora_screensaver_wake: 'binary_sensor.hall_motion' } });
+  const p = boot({ search: '', tablet: true, vars: { hestara_screensaver_wake: 'binary_sensor.hall_motion' } });
   p.loop(); p.loop();
   await tick();
   assert.equal(p.subs.length, 1, 'exactly one subscription, also after more ticks');
@@ -131,7 +131,7 @@ const tick = () => new Promise((ok) => setImmediate(ok));
   fire('off');
   fire('on');
   assert.equal(p.S.shown(), false, 'off → on ends the screensaver');
-  assert.deepEqual([...p.pushed], ['/casora-dash/home'], 'and goes to Home');
+  assert.deepEqual([...p.pushed], ['/hestara-dash/home'], 'and goes to Home');
   assert.deepEqual(JSON.parse(JSON.stringify(p.calls)), [['switch', 'turn_on', { entity_id: 'switch.tab_screen' }]], 'Fully Kiosk screen on');
   assert.equal(p.S._lastWake.reason, 'presence');
   // The sensor stays on: no new edge, nothing happens.
@@ -146,10 +146,10 @@ const tick = () => new Promise((ok) => setImmediate(ok));
   assert.equal(p.S.shown(), true, 'stays through the idle loop (no screensaver time needed)');
   fire('off'); fire('on');
   assert.equal(p.S.shown(), true, 'a second wake keeps the night clock');
-  assert.equal(p.win.casoraScreensaver.wake('doorbell'), true, 'the outside wake ends it');
+  assert.equal(p.win.hestaraScreensaver.wake('doorbell'), true, 'the outside wake ends it');
   assert.equal(p.S.shown(), false);
   // The pick goes: the subscription ends, nothing new.
-  p.cfg.views[0].cards[0].variables.casora_screensaver_wake = '';
+  p.cfg.views[0].cards[0].variables.hestara_screensaver_wake = '';
   p.loop();
   assert.equal(p.subs[0].closed, true, 'unsubscribed');
   assert.equal(p.subs.length, 1);
@@ -158,7 +158,7 @@ const tick = () => new Promise((ok) => setImmediate(ok));
 // The screen switch is left alone when the Studio switch is off.
 {
   clock = Date.parse('2026-11-22T09:00:00');
-  const p = boot({ search: '', tablet: true, vars: { casora_screensaver_wake: 'binary_sensor.hall_motion', casora_screensaver_wake_screen: false } });
+  const p = boot({ search: '', tablet: true, vars: { hestara_screensaver_wake: 'binary_sensor.hall_motion', hestara_screensaver_wake_screen: false } });
   p.loop();
   await tick();
   p.S.show(p.cfg);
@@ -172,7 +172,7 @@ const tick = () => new Promise((ok) => setImmediate(ok));
 // Review 26.11.: a tablet in use is left alone. No screensaver on show: only after the screensaver time untouched.
 {
   clock = Date.parse('2026-11-23T10:00:00');
-  const p = boot({ search: '', tablet: true, vars: { casora_screensaver: '5', casora_screensaver_wake: 'binary_sensor.hall_motion' } });
+  const p = boot({ search: '', tablet: true, vars: { hestara_screensaver: '5', hestara_screensaver_wake: 'binary_sensor.hall_motion' } });
   p.loop();
   await tick();
   const fire = (s) => p.subs[0].cb({ c: { 'binary_sensor.hall_motion': { '+': { s } } } });
@@ -183,7 +183,7 @@ const tick = () => new Promise((ok) => setImmediate(ok));
   assert.equal(p.S.shown(), false);
   assert.equal(p.calls.length, 0, 'no screen switch either');
   clock += 3 * 60000; fire('off'); fire('on');
-  assert.deepEqual([...p.pushed], ['/casora-dash/home'], 'idle past the screensaver time: Home');
+  assert.deepEqual([...p.pushed], ['/hestara-dash/home'], 'idle past the screensaver time: Home');
   // A camera's live picture opened from the screensaver: the viewer's own motion does not close it.
   clock += 60000;
   p.S.show(p.cfg);
@@ -214,7 +214,7 @@ const tick = () => new Promise((ok) => setImmediate(ok));
   const log = [];
   let bright = 180;
   const fully = { turnScreenOn: () => log.push('on'), getScreenBrightness: () => bright, setScreenBrightness: (b) => { bright = b; log.push('b' + b); } };
-  const p = boot({ search: '', tablet: true, vars: { casora_screensaver_wake: 'binary_sensor.hall_motion' }, fully });
+  const p = boot({ search: '', tablet: true, vars: { hestara_screensaver_wake: 'binary_sensor.hall_motion' }, fully });
   p.S.show(p.cfg);
   assert.equal(p.S.wakeNow(new Date(clock)), 'night');
   assert.deepEqual(log, ['b8', 'on'], 'dimmed first, then on');
@@ -223,13 +223,13 @@ const tick = () => new Promise((ok) => setImmediate(ok));
   assert.equal(bright, 180, 'brightness back after the night clock');
   // Fully without brightness calls: the screen stays as it is at night.
   const log2 = [];
-  const q = boot({ search: '', tablet: true, vars: { casora_screensaver_wake: 'binary_sensor.hall_motion' }, fully: { turnScreenOn: () => log2.push('on') } });
+  const q = boot({ search: '', tablet: true, vars: { hestara_screensaver_wake: 'binary_sensor.hall_motion' }, fully: { turnScreenOn: () => log2.push('on') } });
   q.S.show(q.cfg);
   q.S.wakeNow(new Date(clock));
   assert.deepEqual(log2, [], 'cannot dim: not switched on');
   assert.equal(q.S.shown(), true, 'the night clock still shows');
   // Only the integration's switch: at night it stays off (a full backlight is no night clock); by day it goes on.
-  const r = boot({ search: '', tablet: true, vars: { casora_screensaver_wake: 'binary_sensor.hall_motion' } });
+  const r = boot({ search: '', tablet: true, vars: { hestara_screensaver_wake: 'binary_sensor.hall_motion' } });
   r.S.show(r.cfg);
   r.S.wakeNow(new Date(clock));
   assert.equal(r.calls.length, 0, 'night: switch left off');

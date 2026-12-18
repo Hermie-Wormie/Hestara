@@ -11,7 +11,7 @@ import os
 import re
 import sys
 
-ROOT = os.path.join(os.path.dirname(__file__), "..", "..", "custom_components", "casora")
+ROOT = os.path.join(os.path.dirname(__file__), "..", "..", "custom_components", "hestara")
 FILES = [
     "translations/dashboard/phrases/fr.json",
     "translations/panel/fr.json",

@@ -1,7 +1,7 @@
 #!/bin/sh
-# Ein Test-HA für Casora („casora-test“, Port 8124, im Docker: tools/ha-docker.sh) mit drei Zuständen:
+# Ein Test-HA für Hestara („hestara-test“, Port 8124, im Docker: tools/ha-docker.sh) mit drei Zuständen:
 #   arbeit – Testhaus mit Hemma-Dashboards und Einstellungen (Entwicklung, dev/e2e)
-#   frisch – wie ein neuer Nutzer: nur Hemma-Dashboards, nichts von Casora eingerichtet
+#   frisch – wie ein neuer Nutzer: nur Hemma-Dashboards, nichts von Hestara eingerichtet
 #   demo   – neutrales englisches Demo-Haus für README-/Website-Bilder
 #   stress – wie „frisch“ + erfundenes Stresshaus (dev/stress/stress_fixture.py: 15 Räume mit langen
 #            Namen, 36 Szenen, 30 Lichter, Schlösser/Kameras/Medien …) für dev/qa/alles.mjs
@@ -16,42 +16,42 @@
 # Zusätze: --no-wait (Wechsel/sync: starten, aber nicht auf „bereit“ warten – dann „wait“),
 #   sync --if-changed (nur neu starten, wenn sich der eingespielte Stand seit dem letzten
 #   Start geändert hat oder das HA nicht läuft), sync --no-restart (nur einspielen).
-# HA-Version: CASORA_HA_VERSION (z. B. 2026.11.0b0 oder beta), sonst die Standardversion von tools/ha-venv.sh.
-# Ohne Docker: CASORA_HA_BACKEND=venv (HA Core aus der venv, tools/ha-venv.sh).
+# HA-Version: HESTARA_HA_VERSION (z. B. 2026.11.0b0 oder beta), sonst die Standardversion von tools/ha-venv.sh.
+# Ohne Docker: HESTARA_HA_BACKEND=venv (HA Core aus der venv, tools/ha-venv.sh).
 # „Bereit“ heißt: manifest.json antwortet, dann dev/qa/bereit.mjs (Anmeldung, WebSocket,
-# HA-Zustand RUNNING, einige Sekunden ohne Aufbau-Ereignisse, Casora-Befehl antwortet).
+# HA-Zustand RUNNING, einige Sekunden ohne Aufbau-Ereignisse, Hestara-Befehl antwortet).
 # Geht das nicht (kein node/Zugang), wie früher 15 s Pause.
 #
 # „arbeit“ und „demo“ werden beim Verlassen gesichert, „frisch“ und „stress“ verworfen
 # (stress hat keine eigene Sicherung – es entsteht bei jedem Wechsel neu aus frisch.tgz).
 # Die Test-Fixture (echtes Haus, anonymisiert) kommt NIE in „demo“ – dort wird die
-# neutrale aus dev/demo/demo_fixture.py erzeugt. Ablage: ~/casora-haus/
+# neutrale aus dev/demo/demo_fixture.py erzeugt. Ablage: ~/hestara-haus/
 set -e
-H="$HOME/casora-haus"
+H="$HOME/hestara-haus"
 CFG="$H/config"
 AKTIV="$H/aktiv"
 REPO="$(cd "$(dirname "$0")/.." && pwd)"
 now=$(cat "$AKTIV" 2>/dev/null || echo "?")
-HAV="$REPO/tools/ha-${CASORA_HA_BACKEND:-docker}.sh"
-ha_start() { HA_NAME=casora-test "$HAV" start "$CFG" 8124 "${CASORA_HA_VERSION:-}" >/dev/null; }
+HAV="$REPO/tools/ha-${HESTARA_HA_BACKEND:-docker}.sh"
+ha_start() { HA_NAME=hestara-test "$HAV" start "$CFG" 8124 "${HESTARA_HA_VERSION:-}" >/dev/null; }
 
 sync_repo() {
   cd "$REPO"
   python3 tools/build-i18n.py >/dev/null
   uv run --python 3.14 tools/build-panel-i18n.py >/dev/null
-  rsync -a --delete --exclude __pycache__ --exclude panel/casora-studio.js custom_components/casora/ "$CFG/custom_components/casora/"
+  rsync -a --delete --exclude __pycache__ --exclude panel/hestara-studio.js custom_components/hestara/ "$CFG/custom_components/hestara/"
   if [ "$(cat "$AKTIV")" = "demo" ]; then
-    rsync -a --exclude __pycache__ --exclude fixture.json dev/casora_mock/ "$CFG/custom_components/casora_mock/"
-    (cd /tmp && python3 "$REPO/dev/demo/demo_fixture.py" "$CFG/custom_components/casora_mock/fixture.json" >/dev/null)
+    rsync -a --exclude __pycache__ --exclude fixture.json dev/hestara_mock/ "$CFG/custom_components/hestara_mock/"
+    (cd /tmp && python3 "$REPO/dev/demo/demo_fixture.py" "$CFG/custom_components/hestara_mock/fixture.json" >/dev/null)
     python3 "$REPO/dev/demo/demo_fixture.py" --dashboards "$CFG" >/dev/null
   else
-    rsync -a --exclude __pycache__ --exclude stress.json dev/casora_mock/ "$CFG/custom_components/casora_mock/"
+    rsync -a --exclude __pycache__ --exclude stress.json dev/hestara_mock/ "$CFG/custom_components/hestara_mock/"
   fi
   # Stresshaus nur im Zustand „stress“; sonst eine alte Datei sicher entfernen.
   if [ "$(cat "$AKTIV")" = "stress" ]; then
-    python3 "$REPO/dev/stress/stress_fixture.py" "$CFG/custom_components/casora_mock/stress.json" >/dev/null
+    python3 "$REPO/dev/stress/stress_fixture.py" "$CFG/custom_components/hestara_mock/stress.json" >/dev/null
   else
-    rm -f "$CFG/custom_components/casora_mock/stress.json"
+    rm -f "$CFG/custom_components/hestara_mock/stress.json"
   fi
 }
 
@@ -61,7 +61,7 @@ GELADEN="$H/geladen"   # „<zustand> <prüfsumme>“ des Stands, den das laufen
 
 # Prüfsumme des eingespielten Stands (Inhalt, nicht Zeitstempel).
 tree_hash() {
-  (cd "$CFG/custom_components" && find casora casora_mock -type f ! -path '*/__pycache__/*' -print0 2>/dev/null \
+  (cd "$CFG/custom_components" && find hestara hestara_mock -type f ! -path '*/__pycache__/*' -print0 2>/dev/null \
     | LC_ALL=C sort -z | xargs -0 shasum 2>/dev/null | shasum | cut -c1-40)
 }
 
@@ -74,7 +74,7 @@ wait_up() {
     echo "(Bereitschaft nicht prüfbar – feste Pause 15 s)"; /bin/sleep 15
   fi
   [ -f "$GELADEN.neu" ] && mv "$GELADEN.neu" "$GELADEN"
-  echo "casora-test bereit: $(cat "$AKTIV")"
+  echo "hestara-test bereit: $(cat "$AKTIV")"
 }
 
 NOWAIT=0; IFCHANGED=0; NORESTART=0

@@ -1,7 +1,7 @@
 // @zustand: arbeit
 // @parallel: ui
-// @deckt: custom_components/casora/tanken.py custom_components/casora/scripts/local/12-tanken.js#FUEL,price,K.device,K.carSensor,K.watch,K.html,K.viewHtml,K.openFor,info,K.advice,carInfo,adviceFor,COLORS
-// Neu (Casora 1.2): Tanken im Auto-Popup. Erwartet: Mit eingerichtetem Tankerkönig steht direkt unter
+// @deckt: custom_components/hestara/tanken.py custom_components/hestara/scripts/local/12-tanken.js#FUEL,price,K.device,K.carSensor,K.watch,K.html,K.viewHtml,K.openFor,info,K.advice,carInfo,adviceFor,COLORS
+// Neu (Hestara 1.2): Tanken im Auto-Popup. Erwartet: Mit eingerichtetem Tankerkönig steht direkt unter
 // dem Tankbalken die Zeile „Tanken · ab X,XXX €“; Antippen zeigt im selben Popup die Ansicht „Tanken“
 // (Zurück-Knopf, Empfehlung bzw. in der Lernphase der Hinweis „Die Empfehlung kommt, sobald genug Preise
 // gesammelt sind, in etwa N Tagen“, Typischer Tag, Am günstigsten, Karte, Umschalter
@@ -21,15 +21,15 @@
 // Preise, zwei am selben Ort, eine zu, mehrere am Rand) für HA-Karte und Punktkarte.
 // Der Tank-Sensor wird nur im Browser untergeschoben (erfundene Stationen), nichts wird in HA gespeichert.
 // v3 (31.10.2026): the car popup's section „Tank“ holds the row „Tanken“ (a list row with page „tanken“, no own
-// .casora-tank-row wrapper). Since 01.11.2026 the fill level stands in the dial only (no „Tankstand“ row any more).
+// .hestara-tank-row wrapper). Since 01.11.2026 the fill level stands in the dial only (no „Tankstand“ row any more).
 import zlib from 'node:zlib';
-import { open, casoraDashboards, dashboard, studioDashboard, studio, check, need, finish, fakeStates, usePage, plateLabels } from './lib.mjs';
+import { open, hestaraDashboards, dashboard, studioDashboard, studio, check, need, finish, fakeStates, usePage, plateLabels } from './lib.mjs';
 
-const all = await casoraDashboards();
+const all = await hestaraDashboards();
 const desk = all.find((d) => !d.mobile && d.url === 'qa-arbeit') || all.find((d) => !d.mobile);
-await need('ein Casora-Dashboard', desk, all.map((d) => d.url));
+await need('ein Hestara-Dashboard', desk, all.map((d) => d.url));
 
-const SID = 'sensor.casora_tanken_qa_testauto_e10';
+const SID = 'sensor.hestara_tanken_qa_testauto_e10';
 // Mittelpunkt: Frankfurt am Main (öffentlicher Ort, Testhaus liegt auf 0/0); Lage je Station aus x/y.
 const CENTER = [50.11, 8.682];
 const stations = [
@@ -77,7 +77,7 @@ const routeLogos = (pg) => pg.route(LOGO_URLS, (r) => {
   return r.fulfill({ status: /domain=shell\.de/.test(u) ? 404 : 200, contentType: 'image/png', body: /domain=shell\.de/.test(u) ? png(16, 16) : png(128, 128) });
 });
 const logoState = (pg) => pg.evaluate(async () => {
-  const s = window.casoraPopup && window.casoraPopup.surface;
+  const s = window.hestaraPopup && window.hestaraPopup.surface;
   const all = () => window.__pierce('.ct-logo', s).filter((e) => e.getBoundingClientRect().height > 0);
   for (let i = 0; i < 40 && all().some((e) => { const m = e.querySelector('img'); return m && !m.complete; }); i++) await new Promise((r) => setTimeout(r, 150));
   await new Promise((r) => setTimeout(r, 400));
@@ -98,7 +98,7 @@ const sensor = (dev, extra) => ({ state: '1.689', attributes: { car_device_id: d
   radius_km: 5, center: CENTER, updated: new Date().toISOString(), count: stations.length, stations, error: null, ...extra } });
 // Karte „In der Nähe“: wartet, bis die HA-Karte geladen oder aufgegeben ist; misst Ebene, Punktkarte und Pillen.
 const mapState = (pg) => pg.evaluate(async () => {
-  const s = window.casoraPopup && window.casoraPopup.surface;
+  const s = window.hestaraPopup && window.hestaraPopup.surface;
   const one = (q) => window.__pierce(q, s)[0] || null;
   for (let i = 0; i < 80; i++) {
     const l = one('.ct-hamap');
@@ -124,7 +124,7 @@ const mapState = (pg) => pg.evaluate(async () => {
     window.__qaMapEl = m;
     if (m && m.leafletMap) {
       const lm = m.leafletMap;
-      const sensor = Object.entries(document.querySelector('home-assistant').hass.states).find(([k, x]) => x && k.startsWith('sensor.casora_tanken_qa_'))[1];
+      const sensor = Object.entries(document.querySelector('home-assistant').hass.states).find(([k, x]) => x && k.startsWith('sensor.hestara_tanken_qa_'))[1];
       const st = sensor.attributes.stations;
       const best = st.find((x) => x.o);
       const p = lm.latLngToContainerPoint([best.lat, best.lng]), c = lm.latLngToContainerPoint(sensor.attributes.center);
@@ -140,7 +140,7 @@ const mapState = (pg) => pg.evaluate(async () => {
     } else if (m && m._engine && m._engine._map && m._engine._map.project) {
       // HA 2026.10: ha-map zeichnet direkt mit MapLibre (Längengrad zuerst).
       const ml = m._engine._map;
-      const sensor = Object.entries(document.querySelector('home-assistant').hass.states).find(([k, x]) => x && k.startsWith('sensor.casora_tanken_qa_'))[1];
+      const sensor = Object.entries(document.querySelector('home-assistant').hass.states).find(([k, x]) => x && k.startsWith('sensor.hestara_tanken_qa_'))[1];
       const st = sensor.attributes.stations;
       const best = st.find((x) => x.o);
       const ce = sensor.attributes.center;
@@ -162,7 +162,7 @@ const mapState = (pg) => pg.evaluate(async () => {
 
 // Geometrie der sichtbaren Karte (HA-Karte, sonst Punktkarte): Fläche, Kreis, Standort, Punkte, Pillen (Bildschirm-Pixel).
 const geom = (pg, which) => pg.evaluate((which) => {
-  const s = window.casoraPopup && window.casoraPopup.surface;
+  const s = window.hestaraPopup && window.hestaraPopup.surface;
   const one = (q) => window.__pierce(q, s)[0] || null;
   const svg = which === 'ha' ? one('svg.ct-hamap-pins') : one('svg.ct-map');
   if (!svg) return null;
@@ -199,13 +199,13 @@ const mount = (pg) => pg.evaluate(async () => {
     conn.__qaSend = conn.sendMessagePromise.bind(conn);
     conn.sendMessagePromise = (m) => (m && m.type === 'call_service' ? Promise.resolve({}) : conn.__qaSend(m));
   }
-  const C = window._casoraCar;
+  const C = window._hestaraCar;
   const anchor = C && C.id(null, 'reichweite_kombiniert', 'sensor');
   if (!anchor) return null;
   if (window.__qaTile) window.__qaTile.remove();
   const old = window.__pierce('button-card').find((b) => { const r = b.getBoundingClientRect(); return r.width > 120 && r.width < 420 && r.height > 60 && r.top > 100; });
   const el = document.createElement('button-card');
-  el.setConfig({ type: 'custom:button-card', template: 'casora_car', entity: anchor, name: 'Auto' });
+  el.setConfig({ type: 'custom:button-card', template: 'hestara_car', entity: anchor, name: 'Auto' });
   el.hass = ha.hass;
   if (old) old.parentNode.insertBefore(el, old); else document.body.appendChild(el);
   window.__qaTile = el;
@@ -213,61 +213,61 @@ const mount = (pg) => pg.evaluate(async () => {
   return { anchor, dev: (ha.hass.entities[anchor] || {}).device_id || null };
 });
 const openPopup = async (pg) => {
-  await pg.evaluate(() => { if (window._casoraTank) window._casoraTank.leave(true); if (window.casoraPopup) window.casoraPopup.close(); });
+  await pg.evaluate(() => { if (window._hestaraTank) window._hestaraTank.leave(true); if (window.hestaraPopup) window.hestaraPopup.close(); });
   await pg.waitForTimeout(600);
   await pg.evaluate(() => {
     const el = window.__qaTile;
     el.hass = document.querySelector('home-assistant').hass;
     el.addEventListener('hass-action', (ev) => { const act = ev.detail && ev.detail.config && (ev.detail.config.icon_tap_action || ev.detail.config.tap_action);
-      if (act && act.casora_popup && window.casoraPopup) { ev.stopPropagation(); window.casoraPopup.open(act.casora_popup); } }, { capture: true, once: true });
+      if (act && act.hestara_popup && window.hestaraPopup) { ev.stopPropagation(); window.hestaraPopup.open(act.hestara_popup); } }, { capture: true, once: true });
     // Seit 1.3 (Bündel schlank) fehlt icon_tap_action, wo sie dasselbe Popup öffnet: ein Tipp aufs Symbol löst dann die tap_action aus.
     el._handleAction({ detail: { action: 'tap' } }, { isIcon: !!el._hasIconActions });
   });
   for (let i = 0; i < 30; i++) {
-    if (await pg.evaluate(() => !!(window.casoraPopup && window.casoraPopup.surface) && window.__pierce('.hui-srow', window.casoraPopup.surface).length > 0)) break;
+    if (await pg.evaluate(() => !!(window.hestaraPopup && window.hestaraPopup.surface) && window.__pierce('.hui-srow', window.hestaraPopup.surface).length > 0)) break;
     await pg.waitForTimeout(250);
   }
   await pg.waitForTimeout(900);
 };
-const ROW_SEL = '.casora-tank-row, [data-casora-page^="tanken"]';
+const ROW_SEL = '.hestara-tank-row, [data-hestara-page^="tanken"]';
 const popup = (pg) => pg.evaluate((ROW_SEL) => {
-  const s = window.casoraPopup && window.casoraPopup.surface;
+  const s = window.hestaraPopup && window.hestaraPopup.surface;
   if (!s) return null;
   const P = (q) => window.__pierce(q, s).filter((e) => e.getBoundingClientRect().height > 0);
   const txt = (e) => e.textContent.replace(/\s+/g, ' ').trim();
   const row = P(ROW_SEL)[0];
   // v2: the tank slider; v3: the fill level row of the section „Tank“ right above „Tanken“.
-  const bar = P('.hui-sl, [data-casora-axis]')[0] || P('.hui-srow').find((e) => /^(Tankstand|Ladestand)/.test(txt(e)));
-  const sr = window.casoraPopup.element.shadowRoot;
+  const bar = P('.hui-sl, [data-hestara-axis]')[0] || P('.hui-srow').find((e) => /^(Tankstand|Ladestand)/.test(txt(e)));
+  const sr = window.hestaraPopup.element.shadowRoot;
   return {
     row: row ? txt(row.querySelector('.hui-srow') || row) : null,
     rowTop: row ? row.getBoundingClientRect().top : null,
     barBottom: bar ? bar.getBoundingClientRect().bottom : null,
     firstRowTop: (P('.hui-srow').filter((e) => !e.closest(ROW_SEL) && e !== bar)[0] || { getBoundingClientRect: () => ({ top: null }) }).getBoundingClientRect().top,
-    view: P('.casora-tank-view').length ? txt(P('.casora-tank-view')[0]) : null,
+    view: P('.hestara-tank-view').length ? txt(P('.hestara-tank-view')[0]) : null,
     title: sr.querySelector('.header-title').textContent,
     back: !!sr.querySelector('.header-back:not([hidden])'),
     seg: P('.ct-seg .hui-sg').map(txt),
     segOn: P('.ct-seg .hui-sg.on').map(txt),
     list: P('.ct-list .hui-srow').map(txt),
     map: P('.ct-map').length, top: P('.ct-top > div').length, day: P('.ct-day').length, scale: P('.ct-scale').length,
-    // Typischer Tag (1.2): Säulen als casora-chart (18 Stunden, Skala rechts), Etikett in Versalien.
-    dayBars: (() => { const c = P('.ct-day casora-chart')[0]; return c && c.shadowRoot ? c.shadowRoot.querySelectorAll('path[d*="Q"]').length : 0; })(),
+    // Typischer Tag (1.2): Säulen als hestara-chart (18 Stunden, Skala rechts), Etikett in Versalien.
+    dayBars: (() => { const c = P('.ct-day hestara-chart')[0]; return c && c.shadowRoot ? c.shadowRoot.querySelectorAll('path[d*="Q"]').length : 0; })(),
     dayLabel: (() => { const l = P('.ct-day > div')[0]; return l ? [l.textContent, getComputedStyle(l).textTransform, getComputedStyle(l).fontSize] : null; })(),
   };
 }, ROW_SEL);
 // Kopfzeile A (1.3): Zurück-Knopf neben dem Titel statt darüber, Statuszeile im Kopf gehört zur Ansicht.
 const head = (pg) => pg.evaluate(() => {
-  const sr = window.casoraPopup && window.casoraPopup.element && window.casoraPopup.element.shadowRoot;
+  const sr = window.hestaraPopup && window.hestaraPopup.element && window.hestaraPopup.element.shadowRoot;
   if (!sr) return null;
   const R = (q) => { const e = sr.querySelector(q); if (!e || e.hidden) return null; const r = e.getBoundingClientRect(); return r.width ? r : null; };
   const b = R('.header-back'), t = R('.header-title'), s = R('.header-status');
   const apart = (a, c) => !a || !c || a.right <= c.left || c.right <= a.left || a.bottom <= c.top || c.bottom <= a.top;
   const st = sr.querySelector('.header-status');
-  return { soft: window.casoraPopup.element.hasAttribute('soft'), back: !!b, free: apart(b, t) && apart(b, s), status: st && !st.hidden ? st.textContent.replace(/\s+/g, ' ').trim() : '' };
+  return { soft: window.hestaraPopup.element.hasAttribute('soft'), back: !!b, free: apart(b, t) && apart(b, s), status: st && !st.hidden ? st.textContent.replace(/\s+/g, ' ').trim() : '' };
 });
 const tap = (pg, sel) => pg.evaluate((sel) => {
-  const s = window.casoraPopup && window.casoraPopup.surface;
+  const s = window.hestaraPopup && window.hestaraPopup.surface;
   const el = window.__pierce(sel, s).find((e) => e.getBoundingClientRect().height > 0);
   if (!el) return false;
   el.dispatchEvent(new MouseEvent('click', { bubbles: true, composed: true }));
@@ -275,14 +275,14 @@ const tap = (pg, sel) => pg.evaluate((sel) => {
 }, sel);
 
 for (const vp of [{ name: 'Desktop', width: 1440, height: 900 }, { name: 'Handy', width: 393, height: 852, mobile: true }]) {
-  const { page } = await open({ width: vp.width, height: vp.height, mobile: !!vp.mobile, dark: process.env.R89_DARK === '1', theme: 'Casora' });
+  const { page } = await open({ width: vp.width, height: vp.height, mobile: !!vp.mobile, dark: process.env.R89_DARK === '1', theme: 'Hestara' });
   usePage(page);
   await dashboard(page, vp.mobile ? (all.find((d) => d.mobile && d.url === desk.url + '-mobile') || desk).url : desk.url);
   const car = await mount(page);
   await need(vp.name + ': Auto im Testhaus', car && car.dev, car);
 
   // Ohne Einrichtung: keine Zeile (auch echte Tank-Sensoren des Test-HA ausblenden).
-  const real = await page.evaluate(() => Object.keys(document.querySelector('home-assistant').hass.states).filter((k) => k.startsWith('sensor.casora_tanken_')));
+  const real = await page.evaluate(() => Object.keys(document.querySelector('home-assistant').hass.states).filter((k) => k.startsWith('sensor.hestara_tanken_')));
   const none = Object.fromEntries(real.concat([SID]).map((k) => [k, null]));
   await fakeStates(page, none, { sticky: true });
   await openPopup(page);
@@ -318,7 +318,7 @@ for (const vp of [{ name: 'Desktop', width: 1440, height: 900 }, { name: 'Handy'
   // Markenlogos (1.2): JET und ARAL bekommen ihr Logo (Adresse aus 12-tanken.js), freie Tankstellen die Zapfsäule.
   const logos = await page.evaluate(() => window.__pierce('img').map((i) => i.getAttribute('src') || '').filter((u) => /s2\/favicons|Aral_Logo/.test(u)));
   await check(vp.name + ': Markenlogos für JET und ARAL', logos.some((u) => /domain=jet\.de/.test(u)) && logos.some((u) => /Aral_Logo/.test(u)), logos.slice(0, 4));
-  if (process.env.R89_BILD) await page.screenshot({ path: `${process.env.CASORA_OUT}/r89_${vp.name.replace(/\W+/g, '_')}_logos.png` });
+  if (process.env.R89_BILD) await page.screenshot({ path: `${process.env.HESTARA_OUT}/r89_${vp.name.replace(/\W+/g, '_')}_logos.png` });
   await tap(page, '.ct-seg .hui-sg:nth-child(3)');
   await page.waitForTimeout(400);
   p = await popup(page);
@@ -337,7 +337,7 @@ for (const vp of [{ name: 'Desktop', width: 1440, height: 900 }, { name: 'Handy'
   // Logos: Marken mit Zusatz → Bild; Platzhalter, Ladefehler und Stationen ohne Logo → Zapfsäule (nie Kürzel), alle gleich groß.
   {
     await routeLogos(page);
-    await page.evaluate(() => { if (window._casoraTank) for (const k of Object.keys(window._casoraTank.seen)) delete window._casoraTank.seen[k]; });
+    await page.evaluate(() => { if (window._hestaraTank) for (const k of Object.keys(window._hestaraTank.seen)) delete window._hestaraTank.seen[k]; });
     await fakeStates(page, { ...none, [SID]: sensor(car.dev, { typical: null, low: null, high: null, days: 2, learn_days_left: 5, center: null,
       stations: logoStations, count: logoStations.length }) }, { sticky: true });
     await openPopup(page);
@@ -352,9 +352,9 @@ for (const vp of [{ name: 'Desktop', width: 1440, height: 900 }, { name: 'Handy'
     await check(vp.name + ': Logo lädt nicht → Zapfsäule', wiro && wiro.kind === 'pumpe' && !wiro.img && wiro.text === '', wiro);
     await check(vp.name + ': Stationen ohne Logo zeigen die Zapfsäule, nie Kürzel', frei && frei.kind === 'pumpe' && frei.text === '' && th && th.kind === 'pumpe' && th.text === '', { frei, th });
     const sizes = L.map((x) => x.size.join('x'));
-    // Form wie die übrigen Popup-Symbole (--casora-soft-icon-radius): im Casora-Design abgerundetes Quadrat (14.10.2026).
-    const want = await page.evaluate(() => { const p = window.casoraPopup.element; return (getComputedStyle(p).getPropertyValue('--casora-soft-icon-radius') || '').trim(); });
-    // The list rows and the cheapest cards have slots of their own size (row slot: --casora-soft-icon-size): equal within each.
+    // Form wie die übrigen Popup-Symbole (--hestara-soft-icon-radius): im Hestara-Design abgerundetes Quadrat (14.10.2026).
+    const want = await page.evaluate(() => { const p = window.hestaraPopup.element; return (getComputedStyle(p).getPropertyValue('--hestara-soft-icon-radius') || '').trim(); });
+    // The list rows and the cheapest cards have slots of their own size (row slot: --hestara-soft-icon-size): equal within each.
     const listSizes = new Set(L.filter((x) => x.list).map((x) => x.size.join('x'))), cardSizes = new Set(L.filter((x) => !x.list).map((x) => x.size.join('x')));
     await check(vp.name + ': Logos in der Liste gleich groß und in ihrem Platz, in den Kacheln gleich groß, Form wie die übrigen Symbole',
       L.length >= 10 && L.filter((x) => x.list).length === logoStations.length && listSizes.size === 1 && cardSizes.size <= 1
@@ -362,10 +362,10 @@ for (const vp of [{ name: 'Desktop', width: 1440, height: 900 }, { name: 'Handy'
       && new Set(L.map((x) => x.radius)).size === 1 && (want ? L[0].radius === want : L[0].radius === '50%'), { sizes, slot: L.filter((x) => x.list && !x.slot).map((x) => x.name), radius: [...new Set(L.map((x) => x.radius))], want });
     // Neu zeichnen (Umschalter): bekannte Ergebnisse sofort, kein Zwischenzustand.
     await tap(page, '.ct-seg .hui-sg:nth-child(2)');
-    const again = await page.evaluate(() => window.__pierce('.ct-list .ct-logo', window.casoraPopup.surface).map((e) => [e.dataset.logo, (e.querySelector('img') || { style: {} }).style.opacity || '']));
+    const again = await page.evaluate(() => window.__pierce('.ct-list .ct-logo', window.hestaraPopup.surface).map((e) => [e.dataset.logo, (e.querySelector('img') || { style: {} }).style.opacity || '']));
     await check(vp.name + ': nach dem Umschalten sofort Logo bzw. Zapfsäule (kein Flackern)',
       again.length === logoStations.length && again.every(([k, o]) => k !== 'bild' || o === '1') && again.filter(([k]) => k === 'pumpe').length === 4, again);
-    if (process.env.R89_BILD) await page.screenshot({ path: `${process.env.CASORA_OUT}/r89_${vp.name.replace(/\W+/g, '_')}_logo_szene.png` });
+    if (process.env.R89_BILD) await page.screenshot({ path: `${process.env.HESTARA_OUT}/r89_${vp.name.replace(/\W+/g, '_')}_logo_szene.png` });
     await page.unroute(LOGO_URLS);
   }
 
@@ -378,29 +378,29 @@ for (const vp of [{ name: 'Desktop', width: 1440, height: 900 }, { name: 'Handy'
   await check(vp.name + ': Empfehlung mit Preis-Skala und Typischem Tag', p && p.scale === 1 && p.day === 1 && /Empfehlung/.test(p.view)
     && /Tief/.test(p.view) && /jetzt 1,69 €/.test(p.view) && /Hoch/.test(p.view) && !/Die Empfehlung kommt/.test(p.view), p && p.view);
   // 1.3 (Entscheidung B, Abschnittsüberschriften): „Typischer Tag“ ist eine Überschrift 17/700 in Satzschreibung, keine Versalien mehr.
-  // v3 (§6): the heading follows the theme's heading tokens (--casora-h15-*): 13 px capitals in the v3 popup.
-  await check(vp.name + ': Typischer Tag als casora-chart (18 Säulen), Überschrift „Typischer Tag · Ø 14 Tage“ im Überschriften-Stil',
+  // v3 (§6): the heading follows the theme's heading tokens (--hestara-h15-*): 13 px capitals in the v3 popup.
+  await check(vp.name + ': Typischer Tag als hestara-chart (18 Säulen), Überschrift „Typischer Tag · Ø 14 Tage“ im Überschriften-Stil',
     p && p.dayBars === 18 && p.dayLabel && /Typischer Tag · Ø 14 Tage/.test(p.dayLabel[0])
     && ((p.dayLabel[1] === 'none' && p.dayLabel[2] === '17px') || (p.dayLabel[1] === 'uppercase' && p.dayLabel[2] === '13px')), p && [p.dayBars, p.dayLabel]);
   // 1.2.1 (D1, D3): Etiketten in Empfehlung und „Typischer Tag“ 20/18 vom Kartenrand; Ø-Wert mit zwei Nachkommastellen.
   const pl = await plateLabels(page);
   // „Typischer Tag“ ist seit 1.3 keine Versalien-Etikette mehr (plateLabels findet nur Versalien): Abstand direkt messen.
-  const ty = await page.evaluate(() => { const c = window.__pierce('.ct-day', window.casoraPopup.surface)[0]; const l = c && c.querySelector(':scope > div > span');
+  const ty = await page.evaluate(() => { const c = window.__pierce('.ct-day', window.hestaraPopup.surface)[0]; const l = c && c.querySelector(':scope > div > span');
     if (!l) return null; const a = c.getBoundingClientRect(), b = l.getBoundingClientRect(); const rg = document.createRange(); rg.selectNodeContents(l.firstChild); const t = rg.getBoundingClientRect();
     return { t: l.textContent, dx: Math.round(b.left - a.left), dy: Math.round(t.top - a.top) }; });
   if (ty) pl.push(ty);
   const em = pl.find((l) => /^(Heute|Morgen|Guter Zeitpunkt)/.test(l.t)); // Wortlaut hängt von der Uhrzeit ab („Heute ab 19 Uhr“, „Heute“, „Morgen ab …“)
   await check(vp.name + ': Etiketten „Heute ab …“ und „Typischer Tag“ 20/18 vom Kartenrand', ty && em && ty.dx === 20 && ty.dy === 18 && em.dx === 20 && em.dy === 18, pl);
-  const dayVal = await page.evaluate(() => { const c = window.__pierce('.ct-day casora-chart', window.casoraPopup.surface)[0];
+  const dayVal = await page.evaluate(() => { const c = window.__pierce('.ct-day hestara-chart', window.hestaraPopup.surface)[0];
     if (!c || !c.shadowRoot) return null;
     const w = document.createTreeWalker(c.shadowRoot, NodeFilter.SHOW_TEXT); const t = []; let n;
     while ((n = w.nextNode())) if (n.parentNode.nodeName !== 'STYLE') t.push(n.data);
     return t.join(' ').replace(/\s+/g, ' '); });
   await check(vp.name + ': „Typischer Tag“ mit zwei Nachkommastellen (1,65 statt 1,649)', dayVal && /1,6\d\s*€/.test(dayVal) && !/1,\d{3}/.test(dayVal), dayVal && dayVal.slice(0, 120));
   if (process.env.R89_BILD) {
-    await page.evaluate(() => { const d = window.__pierce('.ct-day', window.casoraPopup.surface)[0]; if (d) d.scrollIntoView({ block: 'center' }); });
+    await page.evaluate(() => { const d = window.__pierce('.ct-day', window.hestaraPopup.surface)[0]; if (d) d.scrollIntoView({ block: 'center' }); });
     await page.waitForTimeout(600);
-    await page.screenshot({ path: `${process.env.CASORA_OUT}/r89_${vp.name.replace(/\W+/g, '_')}_typischer_tag.png` });
+    await page.screenshot({ path: `${process.env.HESTARA_OUT}/r89_${vp.name.replace(/\W+/g, '_')}_typischer_tag.png` });
   }
   // Karte: HA-Karte geladen (Ebene deckt die Punktkarte, Pillen an den Koordinaten) oder Rückfall auf die Punktkarte.
   const ms = await mapState(page);
@@ -420,10 +420,10 @@ for (const vp of [{ name: 'Desktop', width: 1440, height: 900 }, { name: 'Handy'
     // Umschalten zeichnet die Ansicht neu – die Karte bleibt dieselbe (kein Neuladen).
     await tap(page, '.ct-seg .hui-sg:nth-child(2)');
     await page.waitForTimeout(500);
-    const same = await page.evaluate(() => { const l = window.__pierce('.ct-hamap', window.casoraPopup.surface)[0]; return !!l && l.querySelector('ha-map') === window.__qaMapEl && l.dataset.state === 'ok'; });
+    const same = await page.evaluate(() => { const l = window.__pierce('.ct-hamap', window.hestaraPopup.surface)[0]; return !!l && l.querySelector('ha-map') === window.__qaMapEl && l.dataset.state === 'ok'; });
     await check(vp.name + ': Karte bleibt beim Umschalten erhalten', same);
     // Umschalten wirkt auch auf die Karte: „Nächste“ hebt die nächsten Stationen hervor, „Offen“ blendet geschlossene aus.
-    const pinTexts = () => page.evaluate(() => { const l = window.__pierce('.ct-hamap', window.casoraPopup.surface)[0]; return l ? [...l.querySelectorAll('svg.ct-hamap-pins .ct-pin text')].map((t) => t.textContent).sort().join('|') + '#' + l.querySelectorAll('svg.ct-hamap-pins circle.ct-dot').length : null; });
+    const pinTexts = () => page.evaluate(() => { const l = window.__pierce('.ct-hamap', window.hestaraPopup.surface)[0]; return l ? [...l.querySelectorAll('svg.ct-hamap-pins .ct-pin text')].map((t) => t.textContent).sort().join('|') + '#' + l.querySelectorAll('svg.ct-hamap-pins circle.ct-dot').length : null; });
     await tap(page, '.ct-seg .hui-sg:nth-child(1)'); await page.waitForTimeout(500);
     const pCheap = await pinTexts();
     await tap(page, '.ct-seg .hui-sg:nth-child(3)'); await page.waitForTimeout(500);
@@ -460,9 +460,9 @@ for (const vp of [{ name: 'Desktop', width: 1440, height: 900 }, { name: 'Handy'
     await checkA(vp.name + ' Punktkarte, viele Stationen', gp, { dots: gp && gp.center ? crowd.map((x) => [gp.center[0] + x.x * sc, gp.center[1] - x.y * sc]) : [], r: fr }, null);
     await check(vp.name + ' Punktkarte: quadratisch, Mitte = Mitte der Fläche (±1 px)', gp && gp.center && Math.abs(gp.area.w - gp.area.h) <= 1
       && Math.abs(gp.center[0] - (gp.area.x + gp.area.w / 2)) <= 1 && Math.abs(gp.center[1] - (gp.area.y + gp.area.h / 2)) <= 1, gp && { area: gp.area, center: gp.center });
-    if (process.env.R89_BILD) await page.screenshot({ path: `${process.env.CASORA_OUT}/r89_${vp.name.replace(/\W+/g, '_')}_punktkarte_viele.png` });
+    if (process.env.R89_BILD) await page.screenshot({ path: `${process.env.HESTARA_OUT}/r89_${vp.name.replace(/\W+/g, '_')}_punktkarte_viele.png` });
   }
-  if (process.env.R89_BILD) await page.screenshot({ path: `${process.env.CASORA_OUT}/r89_${vp.name.replace(/\W+/g, '_')}_karte.png` });
+  if (process.env.R89_BILD) await page.screenshot({ path: `${process.env.HESTARA_OUT}/r89_${vp.name.replace(/\W+/g, '_')}_karte.png` });
   // Kartendienst gestört (Kacheln blockiert): Punktkarte bleibt sichtbar, keine leere Fläche.
   if (!vp.mobile) {
     await fakeStates(page, { ...none, [SID]: sensor(car.dev, { typical, low: 1.649, high: 1.749, days: 14, learn_days_left: 0 }) }, { sticky: true });
@@ -475,14 +475,14 @@ for (const vp of [{ name: 'Desktop', width: 1440, height: 900 }, { name: 'Handy'
       fb.state === 'fehler' && !fb.visible && fb.box && fb.box.h > 100 && fb.fallbackPins.length === 4, fb);
     await page.unroute('**/api/map_tiles/**');
   }
-  await page.evaluate(() => { if (window._casoraTank) window._casoraTank.leave(true); if (window.casoraPopup) window.casoraPopup.close(); });
+  await page.evaluate(() => { if (window._hestaraTank) window._hestaraTank.leave(true); if (window.hestaraPopup) window.hestaraPopup.close(); });
   await page.context().browser().close();
 }
 
 // Studio › Einstellungen › Tanken
 const sd = await studioDashboard();
 await need('ein Dashboard fürs Studio', sd);
-const { page } = await open({ width: 1600, height: 1000, theme: 'Casora', dark: false });
+const { page } = await open({ width: 1600, height: 1000, theme: 'Hestara', dark: false });
 usePage(page);
 await studio(page, sd);
 await page.evaluate(() => window.__panel()._csOpenPage('n-wx', 'nb-fuel'));
@@ -500,8 +500,8 @@ await check('Studio: Abschnitt „Tanken“ unter Einstellungen', /Tanken/.test(
 // 08.10.2026: Das neue Studio hat eigene Listen (Einstellungs-Menü, Suche) – dort fehlte „Tanken“.
 {
   const fs = await import('node:fs');
-  const b = fs.readFileSync(new URL('../../../custom_components/casora/panel/casora-panel-b.js', import.meta.url), 'utf8');
-  const m = fs.readFileSync(new URL('../../../custom_components/casora/panel/casora-panel-b-mehr.js', import.meta.url), 'utf8');
+  const b = fs.readFileSync(new URL('../../../custom_components/hestara/panel/hestara-panel-b.js', import.meta.url), 'utf8');
+  const m = fs.readFileSync(new URL('../../../custom_components/hestara/panel/hestara-panel-b-mehr.js', import.meta.url), 'utf8');
   await check('Studio: „Tanken“ im Einstellungs-Menü und in der Suche des neuen Studios', /\["fuel", "Fuel prices"/.test(b) && /\["fuel", "Fuel prices"/.test(m));
 }
 await check('Studio: Link zur Registrierung', st.link === 'https://onboarding.tankerkoenig.de/', st.link);

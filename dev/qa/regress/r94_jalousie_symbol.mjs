@@ -4,30 +4,30 @@
 // anderes Symbol (cover_open/cover_closed) als der große Ring im Popup-Kopf und die Kachel
 // (cover_open1/cover_closed1). Erwartet: Kachel und Ring zeigen dasselbe Symbol wie die Zeile,
 // in Lage-Stufen (100 offen, 70 cover_80, 50 cover_60, 30 cover_40, 0 zu), auch „Position“ –
-// Desktop und Handy (WebKit), Casora-Design.
+// Desktop und Handy (WebKit), Hestara-Design.
 // v3 (31.10.2026, popup-richtlinien-v3 §3/§4.8): the head has no symbol ring any more and the position is the dial
 // (no slider symbol); the symbol that remains in the popup is the row's. Checked: tile and rows show the same symbol
 // for every position; a single blind has no row of itself (#35) and its popup opens with the position dial.
-import { open, casoraDashboard, dashboard, fakeStates, check, need, finish, usePage } from './lib.mjs';
+import { open, hestaraDashboard, dashboard, fakeStates, check, need, finish, usePage } from './lib.mjs';
 
 const has = (x, t) => JSON.stringify(x).includes(`"${t}"`);
-const dash = await casoraDashboard((d) => has(d.config, 'casora_cover'));
-await need('Casora-Dashboard mit Jalousie-Kachel (Desktop + Handy)', dash && dash.phone && has(dash.phone.config, 'casora_cover'));
+const dash = await hestaraDashboard((d) => has(d.config, 'hestara_cover'));
+await need('Hestara-Dashboard mit Jalousie-Kachel (Desktop + Handy)', dash && dash.phone && has(dash.phone.config, 'hestara_cover'));
 // Desktop: Ansicht mit einer einzelnen Jalousie (ohne covers-Liste), sonst irgendeine mit Jalousie-Kachel.
 // Eine einzelne Jalousie hat seit #35 keine Zeile mit sich selbst: dort zählen Ring und „Position“.
-const single = (v) => /"template":"casora_cover","entity":"cover\./.test(JSON.stringify(v));
-const dview = dash.config.views.find((v) => has(v, 'casora_cover') && single(v)) || dash.config.views.find((v) => has(v, 'casora_cover'));
-const pview = dash.phone.config.views.find((v) => has(v, 'casora_cover'));
+const single = (v) => /"template":"hestara_cover","entity":"cover\./.test(JSON.stringify(v));
+const dview = dash.config.views.find((v) => has(v, 'hestara_cover') && single(v)) || dash.config.views.find((v) => has(v, 'hestara_cover'));
+const pview = dash.phone.config.views.find((v) => has(v, 'hestara_cover'));
 
 // Sichtbare Jalousie-Kachel: Entität und (Gruppe) ihre Jalousien.
 const find = (page) => page.evaluate(() => {
-  const b = window.__pierce('button-card').find((b) => [].concat(b._config?.template || []).includes('casora_cover')
+  const b = window.__pierce('button-card').find((b) => [].concat(b._config?.template || []).includes('hestara_cover')
     && /^cover\./.test(b._config?.entity || '') && b.getBoundingClientRect().width > 0);
   return b ? [b._config.entity].concat((b._config.variables && b._config.variables.covers) || []) : null;
 });
 const pick = (page, id) => page.evaluate((id) => {
   const name = (s) => { const m = decodeURIComponent(String(s || '')).match(/(cover_[a-z0-9]+|curtain-[a-z]+|door-[a-z]+|window-shade-[a-z]+)/); return m ? m[1] : null; };
-  const b = window.__pierce('button-card').find((b) => [].concat(b._config?.template || []).includes('casora_cover') && b._config?.entity === id && b.getBoundingClientRect().width > 0);
+  const b = window.__pierce('button-card').find((b) => [].concat(b._config?.template || []).includes('hestara_cover') && b._config?.entity === id && b.getBoundingClientRect().width > 0);
   if (!b) return null;
   b.scrollIntoView({ block: 'center' });
   const img = b.shadowRoot && b.shadowRoot.querySelector('img');
@@ -47,7 +47,7 @@ const popup = (page) => page.evaluate(() => {
   }).filter(Boolean);
   const sl = window.__pierce('.hui-sl-ic').filter(vis)[0];
   const pos = sl ? name(dec(getComputedStyle(sl).webkitMaskImage + ' ' + getComputedStyle(sl).backgroundImage)) : null;
-  const stage = window.__pierce('[data-casora-stage="S3"]').filter(vis).length;
+  const stage = window.__pierce('[data-hestara-stage="S3"]').filter(vis).length;
   return { ring, row: rows[0] || null, n: rows.length, pos, stage };
 });
 
@@ -63,8 +63,8 @@ for (const [vp, url] of [
   ['Handy', dash.phone.url + '/' + (pview.path || dash.phone.config.views.indexOf(pview))],
 ]) {
   const phone = vp === 'Handy';
-  const { page } = await open(phone ? { width: 393, height: 852, dark: false, theme: 'Casora', mobile: true, safari: true }
-    : { width: 1440, height: 900, dark: false, theme: 'Casora', scale: 1 });
+  const { page } = await open(phone ? { width: 393, height: 852, dark: false, theme: 'Hestara', mobile: true, safari: true }
+    : { width: 1440, height: 900, dark: false, theme: 'Hestara', scale: 1 });
   usePage(page);
   await dashboard(page, url, 3);
   const ids = await find(page);

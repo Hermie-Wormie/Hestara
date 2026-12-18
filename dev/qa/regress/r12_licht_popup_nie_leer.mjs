@@ -2,17 +2,17 @@
 // Gemeldet: Das Licht-Popup war leer, wenn die Mitglieder der Lichtgruppe fehlten
 // (umbenannt/gelöscht). Erwartet: das Popup zeigt immer mindestens eine Zeile – notfalls
 // die Gruppe selbst oder die Hinweiszeile „Gerät fehlt“ (nie nur der Kopf). Fehlende Mitglieder werden nur im Browser „entfernt“.
-import { open, casoraDashboard, dashboard, cards, fakeStates, check, need, finish } from './lib.mjs';
+import { open, hestaraDashboard, dashboard, cards, fakeStates, check, need, finish } from './lib.mjs';
 
-const dash = await casoraDashboard((d) => /"casora_light"/.test(JSON.stringify(d.config)));
-await need('Casora-Dashboard mit Licht-Kachel', dash);
-const view = dash.config.views.find((v) => /"casora_light"/.test(JSON.stringify(v))) || dash.config.views[0];
+const dash = await hestaraDashboard((d) => /"hestara_light"/.test(JSON.stringify(d.config)));
+await need('Hestara-Dashboard mit Licht-Kachel', dash);
+const view = dash.config.views.find((v) => /"hestara_light"/.test(JSON.stringify(v))) || dash.config.views[0];
 const { page } = await open();
 await dashboard(page, dash.url + '/' + (view.path || '0'));
 
-const light = async () => (await cards(page, 'casora_light'))[0];
+const light = async () => (await cards(page, 'hestara_light'))[0];
 const popupRows = () => page.evaluate(() => {
-  const pop = window.__pierce('casora-popup').find((p) => { const r = p.getBoundingClientRect(); return r.width > 0 && r.height > 0; });
+  const pop = window.__pierce('hestara-popup').find((p) => { const r = p.getBoundingClientRect(); return r.width > 0 && r.height > 0; });
   if (!pop) return null;
   // Zeilen: Gerätezeilen oder – seit 1.0.3 – die Hinweiszeile „Gerät fehlt“ (.se-row) statt einer leeren Fläche.
   const inner = window.__pierce('button-card, hui-tile-card, hui-entities-card, .se-row', pop.shadowRoot || pop)

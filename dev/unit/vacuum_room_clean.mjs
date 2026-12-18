@@ -1,6 +1,6 @@
-// @deckt: custom_components/casora/scripts/local/02-devices.js#casoraVacRooms,goLabel,startedRooms
+// @deckt: custom_components/hestara/scripts/local/02-devices.js#hestaraVacRooms,goLabel,startedRooms
 // Clean single rooms (owner 08.12.2026, „Diesen Raum saugen“). Which vacuum maps which HA area and which rooms it is
-// cleaning comes from sensor.casora_vacuum_rooms (vacuum_rooms.py). The vacuum popup's room chips start
+// cleaning comes from sensor.hestara_vacuum_rooms (vacuum_rooms.py). The vacuum popup's room chips start
 // vacuum.clean_area („Küche + Flur saugen“); while a room clean runs the tile says „Wohnzimmer · läuft“ and the popup's
 // pill „Stopp“ (return_to_base); the bell says „Wohnzimmer gesaugt“. A robot that supports CLEAN_AREA but has no rooms:
 // the Studio hint (needsMapping). No room-head badge (dropped by the owner, 08.12.2026). Made-up devices and names.
@@ -18,9 +18,9 @@ const hass = {
 };
 const window = {};
 globalThis.document = { querySelector: (s) => (s === 'home-assistant' ? { hass } : null) };
-const src = read('custom_components/casora/scripts/local/02-devices.js');
+const src = read('custom_components/hestara/scripts/local/02-devices.js');
 new Function('window', 'document', cut(src, '// ── Clean one room', '// ── Notifications'))(window, globalThis.document);
-const R = window.casoraVacRooms;
+const R = window.hestaraVacRooms;
 assert.ok(R, 'module loaded');
 
 const FULL = 4 | 8 | 16 | 4096 | 8192 | 16384;
@@ -33,7 +33,7 @@ set({ 'vacuum.robo': vac('docked'), [R.SENSOR]: sensor({}) });
 assert.equal(R.needsMapping(hass.states, 'vacuum.robo'), true);
 assert.deepEqual(R.areasOf(hass.states, 'vacuum.robo'), []);
 set({ 'vacuum.robo': vac('docked') });
-assert.equal(R.needsMapping(hass.states, 'vacuum.robo'), false, 'without Casora\'s sensor no hint');
+assert.equal(R.needsMapping(hass.states, 'vacuum.robo'), false, 'without Hestara\'s sensor no hint');
 set({ 'vacuum.old': vac('docked', 4 | 8 | 16 | 4096 | 8192), [R.SENSOR]: sensor({}) });
 assert.equal(R.needsMapping(hass.states, 'vacuum.old'), false);
 set({ 'vacuum.robo': vac('docked'), [R.SENSOR]: sensor({ 'vacuum.robo': ['living', 'kitchen'] }) });
@@ -56,8 +56,8 @@ set({ 'vacuum.robo': vac('cleaning'), [R.SENSOR]: sensor({ 'vacuum.robo': ['livi
 assert.equal(R.tileWord(hass, 'vacuum.robo', true), 'Wohnzimmer +2');
 assert.equal(R.tileWord(hass, 'vacuum.robo'), '3 Räume · läuft');
 // The tile asks for the phone form below 768 px (the dashboard's phone breakpoint).
-const T = JSON.parse(read('dashboards/casora/button_card_templates.json'));
-assert.ok(/tileWord\(hass, entity\?\.entity_id, [^)]*matchMedia(?:\?\.)?\('\(max-width: 767px\)'\)\.matches/.test(T.casora_vacuum.state_display), 'tile: phone form below 768 px');
+const T = JSON.parse(read('dashboards/hestara/button_card_templates.json'));
+assert.ok(/tileWord\(hass, entity\?\.entity_id, [^)]*matchMedia(?:\?\.)?\('\(max-width: 767px\)'\)\.matches/.test(T.hestara_vacuum.state_display), 'tile: phone form below 768 px');
 set({ 'vacuum.robo': vac('docked'), [R.SENSOR]: sensor({ 'vacuum.robo': ['living'] }, { 'vacuum.robo': { areas: ['living'], at: now } }) });
 assert.deepEqual(R.activeAreas(hass.states, 'vacuum.robo'), []);
 assert.equal(R.tileWord(hass, 'vacuum.robo'), '');
@@ -86,14 +86,14 @@ assert.deepEqual(R.runAreas(hass.states, 'vacuum.robo', t0, t0 + 600e3), ['kitch
 set({ [R.SENSOR]: sensor({}, {}, { 'vacuum.robo': [{ areas: ['kitchen'], at: at(-5000) }, { areas: [], at: at(1200e3) }] }) });
 assert.deepEqual(R.runAreas(hass.states, 'vacuum.robo', t0, t0 + 1800e3), [], 'then the whole home: no room words');
 
-// The bell uses it (casora-core.js) and keeps the old words as the fallback.
-const core = read('custom_components/casora/scripts/casora-core.js');
+// The bell uses it (hestara-core.js) and keeps the old words as the fallback.
+const core = read('custom_components/hestara/scripts/hestara-core.js');
 assert.ok(/VR\.doneText\(hass, VR\.runAreas\(hass\.states, id, d\.start, d\.when\)\)/.test(core) && /rooms \|\| name \+ ' hat fertig gereinigt'/.test(core),
   'bell: room words with the old fallback');
 
 // Every language has the new words.
 for (const l of ['en', 'es', 'fr', 'it', 'nl', 'pl', 'pt', 'nb']) {
-  const P = JSON.parse(read('custom_components/casora/translations/dashboard/phrases/' + l + '.json'));
+  const P = JSON.parse(read('custom_components/hestara/translations/dashboard/phrases/' + l + '.json'));
   const pats = P.patterns.map((p) => p[0]);
   for (const k of ['^(\\d+) Räume saugen$', '^(.+) saugen$', '^(.+) gesaugt$', '^(.+) und (.+) gesaugt$']) assert.ok(pats.includes(k), l + ': ' + k);
   assert.ok(pats.indexOf('^(\\d+) Räume saugen$') < pats.indexOf('^(.+) saugen$'), l + ': the count before the plain pattern');

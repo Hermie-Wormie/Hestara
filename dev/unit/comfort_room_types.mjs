@@ -1,4 +1,4 @@
-// @deckt: custom_components/casora/scripts/local/01-basis.js#casoraComfortLevel,casoraComfortWord,casoraComfortBands,casoraComfortType,casoraComfortAutoType,casoraComfortOf,casoraComfortHighSince,custom_components/casora/panel/casora-panel-personal.js,custom_components/casora/settings.py
+// @deckt: custom_components/hestara/scripts/local/01-basis.js#hestaraComfortLevel,hestaraComfortWord,hestaraComfortBands,hestaraComfortType,hestaraComfortAutoType,hestaraComfortOf,hestaraComfortHighSince,custom_components/hestara/panel/hestara-panel-personal.js,custom_components/hestara/settings.py
 // #202: comfort rating by room type (01-basis.js): the defaults table, level and word per type on both sides of
 // every limit, the room name matcher (German and English, umlauts), outdoor without a rating, the bathroom's
 // duration rule, the Studio's values over the defaults, Home rating each room by its own type, and the settings
@@ -9,16 +9,16 @@ import fs from 'node:fs';
 import assert from 'node:assert/strict';
 
 const ROOT = new URL('../../', import.meta.url).pathname;
-const src = fs.readFileSync(ROOT + 'custom_components/casora/scripts/local/01-basis.js', 'utf8');
-const a = src.indexOf('window.casoraComfortLevel = function'), b = src.indexOf('window.casoraComfortColor = function');
-const c = src.indexOf('window.casoraComfortWord = function'), e = src.indexOf('\n};', c) + 3;
-const avg = src.slice(src.indexOf('window.casoraAvgState = function'), a);
+const src = fs.readFileSync(ROOT + 'custom_components/hestara/scripts/local/01-basis.js', 'utf8');
+const a = src.indexOf('window.hestaraComfortLevel = function'), b = src.indexOf('window.hestaraComfortColor = function');
+const c = src.indexOf('window.hestaraComfortWord = function'), e = src.indexOf('\n};', c) + 3;
+const avg = src.slice(src.indexOf('window.hestaraAvgState = function'), a);
 const w = {};
 new Function('window', avg + src.slice(a, b) + src.slice(c, e))(w);
-const L = w.casoraComfortLevel, W = w.casoraComfortWord, T = w.casoraComfortTable;
+const L = w.hestaraComfortLevel, W = w.hestaraComfortWord, T = w.hestaraComfortTable;
 
 // The table: every type of the Studio, outdoor without bands, standard = the scale before #202.
-assert.deepEqual(w.casoraComfortTypes, ['wohnen', 'schlafen', 'bad', 'kueche', 'nebenraum', 'keller', 'aussen', 'standard']);
+assert.deepEqual(w.hestaraComfortTypes, ['wohnen', 'schlafen', 'bad', 'kueche', 'nebenraum', 'keller', 'aussen', 'standard']);
 assert.equal(T.aussen, null, 'outdoor: no bands');
 assert.deepEqual(T.standard, { temp_ideal_min: 19, temp_ideal_max: 24, temp_low: 17, temp_high: 26, hum_ideal_min: 40, hum_ideal_max: 60, hum_low: 30, hum_high: 70 });
 const pick = (t, ...k) => k.map((f) => T[t][f]);
@@ -28,7 +28,7 @@ assert.deepEqual(pick('bad', 'temp_ideal_min', 'temp_ideal_max', 'temp_low', 'hu
 assert.deepEqual(pick('kueche', 'temp_ideal_min', 'temp_ideal_max', 'hum_ideal_max', 'hum_sustain'), [19, 22, 60, 60]);
 assert.deepEqual(pick('nebenraum', 'temp_ideal_min', 'temp_ideal_max', 'temp_low'), [16, 21, 15]);
 assert.deepEqual(pick('keller', 'temp_ideal_min', 'temp_ideal_max', 'temp_low', 'temp_soft_low', 'hum_ideal_min', 'hum_ideal_max', 'hum_high'), [10, 18, 3, 8, 45, 60, 70]);
-for (const t of w.casoraComfortTypes.filter((x) => T[x])) for (const f of w.casoraComfortFields) assert.ok(Number.isFinite(T[t][f]), t + ' ' + f);
+for (const t of w.hestaraComfortTypes.filter((x) => T[x])) for (const f of w.hestaraComfortFields) assert.ok(Number.isFinite(T[t][f]), t + ' ' + f);
 
 // Level and word per type at its limits, both sides (°C, % rH). [value, level, word].
 const temp = (type, rows) => rows.forEach(([v, lv, word]) => {
@@ -73,7 +73,7 @@ assert.equal(W('temp', 21, '°C'), 'Angenehm');
 assert.equal(W('temp', 18, '°C', null), 'Kühl');
 
 // The room name matcher: German and English, any case, umlauts and ß, first rule wins.
-const M = w.casoraComfortAutoType;
+const M = w.hestaraComfortAutoType;
 const expect = {
   schlafen: ['Schlafzimmer', 'SCHLAFZIMMER', 'Elternschlafzimmer', 'Kinderschlafzimmer', 'Bedroom', 'Master Bedroom', 'guest bedroom'],
   bad: ['Bad', 'Badezimmer', 'Gästebad', 'Bad OG', 'Bathroom', 'Guest bathroom', 'Dusche', 'Duschbad', 'Shower room'],
@@ -108,26 +108,26 @@ const hass = {
   devices: { dev_b: { area_id: 'sz' } },
   areas: { wz: { name: 'Wohnzimmer' }, sz: { name: 'Schlafzimmer' }, gt: { name: 'Garten' }, kl: { name: 'Raum K', icon: 'mdi:wine' } },
 };
-const Ty = w.casoraComfortType;
+const Ty = w.hestaraComfortType;
 assert.equal(Ty('Schlafzimmer'), 'schlafen');
 assert.equal(Ty({ room: 'Studio', entity: 'sensor.qa_t_b', hass }), 'schlafen', 'room without a type → device area');
 assert.equal(Ty({ room: 'Studio', entity: 'sensor.qa_t_a', hass }), 'wohnen', 'room without a type → own area');
 assert.equal(Ty({ room: 'Küche', entity: 'sensor.qa_t_b', hass }), 'kueche', 'the room name wins over the area');
-w.CASORA_SETTINGS = { climate: { rooms: { 'studio': 'keller', 'Wohnzimmer': 'schlafen', 'Kaputt': 'quatsch' } } };
+w.HESTARA_SETTINGS = { climate: { rooms: { 'studio': 'keller', 'Wohnzimmer': 'schlafen', 'Kaputt': 'quatsch' } } };
 assert.equal(Ty('Studio'), 'keller', 'Studio choice, case-insensitive');
 assert.equal(Ty({ room: 'Raum X', entity: 'sensor.qa_t_a', hass }), 'schlafen', 'Studio choice for the HA area');
 assert.equal(Ty('Kaputt'), 'standard', 'unknown stored type is ignored');
 // The Studio's values over the defaults (only these fields, numbers only); the rest stays the default.
-w.CASORA_SETTINGS = { climate: { types: { schlafen: { temp_ideal_max: 21.5, temp_low: 'x', hum_high: '' } } } };
-const B = w.casoraComfortBands({ type: 'schlafen' });
+w.HESTARA_SETTINGS = { climate: { types: { schlafen: { temp_ideal_max: 21.5, temp_low: 'x', hum_high: '' } } } };
+const B = w.hestaraComfortBands({ type: 'schlafen' });
 assert.equal(B.temp_ideal_max, 21.5); assert.equal(B.temp_low, 16); assert.equal(B.hum_high, 70);
 assert.equal(W('temp', 21, '°C', 'Schlafzimmer'), 'Angenehm', 'own ideal up to 21.5');
 assert.equal(W('temp', 21, '°C', 'Wohnzimmer'), 'Angenehm');
-w.CASORA_SETTINGS = {};
+w.HESTARA_SETTINGS = {};
 assert.equal(W('temp', 21, '°C', 'Schlafzimmer'), 'Warm', 'bedroom at 21 °C is warm');
 
-// A badge's rating (casoraComfortOf): the room's type rates the room's (averaged) reading …
-const Of = w.casoraComfortOf;
+// A badge's rating (hestaraComfortOf): the room's type rates the room's (averaged) reading …
+const Of = w.hestaraComfortOf;
 const ent = (id) => hass.states[id];
 assert.deepEqual(Of('temp', hass, ent('sensor.qa_t_a'), { room_name: 'Schlafzimmer' }), { level: 1, word: 'Warm', type: 'schlafen', none: false });
 assert.deepEqual(Of('temp', hass, ent('sensor.qa_t_a'), { room_name: 'Wohnzimmer' }), { level: 0, word: 'Angenehm', type: 'wohnen', none: false });
@@ -164,12 +164,12 @@ assert.deepEqual(Of('temp', plain, plain.states['sensor.qa_1'], { room_name: 'Zu
 }
 
 // Settings: the section is known to the integration; the Studio keeps only what differs.
-const py = fs.readFileSync(ROOT + 'custom_components/casora/settings.py', 'utf8');
+const py = fs.readFileSync(ROOT + 'custom_components/hestara/settings.py', 'utf8');
 assert.match(py, /SECTIONS = \([^)]*"climate"/, 'settings.py stores the climate section');
-const personal = fs.readFileSync(ROOT + 'custom_components/casora/panel/casora-panel-personal.js', 'utf8');
+const personal = fs.readFileSync(ROOT + 'custom_components/hestara/panel/hestara-panel-personal.js', 'utf8');
 const pw = {};
 new Function('window', 'customElements', personal)(pw, { whenDefined: () => ({ then() {} }), get: () => null });
-const { normalize, prune } = pw.casoraPersonal;
+const { normalize, prune } = pw.hestaraPersonal;
 const S = normalize({});
 assert.deepEqual(S.climate, { rooms: {}, types: {} }, 'normalized shape');
 assert.equal(prune(S).climate, undefined, 'nothing set: nothing stored');

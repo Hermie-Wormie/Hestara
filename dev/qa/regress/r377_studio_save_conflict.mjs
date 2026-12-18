@@ -6,11 +6,11 @@
 // ("changed in another window": Cancel / Reload / Save anyway); Cancel keeps the other window's change,
 // Reload shows it (the edits here are dropped), Save anyway writes this window. Saving twice in one window
 // never asks. Two separate browsers; the dashboard is written back at the end.
-import { open, studio, casoraDashboard, check, need, finish, usePage, atFinish } from './lib.mjs';
+import { open, studio, hestaraDashboard, check, need, finish, usePage, atFinish } from './lib.mjs';
 import { ws } from '../ws.mjs';
 
-const dash = (await casoraDashboard((d) => d.url === 'qa-arbeit')) || (await casoraDashboard());
-await need('a Casora dashboard', dash);
+const dash = (await hestaraDashboard((d) => d.url === 'qa-arbeit')) || (await hestaraDashboard());
+await need('a Hestara dashboard', dash);
 const URLS = [dash.url, dash.phone && dash.phone.url].filter(Boolean);
 const saved0 = {};
 { const c = await ws(); for (const u of URLS) saved0[u] = await c.cmd({ type: 'lovelace/config', url_path: u }); c.close(); }

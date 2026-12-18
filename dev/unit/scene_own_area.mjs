@@ -4,8 +4,8 @@
 import fs from 'node:fs';
 import assert from 'node:assert/strict';
 
-const T = JSON.parse(fs.readFileSync(new URL('../../custom_components/casora/panel/casora-templates.json', import.meta.url), 'utf8')).templates;
-const body = T.casora_scene_core.variables.casora_scene_core_guard.value.replace(/^\s*\[\[\[/, '').replace(/\]\]\]\s*$/, '');
+const T = JSON.parse(fs.readFileSync(new URL('../../custom_components/hestara/panel/hestara-templates.json', import.meta.url), 'utf8')).templates;
+const body = T.hestara_scene_core.variables.hestara_scene_core_guard.value.replace(/^\s*\[\[\[/, '').replace(/\]\]\]\s*$/, '');
 const store = {};
 globalThis.localStorage = { getItem: (k) => store[k] ?? null, setItem: (k, v) => { store[k] = v; }, removeItem: (k) => { delete store[k]; } };
 globalThis.sessionStorage = globalThis.localStorage;
@@ -13,7 +13,7 @@ const window = globalThis.window = globalThis;
 globalThis.document = globalThis.document || { querySelector: () => null, addEventListener: () => {} };
 globalThis.addEventListener = globalThis.addEventListener || (() => {});
 new Function('hass', 'states', 'variables', body)({}, {}, {});
-const SC = window._casoraSC;
+const SC = window._hestaraSC;
 
 const scene = (targets) => ({ state: '2026-11-08T07:00:00+00:00', attributes: { entity_id: targets } });
 const states = {

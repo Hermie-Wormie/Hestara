@@ -1,19 +1,19 @@
-// Raw values in lists (owner 14.11.2026, V14): when the integration has no words for a state, Casora's own fallback at
-// one place (core _casoraReadableRaw, used by _casoraNiceState and the Universal/list tile word): HA states in the word
+// Raw values in lists (owner 14.11.2026, V14): when the integration has no words for a state, Hestara's own fallback at
+// one place (core _hestaraReadableRaw, used by _hestaraNiceState and the Universal/list tile word): HA states in the word
 // list's words („Tür closed“ → „Geschlossen“), snake_case codes readable without the shared prefix
 // („cooking_oven_program_heating_mode_top_bottom_heating“ → „Top bottom heating“). Free text stays as written.
 //   node dev/unit/readable_raw_state.mjs
-// @deckt: custom_components/casora/scripts/casora-core.js#_casoraReadableRaw,_casoraNiceState,_casoraStateText, custom_components/casora/scripts/local/28-free-tile.js#F.word
+// @deckt: custom_components/hestara/scripts/hestara-core.js#_hestaraReadableRaw,_hestaraNiceState,_hestaraStateText, custom_components/hestara/scripts/local/28-free-tile.js#F.word
 import assert from 'node:assert/strict';
 import { freeTileEnv } from './lib/free_tile_env.mjs';
 
 const { F } = freeTileEnv();
 // HA without translations for the mock's states: formatEntityState gives the raw state back.
 const hass = { formatEntityState: (e, v) => String(v != null ? v : e.state), states: {}, entities: {} };
-const nice = (e) => window._casoraNiceState(hass, e);
+const nice = (e) => window._hestaraNiceState(hass, e);
 
 const door = { entity_id: 'sensor.testofen_tur', state: 'closed', attributes: { friendly_name: 'Testofen Tür', device_class: 'enum', options: ['open', 'closed', 'locked', 'ajar'] } };
-assert.equal(nice(door), 'Geschlossen', 'door sensor: closed in Casora words');
+assert.equal(nice(door), 'Geschlossen', 'door sensor: closed in Hestara words');
 assert.equal(F.word(hass, door), 'Geschlossen', 'list/Universal tile: same word');
 assert.equal(nice(Object.assign({}, door, { state: 'open' })), 'Geöffnet');
 assert.equal(nice(Object.assign({}, door, { state: 'locked' })), 'Verriegelt');
@@ -30,9 +30,9 @@ assert.equal(nice(Object.assign({}, prog, { state: P + 'hot_air' })), 'Hot air')
 assert.equal(nice({ entity_id: 'sensor.testofen_status', state: 'testofen_door_open_alarm', attributes: { friendly_name: 'Testofen Status' } }), 'Door open alarm');
 assert.equal(nice({ entity_id: 'sensor.x', state: 'sensor_low_water', attributes: { friendly_name: 'X' } }), 'Low water');
 
-// Unchanged: HA's own words, Casora's words, free text, values that are not lower-case codes.
+// Unchanged: HA's own words, Hestara's words, free text, values that are not lower-case codes.
 const de = { formatEntityState: (e) => ({ closed: 'Geschlossen (HA)' })[e.state] || e.state };
-assert.equal(window._casoraNiceState(de, door), 'Geschlossen (HA)', 'HA translates: its word wins');
+assert.equal(window._hestaraNiceState(de, door), 'Geschlossen (HA)', 'HA translates: its word wins');
 assert.equal(nice({ entity_id: 'sensor.a', state: 'ready', attributes: {} }), 'Bereit');
 assert.equal(nice({ entity_id: 'input_text.note', state: 'call_mom', attributes: {} }), 'call_mom', 'free text as written');
 assert.equal(nice({ entity_id: 'sensor.wifi', state: 'WLAN_5G', attributes: {} }), 'WLAN_5G');

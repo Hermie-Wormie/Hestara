@@ -1,4 +1,4 @@
-// @deckt: custom_components/casora/scripts/local/12-tanken.js#K.advice,adviceFor,info,day,verdict,K.viewHtml,K.html
+// @deckt: custom_components/hestara/scripts/local/12-tanken.js#K.advice,adviceFor,info,day,verdict,K.viewHtml,K.html
 // Tanken im Auto-Popup (1.2): Empfehlungslogik ohne Browser.
 //   node dev/unit/tanken_empfehlung.mjs
 // Erwartet: Lernphase → Hinweis statt Empfehlung, Tank knapp → „Jetzt tanken“, abends im Schnitt
@@ -54,12 +54,12 @@ assert.equal(a.kind, 'warten');
 assert.equal(a.hour, 7);
 assert.equal(a.eyebrow, 'Morgen ab 7 Uhr');
 // 1.2.1 (E1): Uhrzeit im Format der Sprache – englisch 12 Stunden, deutsch bleibt „19 Uhr“.
-loadSaverClock(window);   // the tip time asks casoraUse12
-window.casoraLocale = () => 'en';
+loadSaverClock(window);   // the tip time asks hestaraUse12
+window.hestaraLocale = () => 'en';
 const en = K.advice(base);
 assert.equal(en.eyebrow.replace(/\u202f/g, ' '), 'Heute ab 7:00 PM');
 assert.ok(/^Tank reicht noch 300 km\. Ab 7:00.PM lag/.test(en.text), en.text);
-window.casoraLocale = () => 'de';
+window.hestaraLocale = () => 'de';
 assert.equal(K.advice(base).eyebrow, 'Heute ab 19 Uhr');
 assert.equal(a.title, 'Warte bis morgen früh');
 
@@ -96,12 +96,12 @@ assert.equal(K.advice({ ...base, typical: null, low: null, sparse: true, price: 
 assert.equal(K.advice({ ...base, sparse: false }).kind, 'warten');
 
 // Empty list: the "first prices come soon" line belongs to the key source only (it polls every 10 minutes).
-const SOON = 'Casora fragt alle 10 Minuten';
+const SOON = 'Hestara fragt alle 10 Minuten';
 const emptyList = (source) => {
-  window._casoraUI = { line: () => '', label: (x) => x, tokens: {} };
-  window._casoraCar = { map: () => ({ a: 'x' }), read: () => ({}) };
+  window._hestaraUI = { line: () => '', label: (x) => x, tokens: {} };
+  window._hestaraCar = { map: () => ({ a: 'x' }), read: () => ({}) };
   document.querySelector = () => ({ hass: { entities: { x: { device_id: 'D' } }, locale: { language: 'de' } } });
-  const states = { 'sensor.casora_tanken_d_e10': { state: 'unknown', attributes: { car_device_id: 'D', fuel: 'e10', stations: [], source } } };
+  const states = { 'sensor.hestara_tanken_d_e10': { state: 'unknown', attributes: { car_device_id: 'D', fuel: 'e10', stations: [], source } } };
   return K.html('p', states, 'guenstig', false, 0);
 };
 assert.ok(emptyList('key').includes(SOON));
@@ -111,9 +111,9 @@ assert.ok(emptyList('fuel_prices').includes('Preise werden geladen'));
 
 // The view: 'selten' shows the verdict line and draws no curve; a real curve is drawn.
 const viewOf = (attrs) => {
-  window._casoraUI = { line: () => '', label: (x) => x, tokens: {}, segments: () => '', group: (r) => r.join(''), row: () => '', colBalance: null };
-  window._casoraCar = { map: () => ({ a: 'x' }), read: () => ({}) };
-  const st = { 'sensor.casora_tanken_d_e10': { state: '1.749', attributes: { car_device_id: 'D', fuel: 'e10', source: 'key',
+  window._hestaraUI = { line: () => '', label: (x) => x, tokens: {}, segments: () => '', group: (r) => r.join(''), row: () => '', colBalance: null };
+  window._hestaraCar = { map: () => ({ a: 'x' }), read: () => ({}) };
+  const st = { 'sensor.hestara_tanken_d_e10': { state: '1.749', attributes: { car_device_id: 'D', fuel: 'e10', source: 'key',
     stations: [{ n: 'S', p: 1.749, km: 1, lat: 1, lng: 1 }], ...attrs } } };
   return K.html('p', st, 'guenstig', false, 0);
 };
@@ -123,9 +123,9 @@ assert.ok(!sparseHtml.includes('ct-day'));
 assert.ok(viewOf({ typical: day, low: 1.69, high: 1.75, learn_days_left: 0, sparse: false }).includes('ct-day-chart'));
 
 // Ohne Sensor (nicht eingerichtet) keine Zeile.
-window._casoraUI = { group: () => '<g>' };
-window._casoraHH = { on: () => true };
-window._casoraCar = { map: () => ({}), read: () => ({}) };
+window._hestaraUI = { group: () => '<g>' };
+window._hestaraHH = { on: () => true };
+window._hestaraCar = { map: () => ({}), read: () => ({}) };
 assert.equal(K.row(null, {}), '');
 
 console.log('ok tanken_empfehlung');

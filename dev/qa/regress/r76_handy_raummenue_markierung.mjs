@@ -1,22 +1,22 @@
 // @zustand: demo
 // @parallel: ui
-// Gemeldet (07.10.2026): Im Räume-Menü der Handy-Leiste (Theme „Casora“, dunkel, iPhone) saß die
+// Gemeldet (07.10.2026): Im Räume-Menü der Handy-Leiste (Theme „Hestara“, dunkel, iPhone) saß die
 // Markierung der offenen Zeile nicht sauber in der Menü-Fläche: oben war weniger Luft als links und
 // rechts, die Ecken waren nicht zur Menü-Rundung passend (konzentrisch), und der Symbolkreis klebte
 // links fast an der Kante der Markierung.
-// Erwartet (Casora hell und dunkel, Casora Nebel hell, 393 px): Abstand der Markierung zum Menürand oben = links = rechts (±1 px),
+// Erwartet (Hestara hell und dunkel, Hestara Nebel hell, 393 px): Abstand der Markierung zum Menürand oben = links = rechts (±1 px),
 // Radius der Markierung = Menü-Radius minus dieser Abstand (±1 px), Symbolkreis links mit demselben
 // Abstand zur Markierung wie zwischen Kreis und Text (±1 px), Symbol und Text in jeder Zeile auf
 // derselben Linie (offene und andere Zeilen gleich).
-import { open, casoraDashboards, dashboard, check, need, finish, usePage } from './lib.mjs';
+import { open, hestaraDashboards, dashboard, check, need, finish, usePage } from './lib.mjs';
 
-const all = await casoraDashboards();
+const all = await hestaraDashboards();
 const phone = all.find((d) => d.mobile);
 await need('Handy-Dashboard', phone);
 
 const close = (a, b, t = 1) => Math.abs(a - b) <= t;
 
-for (const [theme, dark] of [['Casora', false], ['Casora', true], ['Casora Nebel', false]]) {
+for (const [theme, dark] of [['Hestara', false], ['Hestara', true], ['Hestara Nebel', false]]) {
   const tag = theme + ' ' + (dark ? 'dunkel' : 'hell');
   const { page } = await open({ width: 393, height: 852, mobile: true, safari: true, scale: 2, dark, theme });
   usePage(page);
@@ -24,7 +24,7 @@ for (const [theme, dark] of [['Casora', false], ['Casora', true], ['Casora Nebel
   let m = null;
   for (let i = 0; i < 15 && !(m && m.on); i++) {
     m = await page.evaluate(() => {
-      const nav = window.__pierce('casora-mobile-nav')[0];
+      const nav = window.__pierce('hestara-mobile-nav')[0];
       if (!nav || !nav._hass || !nav._bRooms) return null;
       // Ersten Raum öffnen, damit es eine offene (markierte) Zeile gibt.
       if (!document.querySelector('.hmn-menu')) {
@@ -37,7 +37,7 @@ for (const [theme, dark] of [['Casora', false], ['Casora', true], ['Casora Nebel
       const on = menu.querySelector('.hmn-item.on');
       if (!on) { nav._closeMenu(); return { wait: true }; }
       const off = [...menu.querySelectorAll('.hmn-item:not(.on)')][0];
-      // Seit 08.10.2026 ist das Menü im Casora-Look ein Blatt von unten (Richtung C, r82 misst das Blatt): die
+      // Seit 08.10.2026 ist das Menü im Hestara-Look ein Blatt von unten (Richtung C, r82 misst das Blatt): die
       // Zeilen liegen in .hmn-list unter Griff und Überschrift. Oben zählt dort der Kopf, nicht der Rand, und die
       // Markierung ist eine Pille unterhalb der Blattecke – konzentrisch ist dort der Symbolkreis in der Pille
       // (Pillenradius − Abstand links = Kreisradius), nicht Blatt-Radius minus Abstand.
@@ -46,8 +46,8 @@ for (const [theme, dark] of [['Casora', false], ['Casora', true], ['Casora Nebel
       const cs = (e) => getComputedStyle(e);
       const mr = R(box), or = R(on), bw = sheet ? 0 : (parseFloat(cs(menu).borderTopWidth) || 0);
       const row = (b) => {
-        const ic = b.querySelector('.hmn-sic,.casora-mi') || b.querySelector('ha-icon,.hmn-svg');
-        const tx = b.querySelector('.hmn-txt') || b.querySelector(':scope>span:not(.casora-mi)');
+        const ic = b.querySelector('.hmn-sic,.hestara-mi') || b.querySelector('ha-icon,.hmn-svg');
+        const tx = b.querySelector('.hmn-txt') || b.querySelector(':scope>span:not(.hestara-mi)');
         const r = R(b), i = R(ic), t = R(tx);
         return { icL: i.left - r.left, icW: i.width, gap: t.left - i.right, txL: t.left - r.left, icTop: i.top - r.top, icH: i.height, rowH: r.height };
       };
@@ -69,6 +69,6 @@ for (const [theme, dark] of [['Casora', false], ['Casora', true], ['Casora Nebel
   await check(`${tag}: Symbolkreis links so weit wie zum Text`, close(m.a.icL, m.a.gap), m.a);
   await check(`${tag}: Symbolkreis oben/unten mittig`, close(m.a.icTop, (m.a.rowH - m.a.icH) / 2), m.a);
   await check(`${tag}: Symbol und Text springen nicht zwischen den Zeilen`, m.b && close(m.a.icL, m.b.icL) && close(m.a.txL, m.b.txL), [m.a, m.b]);
-  if (process.env.R76_BILDER) await page.screenshot({ path: `${process.env.CASORA_OUT}/r76_${tag.replace(/ /g, '_')}.png` });
+  if (process.env.R76_BILDER) await page.screenshot({ path: `${process.env.HESTARA_OUT}/r76_${tag.replace(/ /g, '_')}.png` });
 }
 await finish();

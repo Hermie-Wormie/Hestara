@@ -1,4 +1,4 @@
-// README- und Website-Bilder: setzt die Roh-Screenshots aus docs/images/casora-*-{light,dark}.webp zu
+// README- und Website-Bilder: setzt die Roh-Screenshots aus docs/images/hestara-*-{light,dark}.webp zu
 // fertigen Schaubildern zusammen, hell und dunkel. Stil seit 1.2.1 „Produktbühne“: Geräte (Display,
 // Tablet, Handy) stehen gerade nebeneinander, unten bündig, auf einem ruhigen warmen Verlauf mit
 // Bodenschatten. Nichts schräg, nichts überlappt. Popups zeigt das Display als ganzen Bildschirm in echter
@@ -6,27 +6,27 @@
 // Läuft komplett offline, braucht kein HA.
 //
 //   Ablauf nach neuen Roh-Bildern:
-//   1. CASORA_TOKENS='{…}' /opt/homebrew/opt/node@22/bin/node dev/e2e/screenshots.mjs   (Test-HA im Zustand „demo“)
+//   1. HESTARA_TOKENS='{…}' /opt/homebrew/opt/node@22/bin/node dev/e2e/screenshots.mjs   (Test-HA im Zustand „demo“)
 //   2. /opt/homebrew/opt/node@22/bin/node dev/e2e/readme-compose.mjs [name …]           (offline)
 //
 // Ohne Namen entstehen alle Bilder, sonst nur die genannten (Namen siehe SCENES).
 // Ergebnis: docs/images/<datei>-<light|dark>.webp, Dateiname je Szene in SCENES (readme-* fürs README,
 // site-* nur für die Website). Ausnahme „look“: ein Bild je Modus, nur in diesem Modus.
-// Umgebung: CASORA_SHOTS_DIR (Quelle und Ziel, Standard docs/images), CASORA_SHOTS_MODES=light,dark,
-// CASORA_COMPOSE_MAXKB=400 (Obergrenze je Bild; die WebP-Qualität sinkt, bis es passt).
+// Umgebung: HESTARA_SHOTS_DIR (Quelle und Ziel, Standard docs/images), HESTARA_SHOTS_MODES=light,dark,
+// HESTARA_COMPOSE_MAXKB=400 (Obergrenze je Bild; die WebP-Qualität sinkt, bis es passt).
 import fs from 'node:fs';
 import path from 'node:path';
 import { chromium } from './harness.mjs';
 
 const REPO = new URL('../../', import.meta.url).pathname;
-const DIR = process.env.CASORA_SHOTS_DIR || path.join(REPO, 'docs/images');
-const MODES = (process.env.CASORA_SHOTS_MODES || 'light,dark').split(',').filter(Boolean);
-const MAX_KB = Number(process.env.CASORA_COMPOSE_MAXKB || 400);
+const DIR = process.env.HESTARA_SHOTS_DIR || path.join(REPO, 'docs/images');
+const MODES = (process.env.HESTARA_SHOTS_MODES || 'light,dark').split(',').filter(Boolean);
+const MAX_KB = Number(process.env.HESTARA_COMPOSE_MAXKB || 400);
 const OUT_W = 1600;
 const ONLY = process.argv.slice(2);
 
 const file = (name, mode) => {
-  const f = path.join(DIR, `casora-${name}-${mode}.webp`);
+  const f = path.join(DIR, `hestara-${name}-${mode}.webp`);
   if (!fs.existsSync(f)) throw new Error(`Roh-Bild fehlt: ${f} – erst dev/e2e/screenshots.mjs laufen lassen.`);
   return f;
 };
@@ -100,7 +100,7 @@ const SCENES = {
 const TOOL_CROP = { assistant: [468, 61, 664, 939], move: [257, 61, 1086, 939], studioPhone: [430, 70, 740, 860] };
 const POPUPS = ['popup-lights', 'popup-climate', 'popup-energy', 'popup-laundry', 'popup-fuel', 'popup-plants', 'popup-weather'];
 
-// Bühne im Look „Casora“: hell Leinen/Sand mit hellem Kern, dunkel warmes Dunkelbraun.
+// Bühne im Look „Hestara“: hell Leinen/Sand mit hellem Kern, dunkel warmes Dunkelbraun.
 // Schatten warm statt blau, Geräterahmen in derselben Familie.
 const THEME = {
   light: {
@@ -151,7 +151,7 @@ const p = await ctx.newPage();
 const conv = await b.newPage();
 
 // Popup-Grenzen messen: Popup-Fläche (Farbe oben links im Popup) von außen nach innen suchen.
-// Casoras Desktop-Popups sind mittig; gesucht werden linke/rechte Kante auf Höhe der Kopfzeile
+// Hestaras Desktop-Popups sind mittig; gesucht werden linke/rechte Kante auf Höhe der Kopfzeile
 // und die Unterkante auf der Mittelachse.
 async function bounds(name, mode) {
   return conv.evaluate(async (s) => {
@@ -192,7 +192,7 @@ const names = ONLY.length ? ONLY : Object.keys(SCENES);
 const B = {};
 for (const n of POPUPS) {
   B[n] = {};
-  for (const m of MODES) if (fs.existsSync(path.join(DIR, `casora-${n}-${m}.webp`))) B[n][m] = await bounds(n, m);
+  for (const m of MODES) if (fs.existsSync(path.join(DIR, `hestara-${n}-${m}.webp`))) B[n][m] = await bounds(n, m);
 }
 for (const name of names) {
   if (!SCENES[name]) { console.error(`Unbekanntes Bild: ${name} (${Object.keys(SCENES).join(', ')})`); process.exitCode = 1; continue; }

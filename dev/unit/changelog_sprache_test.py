@@ -21,8 +21,8 @@ import tempfile
 ROOT = os.path.dirname(os.path.dirname(os.path.dirname(os.path.abspath(__file__))))
 sys.path.insert(0, ROOT)
 
-from custom_components.casora import release_notes as rn  # noqa: E402
-from custom_components.casora import updates  # noqa: E402
+from custom_components.hestara import release_notes as rn  # noqa: E402
+from custom_components.hestara import updates  # noqa: E402
 
 fails: list[str] = []
 
@@ -96,8 +96,8 @@ heads = lambda es: {h for e in es for h in re.findall(r"^### (.+)$", e["notes_md
 check("CHANGELOG.md komplett englisch (Zwischenüberschriften)", heads(real_en) <= EN_HEADS, heads(real_en) - EN_HEADS)
 check("CHANGELOG.de.md komplett deutsch (Zwischenüberschriften)", heads(real_de) <= DE_HEADS, heads(real_de) - DE_HEADS)
 check("Kopien in der Integration aktuell",
-      read("custom_components/casora/CHANGELOG.md") == read("CHANGELOG.md")
-      and read("custom_components/casora/CHANGELOG.de.md") == read("CHANGELOG.de.md"))
+      read("custom_components/hestara/CHANGELOG.md") == read("CHANGELOG.md")
+      and read("custom_components/hestara/CHANGELOG.de.md") == read("CHANGELOG.de.md"))
 
 # ── updates.py: mitgelieferte Datei je Sprache, Rückfall auf Englisch ───────
 code, _, text = updates.read_changelog("de")
@@ -131,8 +131,8 @@ if m:
         body = open(out, encoding="utf-8").read()
         check("release.sh: englisch oben", body.startswith(real_en[0]["notes_md"].strip()[:40]))
         got_en, got_de = rn.split_bilingual(body)
-        check("release.sh → Casora englisch = CHANGELOG.md", got_en == real_en[0]["notes_md"].strip())
-        # Seit 26.10.34 auf GitHub nur englisch; Deutsch liest Casora aus CHANGELOG.de.md.
+        check("release.sh → Hestara englisch = CHANGELOG.md", got_en == real_en[0]["notes_md"].strip())
+        # Seit 26.10.34 auf GitHub nur englisch; Deutsch liest Hestara aus CHANGELOG.de.md.
         check("release.sh: GitHub-Notizen nur englisch (kein Deutsch-Block)", not got_de and "<details>" not in body, body[-200:])
     # Deutsche Fassung fehlt → Abbruch
     work = os.path.join(tmp, "repo")

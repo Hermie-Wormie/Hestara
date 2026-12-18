@@ -1,11 +1,11 @@
 // @zustand: arbeit
 // @parallel: ui
-// @deckt: custom_components/casora/panel/casora-panel.js
+// @deckt: custom_components/hestara/panel/hestara-panel.js
 // #150: a room takes several motion sensors in the Studio: an existing one stays the first, the next row appears when it is filled, and removing one closes the gap.
-import { open, usePage, studio, casoraDashboard, check, need, finish } from './lib.mjs';
+import { open, usePage, studio, hestaraDashboard, check, need, finish } from './lib.mjs';
 
-const d = (await casoraDashboard((x) => x.url === 'qa-arbeit')) || (await casoraDashboard());
-await need('Casora dashboard', d);
+const d = (await hestaraDashboard((x) => x.url === 'qa-arbeit')) || (await hestaraDashboard());
+await need('Hestara dashboard', d);
 const { page } = await open({ width: 1440, height: 900, dark: false });
 usePage(page);
 await studio(page, d.url);

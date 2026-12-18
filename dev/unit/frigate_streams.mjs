@@ -1,6 +1,6 @@
 // Frigate streams (#61, 23-frigate.js) without HA: the camera's go2rtc streams from the integration's proxy
 // (go2rtc/api/streams), labels, which stream plays where (desktop/phone, tile/popup, session choice), the list
-// cache per instance, the popup's live card and the Studio choices (casora-panel-types.js dynOptions).
+// cache per instance, the popup's live card and the Studio choices (hestara-panel-types.js dynOptions).
 // Cameras and stream names made up.   node dev/unit/frigate_streams.mjs
 import fs from 'node:fs';
 import assert from 'node:assert/strict';
@@ -9,12 +9,12 @@ globalThis.window = globalThis;
 globalThis.document = { querySelector: () => null };
 let phone = false;
 globalThis.matchMedia = () => ({ matches: phone });
-globalThis.location = { pathname: '/casora/home', href: 'http://ha.local:8123/casora/home' };
+globalThis.location = { pathname: '/hestara/home', href: 'http://ha.local:8123/hestara/home' };
 const store = {};
 globalThis.sessionStorage = { getItem: (k) => (k in store ? store[k] : null), setItem: (k, v) => { store[k] = String(v); } };
 const read = (p) => fs.readFileSync(new URL('../../' + p, import.meta.url), 'utf8');
-new Function(read('custom_components/casora/scripts/local/23-frigate.js'))();
-const F = window._casoraFrigate;
+new Function(read('custom_components/hestara/scripts/local/23-frigate.js'))();
+const F = window._hestaraFrigate;
 assert.ok(F && F.parseStreams && F.pickStream && F.streamList && F.streamChoices, 'module loaded');
 
 // 1) Stream list: only the camera's own streams (name + separator), other cameras and the main name left out.
@@ -62,14 +62,14 @@ assert.equal(F.pickStream('gartentor', null, {}, 'popup', true), '', 'no list: S
 // 4) Phone detection: narrow screen or the phone dashboard (…-mobile).
 phone = false; assert.equal(F.isPhone(), false);
 phone = true; assert.equal(F.isPhone(), true);
-phone = false; location.pathname = '/casora-mobile/home'; assert.equal(F.isPhone(), true);
-location.pathname = '/casora/home';
+phone = false; location.pathname = '/hestara-mobile/home'; assert.equal(F.isPhone(), true);
+location.pathname = '/hestara/home';
 
 // 5) Session choice per camera, kept in sessionStorage.
 assert.equal(F.sessionStream('camera.gartentor'), '');
 F.sessionStream('camera.gartentor', 'gartentor_sub');
 assert.equal(F.sessionStream('camera.gartentor'), 'gartentor_sub');
-assert.equal(store['casora-frigate-stream:camera.gartentor'], 'gartentor_sub');
+assert.equal(store['hestara-frigate-stream:camera.gartentor'], 'gartentor_sub');
 assert.equal(F.sessionStream('camera.einfahrt'), '', 'per camera');
 
 // 6) List cache per instance: one request (with HA's fetchWithAuth), null until it is there, done() afterwards.
@@ -124,11 +124,11 @@ F._streamsReset();
 F.streamList(hass, c);
 await new Promise((r) => setTimeout(r, 10));
 assert.deepEqual(F.liveCard(hass, 'camera.gartentor', { stream_popup: 'gartentor-hd', stream_tile: 'gartentor_sub', live_tile: true }),
-  { type: 'custom:casora-frigate-live', entity: 'camera.gartentor', vars: { stream_popup: 'gartentor-hd' } });
-assert.equal(F.liveCard(hass, 'camera.einfahrt', {}).type, 'custom:casora-frigate-live', 'no HA stream, but a sub stream');
+  { type: 'custom:hestara-frigate-live', entity: 'camera.gartentor', vars: { stream_popup: 'gartentor-hd' } });
+assert.equal(F.liveCard(hass, 'camera.einfahrt', {}).type, 'custom:hestara-frigate-live', 'no HA stream, but a sub stream');
 assert.equal(F.liveCard(hass, 'camera.carport', {}), null, 'neither: picture card as before');
 assert.deepEqual(F.liveCard(hass, 'camera.gartentor', null, 'gartentor_sub', true),
-  { type: 'custom:casora-frigate-live', entity: 'camera.gartentor', vars: {}, src: 'gartentor_sub', big: true }, 'big view keeps the stream');
+  { type: 'custom:hestara-frigate-live', entity: 'camera.gartentor', vars: {}, src: 'gartentor_sub', big: true }, 'big view keeps the stream');
 assert.equal(F.liveCard(hass, 'camera.weg', {}), null);
 
 // 8) Player ways: MSE over the integration's websocket proxy (old and new path), WebRTC as the last way.
@@ -140,10 +140,10 @@ assert.equal(F.mseCodecs({ isTypeSupported: (t) => /avc1\.640029|opus/.test(t) }
 assert.equal(F.mseCodecs(null), '');
 
 // 9) Studio: the four fields of the Frigate card, choices from the camera's streams.
-const tsrc = read('custom_components/casora/panel/casora-panel-types.js');
-const w = { _casoraFrigate: F, casoraI18n: { t: (s) => ({ 'Sub stream': 'Unterstream', Automatic: 'Automatisch' }[s] || s) } };
-new Function('window', tsrc.slice(0, tsrc.indexOf('\n];\n', tsrc.indexOf('window.CASORA_TILE_TYPES = [')) + 4))(w);
-const frig = w.CASORA_TILE_TYPES.find((t) => t.id === 'casora_frigate');
+const tsrc = read('custom_components/hestara/panel/hestara-panel-types.js');
+const w = { _hestaraFrigate: F, hestaraI18n: { t: (s) => ({ 'Sub stream': 'Unterstream', Automatic: 'Automatisch' }[s] || s) } };
+new Function('window', tsrc.slice(0, tsrc.indexOf('\n];\n', tsrc.indexOf('window.HESTARA_TILE_TYPES = [')) + 4))(w);
+const frig = w.HESTARA_TILE_TYPES.find((t) => t.id === 'hestara_frigate');
 const fld = Object.fromEntries(frig.fields.map((f) => [f.key, f]));
 ['stream_tile', 'stream_tile_phone', 'stream_popup', 'stream_popup_phone'].forEach((k) => {
   assert.equal(fld[k] && fld[k].type, 'select', k);

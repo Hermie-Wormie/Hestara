@@ -1,12 +1,12 @@
 // Loads the Studio's own panel files whole, with the browser globals they need (no source slicing).
-//   loadTypes()  -> window.CASORA_TILE_TYPES, from casora-panel-types.js alone
-//   loadPanel()  -> the panel class; types, panel, basis, assist and b-ux are loaded (window.casoraBasis, window.casoraAssist)
+//   loadTypes()  -> window.HESTARA_TILE_TYPES, from hestara-panel-types.js alone
+//   loadPanel()  -> the panel class; types, panel, basis, assist and b-ux are loaded (window.hestaraBasis, window.hestaraAssist)
 import fs from 'node:fs';
 
 const read = (p) => fs.readFileSync(new URL('../../../' + p, import.meta.url), 'utf8');
-const fix = (s) => s.replace(/import\.meta\.url/g, '"http://x/casora-panel.js?v=0"');
+const fix = (s) => s.replace(/import\.meta\.url/g, '"http://x/hestara-panel.js?v=0"');
 const noop = () => {};
-const P = 'custom_components/casora/panel/';
+const P = 'custom_components/hestara/panel/';
 
 const globals = () => {
   globalThis.window = globalThis;
@@ -17,8 +17,8 @@ const globals = () => {
 
 export const loadTypes = () => {
   globals();
-  new Function(fix(read(P + 'casora-panel-types.js')))();
-  return window.CASORA_TILE_TYPES;
+  new Function(fix(read(P + 'hestara-panel-types.js')))();
+  return window.HESTARA_TILE_TYPES;
 };
 
 export const loadPanel = async () => {
@@ -34,12 +34,12 @@ export const loadPanel = async () => {
   globalThis.customElements = { get: () => Panel, define: (n, c) => { Panel = c; }, whenDefined: () => new Promise(noop) };
   const info = console.info;
   console.info = noop;
-  new Function(fix(read(P + 'casora-panel-types.js')))();
-  new Function(fix(read(P + 'casora-panel.js')))();
+  new Function(fix(read(P + 'hestara-panel-types.js')))();
+  new Function(fix(read(P + 'hestara-panel.js')))();
   globalThis.customElements.whenDefined = () => Promise.resolve();
-  new Function(fix(read(P + 'casora-panel-basis.js')))();
-  new Function(fix(read(P + 'casora-panel-assist.js')))();
-  new Function(fix(read(P + 'casora-panel-b-ux.js')))();
+  new Function(fix(read(P + 'hestara-panel-basis.js')))();
+  new Function(fix(read(P + 'hestara-panel-assist.js')))();
+  new Function(fix(read(P + 'hestara-panel-b-ux.js')))();
   await new Promise((r) => setImmediate(r));
   console.info = info;
   return Panel;

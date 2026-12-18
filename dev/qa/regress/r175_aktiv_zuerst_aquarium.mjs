@@ -1,6 +1,6 @@
 // @zustand: arbeit
 // @parallel: ui
-// @deckt: custom_components/casora/scripts/smart-row.js#_isActiveByTiles,tiles,walk,_isActive,casora-smart-row
+// @deckt: custom_components/hestara/scripts/smart-row.js#_isActiveByTiles,tiles,walk,_isActive,hestara-smart-row
 // Gemeldet (10.10.2026, iPad, Startseite): Die Aquarium-Kachel („Alles ok“, Symbol grau = inaktiv) stand
 // in der Kachelreihe vorn, vor aktiven Kacheln (Schloss entriegelt, Jalousien offen).
 // Ursache: Die Kachel steckt in einer Sammelkarte (conditional → auto-entities → Swipe) mit
@@ -22,12 +22,12 @@ for (const d of list.filter((x) => x.mode === 'storage')) {
   let cfg = null;
   try { cfg = await c.cmd({ type: 'lovelace/config', url_path: d.url_path }); } catch (e) { continue; }
   (cfg.views || []).forEach((v, vi) => (v.cards || []).forEach((row) => {
-    if (hit || !row || row.type !== 'custom:casora-smart-row') return;
+    if (hit || !row || row.type !== 'custom:hestara-smart-row') return;
     const idx = (row.cards || []).findIndex((x) => { const u = unwrap(x);
-      return u && Array.isArray(u.active_entities) && u.active_entities.length && JSON.stringify(u).includes('casora_aquarium_tank'); });
+      return u && Array.isArray(u.active_entities) && u.active_entities.length && JSON.stringify(u).includes('hestara_aquarium_tank'); });
     if (idx < 0) return;
     const plants = (row.cards || []).findIndex((x) => { const u = unwrap(x);
-      return u && Array.isArray(u.active_entities) && u.active_entities.length && JSON.stringify(u).includes('casora_plant'); });
+      return u && Array.isArray(u.active_entities) && u.active_entities.length && JSON.stringify(u).includes('hestara_plant'); });
     hit = { url: d.url_path + '/' + (v.path || vi), idx, sensor: unwrap(row.cards[idx]).active_entities[0],
       plants, plant: plants >= 0 ? unwrap(row.cards[plants]).active_entities[0] : null };
   }));
@@ -41,7 +41,7 @@ usePage(page);
 await dashboard(page, hit.url, 5);
 // This test is about which tiles count as active, not about when the row sorts: since Prüfung 2 (fam-04) the order
 // holds after the load phase – live re-sorting as before for this check.
-await page.evaluate(() => { window.CASORA_LIVE_SORT = true; });
+await page.evaluate(() => { window.HESTARA_LIVE_SORT = true; });
 const patch = { [hit.sensor]: { state: 'on' } };
 if (hit.plant) patch[hit.plant] = { state: 'problem' };
 await fakeStates(page, patch, { sticky: true });
@@ -62,8 +62,8 @@ atFinish(() => page.evaluate(async (w) => { const h = document.querySelector('ho
 await page.waitForTimeout(4500);
 
 const m = await page.evaluate(({ idx, plants }) => {
-  const row = window.__pierce('casora-smart-row').find((r) => r._wrappers && r._wrappers[idx]
-    && JSON.stringify(r._config.cards[idx]).includes('casora_aquarium_tank'));
+  const row = window.__pierce('hestara-smart-row').find((r) => r._wrappers && r._wrappers[idx]
+    && JSON.stringify(r._config.cards[idx]).includes('hestara_aquarium_tank'));
   if (!row) return null;
   const tile = (i) => {
     const out = [];
@@ -71,7 +71,7 @@ const m = await page.evaluate(({ idx, plants }) => {
       if (el.shadowRoot) [...el.shadowRoot.children].forEach(walk); [...(el.children || [])].forEach(walk); };
     walk(row._cards[i]);
     return out.map((b) => { const h = b.shadowRoot && b.shadowRoot.querySelector('ha-card');
-      return { v: h ? h.style.getPropertyValue('--casora-active-overlay-opacity').trim() : '',
+      return { v: h ? h.style.getPropertyValue('--hestara-active-overlay-opacity').trim() : '',
         text: h ? h.innerText.replace(/\s+/g, ' ').trim().slice(0, 40) : '' }; });
   };
   const vis = row._config.cards.map((_, i) => i).filter((i) => row._wrappers[i].style.display !== 'none');

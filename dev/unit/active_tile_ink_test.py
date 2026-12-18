@@ -3,8 +3,8 @@
   uv run --python 3.14 --with pyyaml python dev/unit/active_tile_ink_test.py
 
 User test 07.11.2026: in the dark design the active tile stays a light sand plate, but a failed 3D printer wrote
-„Fehlgeschlagen“ in --casora-color-red-text, which dark mode sets to the light red for dark rows (#F08A7E): 1,7 : 1.
-Error text on active tiles uses --casora-entity-state-active-bad; this checks the token reaches 4,5 : 1 (WCAG AA,
+„Fehlgeschlagen“ in --hestara-color-red-text, which dark mode sets to the light red for dark rows (#F08A7E): 1,7 : 1.
+Error text on active tiles uses --hestara-entity-state-active-bad; this checks the token reaches 4,5 : 1 (WCAG AA,
 design-regeln §11) on the active plate in every theme mode, and that the tiles colouring error text use it.
 """
 
@@ -58,13 +58,13 @@ def ratio(a, b):
     return (la + 0.05) / (lb + 0.05)
 
 
-with open(os.path.join(ROOT, "custom_components/casora/theme_weich.yaml"), encoding="utf-8") as f:
-    theme = yaml.safe_load(f)["Casora"]
+with open(os.path.join(ROOT, "custom_components/hestara/theme_weich.yaml"), encoding="utf-8") as f:
+    theme = yaml.safe_load(f)["Hestara"]
 base = {k: v for k, v in theme.items() if k != "modes"}
 for mode_name, mode in (theme.get("modes") or {}).items():
-    ink = resolve("casora-entity-state-active-bad", mode, base)
-    tint = resolve("casora-entity-active-tint", mode, base)
-    card = resolve("casora-entity-background", mode, base)
+    ink = resolve("hestara-entity-state-active-bad", mode, base)
+    tint = resolve("hestara-entity-active-tint", mode, base)
+    card = resolve("hestara-entity-background", mode, base)
     if not ink or not tint or not card:
         FAILS.append(f"{mode_name}: token missing (bad={ink}, tint={tint}, card={card})")
         continue
@@ -76,16 +76,16 @@ for mode_name, mode in (theme.get("modes") or {}).items():
         if r < 4.5:
             FAILS.append(f"{mode_name}: error text on the active plate {r:.2f} : 1 < 4.5 (behind {behind[:3]})")
 
-with open(os.path.join(ROOT, "dashboards/casora/button_card_templates.json"), encoding="utf-8") as f:
+with open(os.path.join(ROOT, "dashboards/hestara/button_card_templates.json"), encoding="utf-8") as f:
     tpl = json.load(f)
-for name, path in (("casora_3d_printer", ("state", 0, "styles", "state", 0, "color")),
-                   ("casora_alarm", ("state", 0, "styles", "state", 0, "color")),
-                   ("casora_football", ("extra_styles",))):
+for name, path in (("hestara_3d_printer", ("state", 0, "styles", "state", 0, "color")),
+                   ("hestara_alarm", ("state", 0, "styles", "state", 0, "color")),
+                   ("hestara_football", ("extra_styles",))):
     node = tpl.get(name)
     for key in path:
         node = node[key] if node is not None else None
-    if not isinstance(node, str) or "--casora-entity-state-active-bad" not in node:
-        FAILS.append(f"{name}: error text on the active tile does not use --casora-entity-state-active-bad")
+    if not isinstance(node, str) or "--hestara-entity-state-active-bad" not in node:
+        FAILS.append(f"{name}: error text on the active tile does not use --hestara-entity-state-active-bad")
 
 for fail in FAILS:
     print("FEHLER:", fail)

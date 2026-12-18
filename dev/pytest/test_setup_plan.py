@@ -1,4 +1,4 @@
-"""casora.setup_plan against HA's real registries (issue #131, step 2).
+"""hestara.setup_plan against HA's real registries (issue #131, step 2).
 
   uv run --python 3.14 --with pytest-homeassistant-custom-component pytest dev/pytest/test_setup_plan.py -q
 
@@ -17,10 +17,10 @@ from homeassistant.core import HomeAssistant
 
 
 async def test_setup_plan_preview_and_pending(hass: HomeAssistant, hass_ws_client) -> None:
-    from custom_components.casora.setup_plan import async_setup_setup_plan  # noqa: PLC0415
+    from custom_components.hestara.setup_plan import async_setup_setup_plan  # noqa: PLC0415
 
     h = await _house(hass)
-    before = copy.deepcopy(h.casora)
+    before = copy.deepcopy(h.hestara)
     await async_setup_setup_plan(hass)
     plan = {"entity_id": "all", "rooms": [
         {"area_id": h.wohnen.id, "devices": [{"device_id": h.thermo.id},
@@ -31,7 +31,7 @@ async def test_setup_plan_preview_and_pending(hass: HomeAssistant, hass_ws_clien
     ]}
     res = await hass.services.async_call(DOMAIN, "setup_plan", plan, blocking=True, return_response=True)
 
-    assert res["dashboard"] == "casora-home" and res["tiles"] == 2 and res["plan_id"]
+    assert res["dashboard"] == "hestara-home" and res["tiles"] == 2 and res["plan_id"]
     assert res["rooms"] == [{"area_id": h.wohnen.id, "area": "Wohnzimmer", "tiles": [
         {"device_id": h.thermo.id, "device": "Heizkörper", "main_entity": h.thermo_e, "tile": "thermostat",
          "name": "Heizkörper"},
@@ -43,15 +43,15 @@ async def test_setup_plan_preview_and_pending(hass: HomeAssistant, hass_ws_clien
                    h.plug.id: "unknown_area"}
 
     ws = await hass_ws_client(hass)
-    await ws.send_json({"id": 1, "type": "casora/setup_plan/get"})
+    await ws.send_json({"id": 1, "type": "hestara/setup_plan/get"})
     got = (await ws.receive_json())["result"]["plan"]
-    assert got["plan_id"] == res["plan_id"] and got["dashboard"] == "casora-home" and got["rooms"] == res["rooms"]
-    await ws.send_json({"id": 2, "type": "casora/setup_plan/clear", "plan_id": "anderer"})
+    assert got["plan_id"] == res["plan_id"] and got["dashboard"] == "hestara-home" and got["rooms"] == res["rooms"]
+    await ws.send_json({"id": 2, "type": "hestara/setup_plan/clear", "plan_id": "anderer"})
     assert (await ws.receive_json())["result"] == {"cleared": False}
-    await ws.send_json({"id": 3, "type": "casora/setup_plan/clear", "plan_id": res["plan_id"]})
+    await ws.send_json({"id": 3, "type": "hestara/setup_plan/clear", "plan_id": res["plan_id"]})
     assert (await ws.receive_json())["result"] == {"cleared": True}
-    await ws.send_json({"id": 4, "type": "casora/setup_plan/get"})
+    await ws.send_json({"id": 4, "type": "hestara/setup_plan/get"})
     assert (await ws.receive_json())["result"] == {"plan": None}
 
     # Writes no dashboard.
-    assert h.casora == before and all(d.saved == 0 for d in h.dashes.values())
+    assert h.hestara == before and all(d.saved == 0 for d in h.dashes.values())

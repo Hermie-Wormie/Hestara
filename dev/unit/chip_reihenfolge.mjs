@@ -1,11 +1,11 @@
-// @deckt: custom_components/casora/panel/casora-panel.js#chipDropIndex,chipMove,_chipPicker
+// @deckt: custom_components/hestara/panel/hestara-panel.js#chipDropIndex,chipMove,_chipPicker
 // Issue #279: entity chips in the Studio (_chipPicker) can be dragged into a new order. The chips wrap onto several
 // lines, so the drop place comes from both axes (chipDropIndex), and chipMove gives the new list.
 //   node dev/unit/chip_reihenfolge.mjs
 import assert from 'node:assert/strict';
 import fs from 'node:fs';
 
-const src = fs.readFileSync(new URL('../../custom_components/casora/panel/casora-panel.js', import.meta.url), 'utf8');
+const src = fs.readFileSync(new URL('../../custom_components/hestara/panel/hestara-panel.js', import.meta.url), 'utf8');
 const grab = (name) => {
   const i = src.indexOf('const ' + name + ' = ');
   assert.ok(i >= 0, name + ' exists');
@@ -56,14 +56,14 @@ assert.match(body, /list = chipMove\(list, from, to\);\s*onChange\(list\.slice\(
 
 // Lists whose consumer orders by itself (greeting: by id; energy/power: by watts; warning sensors: by level) or where
 // order means nothing (bell appliances, "active when on") offer no dragging; the three callers pass the field's switch.
-const types = fs.readFileSync(new URL('../../custom_components/casora/panel/casora-panel-types.js', import.meta.url), 'utf8');
+const types = fs.readFileSync(new URL('../../custom_components/hestara/panel/hestara-panel-types.js', import.meta.url), 'utf8');
 const field = (text, key) => {
   const i = text.search(new RegExp('(LIST\\("|key: ")' + key + '"'));
   assert.ok(i >= 0, key + ' field exists');
   const j = text.indexOf('\n      {', i + 1);
   return text.slice(i, j > 0 ? j : i + 400);
 };
-for (const k of ['casora_greeting_people', 'notification_appliances', 'energy_entities', 'power_entities', 'active_entities'])
+for (const k of ['hestara_greeting_people', 'notification_appliances', 'energy_entities', 'power_entities', 'active_entities'])
   assert.match(field(src, k), /sortable: false/, k + ': no dragging');
 assert.match(field(types, 'sensors'), /sortable: false/, 'warning sensors: no dragging');
 for (const k of ['security_locks', 'scene_entities', 'cameras', 'lights'])

@@ -1,6 +1,6 @@
 // @zustand: arbeit
 // @parallel: ui
-// @deckt: custom_components/casora/scripts/local/01-basis.js#casoraWarnings,sources,isSlot,isWarnSource,isWarning,pickedWarnings
+// @deckt: custom_components/hestara/scripts/local/01-basis.js#hestaraWarnings,sources,isSlot,isWarnSource,isWarning,pickedWarnings
 // Issue #196. Reported: a weather warning tile with the device „Warnung 1“ (integration „Wetter & Warnungen“) and
 // Warnung 2–5 as „Warnungs-Sensoren“; Warnung 1 (Windböen) and Warnung 2 (Frost) active. (1) The popup showed only
 // Frost. (2) The bell had two rows „Sicherheitswarnung · Wetter Warnung 1/2“ that both opened the same popup with
@@ -11,7 +11,7 @@
 // The five slots are made up and live only in the browser (registry platform wetter, translation_key warning);
 // the tile sits in copies of the test dashboards, removed at the end. Pictures: WARN196_BILDER=<folder>.
 import fs from 'node:fs';
-import { open, usePage, casoraDashboards, dashboard, check, need, finish, atFinish, stable } from './lib.mjs';
+import { open, usePage, hestaraDashboards, dashboard, check, need, finish, atFinish, stable } from './lib.mjs';
 import { ws } from '../ws.mjs';
 
 const BILDER = process.env.WARN196_BILDER || '';
@@ -28,8 +28,8 @@ const withTile = (cfg, sensors) => {
     if (done || !x || typeof x !== 'object') return;
     if (Array.isArray(x)) {
       for (let i = 0; i < x.length && !done; i++) {
-        if (x[i] && x[i].type === 'custom:button-card' && tplOf(x[i]).some((t) => /^casora_(light|switch|thermostat|cover|media|recipe|battery)/.test(t))) {
-          x.splice(i, 0, { type: 'custom:button-card', template: 'casora_weather_warning', entity: ID(1), variables: { sensors } });
+        if (x[i] && x[i].type === 'custom:button-card' && tplOf(x[i]).some((t) => /^hestara_(light|switch|thermostat|cover|media|recipe|battery)/.test(t))) {
+          x.splice(i, 0, { type: 'custom:button-card', template: 'hestara_weather_warning', entity: ID(1), variables: { sensors } });
           done = true;
           return;
         }
@@ -41,7 +41,7 @@ const withTile = (cfg, sensors) => {
   })(c.views[0]);
   return { config: c, view: c.views[0].path || 0, done };
 };
-const all = await casoraDashboards();
+const all = await hestaraDashboards();
 const desk = all.find((d) => !d.mobile && withTile(d.config, []).done);
 const phone = all.find((d) => d.mobile && withTile(d.config, []).done);
 await need('Dashboards mit Platz für die Warn-Kachel', desk && phone, all.map((d) => d.url));
@@ -101,13 +101,13 @@ const inject = (pg) => pg.evaluate((sc) => {
   orig.call(ha, merge({ entities: h.entities, devices: h.devices, states: h.states }));
 }, scenario());
 
-const refresh = (pg) => pg.evaluate(() => window._casoraNotify && window._casoraNotify.refresh());
-const BELL = () => { const r = window.__pierce('.casora-bell').map((e) => e.getBoundingClientRect()).find((r) => r.width > 0 && r.top >= 0 && r.bottom <= innerHeight);
+const refresh = (pg) => pg.evaluate(() => window._hestaraNotify && window._hestaraNotify.refresh());
+const BELL = () => { const r = window.__pierce('.hestara-bell').map((e) => e.getBoundingClientRect()).find((r) => r.width > 0 && r.top >= 0 && r.bottom <= innerHeight);
   return r && { x: r.x + r.width / 2, y: r.y + r.height / 2 }; };
-const MENU = () => window.__pierce('.casora-notify-menu .hui-srow').filter((r) => r.getBoundingClientRect().height > 0)
+const MENU = () => window.__pierce('.hestara-notify-menu .hui-srow').filter((r) => r.getBoundingClientRect().height > 0)
   .map((r) => r.textContent.replace(/\s+/g, ' ').trim());
 const POPUP = () => {
-  const p = window.__pierce('casora-popup').find((x) => x.hasAttribute('open'));
+  const p = window.__pierce('hestara-popup').find((x) => x.hasAttribute('open'));
   if (!p) return null;
   const parts = [];
   const walk = (n) => n.childNodes.forEach((c) => {
@@ -120,7 +120,7 @@ const POPUP = () => {
   return parts.join(' ').replace(/\s+/g, ' ').slice(0, 4000);
 };
 const closePopup = async (pg) => {
-  await pg.evaluate(() => window.__pierce('casora-popup').forEach((p) => p.hasAttribute('open') && p.close()));
+  await pg.evaluate(() => window.__pierce('hestara-popup').forEach((p) => p.hasAttribute('open') && p.close()));
   await pg.waitForTimeout(700);
 };
 // Pictures only: let the popup's opening animation end first.
@@ -138,7 +138,7 @@ const VIEWS = [
   ['Handy', { width: 393, height: 852, mobile: true, safari: true, scale: 2, dark: false }, 'qa-warn196-mobile', M.view, true],
 ];
 for (const [tag, o, url, view, mobile] of VIEWS) {
-  const { page } = await open({ ...o, theme: 'Casora' });
+  const { page } = await open({ ...o, theme: 'Hestara' });
   usePage(page);
   await dashboard(page, url + '/' + view, 3);
   const file = (n) => BILDER + '/' + tag.toLowerCase() + '-' + n + '.png';
@@ -148,7 +148,7 @@ for (const [tag, o, url, view, mobile] of VIEWS) {
   // 1. The tile's popup lists both warnings (desktop: tap the tile; the phone has it in a room list or not visible).
   if (!mobile) {
     const at = await stable(page, () => {
-      const b = window.__pierce('button-card').find((x) => [].concat((x._config || {}).template || []).includes('casora_weather_warning') && x.getClientRects().length);
+      const b = window.__pierce('button-card').find((x) => [].concat((x._config || {}).template || []).includes('hestara_weather_warning') && x.getClientRects().length);
       if (!b) return null;
       b.scrollIntoView({ block: 'center' });
       const r = b.getBoundingClientRect();
@@ -179,7 +179,7 @@ for (const [tag, o, url, view, mobile] of VIEWS) {
     if (!first) await openBell(page, mobile, tag);
     first = false;
     const row = await page.evaluate((k) => {
-      const r = window.__pierce('.casora-notify-menu .hui-srow').find((x) => new RegExp('Wetterwarnung: ' + k).test(x.textContent) && x.getBoundingClientRect().height > 0);
+      const r = window.__pierce('.hestara-notify-menu .hui-srow').find((x) => new RegExp('Wetterwarnung: ' + k).test(x.textContent) && x.getBoundingClientRect().height > 0);
       if (!r) return null;
       const q = r.getBoundingClientRect();
       return { x: q.x + q.width / 2, y: q.y + q.height / 2 };
@@ -188,7 +188,7 @@ for (const [tag, o, url, view, mobile] of VIEWS) {
     if (!row && BILDER) {
       // Before the fix (pictures only): the generic row of this slot and where it leads.
       const alt = await page.evaluate((n) => {
-        const r = window.__pierce('.casora-notify-menu .hui-srow').find((x) => new RegExp('QA Wetter Warnung ' + n).test(x.textContent) && x.getBoundingClientRect().height > 0);
+        const r = window.__pierce('.hestara-notify-menu .hui-srow').find((x) => new RegExp('QA Wetter Warnung ' + n).test(x.textContent) && x.getBoundingClientRect().height > 0);
         if (!r) return null;
         const q = r.getBoundingClientRect();
         return { x: q.x + q.width / 2, y: q.y + q.height / 2 };
@@ -214,7 +214,7 @@ for (const [tag, o, url, view, mobile] of VIEWS) {
 // 4. Tile on Warnung 1 alone (desktop): no row that leads nowhere for Warnung 2.
 await save('qa-warn196', withTile(desk.config, []).config, 'QA Warnungen 196');
 {
-  const { page } = await open({ width: 1440, height: 1000, scale: 1, dark: false, theme: 'Casora' });
+  const { page } = await open({ width: 1440, height: 1000, scale: 1, dark: false, theme: 'Hestara' });
   usePage(page);
   await dashboard(page, 'qa-warn196/' + D.view, 3);
   await inject(page);

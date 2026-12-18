@@ -1,12 +1,12 @@
 // Update status K.paint (03-popups.js) paints the search's state into every update card of the open popup. With only
-// the Studio's popup preview on screen (casoraPopup.shown = preview, no dashboard popup open) the Studio's room
+// the Studio's popup preview on screen (hestaraPopup.shown = preview, no dashboard popup open) the Studio's room
 // preview can show update cards too – those are found in the HA tree, as before 2829b746. With the dashboard popup
 // open only that popup is searched; each card is painted once.
 //   node dev/unit/update_paint_preview.mjs
 import fs from 'node:fs';
 import assert from 'node:assert/strict';
 
-const src = fs.readFileSync(new URL('../../custom_components/casora/scripts/local/03-popups.js', import.meta.url), 'utf8');
+const src = fs.readFileSync(new URL('../../custom_components/hestara/scripts/local/03-popups.js', import.meta.url), 'utf8');
 const a = src.indexOf('  var deep = function (root, out) {');
 const b = src.indexOf('  // Antippen: eigene Erfassung', a);
 assert.ok(a > 0 && b > a, 'deep/K.paint found');
@@ -34,7 +34,7 @@ mk(haRoot); mk(preview.shadowRoot); mk(dash.shadowRoot);
 let n = 0;
 const run = (P) => {
   const K = { status: () => [], busy: false };
-  const window = { casoraPopup: P };
+  const window = { hestaraPopup: P };
   const document = { querySelector: () => ({ shadowRoot: haRoot }) };
   new Function('window', 'document', 'K', 'inner', 'tr', 'v3StatusHtml', block)(window, document, K, () => 'run' + (++n), (x) => x, () => '');
   [roomCard, previewCard, dashCard].forEach((c) => { c.innerHTML = ''; });

@@ -1,20 +1,20 @@
 // @zustand: arbeit
 // @parallel: ui
-// @deckt: custom_components/casora/scripts/local/03-popups.js#v3StatusHtml,K.v3Status
+// @deckt: custom_components/hestara/scripts/local/03-popups.js#v3StatusHtml,K.v3Status
 // Maintainer report 02.11.2026 (26.11.5, iPhone): in the Software-Updates popup (v3 dial) the moon „Suchen“ stopped
 // spinning right after the tap, and „Suche …“ stood under the moon instead. Wanted: the spinning arrow is the only
 // signal – it spins while the search runs and stops when it is done; no „Suche …“ text at the moon or under the wheel.
 // All in the browser: the search's service and WS calls are held back (released by the test), nothing goes to HA;
 // a re-render during the search is forced by handing the page a new hass (as a state change does).
-import { open, casoraDashboard, dashboard, shot, check, need, finish } from './lib.mjs';
+import { open, hestaraDashboard, dashboard, shot, check, need, finish } from './lib.mjs';
 
-const dash = await casoraDashboard();
-await need('a Casora dashboard', dash);
+const dash = await hestaraDashboard();
+await need('a Hestara dashboard', dash);
 const view = dash.config.views[0];
 
 const RUNS = [
-  { tag: 'handy', o: { width: 393, height: 852, mobile: true, safari: true, theme: 'Casora', dark: false } },
-  { tag: 'desktop', o: { width: 1440, height: 900, theme: 'Casora', dark: true } },
+  { tag: 'handy', o: { width: 393, height: 852, mobile: true, safari: true, theme: 'Hestara', dark: false } },
+  { tag: 'desktop', o: { width: 1440, height: 900, theme: 'Hestara', dark: true } },
 ];
 for (const R of RUNS) {
   console.log('  – ' + R.tag);
@@ -22,9 +22,9 @@ for (const R of RUNS) {
   await dashboard(page, dash.url + '/' + (view.path || '0'));
 
   const ok0 = await page.evaluate(() => {
-    const K = window._casoraUpdCheck;
+    const K = window._hestaraUpdCheck;
     if (!K) return false;
-    try { localStorage.removeItem('casora.updCheck'); } catch (e) { /* no storage */ }
+    try { localStorage.removeItem('hestara.updCheck'); } catch (e) { /* no storage */ }
     K.last = null; K.found = null; K.err = false; K.SETTLE = 0;
     let release;
     window.__qaHold = new Promise((r) => { release = r; });
@@ -42,7 +42,7 @@ for (const R of RUNS) {
   const hit = await page.evaluate(async () => {
     const ha = document.querySelector('home-assistant');
     const el = document.createElement('button-card');
-    el.setConfig({ type: 'custom:button-card', template: ['casora_updates'] });
+    el.setConfig({ type: 'custom:button-card', template: ['hestara_updates'] });
     el.hass = ha.hass;
     el.style.cssText = 'position:fixed;left:-9999px;top:0;width:1px;height:1px;opacity:0;pointer-events:none;';
     document.body.appendChild(el);
@@ -50,7 +50,7 @@ for (const R of RUNS) {
     return await new Promise((res) => {
       el.addEventListener('hass-action', (ev) => {
         const act = ev.detail && ev.detail.config && ev.detail.config.tap_action;
-        if (act && act.casora_popup && window.casoraPopup) { ev.stopPropagation(); window.casoraPopup.open(act.casora_popup); res(true); } else res(false);
+        if (act && act.hestara_popup && window.hestaraPopup) { ev.stopPropagation(); window.hestaraPopup.open(act.hestara_popup); res(true); } else res(false);
       }, { capture: true, once: true });
       try { el._handleAction({ detail: { action: 'tap' } }, { isIcon: false }); } catch (e) { res(false); }
       setTimeout(() => res(false), 1500);
@@ -103,7 +103,7 @@ for (const R of RUNS) {
   await shot(R.tag + '_3_neu_gezeichnet');
 
   await page.evaluate(() => window.__qaRelease());
-  await page.waitForFunction(() => window._casoraUpdCheck && !window._casoraUpdCheck.busy, null, { timeout: 10000 }).catch(() => {});
+  await page.waitForFunction(() => window._hestaraUpdCheck && !window._hestaraUpdCheck.busy, null, { timeout: 10000 }).catch(() => {});
   await page.waitForTimeout(400);
   const m3 = await moon();
   await check(R.tag + ': when done the spin stops', m3 && !m3.spin && !m3.busy, m3);

@@ -1,26 +1,26 @@
 // @zustand: arbeit
-// @deckt: custom_components/casora/scripts/local/03-popups.js#hasCol,v3Stage,ctData,COL_MODES,S.fxNone,S.fxPlain,plainOf,fxRuns,S.fxEnd,S.fxMoon custom_components/casora/scripts/local/33-color-wheel.js#CW.data,CasoraColorWheel,_casoraSuppressDismiss
+// @deckt: custom_components/hestara/scripts/local/03-popups.js#hasCol,v3Stage,ctData,COL_MODES,S.fxNone,S.fxPlain,plainOf,fxRuns,S.fxEnd,S.fxMoon custom_components/hestara/scripts/local/33-color-wheel.js#CW.data,HestaraColorWheel,_hestaraSuppressDismiss
 // Owner report (01.11.2026): an effect started from the v3 light popup's „Effekte“ menu could not be stopped on a lamp
 // whose effect list has no none/off entry (Govee/Tuya scene lists), and a colour lamp offered only Warm/Neutral/Kalt.
 // Now „Ohne Effekt“ is always the first row (none entry, else a plain colour that ends the scene), a white tone ends a
 // running effect on lamps that keep it on a colour change (Hue: the none entry is sent along), and the segment has
 // „Farbe“ for colour lamps, which opens the colour wheel page.
 // Test house: light.palmenleuchte (colour + scenes, no "off") and light.werkbanklampe (Hue-like, "off") of
-// dev/casora_mock/hubs.py. Desktop (mouse) and phone (WebKit, touch).
-import { open, usePage, casoraDashboard, dashboard, check, need, finish } from './lib.mjs';
+// dev/hestara_mock/hubs.py. Desktop (mouse) and phone (WebKit, touch).
+import { open, usePage, hestaraDashboard, dashboard, check, need, finish } from './lib.mjs';
 
 const SCENE_LAMP = 'light.palmenleuchte', HUE_LAMP = 'light.werkbanklampe';
-const d = await casoraDashboard();
-await need('a Casora dashboard', d);
+const d = await hestaraDashboard();
+await need('a Hestara dashboard', d);
 
 const openPopup = async (pg, entity) => {
   await pg.evaluate(async (entity) => {
-    if (window.casoraPopup && window.casoraPopup.close) window.casoraPopup.close();
+    if (window.hestaraPopup && window.hestaraPopup.close) window.hestaraPopup.close();
     await new Promise((r) => setTimeout(r, 400));
     const ha = document.querySelector('home-assistant');
     const old = ha.shadowRoot.getElementById('qa-r448'); if (old) old.remove();
     const h = await window.loadCardHelpers();
-    const el = h.createCardElement({ type: 'custom:button-card', template: 'casora_light', entity, variables: {} });
+    const el = h.createCardElement({ type: 'custom:button-card', template: 'hestara_light', entity, variables: {} });
     el.id = 'qa-r448'; el.hass = ha.hass; el.style.cssText = 'position:fixed;left:10px;top:500px;width:200px;height:140px;z-index:1;';
     ha.shadowRoot.appendChild(el);
     await new Promise((r) => setTimeout(r, 1200));
@@ -32,22 +32,22 @@ const attrs = (pg, id) => pg.evaluate((id) => { const s = document.querySelector
 const svc = (pg, id, data) => pg.evaluate(([id, data]) => document.querySelector('home-assistant').hass.callService('light', 'turn_on', { entity_id: id, ...data }), [id, data]);
 const center = (r) => ({ x: r.x + r.width / 2, y: r.y + r.height / 2 });
 const fxMoon = (pg) => pg.evaluate(() => {
-  const p = window.casoraPopup && window.casoraPopup.element;
+  const p = window.hestaraPopup && window.hestaraPopup.element;
   const m = p && window.__pierce('.hui-moon', p.shadowRoot).find((x) => x.getAttribute('aria-label') === 'Effekte' && x.getBoundingClientRect().width > 0);
   if (!m) return null; const r = m.getBoundingClientRect(); return { x: r.x + r.width / 2, y: r.y + r.height / 2 };
 });
 const menuRows = (pg) => pg.evaluate(() => {
-  const host = document.querySelector('[data-casora-moonmenu-pane]');
+  const host = document.querySelector('[data-hestara-moonmenu-pane]');
   return host ? [...host.shadowRoot.querySelectorAll('.row')].map((x) => { const b = x.getBoundingClientRect(); return { t: x.textContent.trim(), on: x.classList.contains('on'), x: b.x + b.width / 2, y: b.y + b.height / 2 }; }) : null;
 });
 const segs = (pg) => pg.evaluate(() => {
-  const p = window.casoraPopup && window.casoraPopup.element;
+  const p = window.hestaraPopup && window.hestaraPopup.element;
   return p ? window.__pierce('.hui-sg', p.shadowRoot).filter((x) => x.getBoundingClientRect().width > 0).map((x) => {
-    const b = x.getBoundingClientRect(); return { t: x.textContent.trim(), on: x.classList.contains('on'), wheel: x.getAttribute('data-casora-wheel'), x: b.x + b.width / 2, y: b.y + b.height / 2 };
+    const b = x.getBoundingClientRect(); return { t: x.textContent.trim(), on: x.classList.contains('on'), wheel: x.getAttribute('data-hestara-wheel'), x: b.x + b.width / 2, y: b.y + b.height / 2 };
   }) : [];
 });
 const wheel = (pg) => pg.evaluate(() => {
-  const w = window.__pierce('casora-color-wheel', document)[0];
+  const w = window.__pierce('hestara-color-wheel', document)[0];
   const el = w && w.shadowRoot && w.shadowRoot.querySelector('.w');
   if (!el) return null; const r = el.getBoundingClientRect(); return r.width ? { x: r.x, y: r.y, width: r.width, height: r.height } : null;
 });

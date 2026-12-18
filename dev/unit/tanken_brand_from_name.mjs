@@ -1,14 +1,14 @@
 // Fuel prices: the source may send no brand; then it is read from the station name.
 //   node dev/unit/tanken_brand_from_name.mjs
-// @deckt: custom_components/casora/scripts/local/12-tanken.js#K.brand,K.mark
+// @deckt: custom_components/hestara/scripts/local/12-tanken.js#K.brand,K.mark
 import fs from 'node:fs';
 import assert from 'node:assert/strict';
 
 globalThis.window = globalThis;
 globalThis.document = { querySelector: () => ({ hass: { entities: {}, locale: { language: 'de' } } }), addEventListener: () => {} };
-const src = fs.readFileSync(new URL('../../custom_components/casora/scripts/local/12-tanken.js', import.meta.url), 'utf8');
+const src = fs.readFileSync(new URL('../../custom_components/hestara/scripts/local/12-tanken.js', import.meta.url), 'utf8');
 new Function(src)();
-const K = window._casoraTank;
+const K = window._hestaraTank;
 const key = (s) => { const m = K.brand(s); return m && m[0][0]; };
 
 // No brand: the name decides. Cards and list render through K.mark, so one check on K.mark covers them.

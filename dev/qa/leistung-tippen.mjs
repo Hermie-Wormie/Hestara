@@ -7,7 +7,7 @@
 //
 // Parts (leistung.mjs --teile …):
 //   popups     every popup found on the test dashboards (one row per tile template that opens one)
-//   raumtipp   desktop: room bar tap (casora-nav-bar); phone: „Räume“ in the bottom bar, then a room in its menu
+//   raumtipp   desktop: room bar tap (hestara-nav-bar); phone: „Räume“ in the bottom bar, then a room in its menu
 //              (three first visits, then raum2:… = back to the first room, its overlay already built)
 //   wischen    phone: swipe to the next room (swipe_rooms switched on in the browser only)
 //   glocke     the bell (notification centre)
@@ -109,9 +109,9 @@ export function makeTippen({ BASE, DASH, PHONE, POPDASH, POPPHONE, SNAP, diff, H
     await quietWait(page, 600, 12000);
   };
   const quietWait = (page, quietMs = 600, max = 12000) => quietWait1(page, quietMs, max).catch(async () => {
-    // A redirect (casora-redirect.js, phone ↔ desktop) replaced the page: wait for the new one.
+    // A redirect (hestara-redirect.js, phone ↔ desktop) replaced the page: wait for the new one.
     await page.waitForLoadState('domcontentloaded').catch(() => {});
-    await page.waitForFunction(() => window.__lp && window._casoraLocalLoaded, null, { timeout: 60000 }).catch(() => {});
+    await page.waitForFunction(() => window.__lp && window._hestaraLocalLoaded, null, { timeout: 60000 }).catch(() => {});
     await page.addScriptTag({ content: H.PIERCE }).catch(() => {});
     return quietWait1(page, quietMs, max).catch(() => {});
   });
@@ -122,30 +122,30 @@ export function makeTippen({ BASE, DASH, PHONE, POPDASH, POPPHONE, SNAP, diff, H
   async function gotoFull(page, path) {
     await page.goto(BASE + path, { waitUntil: 'domcontentloaded', timeout: 120000 });
     await page.addScriptTag({ content: H.PIERCE }).catch(() => {});
-    await page.waitForFunction(() => window.__lp && window._casoraLocalLoaded, null, { timeout: 90000 }).catch(() => {});
+    await page.waitForFunction(() => window.__lp && window._hestaraLocalLoaded, null, { timeout: 90000 }).catch(() => {});
     await quietWait(page, 1000, 20000);
   }
   const curDash = (page) => page.evaluate(() => location.pathname.split('/')[1]);
 
   // ── Popups ────────────────────────────────────────────────────────────────
-  const POPUP_READY = `const s = window.casoraPopup && window.casoraPopup.surface;
+  const POPUP_READY = `const s = window.hestaraPopup && window.hestaraPopup.surface;
     if (s) { L.watch(s.getRootNode && s.getRootNode()); const c = s.querySelector('.content') || s; const r = c.getBoundingClientRect();
       return r.height > 60 && ((c.innerText || '').trim().length > 0 || r.height > 120); }
     const d = L.deep(document.querySelector('home-assistant') && document.querySelector('home-assistant').shadowRoot, 'ha-more-info-dialog, ha-adaptive-dialog');
     return !!d && L.vis(d, 80, 80);`;
-  const popupOpen = (page) => page.evaluate(() => { const s = window.casoraPopup && window.casoraPopup.surface; if (s) return 'popup';
+  const popupOpen = (page) => page.evaluate(() => { const s = window.hestaraPopup && window.hestaraPopup.surface; if (s) return 'popup';
     const ha = document.querySelector('home-assistant'); const d = window.__lp.deep(ha && ha.shadowRoot, 'ha-more-info-dialog, ha-adaptive-dialog');
     return d && window.__lp.vis(d, 80, 80) ? 'ha-dialog' : null; });
   async function closePopup(page) {
-    await page.evaluate(() => { if (window.casoraPopup) window.casoraPopup.close(); });
+    await page.evaluate(() => { if (window.hestaraPopup) window.hestaraPopup.close(); });
     await page.keyboard.press('Escape').catch(() => {});
     for (let i = 0; i < 20 && await popupOpen(page); i++) await sleep(page, 100);
     await sleep(page, 350);
   }
-  // Main template of a tile: the last casora_* that is not a building block.
-  const MAIN = (tpl) => { const t = [].concat(tpl || []); const m = t.filter((x) => /^casora_/.test(x) && !/^casora_(entity|default|popup_base|badge_base|popup_variant)$/.test(x));
-    const own = m.filter((x) => !/^casora_popup_/.test(x)); return own.length ? own[own.length - 1] : m[m.length - 1] || null; };
-  const SKIP = /^casora_(room|time|menu_icon|settings_button|assist_button|notifications_button|now_playing.*|mobile_(?!filter).*|mobile_filter_badges|scene_row|solar_tip)$/;
+  // Main template of a tile: the last hestara_* that is not a building block.
+  const MAIN = (tpl) => { const t = [].concat(tpl || []); const m = t.filter((x) => /^hestara_/.test(x) && !/^hestara_(entity|default|popup_base|badge_base|popup_variant)$/.test(x));
+    const own = m.filter((x) => !/^hestara_popup_/.test(x)); return own.length ? own[own.length - 1] : m[m.length - 1] || null; };
+  const SKIP = /^hestara_(room|time|menu_icon|settings_button|assist_button|notifications_button|now_playing.*|mobile_(?!filter).*|mobile_filter_badges|scene_row|solar_tip)$/;
   async function candidates(page) {
     return page.evaluate(({ MAINsrc, SKIPsrc }) => { const MAIN = eval(MAINsrc); const SKIP = new RegExp(SKIPsrc); const out = {};
       for (const b of window.__pierce('button-card')) { const m = MAIN((b._config || {}).template); if (!m || SKIP.test(m) || out[m]) continue;
@@ -168,8 +168,8 @@ export function makeTippen({ BASE, DASH, PHONE, POPDASH, POPPHONE, SNAP, diff, H
     const { page } = o;
     if (await curDash(page) !== place.dash) await gotoFull(page, '/' + place.dash + '/' + (place.view || 'home'));
     if (place.filter !== undefined) {
-      const cur = await page.evaluate(() => window._casoraFilter && window._casoraFilter.get());
-      if (cur !== place.filter) { await page.evaluate((k) => window._casoraFilter.set(k), place.filter); await quietWait(page, 600, 8000); }
+      const cur = await page.evaluate(() => window._hestaraFilter && window._hestaraFilter.get());
+      if (cur !== place.filter) { await page.evaluate((k) => window._hestaraFilter.set(k), place.filter); await quietWait(page, 600, 8000); }
     } else if (place.view) {
       const p = '/' + place.dash + '/' + place.view;
       if (await page.evaluate(() => location.pathname) !== p) await spa(page, p);
@@ -230,21 +230,21 @@ export function makeTippen({ BASE, DASH, PHONE, POPDASH, POPPHONE, SNAP, diff, H
   }
 
   // ── Room switch ───────────────────────────────────────────────────────────
-  const OVERLAY = `const ov = (k) => { for (const r of window._casoraSmartRows || []) { const sr = r.shadowRoot; if (!sr) continue;
-      for (const fo of sr.querySelectorAll('casora-filter-overlay')) if (fo._config && fo._config.filter_category === k && fo._showing && fo._overlayEl && L.vis(fo._overlayEl, 100, 150)) return fo; } return null; };`;
-  const PHONE_ROOM_READY = OVERLAY + `if (!window._casoraFilter || window._casoraFilter.get() !== arg) return false; const fo = ov(arg); if (!fo) return false;
+  const OVERLAY = `const ov = (k) => { for (const r of window._hestaraSmartRows || []) { const sr = r.shadowRoot; if (!sr) continue;
+      for (const fo of sr.querySelectorAll('hestara-filter-overlay')) if (fo._config && fo._config.filter_category === k && fo._showing && fo._overlayEl && L.vis(fo._overlayEl, 100, 150)) return fo; } return null; };`;
+  const PHONE_ROOM_READY = OVERLAY + `if (!window._hestaraFilter || window._hestaraFilter.get() !== arg) return false; const fo = ov(arg); if (!fo) return false;
     L.watch(fo.shadowRoot || fo); const b = L.deep(fo._overlayEl, 'button-card'); return !!b && L.vis(b, 20, 20);`;
   async function raumtipp(o, { phone, touch, prof }) {
     const { page } = o; const out = {};
     if (!phone) {
       await goPlace(o, { dash: DASH, view: 'home' });
       for (const label of ['Badezimmer', 'Büro', 'Küche', 'Zuhause']) {
-        const at = await page.evaluate((label) => { const nb = window.__lp.deep(document, 'casora-nav-bar'); if (!nb) return null;
+        const at = await page.evaluate((label) => { const nb = window.__lp.deep(document, 'hestara-nav-bar'); if (!nb) return null;
           const b = [...nb.shadowRoot.querySelectorAll('button.route')].find((x) => x.textContent.trim() === label); if (!b) return null;
           const r = b.getBoundingClientRect(); return r.width ? { x: r.x + r.width / 2, y: r.y + r.height / 2 } : null; }, label);
         if (!at) { out['raum:' + label] = { fehler: 'Knopf fehlt' }; continue; }
         const p0 = await page.evaluate(() => location.pathname);
-        out['raum:' + label] = await messen(o, { act: () => tap(page, at, touch), before: 'casora_room', arg: { p0, label },
+        out['raum:' + label] = await messen(o, { act: () => tap(page, at, touch), before: 'hestara_room', arg: { p0, label },
           ready: `if (location.pathname === arg.p0) return false; return L.bcHits.some(([el]) => L.vis(el, 300, 100) && (arg.label === 'Zuhause' || (el.shadowRoot && el.shadowRoot.textContent || '').includes(arg.label)));`, prof });
       }
       return out;
@@ -265,7 +265,7 @@ export function makeTippen({ BASE, DASH, PHONE, POPDASH, POPPHONE, SNAP, diff, H
       if (!item) { out['raum:' + key] = { fehler: 'Raum im Menü fehlt' }; await page.keyboard.press('Escape'); continue; }
       await sleep(page, 400);
       out[(again ? 'raum2:' : 'raum:') + key] = await messen(o, { act: () => tap(page, item, touch), arg: key, ready: PHONE_ROOM_READY, prof });
-      await page.evaluate(() => window._casoraFilter.set('all')); await quietWait(page, 600, 8000);
+      await page.evaluate(() => window._hestaraFilter.set('all')); await quietWait(page, 600, 8000);
     }
     // raummenue: median over the three opens
     return out;
@@ -275,7 +275,7 @@ export function makeTippen({ BASE, DASH, PHONE, POPDASH, POPPHONE, SNAP, diff, H
   async function wischen(o, { prof }) {
     const { page, cdp } = o; const out = {};
     await goPlace(o, { dash: POPPHONE || PHONE, view: 'home', filter: 'all' });
-    const keys = await page.evaluate(() => (window._hmnOwner && window._hmnOwner._rooms || []).filter(window.casoraSeesRoute || (() => true)).map((r) => r.key));
+    const keys = await page.evaluate(() => (window._hmnOwner && window._hmnOwner._rooms || []).filter(window.hestaraSeesRoute || (() => true)).map((r) => r.key));
     if (keys.length < 3) return { wischen: { fehler: 'zu wenige Räume' } };
     await page.evaluate(() => { window._hmnOwner._cfg = Object.assign({}, window._hmnOwner._cfg, { swipe_rooms: true }); });
     const y = 520;
@@ -299,11 +299,11 @@ export function makeTippen({ BASE, DASH, PHONE, POPDASH, POPPHONE, SNAP, diff, H
     };
     const res = [];
     for (let n = 0; n < 2; n++) {
-      await page.evaluate((k) => window._casoraFilter.set(k), keys[1 + n]); await quietWait(page, 800, 8000);
+      await page.evaluate((k) => window._hestaraFilter.set(k), keys[1 + n]); await quietWait(page, 800, 8000);
       res.push(await messen(o, { act: () => swipe(330, 60), from: 'up', arg: keys[2 + n], ready: PHONE_ROOM_READY, prof }));
     }
     out.wischen = res;
-    await page.evaluate(() => { window._hmnOwner._cfg = Object.assign({}, window._hmnOwner._cfg, { swipe_rooms: false }); window._casoraFilter.set('all'); });
+    await page.evaluate(() => { window._hmnOwner._cfg = Object.assign({}, window._hmnOwner._cfg, { swipe_rooms: false }); window._hestaraFilter.set('all'); });
     await quietWait(page, 600, 8000);
     return out;
   }
@@ -314,28 +314,28 @@ export function makeTippen({ BASE, DASH, PHONE, POPDASH, POPPHONE, SNAP, diff, H
     await goPlace(o, phone ? { dash: PHONE, view: 'home', filter: 'all' } : { dash: DASH, view: 'home' });
     const res = [];
     for (let n = 0; n < 2; n++) {
-      const at = await page.evaluate(() => { const b = window.__pierce('button-card').find((x) => [].concat((x._config || {}).template || []).includes('casora_notifications_button') && x.getBoundingClientRect().width > 0);
+      const at = await page.evaluate(() => { const b = window.__pierce('button-card').find((x) => [].concat((x._config || {}).template || []).includes('hestara_notifications_button') && x.getBoundingClientRect().width > 0);
         if (!b) return null; const r = b.getBoundingClientRect(); return { x: r.x + r.width / 2, y: r.y + r.height / 2 }; });
       if (!at) return { glocke: { fehler: 'Glocke fehlt' } };
       res.push(await messen(o, { act: () => tap(page, at, touch), prof,
-        ready: `const m = document.querySelector('.casora-notify-menu'); if (!m || !L.vis(m, 100, 60)) return false; L.watch(m); return (m.innerText || '').trim().length > 0;` }));
+        ready: `const m = document.querySelector('.hestara-notify-menu'); if (!m || !L.vis(m, 100, 60)) return false; L.watch(m); return (m.innerText || '').trim().length > 0;` }));
       await page.keyboard.press('Escape').catch(() => {});
-      for (let i = 0; i < 10 && await page.evaluate(() => !!document.querySelector('.casora-notify-menu')); i++) { if (i === 3) await tap(page, at, touch); await sleep(page, 150); }
+      for (let i = 0; i < 10 && await page.evaluate(() => !!document.querySelector('.hestara-notify-menu')); i++) { if (i === 3) await tap(page, at, touch); await sleep(page, 150); }
       await sleep(page, 400);
     }
     return { glocke: res };
   }
 
   // ── Phone chips ───────────────────────────────────────────────────────────
-  // The badge row on the phone's Home (casora_mobile_filter_badges): a group chip opens its popup or its sub row
-  // (casora_mobile_sensor_chips), whichever the dashboard does; content = either is there.
+  // The badge row on the phone's Home (hestara_mobile_filter_badges): a group chip opens its popup or its sub row
+  // (hestara_mobile_sensor_chips), whichever the dashboard does; content = either is there.
   async function chips(o, { touch, prof }) {
     const { page } = o; const out = {};
     await goPlace(o, { dash: POPPHONE || PHONE, view: 'home', filter: 'all' });
     for (const g of ['security', 'climate', 'light', 'energy']) {
-      const at = await page.evaluate((g) => { const fb = window.__pierce('button-card').find((b) => [].concat((b._config || {}).template || []).includes('casora_mobile_filter_badges'));
-        const b = fb && window.__pierce('button-card', fb.shadowRoot).find((x) => [].concat((x._config || {}).template || []).includes('casora_badge_' + g + '_group') && x.getBoundingClientRect().width > 0);
-        const c = window.__pierce('button-card').find((x) => [].concat((x._config || {}).template || []).includes('casora_mobile_sensor_chips'));
+      const at = await page.evaluate((g) => { const fb = window.__pierce('button-card').find((b) => [].concat((b._config || {}).template || []).includes('hestara_mobile_filter_badges'));
+        const b = fb && window.__pierce('button-card', fb.shadowRoot).find((x) => [].concat((x._config || {}).template || []).includes('hestara_badge_' + g + '_group') && x.getBoundingClientRect().width > 0);
+        const c = window.__pierce('button-card').find((x) => [].concat((x._config || {}).template || []).includes('hestara_mobile_sensor_chips'));
         window.__ltChips = { c, h0: c ? Math.round(c.getBoundingClientRect().height) : 0 };
         if (!b) return null; b.scrollIntoView({ block: 'nearest', inline: 'center' }); const r = b.getBoundingClientRect(); return { x: r.x + r.width / 2, y: r.y + r.height / 2 }; }, g);
       if (!at) { out['chip:' + g] = { fehler: 'Chip fehlt' }; continue; }
@@ -385,13 +385,13 @@ export function makeTippen({ BASE, DASH, PHONE, POPDASH, POPPHONE, SNAP, diff, H
     }
     // HA state timing on its own: subscribe to state_changed in the page and compare with the tap.
     // Light popup head switch.
-    const lt = await findMain(page, 'casora_light');
+    const lt = await findMain(page, 'hestara_light');
     if (lt) {
       await tap(page, lt, touch);
       for (let i = 0; i < 30 && !(await popupOpen(page)); i++) await sleep(page, 100);
       await sleep(page, 800);
       for (let n = 0; n < 2; n++) {
-        const at = await page.evaluate(() => { const el = window.casoraPopup && window.casoraPopup.element; const sf = window.casoraPopup && window.casoraPopup.surface; const sw = (sf && sf.querySelector('button.header-switch')) || (el && (el.shadowRoot || el).querySelector('button.header-switch'));
+        const at = await page.evaluate(() => { const el = window.hestaraPopup && window.hestaraPopup.element; const sf = window.hestaraPopup && window.hestaraPopup.surface; const sw = (sf && sf.querySelector('button.header-switch')) || (el && (el.shadowRoot || el).querySelector('button.header-switch'));
           if (!sw) return null; window.__ltHs = { sw, s0: sw.outerHTML }; const r = sw.getBoundingClientRect(); return { x: r.x + r.width / 2, y: r.y + r.height / 2 }; });
         if (!at) { out.schalter_popup = { fehler: 'Kopfschalter fehlt (Popup offen: ' + await popupOpen(page) + ')' }; break; }
         (out.schalter_popup = out.schalter_popup || []).push(await messen(o, { act: () => tap(page, at, touch), prof, ready: `return window.__ltHs.sw.outerHTML !== window.__ltHs.s0;` }));
@@ -406,18 +406,18 @@ export function makeTippen({ BASE, DASH, PHONE, POPDASH, POPPHONE, SNAP, diff, H
   async function schoner(o, { phone, touch, prof }) {
     const { page } = o; const out = {};
     const dash = phone ? PHONE : DASH;
-    await gotoFull(page, '/' + dash + '/home?casora_saver=1');
+    await gotoFull(page, '/' + dash + '/home?hestara_saver=1');
     for (const kind of ['himmel', 'wetter', 'kalender']) {
       const ok = await page.evaluate((kind) => {
         const pl = window.__pierce('ha-panel-lovelace')[0]; if (!pl || !pl.lovelace) return false;
         const cfg = structuredClone(pl.lovelace.config);
-        for (const v of cfg.views || []) { const h = (v.cards || [])[0] || ((v.sections || [])[0] || {}).cards && v.sections[0].cards[0]; if (h) { h.variables = Object.assign({}, h.variables, { casora_screensaver: '60', casora_screensaver_kind: kind }); } }
+        for (const v of cfg.views || []) { const h = (v.cards || [])[0] || ((v.sections || [])[0] || {}).cards && v.sections[0].cards[0]; if (h) { h.variables = Object.assign({}, h.variables, { hestara_screensaver: '60', hestara_screensaver_kind: kind }); } }
         pl._setLovelaceConfig(cfg, pl.lovelace.rawConfig, pl.lovelace.mode); return true; }, kind);
       if (!ok) return { schoner: { fehler: 'Konfiguration nicht gesetzt' } };
       await quietWait(page, 800, 10000);
-      const can = await page.evaluate(() => !!(window._casoraSaver && window._casoraSaver.canStart && window._casoraSaver.canStart()));
+      const can = await page.evaluate(() => !!(window._hestaraSaver && window._hestaraSaver.canStart && window._hestaraSaver.canStart()));
       if (!can) { out['schoner:' + kind] = { fehler: 'canStart() = false' }; continue; }
-      out['schoner:' + kind] = await messen(o, { prof, act: () => page.evaluate(() => { window.__lp.down = performance.now(); window._casoraSaver.start(); }),
+      out['schoner:' + kind] = await messen(o, { prof, act: () => page.evaluate(() => { window.__lp.down = performance.now(); window._hestaraSaver.start(); }),
         ready: `const l = document.querySelector('.cs-sv-layer'); const s = l && l.querySelector('.cs-sv'); if (!s || !L.vis(l, innerWidth - 4, innerHeight - 4)) return false; L.watch(l); return s.children.length > 0;` });
       await sleep(page, 600);
       out['schoner_zu:' + kind] = await messen(o, { prof, act: () => tap(page, { x: 200, y: 400 }, touch), ready: `const l = document.querySelector('.cs-sv-layer'); return !l || !L.vis(l, 50, 50);` });
@@ -427,13 +427,13 @@ export function makeTippen({ BASE, DASH, PHONE, POPDASH, POPPHONE, SNAP, diff, H
   }
 
   // ── Studio (desktop) ──────────────────────────────────────────────────────
-  const P = `const p = L.deep(document.querySelector('home-assistant') && document.querySelector('home-assistant').shadowRoot, 'casora-panel'); if (p && p.shadowRoot) L.watch(p.shadowRoot);`;
+  const P = `const p = L.deep(document.querySelector('home-assistant') && document.querySelector('home-assistant').shadowRoot, 'hestara-panel'); if (p && p.shadowRoot) L.watch(p.shadowRoot);`;
   async function studiotipp(o, { touch, prof }) {
     const { page } = o; const out = {};
-    await page.evaluate((d) => localStorage.setItem('casora_panel_last_dashboard', d), DASH);
+    await page.evaluate((d) => localStorage.setItem('hestara_panel_last_dashboard', d), DASH);
     await goPlace(o, { dash: DASH, view: 'home' });
     out.studio_oeffnen = await messen(o, { max: 20000, prof,
-      act: () => page.evaluate(() => { window.__lp.down = performance.now(); history.pushState(null, '', '/casora-studio'); window.dispatchEvent(new CustomEvent('location-changed', { detail: { replace: false } })); }),
+      act: () => page.evaluate(() => { window.__lp.down = performance.now(); history.pushState(null, '', '/hestara-studio'); window.dispatchEvent(new CustomEvent('location-changed', { detail: { replace: false } })); }),
       ready: P + `if (!p || !p._state || !p._state.compact || !p._state.compact.rooms) return false; const n = p.shadowRoot.querySelector('.mini-name'); return !!n && L.vis(n, 10, 5) && p.shadowRoot.querySelectorAll('.mtile').length > 1;` });
     await quietWait(page, 1000, 15000);
     await page.addScriptTag({ content: H.PIERCE }).catch(() => {});

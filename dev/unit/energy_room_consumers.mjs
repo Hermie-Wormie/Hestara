@@ -3,7 +3,7 @@
 // Rule: every consumer of the room is listed, whatever it draws: drawing ones by power, then the ones at 0 W in the
 // list's order (pale icon), then power sensors measured in the room's HA area that the list does not add up (pale,
 // "Nicht in der Summe"), last the ones without a value. Five, the rest behind "Alle N anzeigen". A room with a room
-// sensor and no list (Casora's own finder) lists all devices of its area too, also at 0 W; the house keeps "Top N"
+// sensor and no list (Hestara's own finder) lists all devices of its area too, also at 0 W; the house keeps "Top N"
 // (only drawing ones). #78: the phone's start page energy badge reads the desktop Home's list and opens the popup when
 // there is no energy tile to filter. All ids made up.
 import fs from 'node:fs';
@@ -11,20 +11,20 @@ import assert from 'node:assert/strict';
 
 const rd = (p) => fs.readFileSync(new URL('../../' + p, import.meta.url), 'utf8');
 globalThis.window = globalThis;
-const core = rd('custom_components/casora/scripts/casora-core.js');
+const core = rd('custom_components/hestara/scripts/hestara-core.js');
 for (const [from, to] of [['// 06.10.2026: Leistung eines Raums', '})();'], ['// 07.10.2026: Größte Verbraucher', '// ── Performance mode']]) {
   const a = core.indexOf(from), b = core.indexOf(to, a);
   assert.ok(a > 0 && b > a, 'core part missing: ' + from);
   new Function(core.slice(a, b + (to === '})();' ? 5 : 0)))();
 }
 const groups = [];
-window._casoraUI = {
+window._hestaraUI = {
   label: (t) => '[' + t + ']', group: (rows) => { groups.push(rows); return 'G' + rows.length; },
   more: (id, html, o) => 'M(' + o.label + ')', hero: () => 'H',
 };
-window.casoraVisibleIdsNow = (ids) => ids;
-new Function(rd('custom_components/casora/scripts/local/05-weich-mehr.js'))();
-const E = window._casoraSoftEnergy;
+window.hestaraVisibleIdsNow = (ids) => ids;
+new Function(rd('custom_components/hestara/scripts/local/05-weich-mehr.js'))();
+const E = window._hestaraSoftEnergy;
 for (const f of ['consOrder', 'consRank', 'listArea', 'roomExtras']) assert.equal(typeof E[f], 'function', f + ' missing');
 
 // A bathroom like in #79: cover and light, each with its own power sensor; a plug that is not in the list.
@@ -92,7 +92,7 @@ const C = { sum: { energy_entities: ['sensor.cover_bad_power', 'sensor.light_bad
   E.sec('parts', C, S, hass);
   assert.ok(!groups.pop().some((r) => r.entity === 'sensor.light_bad_selfuse'));
 }
-// 6. Room sensor without a list: Casora's finder lists every device of the area, also at 0 W, in the same order.
+// 6. Room sensor without a list: Hestara's finder lists every device of the area, also at 0 W, in the same order.
 {
   const A = { auto: { area: 'bad', zero: true, max: 99, exclude: [] }, home: null };
   let out = E.sec('auto', A, S, hass);
@@ -118,7 +118,7 @@ const C = { sum: { energy_entities: ['sensor.cover_bad_power', 'sensor.light_bad
 }
 // 8. The finder itself: zero keeps 0 W and devices without a value, the default stays "above 0 W".
 {
-  const pick = window._casoraAutoConsumers;
+  const pick = window._hestaraAutoConsumers;
   set('sensor.cover_bad_power', 'unavailable');
   const z = pick(hass, S, { area: 'bad', zero: true, max: 99 }).top;
   assert.ok(z.some((x) => x.id === 'sensor.cover_bad_power' && x.w === null), 'unreachable kept with zero');
@@ -132,40 +132,40 @@ const C = { sum: { energy_entities: ['sensor.cover_bad_power', 'sensor.light_bad
 
 // 9. Template: the room badge hands the left-out sensors to the popup (desktop and phone).
 {
-  const T = JSON.parse(rd('dashboards/casora/button_card_templates.json'));
+  const T = JSON.parse(rd('dashboards/hestara/button_card_templates.json'));
   const body = (v) => String(v).trim().replace(/^\[\[\[/, '').replace(/\]\]\]$/, '');
-  const rc = T.casora_room.custom_fields.badges.card.cards.find((c) => c.template === 'casora_badge_energy_group');
+  const rc = T.hestara_room.custom_fields.badges.card.cards.find((c) => c.template === 'hestara_badge_energy_group');
   const ev = (expr, variables) => new Function('states', 'hass', 'variables', body(expr))(S, hass, variables);
   assert.deepEqual(ev(rc.variables.power_exclude, { energy_exclude: ['sensor.fan_bad_power', ''] }), ['sensor.fan_bad_power']);
   assert.equal(ev(rc.variables.power_exclude, {}), undefined);
-  const mc = T.casora_mobile_sensor_chips.custom_fields.rooms_row.card.cards.find((c) => c.template === 'casora_badge_energy_group');
+  const mc = T.hestara_mobile_sensor_chips.custom_fields.rooms_row.card.cards.find((c) => c.template === 'hestara_badge_energy_group');
   assert.ok(/energy_exclude/.test(mc.variables.power_exclude), 'phone like desktop');
-  // #78: the phone's start page badge reads the desktop Home's list (casora_hv) and opens the popup when the
+  // #78: the phone's start page badge reads the desktop Home's list (hestara_hv) and opens the popup when the
   // start page has no energy tile to filter (it said "Hier gibt es noch keine Geräte").
-  const hb = T.casora_mobile_filter_badges.custom_fields.badges.card.cards.find((c) => c.template === 'casora_badge_energy_group');
-  const hv = { casora_hv: { energy_entities: ['sensor.grid', 'sensor.pv', 'sensor.bat', 'sensor.old'], energy_exclude: ['sensor.old'], energy_power_entity: 'sensor.total' } };
+  const hb = T.hestara_mobile_filter_badges.custom_fields.badges.card.cards.find((c) => c.template === 'hestara_badge_energy_group');
+  const hv = { hestara_hv: { energy_entities: ['sensor.grid', 'sensor.pv', 'sensor.bat', 'sensor.old'], energy_exclude: ['sensor.old'], energy_power_entity: 'sensor.total' } };
   assert.deepEqual(ev(hb.variables.power_entities, hv), ['sensor.grid', 'sensor.pv', 'sensor.bat']);
   assert.equal(ev(hb.variables.power_entity, hv), undefined, 'the list counts before the sensor');
-  assert.equal(ev(hb.variables.power_entity, { casora_hv: { energy_power_entity: 'sensor.total' } }), 'sensor.total');
-  const act = (has) => { window._casoraFilterHas = () => has; window.casoraPopupAction = () => 'fire-dom-event:popup';
+  assert.equal(ev(hb.variables.power_entity, { hestara_hv: { energy_power_entity: 'sensor.total' } }), 'sensor.total');
+  const act = (has) => { window._hestaraFilterHas = () => has; window.hestaraPopupAction = () => 'fire-dom-event:popup';
     return new Function('states', 'hass', 'variables', body(hb.tap_action.action))(S, hass, {}); };
   assert.equal(act(false), 'fire-dom-event:popup', 'no energy tile: popup');
   assert.equal(act(true), 'fire-dom-event', 'energy tiles: filter as before');
   assert.equal(act(null), 'fire-dom-event', 'config unknown: filter as before');
-  // The helper: a casora_energy tile (or mobile_filter_category energy) anywhere in the views.
-  delete window._casoraFilterHas;
-  window.CASORA_FILTER_CATEGORIES = { casora_energy: 'energy', casora_light: 'lights' };
-  const basis = rd('custom_components/casora/scripts/local/01-basis.js');
+  // The helper: a hestara_energy tile (or mobile_filter_category energy) anywhere in the views.
+  delete window._hestaraFilterHas;
+  window.HESTARA_FILTER_CATEGORIES = { hestara_energy: 'energy', hestara_light: 'lights' };
+  const basis = rd('custom_components/hestara/scripts/local/01-basis.js');
   const a = basis.indexOf('/* #78: does the open dashboard'), b = basis.indexOf('/* Szenenfarbe aus dem Studio', a);
   new Function(basis.slice(a, b))();
-  let cfg = { views: [{ sections: [{ cards: [{ template: 'casora_light' }] }] }] };
-  window._casoraLovelaceCfg = () => cfg;
-  assert.equal(window._casoraFilterHas('energy'), false);
-  cfg = { views: [{ cards: [{ type: 'vertical-stack', cards: [{ template: ['casora_energy'] }] }] }] };
-  assert.equal(window._casoraFilterHas('energy'), true);
-  cfg = { views: [{ cards: [{ template: 'casora_light', variables: { mobile_filter_category: 'energy' } }] }] };
-  assert.equal(window._casoraFilterHas('energy'), true);
-  window._casoraLovelaceCfg = () => null;
-  assert.equal(window._casoraFilterHas('energy'), null);
+  let cfg = { views: [{ sections: [{ cards: [{ template: 'hestara_light' }] }] }] };
+  window._hestaraLovelaceCfg = () => cfg;
+  assert.equal(window._hestaraFilterHas('energy'), false);
+  cfg = { views: [{ cards: [{ type: 'vertical-stack', cards: [{ template: ['hestara_energy'] }] }] }] };
+  assert.equal(window._hestaraFilterHas('energy'), true);
+  cfg = { views: [{ cards: [{ template: 'hestara_light', variables: { mobile_filter_category: 'energy' } }] }] };
+  assert.equal(window._hestaraFilterHas('energy'), true);
+  window._hestaraLovelaceCfg = () => null;
+  assert.equal(window._hestaraFilterHas('energy'), null);
 }
 console.log('ok energy_room_consumers');

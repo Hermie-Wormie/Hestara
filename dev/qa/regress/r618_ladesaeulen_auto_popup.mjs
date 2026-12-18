@@ -1,6 +1,6 @@
 // @zustand: arbeit
 // @parallel: ui
-// @deckt: custom_components/casora/charging.py custom_components/casora/scripts/local/45-charging.js custom_components/casora/scripts/local/03-popups.js#C.sec
+// @deckt: custom_components/hestara/charging.py custom_components/hestara/scripts/local/45-charging.js custom_components/hestara/scripts/local/03-popups.js#C.sec
 // Issue 168: chargers near the car. Expected: without a key the electric car's popup has no row „Ladesäulen“. With a
 // key (Studio settings, here set over the websocket) the section „Akku“ has the row; a tap shows the page
 // „Ladesäulen“ in the same popup, built like the fuel view: the head says from how near, how many and where searched;
@@ -8,15 +8,15 @@
 // speed class and „Beste Wahl“ with three tiles (nearest, fastest, free); right „In der Nähe“ with a dot map, the
 // switch Nächste / Schnellste / Gratis and the list with the power as a pill in the class colour; at the bottom
 // „Daten: Open Charge Map, CC BY 4.0“. A row or tile leads to the map. Chargers out of use and private ones are missing.
-// The chargers come from the test house's fake Open Charge Map (dev/casora_mock/openchargemap.py); the key is removed
+// The chargers come from the test house's fake Open Charge Map (dev/hestara_mock/openchargemap.py); the key is removed
 // again at the end. Pictures: R618_BILD=1.
 // #176: on an Android phone the switch did not react to a finger; the run „Android“ taps with the touch screen.
 import zlib from 'node:zlib';
-import { open, casoraDashboards, dashboard, check, need, finish, usePage, atFinish, shot } from './lib.mjs';
+import { open, hestaraDashboards, dashboard, check, need, finish, usePage, atFinish, shot } from './lib.mjs';
 
-const all = await casoraDashboards();
+const all = await hestaraDashboards();
 const desk = all.find((d) => !d.mobile && d.url === 'qa-arbeit') || all.find((d) => !d.mobile);
-await need('ein Casora-Dashboard', desk, all.map((d) => d.url));
+await need('ein Hestara-Dashboard', desk, all.map((d) => d.url));
 const KEY = '12345678-abcd-4ef0-9876-0123456789ab';
 const CAR = 'sensor.testlimousine_state_of_charge';
 
@@ -34,7 +34,7 @@ const routeLogos = (pg) => process.env.R618_ECHT ? null : pg.route(/s2\/favicons
   body: /domain=be-emobil\.de/.test(r.request().url()) ? png(16, 16) : png(128, 128) }));
 const ws = (pg, msg) => pg.evaluate((m) => document.querySelector('home-assistant').hass.callWS(m), msg);
 const popupText = (pg) => pg.evaluate(() => {
-  const P = window.casoraPopup, s = P && P.surface;
+  const P = window.hestaraPopup, s = P && P.surface;
   if (!s) return null;
   const deep = (n) => { let t = ''; for (const c of n.childNodes) t += c.nodeType === 3 ? c.data + ' ' : c.nodeType === 1 && c.tagName !== 'STYLE' ? deep(c) : '';
     if (n.shadowRoot) t += deep(n.shadowRoot); return t; };
@@ -44,7 +44,7 @@ const popupText = (pg) => pg.evaluate(() => {
 });
 // Centre of the smallest visible element in the popup whose own text is exactly the label.
 const spot = (pg, label) => pg.evaluate((label) => {
-  const P = window.casoraPopup, s = P && P.surface;
+  const P = window.hestaraPopup, s = P && P.surface;
   if (!s) return null;
   let best = null;
   const walk = (n) => {
@@ -64,18 +64,18 @@ const spot = (pg, label) => pg.evaluate((label) => {
   return { x: q.x + q.width / 2, y: q.y + q.height / 2 };
 }, label);
 const rows = (pg) => pg.evaluate(() => {
-  const P = window.casoraPopup, out = [];
-  const walk = (n) => { for (const c of n.children || []) { if (c.dataset && c.dataset.casoraChargeBox !== undefined) out.push(c); walk(c); if (c.shadowRoot) walk(c.shadowRoot); } };
+  const P = window.hestaraPopup, out = [];
+  const walk = (n) => { for (const c of n.children || []) { if (c.dataset && c.dataset.hestaraChargeBox !== undefined) out.push(c); walk(c); if (c.shadowRoot) walk(c.shadowRoot); } };
   if (P && P.surface) walk(P.surface);
   const box = out.find((b) => b.getBoundingClientRect().width > 0) || out[0];
   if (!box) return null;
   const txt = (e) => (e.textContent || '').replace(/\s+/g, ' ').trim();
   const rect = (sel) => { const e = box.querySelector(sel); const r = e && e.getBoundingClientRect(); return r ? { x: Math.round(r.x), y: Math.round(r.y), w: Math.round(r.width), h: Math.round(r.height) } : null; };
   return { segs: [...box.querySelectorAll('.hui-sg')].map((e) => e.textContent.trim() + (e.classList.contains('on') ? '*' : '')),
-    go: [...box.querySelectorAll('.ch-list [data-casora-go]')].map((e) => e.getAttribute('data-casora-go')),
-    names: [...box.querySelectorAll('.ch-list [data-casora-go]')].map(txt),
+    go: [...box.querySelectorAll('.ch-list [data-hestara-go]')].map((e) => e.getAttribute('data-hestara-go')),
+    names: [...box.querySelectorAll('.ch-list [data-hestara-go]')].map(txt),
     more: box.querySelector('.ch-more') ? txt(box.querySelector('.ch-more')) : '',
-    cards: [...box.querySelectorAll('.ch-c')].map((e) => ({ t: txt(e), go: e.getAttribute('data-casora-go'), over: e.scrollWidth > e.clientWidth + 1 })),
+    cards: [...box.querySelectorAll('.ch-c')].map((e) => ({ t: txt(e), go: e.getAttribute('data-hestara-go'), over: e.scrollWidth > e.clientWidth + 1 })),
     pills: [...new Set([...box.querySelectorAll('.ch-list .hui-end span')].map((e) => getComputedStyle(e).backgroundColor))].length,
     bolt: [...box.querySelectorAll('.ch-logo[data-logo="blitz"]')].map((e) => { const a = e.getBoundingClientRect(), b = e.querySelector('i').getBoundingClientRect();
       return { dx: Math.round((b.x + b.width / 2) - (a.x + a.width / 2)), dy: Math.round((b.y + b.height / 2) - (a.y + a.height / 2)) }; }),
@@ -95,7 +95,7 @@ const rows = (pg) => pg.evaluate(() => {
 });
 // Centre of the switch field with this label.
 const seg = (pg, label) => pg.evaluate((label) => {
-  const P = window.casoraPopup, out = [];
+  const P = window.hestaraPopup, out = [];
   const walk = (n) => { for (const c of n.children || []) { if (c.classList && c.classList.contains('hui-sg')) out.push(c); walk(c); if (c.shadowRoot) walk(c.shadowRoot); } };
   if (P && P.surface) walk(P.surface);
   const el = out.find((e) => e.textContent.trim() === label && e.getBoundingClientRect().width > 0);
@@ -108,14 +108,14 @@ const mount = (pg) => pg.evaluate(async (ent) => {
   const ha = document.querySelector('home-assistant');
   const old = window.__pierce('button-card').find((b) => { const r = b.getBoundingClientRect(); return r.width > 120 && r.width < 420 && r.height > 60 && r.top > 100; });
   const el = document.createElement('button-card');
-  el.setConfig({ type: 'custom:button-card', template: 'casora_car', name: 'Testlimousine', entity: ent });
+  el.setConfig({ type: 'custom:button-card', template: 'hestara_car', name: 'Testlimousine', entity: ent });
   el.hass = ha.hass;
   if (old) old.parentNode.insertBefore(el, old); else document.body.appendChild(el);
   window.__qaTile = el;
   await new Promise((r) => setTimeout(r, 900));
 }, CAR);
 const tap = async (pg) => {
-  await pg.evaluate(() => { if (window.casoraPopup) window.casoraPopup.close(); });
+  await pg.evaluate(() => { if (window.hestaraPopup) window.hestaraPopup.close(); });
   await pg.waitForTimeout(500);
   await pg.evaluate(() => { const el = window.__qaTile; el.hass = document.querySelector('home-assistant').hass; el.scrollIntoView({ block: 'center' }); });
   await pg.waitForTimeout(300);
@@ -141,10 +141,10 @@ const untilText = async (pg, re, max = 8000) => {
 };
 const pic = async (label) => { if (process.env.R618_BILD) await shot(label); };
 
-const RUNS = [{ tag: 'Desktop', o: { width: 1440, height: 900, theme: 'Casora' } },
-  { tag: 'Handy', o: { width: 393, height: 852, mobile: true, theme: 'Casora' }, mobile: true },
-  { tag: 'Englisch', o: { width: 1440, height: 900, theme: 'Casora', lang: 'en' }, en: true },
-  { tag: 'Android', o: { width: 412, height: 915, mobile: true, theme: 'Casora',
+const RUNS = [{ tag: 'Desktop', o: { width: 1440, height: 900, theme: 'Hestara' } },
+  { tag: 'Handy', o: { width: 393, height: 852, mobile: true, theme: 'Hestara' }, mobile: true },
+  { tag: 'Englisch', o: { width: 1440, height: 900, theme: 'Hestara', lang: 'en' }, en: true },
+  { tag: 'Android', o: { width: 412, height: 915, mobile: true, theme: 'Hestara',
     userAgent: 'Mozilla/5.0 (Linux; Android 15; Pixel 8) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/131.0.0.0 Mobile Safari/537.36' }, mobile: true, touch: true }];
 let first = true;
 for (const run of RUNS) {
@@ -154,24 +154,24 @@ for (const run of RUNS) {
   const errs = [];
   const press = (q) => run.touch ? page.touchscreen.tap(q.x, q.y) : page.mouse.click(q.x, q.y);
   page.on('pageerror', (e) => errs.push('pageerror: ' + String(e && e.message || e)));
-  page.on('console', (m) => { if (m.type() === 'error' && /casora|button-card|_casoraCharge|TypeError/i.test(m.text())) errs.push(m.text()); });
+  page.on('console', (m) => { if (m.type() === 'error' && /hestara|button-card|_hestaraCharge|TypeError/i.test(m.text())) errs.push(m.text()); });
   const url = run.mobile ? (all.find((d) => d.mobile && d.url === desk.url + '-mobile') || desk).url : desk.url;
   if (first) {
     first = false;
     await dashboard(page, url);
-    await ws(page, { type: 'casora/charging/set', key: '' });
-    atFinish(async () => { try { await ws(page, { type: 'casora/charging/set', key: '' }); } catch (e) { /* page gone */ } });
+    await ws(page, { type: 'hestara/charging/set', key: '' });
+    atFinish(async () => { try { await ws(page, { type: 'hestara/charging/set', key: '' }); } catch (e) { /* page gone */ } });
     await page.reload();
     await dashboard(page, url);
     await mount(page);
     const off = await tap(page);
     await check('ohne Schlüssel: Popup öffnet, keine Zeile Ladesäulen', off && off.title.length > 0 && !/Ladesäulen/.test(off.text), off);
-    const set = await ws(page, { type: 'casora/charging/set', key: KEY });
+    const set = await ws(page, { type: 'hestara/charging/set', key: KEY });
     await check('Schlüssel gesetzt, kommt nicht zurück', set.key_set === true && !JSON.stringify(set).includes(KEY), set);
     await page.reload();
   }
   await dashboard(page, url);
-  await page.waitForFunction(() => window._casoraCharge && window._casoraCharge.ready === true, null, { timeout: 15000 }).catch(() => {});
+  await page.waitForFunction(() => window._hestaraCharge && window._hestaraCharge.ready === true, null, { timeout: 15000 }).catch(() => {});
   await mount(page);
   const res = await tap(page);
   const W = run.en ? { row: 'Chargers', segs: ['Nearest*', 'Fastest', 'Free'], data: 'Data: Open Charge Map, CC BY 4.0', home: 'Around home', pts: '2 charging points',
@@ -231,18 +231,18 @@ for (const run of RUNS) {
   const r3 = await rows(page);
   await check(run.tag + ': Gratis zeigt die drei mit kostenloser Angabe', r3 && r3.names.length === 3 && r3.names.every((n) => /Möbelhaus|Supermarkt|Hotel/.test(n)), r3 && r3.names);
   await pic(run.tag + '_4_gratis');
-  const gearShown = await page.evaluate(() => { const g = window.casoraPopup.element.shadowRoot.querySelector('.header-gear'); return !!g && !g.hidden; });
+  const gearShown = await page.evaluate(() => { const g = window.hestaraPopup.element.shadowRoot.querySelector('.header-gear'); return !!g && !g.hidden; });
   await check(run.tag + ': Zahnrad im Kopf der Ladesäulen-Seite', gearShown);
   if (run.tag === 'Desktop') {
     // The gear opens Studio › Settings › Chargers nearby.
-    await page.evaluate(() => window.casoraPopup.element.shadowRoot.querySelector('.header-gear').click());
-    const studioOk = await page.waitForFunction(() => /^\/casora-studio/.test(location.pathname)
+    await page.evaluate(() => window.hestaraPopup.element.shadowRoot.querySelector('.header-gear').click());
+    const studioOk = await page.waitForFunction(() => /^\/hestara-studio/.test(location.pathname)
       && window.__pierce && window.__pierce('.cs-ch-key').some((e) => e.getBoundingClientRect().width > 0), null, { timeout: 20000 }).then(() => true, () => false);
     await check(run.tag + ': Zahnrad führt zu den Ladesäulen-Einstellungen', studioOk, await page.evaluate(() => location.pathname + location.search));
     await pic(run.tag + '_5_studio');
     errs.length = 0;
   }
   await check(run.tag + ': keine Fehler in der Konsole', errs.length === 0, errs.slice(0, 3));
-  await page.evaluate(() => { if (window.casoraPopup) window.casoraPopup.close(); });
+  await page.evaluate(() => { if (window.hestaraPopup) window.hestaraPopup.close(); });
 }
 await finish();

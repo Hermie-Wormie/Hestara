@@ -8,7 +8,7 @@ import { testhaus, loadPanel } from './lib/testhaus.mjs';
 
 const hass = testhaus({ publicOnly: true });
 await loadPanel();
-const B = window.casoraBasis;
+const B = window.hestaraBasis;
 const areas = Object.values(hass.areas).map((a) => a.name);
 const lightsOf = (plan) => {
   const out = [];

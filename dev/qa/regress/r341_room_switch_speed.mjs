@@ -1,35 +1,35 @@
 // @zustand: arbeit
 // @parallel: allein   (timings: other tests on the same HA would slow the page down)
-// @deckt: custom_components/casora/scripts/casora-theme.js custom_components/casora/scripts/local/00-finder.js custom_components/casora/scripts/local/03-popups.js custom_components/casora/scripts/casora-core.js
+// @deckt: custom_components/hestara/scripts/hestara-theme.js custom_components/hestara/scripts/local/00-finder.js custom_components/hestara/scripts/local/03-popups.js custom_components/hestara/scripts/hestara-core.js
 // Owner report after 26.10.60b2: the dashboard lags when switching rooms and in general. Guards:
-//   1. No _updateHass loop: casora-theme.js hands its designs to HA's theme list with _updateHass, which redraws the
+//   1. No _updateHass loop: hestara-theme.js hands its designs to HA's theme list with _updateHass, which redraws the
 //      whole frontend. During 10 s idle and during 5 room switches: no themes update at all, and only HA's own calls
 //      (panelUrl per switch, states).
 //   2. No card is subscribed to the whole house: button-card subscribes a card to every entity its templates read
-//      through the state proxy. securityAway (security/lock/contact badges), the door/window list (casoraContacts)
+//      through the state proxy. securityAway (security/lock/contact badges), the door/window list (hestaraContacts)
 //      and the e-bike scan read every state – those cards redrew on every change in the house and each further read
 //      searched a list of thousands of ids. Now none watches more than a tenth of the states.
 //   3. A door opening still redraws the contact badge that lists it (it subscribes to its members).
 //   4. Room switch: desktop (view change) and phone (room filter) settle within a sane bound.
 //   5. Phone: a change of an entity no card shows redraws (almost) nothing. The room filter rewrote its helper
-//      (input_select.casora_mobile_filter) twice per update – filter overlay, then the smart row inside it – and with
-//      a badge row token (casora_tok) made a new entity object each time: every card at the helper redrew on every
+//      (input_select.hestara_mobile_filter) twice per update – filter overlay, then the smart row inside it – and with
+//      a badge row token (hestara_tok) made a new entity object each time: every card at the helper redrew on every
 //      change in the house (12 room headers, weather, badges: ~27 redraws per change, now ≤ 4).
-import { open, casoraDashboard, dashboard, check, need, finish, fakeStates, BASE } from './lib.mjs';
+import { open, hestaraDashboard, dashboard, check, need, finish, fakeStates, BASE } from './lib.mjs';
 import { tokens } from '../ws.mjs';
 
 const MAX_SWITCH = 2500;   // ms until no card redraws any more, per switch (measured ~60–160 ms on the test house)
 const MAX_MEDIAN = 1200;
 const MAX_PHONE_DRAWS = 4; // button-card redraws per change of an entity no card shows (phone)
 
-const d = await casoraDashboard((x) => (x.config.views || []).length >= 3);
-await need('Casora dashboard with rooms', d, null);
+const d = await hestaraDashboard((x) => (x.config.views || []).length >= 3);
+await need('Hestara dashboard with rooms', d, null);
 const views = (d.config.views || []).map((v, i) => v.path || String(i));
 
 const instrument = () => {
   const L = window.__qaLag = { uh: 0, themes: 0, keys: {}, last: 0, draws: 0, tok: 0 };
   // HA renews the access token of every camera and image entity at once every 5 minutes (one state per entity,
-  // 19 in the test house): a burst of HA's own states updates that is no work of Casora's (gate 02.11.2026).
+  // 19 in the test house): a burst of HA's own states updates that is no work of Hestara's (gate 02.11.2026).
   const TOK = /^(camera|image)\./;
   const hook = () => {
     const H = customElements.get('home-assistant');
@@ -84,7 +84,7 @@ const median = (a) => { const s = [...a].sort((x, y) => x - y); return s[Math.fl
   let b = await snap(page);
   await check(`idle 10 s: no theme list handed to HA (${b.themes - a.themes})`, b.themes === a.themes, b.keys);
   await check(`idle 10 s: no other _updateHass than HA's states (${JSON.stringify(extra(a, b))})`, !Object.keys(extra(a, b)).length);
-  const reg = await page.evaluate(() => window.casoraTheme && window.casoraTheme.registerStats && window.casoraTheme.registerStats());
+  const reg = await page.evaluate(() => window.hestaraTheme && window.hestaraTheme.registerStats && window.hestaraTheme.registerStats());
   await check(`designs handed to HA at most 3 times since loading (${JSON.stringify(reg)})`, !!reg && reg.updates <= 3, reg);
 
   const targets = views.slice(1, 5).concat([views[0]]);
@@ -121,7 +121,7 @@ const median = (a) => { const s = [...a].sort((x, y) => x - y); return s[Math.fl
     for (const x of window.__pierce('button-card')) {
       const v = (x._config || {}).variables || {};
       const t = [].concat((x._config || {}).template || []);
-      if (!t.includes('casora_badge_contact_group') || !Array.isArray(v.contacts)) continue;
+      if (!t.includes('hestara_badge_contact_group') || !Array.isArray(v.contacts)) continue;
       const id = v.contacts.find((c) => S[c] && S[c].state === 'off');
       if (id && x.getBoundingClientRect().width > 0) { x.__qaDraws = 0; const u = x.update; x.update = function (ch) { x.__qaDraws++; return u.call(this, ch); }; window.__qaDoor = x; return id; }
     }
@@ -143,17 +143,17 @@ if (d.phone) {
   await dashboard(page, d.phone.url);
   await page.waitForTimeout(3000);
   const rooms = await page.evaluate(() => {
-    // The room pages of the phone: casora-filter-overlay with filter_category room_<slug>.
+    // The room pages of the phone: hestara-filter-overlay with filter_category room_<slug>.
     const ids = new Set();
-    window.__pierce('casora-filter-overlay').forEach((x) => { const c = String((x._config || {}).filter_category || ''); if (/^room_/.test(c) && c !== 'room_scenes') ids.add(c); });
+    window.__pierce('hestara-filter-overlay').forEach((x) => { const c = String((x._config || {}).filter_category || ''); if (/^room_/.test(c) && c !== 'room_scenes') ids.add(c); });
     return [...ids].slice(0, 4);
   });
-  const ok = await page.evaluate(() => !!(window._casoraFilter && window._casoraFilter.set));
+  const ok = await page.evaluate(() => !!(window._hestaraFilter && window._hestaraFilter.set));
   if (ok && rooms.length) {
     const a = await snap(page);
     const ms = [];
     for (const t of rooms.concat(['all'])) {
-      const t0 = await page.evaluate((t) => { const s = performance.now(); window._casoraFilter.set(t); return s; }, t);
+      const t0 = await page.evaluate((t) => { const s = performance.now(); window._hestaraFilter.set(t); return s; }, t);
       ms.push(await settle(page, t0));
     }
     const b = await snap(page);
@@ -166,12 +166,12 @@ if (d.phone) {
   // Foreign changes: the badge rows' token set (as when the server's room badges arrive), then 5 changes of an
   // entity no card shows.
   if (ok) {
-    await page.evaluate(() => window._casoraFilter.bump && window._casoraFilter.bump());
+    await page.evaluate(() => window._hestaraFilter.bump && window._hestaraFilter.bump());
     await page.waitForTimeout(1500);
     const tok = (await tokens()).access_token;
     const d0 = await page.evaluate(() => window.__qaLag.draws);
     for (let i = 0; i < 5; i++) {
-      await fetch(BASE + '/api/states/sensor.casora_qa_foreign', { method: 'POST', headers: { Authorization: 'Bearer ' + tok, 'Content-Type': 'application/json' },
+      await fetch(BASE + '/api/states/sensor.hestara_qa_foreign', { method: 'POST', headers: { Authorization: 'Bearer ' + tok, 'Content-Type': 'application/json' },
         body: JSON.stringify({ state: String(100 + i), attributes: { unit_of_measurement: 'W' } }) });
       await page.waitForTimeout(800);
     }

@@ -1,16 +1,16 @@
-// #404: the popup head switch's screen-reader label is "<verb> – <title>". The verb went through casoraTr, the title was
+// #404: the popup head switch's screen-reader label is "<verb> – <title>". The verb went through hestaraTr, the title was
 // read from the header as it stood: German ("Beleuchtung") until the page translator had reached the header, so in a
 // Dutch dashboard one room read "Uitschakelen – Beleuchtung", another "Uitschakelen – Verlichting".
 //   node dev/unit/head_switch_label_translated.mjs
-// @deckt: custom_components/casora/scripts/casora-core.js#_syncHeadSwitch
+// @deckt: custom_components/hestara/scripts/hestara-core.js#_syncHeadSwitch
 import fs from 'node:fs';
 import assert from 'node:assert/strict';
 
-const core = fs.readFileSync(new URL('../../custom_components/casora/scripts/casora-core.js', import.meta.url), 'utf8');
+const core = fs.readFileSync(new URL('../../custom_components/hestara/scripts/hestara-core.js', import.meta.url), 'utf8');
 const a = core.indexOf('    _syncHeadSwitch(h) {'), b = core.indexOf('    _toggleHeadSwitch() {', a);
 assert.ok(a > 0 && b > a, '_syncHeadSwitch found');
 const NL = { Beleuchtung: 'Verlichting', Ausschalten: 'Uitschakelen', Einschalten: 'Inschakelen', Rollos: 'Rolluiken' };
-const win = { casoraTr: (s) => NL[s] || s };
+const win = { hestaraTr: (s) => NL[s] || s };
 const Pop = new Function('window', 'document', 'headSwitchIds', 'return class {\n' + core.slice(a, b) + '\n};')(
   win, { querySelector: () => null }, () => ['light.example_lamp']);
 const label = (title, hsLabel, state = 'on') => {

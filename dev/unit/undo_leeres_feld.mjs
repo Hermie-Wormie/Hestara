@@ -1,11 +1,11 @@
 // ⌘Z right after adding a tile whose device field takes the focus (Prüfrunde u02-05).   node dev/unit/undo_leeres_feld.mjs
 // Switch, device with buttons, game activity and heat pump focus their device field after adding. ⌘Z landed in that
 // empty search field and the new tile stayed. A field keeps ⌘Z only once it was typed into since it got the focus.
-// @deckt: casora-panel.js#fieldOwnsUndo,_build
+// @deckt: hestara-panel.js#fieldOwnsUndo,_build
 import fs from 'node:fs';
 import assert from 'node:assert/strict';
 
-const src = fs.readFileSync(new URL('../../custom_components/casora/panel/casora-panel.js', import.meta.url), 'utf8');
+const src = fs.readFileSync(new URL('../../custom_components/hestara/panel/hestara-panel.js', import.meta.url), 'utf8');
 const a = src.indexOf('const fieldOwnsUndo = ');
 assert.ok(a > 0, 'fieldOwnsUndo exists');
 const fieldOwnsUndo = new Function('return ' + src.slice(a + 'const fieldOwnsUndo = '.length, src.indexOf(';\n', a)) + ';')();

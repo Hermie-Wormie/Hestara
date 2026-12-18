@@ -25,9 +25,9 @@ fi
 case "$UNIT_JOBS" in ''|*[!0-9]*|0) echo "UNIT_JOBS: number ≥ 1" >&2; exit 2 ;; esac
 
 # Tests that fan out one process per time zone run the zones one after another here: the tests already run side by side.
-export CASORA_ZONES_SERIAL=1
+export HESTARA_ZONES_SERIAL=1
 
-OUT="$(mktemp -d "${TMPDIR:-/tmp}/casora-unit.XXXXXX")"
+OUT="$(mktemp -d "${TMPDIR:-/tmp}/hestara-unit.XXXXXX")"
 trap 'rm -rf "$OUT"' EXIT
 
 # One task per line: "<kind> <file>". The pytest runs (slowest, ~20 s) start first.

@@ -1,6 +1,6 @@
 // @zustand: arbeit
 // @parallel: ui
-// @deckt: custom_components/casora/scripts/layout-offsets.js#fitHero,evenHero,heroSpan
+// @deckt: custom_components/hestara/scripts/layout-offsets.js#fitHero,evenHero,heroSpan
 // Reported (issue 123, 04.11.2026, 1280×800 kiosk browser): the hero fits, but a tall band of empty photo
 // sits between the nav bar and the weather line, while the badges are close to the tiles.
 // Expected: on short landscape screens (height below 880, e.g. 1280×800, 1280×720, 1024×768, 1180×820) the
@@ -8,11 +8,11 @@
 // and tiles (where that gap is already tall, as on the 1180×820 iPad, it moves only a little); the hero keeps its inner spacing and title size, the badge row
 // never gets closer to the tiles than before (and at least 28 px, also with a sub-row open), and the hero stays
 // at least 20 px below the nav bar. Taller screens (1440×900, 1920×1080) and phones stay exactly as before.
-// Each case is measured fitted, then with the fit switched off (window.CASORA_QA_NO_HERO_FIT, the theme layout).
-import { open, casoraDashboard, dashboard, fakeStates, check, need, finish } from './lib.mjs';
+// Each case is measured fitted, then with the fit switched off (window.HESTARA_QA_NO_HERO_FIT, the theme layout).
+import { open, hestaraDashboard, dashboard, fakeStates, check, need, finish } from './lib.mjs';
 
-const dash = await casoraDashboard((d) => /"casora_room"/.test(JSON.stringify(d.config)));
-await need('Casora dashboard with room card', dash);
+const dash = await hestaraDashboard((d) => /"hestara_room"/.test(JSON.stringify(d.config)));
+await need('Hestara dashboard with room card', dash);
 
 const GAP = 28;
 
@@ -24,9 +24,9 @@ const measure = (pg) => pg.evaluate(() => {
   const box = (e) => { if (!e) return null; const r = e.getBoundingClientRect();
     return r.width > 0 && r.height > 0 ? { t: r.top, b: r.bottom } : null; };
   const areas = [...sr.querySelectorAll('#container > [id^="badges"]')].map(box).filter(Boolean);
-  const tiles = window.__pierce('casora-smart-row').filter((r) => r._scrollMode === false)
+  const tiles = window.__pierce('hestara-smart-row').filter((r) => r._scrollMode === false)
     .flatMap((r) => (r._wrappers || []).map(box)).filter(Boolean);
-  const nav = window.__pierce('casora-nav-bar').map((n) => n.shadowRoot && box(n.shadowRoot.querySelector('.bar'))).find(Boolean);
+  const nav = window.__pierce('hestara-nav-bar').map((n) => n.shadowRoot && box(n.shadowRoot.querySelector('.bar'))).find(Boolean);
   const title = ['#name', '#n'].map((s) => sr.querySelector(s)).find((e) => box(e));
   const temp = box(sr.querySelector('#temperature'));
   if (!areas.length || !tiles.length || !title) return null;
@@ -34,7 +34,7 @@ const measure = (pg) => pg.evaluate(() => {
   const badgesTop = Math.min(...areas.map((a) => a.t)), badgesBottom = Math.max(...areas.map((a) => a.b));
   const heroTop = Math.min(t.t, badgesTop, temp ? temp.t : Infinity);
   return {
-    fit: host._casoraHeroFit || null, navBottom: nav ? nav.b : 0, heroTop, titleTop: t.t, titleBottom: t.b,
+    fit: host._hestaraHeroFit || null, navBottom: nav ? nav.b : 0, heroTop, titleTop: t.t, titleBottom: t.b,
     tempTop: temp ? temp.t : null, badgesTop, badgesBottom, fs: parseFloat(getComputedStyle(title).fontSize),
     tilesTop: Math.min(...tiles.map((x) => x.t)),
   };
@@ -54,16 +54,16 @@ const settle = async (pg) => {
 async function both(pg) {
   await settle(pg);
   const fitted = await measure(pg);
-  await pg.evaluate(() => { window.CASORA_QA_NO_HERO_FIT = true; });
+  await pg.evaluate(() => { window.HESTARA_QA_NO_HERO_FIT = true; });
   await settle(pg);
   const base = await measure(pg);
-  await pg.evaluate(() => { window.CASORA_QA_NO_HERO_FIT = false; });
+  await pg.evaluate(() => { window.HESTARA_QA_NO_HERO_FIT = false; });
   await settle(pg);
   return { fitted, base };
 }
 
 async function page(width, height, touch) {
-  const o = await open({ width, height, touch, scale: 1, dark: true, theme: 'Casora' });
+  const o = await open({ width, height, touch, scale: 1, dark: true, theme: 'Hestara' });
   await o.context.addInitScript(() => localStorage.setItem('dockedSidebar', '"always_hidden"'));
   await dashboard(o.page, dash.url + '/' + ((dash.config.views || [])[0]?.path || '0'));
   return o;
@@ -79,9 +79,9 @@ for (const [w, h, touch] of [[1280, 800, false], [1280, 720, false], [1024, 768,
   const { fitted, base } = await both(o.page);
   let opened = null;
   if (w === 1280 && h === 800) {
-    await fakeStates(o.page, { 'input_select.casora_expanded_row': { state: 'lights' } }, { sticky: true });
+    await fakeStates(o.page, { 'input_select.hestara_expanded_row': { state: 'lights' } }, { sticky: true });
     opened = await both(o.page);
-    await fakeStates(o.page, { 'input_select.casora_expanded_row': { state: 'none' } }, { sticky: true });
+    await fakeStates(o.page, { 'input_select.hestara_expanded_row': { state: 'none' } }, { sticky: true });
   }
   await o.browser.close();
   if (!await check(`${label}: room header and tiles found`, fitted && base, { fitted, base })) continue;
@@ -120,11 +120,11 @@ for (const [w, h] of [[1440, 900], [1920, 1080]]) {
 
 // Phones: no move, portrait or landscape.
 for (const [w, h] of [[393, 852], [852, 393]]) {
-  const o = await open({ width: w, height: h, mobile: true, scale: 1, dark: true, theme: 'Casora' });
+  const o = await open({ width: w, height: h, mobile: true, scale: 1, dark: true, theme: 'Hestara' });
   await dashboard(o.page, (dash.phone ? dash.phone.url : dash.url), 3);
   await o.page.waitForTimeout(800);
   const set = await o.page.evaluate(() => window.__pierce('button-card')
-    .filter((x) => x._casoraHeroFit && x._casoraHeroFit.even).length);
+    .filter((x) => x._hestaraHeroFit && x._hestaraHeroFit.even).length);
   await check(`Phone ${w}×${h}: hero not moved`, set === 0, set);
   await o.browser.close();
 }

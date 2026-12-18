@@ -1,6 +1,6 @@
 // @zustand: arbeit
 // @parallel: ui   (speichert qa-arbeit zweimal – offene Dashboards anderer Tests laden dabei neu, r36 verlor so den Raum)
-// Gemeldet (04.10.2026, Casora 1.0.4): Studio → Raum → Darstellung → Hintergrundbild.
+// Gemeldet (04.10.2026, Hestara 1.0.4): Studio → Raum → Darstellung → Hintergrundbild.
 // „Eigene Raumfotos hochladen schlägt fehl bzw. zeigt Fehler. Wenn es klappt, ist das neue Foto
 // nicht auswählbar, erst nach Neuladen der Seite.“
 // Ursachen: Die Antwort des Uploads listete nur den eigenen Ordner (ohne Beispielfotos) und ein
@@ -10,15 +10,15 @@
 // Erwartet: Klick und Ziehen laden hoch, das Foto ist sofort gewählt und sichtbar (Tag/Nacht),
 // große Fotos gehen durch, HEIC gibt eine klare Meldung (oder wird umgewandelt), das Dashboard
 // findet <name>.jpg und <name>-night.jpg, Speichern + Neuladen behält das Foto.
-// Testbilder: CASORA_RAUMFOTOS (Ordner) mit klein.jpg, „Wohn zimmer ä.png“, gross.jpg (> 12 MB),
+// Testbilder: HESTARA_RAUMFOTOS (Ordner) mit klein.jpg, „Wohn zimmer ä.png“, gross.jpg (> 12 MB),
 // iphone.HEIC – fehlen sie, werden sie mit Python/Pillow bzw. sips erzeugt.
 import fs from 'node:fs';
 import os from 'node:os';
 import path from 'node:path';
 import { execFileSync } from 'node:child_process';
-import { open, studio, casoraDashboard, check, need, finish, BASE } from './lib.mjs';
+import { open, studio, hestaraDashboard, check, need, finish, BASE } from './lib.mjs';
 
-const DIR = process.env.CASORA_RAUMFOTOS || path.join(os.tmpdir(), 'casora-raumfotos');
+const DIR = process.env.HESTARA_RAUMFOTOS || path.join(os.tmpdir(), 'hestara-raumfotos');
 fs.mkdirSync(DIR, { recursive: true });
 const F = { small: path.join(DIR, 'klein.jpg'), png: path.join(DIR, 'Wohn zimmer ä.png'),
   big: path.join(DIR, 'gross.jpg'), heic: path.join(DIR, 'iphone.HEIC') };
@@ -37,10 +37,10 @@ if (!fs.existsSync(F.heic)) {
   try { execFileSync('sips', ['-s', 'format', 'heic', F.small, '--out', F.heic], { stdio: 'ignore' }); } catch (e) { /* kein sips */ }
 }
 
-const dash = await casoraDashboard();
-await need('Casora-Dashboard', dash);
-// CASORA_R41_PHONE=1: dasselbe am Handy (390×844, Touch).
-const s = await open(process.env.CASORA_R41_PHONE ? { width: 390, height: 844, mobile: true } : {});
+const dash = await hestaraDashboard();
+await need('Hestara-Dashboard', dash);
+// HESTARA_R41_PHONE=1: dasselbe am Handy (390×844, Touch).
+const s = await open(process.env.HESTARA_R41_PHONE ? { width: 390, height: 844, mobile: true } : {});
 const pg = s.page;
 await studio(pg, dash.url);
 
@@ -165,7 +165,7 @@ const [fcN] = await Promise.all([
       return { x: r.left + r.width / 2, y: r.top + r.height / 2 };
     });
     if (picked) {
-      if (process.env.CASORA_R41_PHONE) await pg.touchscreen.tap(picked.x, picked.y);
+      if (process.env.HESTARA_R41_PHONE) await pg.touchscreen.tap(picked.x, picked.y);
       else await pg.mouse.click(picked.x, picked.y);
     }
     if (!picked) throw new Error('no "Night" entry in the upload menu');

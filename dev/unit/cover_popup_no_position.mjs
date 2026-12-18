@@ -4,11 +4,11 @@
 // Auf / Zu send cover.open_cover / cover.close_cover. In a mixed group only the covers that can be positioned are
 // positioned. Both popup copies, v3 and the older look. Popup evaluated with stand-ins.
 //   node dev/unit/cover_popup_no_position.mjs
-// @deckt: dashboards/casora/button_card_templates.json#casora_popup_cover,casora_cover
+// @deckt: dashboards/hestara/button_card_templates.json#hestara_popup_cover,hestara_cover
 import fs from 'node:fs';
 import assert from 'node:assert/strict';
 
-const tpl = JSON.parse(fs.readFileSync(new URL('../../dashboards/casora/button_card_templates.json', import.meta.url), 'utf8'));
+const tpl = JSON.parse(fs.readFileSync(new URL('../../dashboards/hestara/button_card_templates.json', import.meta.url), 'utf8'));
 
 // Every service a popup offers, wherever it sits (stage, moons, slider, segments).
 const svcsIn = (o, out = []) => {
@@ -19,8 +19,8 @@ const svcsIn = (o, out = []) => {
 };
 const ids = (s) => [].concat((s.target && s.target.entity_id) || (s.data && s.data.entity_id) || []);
 
-for (const name of ['casora_popup_cover', 'casora_cover']) {
-  const src = tpl[name].tap_action.casora_popup.content.trim().replace(/^\[\[\[/, '').replace(/\]\]\]$/, '');
+for (const name of ['hestara_popup_cover', 'hestara_cover']) {
+  const src = tpl[name].tap_action.hestara_popup.content.trim().replace(/^\[\[\[/, '').replace(/\]\]\]$/, '');
   for (const variant of ['v3', 'a']) {
     let seen = [];
     const any = () => '';
@@ -28,10 +28,10 @@ for (const name of ['casora_popup_cover', 'casora_cover']) {
     const UI = new Proxy({ stage: (t, o) => { seen.push({ kind: 'stage', t, a: [o] }); return 'STAGE'; },
       slider: rec('slider'), segments: rec('segments'), soft: () => true, group: () => 'GROUP', label: (t) => t,
       popupNames: () => (x) => x }, { get: (o, k) => (k in o ? o[k] : any) });
-    const window = { _casoraUI: UI, innerWidth: 1200,
-      casoraCoverControls: (S, L, v) => ({ shown: (x) => x, flip: false, attr: 'current_position', open: 'Auf', close: 'Zu',
+    const window = { _hestaraUI: UI, innerWidth: 1200,
+      hestaraCoverControls: (S, L, v) => ({ shown: (x) => x, flip: false, attr: 'current_position', open: 'Auf', close: 'Zu',
         shade: 50, shadeText: 'Beschatten 50 %', scope: '', closedWord: '' }),
-      casoraCoverRowWords: (W) => W, casoraCoverKind: () => ({ key: 'garage', label: 'Garagentore', open: 'a', closed: 'b' }) };
+      hestaraCoverRowWords: (W) => W, hestaraCoverKind: () => ({ key: 'garage', label: 'Garagentore', open: 'a', closed: 'b' }) };
     const localStorage = { getItem: () => variant };
     const run = (states, variables, entity = null) => {
       seen = [];

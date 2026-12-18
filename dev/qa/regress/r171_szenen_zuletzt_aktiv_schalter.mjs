@@ -1,18 +1,18 @@
 // @zustand: arbeit
 // @parallel: allein   (startet HA neu)
-// @deckt: custom_components/casora/scripts/local/00-finder.js
+// @deckt: custom_components/hestara/scripts/local/00-finder.js
 // Issue #11 im echten HA (bisher nur Unit-Test): Eine Automation schaltet den Status-Schalter einer
 // Szene (input_boolean, einziger Eintrag der Szene) statt der Szene selbst. scene.*.state bleibt
 // Tage alt. Erwartet: Szenen-Badge und Szenen-Zeile (chipHtml) zeigen „vor N Min.“ ab dem letzten off → on
 // des Schalters (Desktop Chromium + Handy WebKit), auch nach einem HA-Neustart (Verlauf statt
 // last_changed, der beim Neustart springt). Braucht scene.* mit genau einem input_boolean (arbeit-Haus).
 import { execFileSync } from 'node:child_process';
-import { open, casoraDashboards, dashboard, check, need, finish, usePage } from './lib.mjs';
+import { open, hestaraDashboards, dashboard, check, need, finish, usePage } from './lib.mjs';
 import { ws } from '../ws.mjs';
 
-const all = await casoraDashboards();
+const all = await hestaraDashboards();
 const desk = all.find((d) => !d.mobile && d.url === 'qa-arbeit') || all.find((d) => !d.mobile);
-await need('ein Casora-Dashboard', desk, all.map((d) => d.url));
+await need('ein Hestara-Dashboard', desk, all.map((d) => d.url));
 
 let c = await ws();
 const states = await c.cmd({ type: 'get_states' });
@@ -45,31 +45,31 @@ c.close();
 
 const probe = async (tag) => {
   for (const vp of [{ name: 'Desktop', width: 1440, height: 900 }, { name: 'Handy', width: 393, height: 852, mobile: true, safari: true }]) {
-    const { page } = await open({ width: vp.width, height: vp.height, mobile: !!vp.mobile, safari: !!vp.safari, theme: 'Casora' });
+    const { page } = await open({ width: vp.width, height: vp.height, mobile: !!vp.mobile, safari: !!vp.safari, theme: 'Hestara' });
     usePage(page);
     await dashboard(page, vp.mobile ? (all.find((d) => d.mobile && d.url === desk.url + '-mobile') || desk).url : desk.url);
-    await page.waitForFunction(() => window._casoraSC && window.casoraDevice && window.casoraDevice.lastOn, null, { timeout: 40000 }).catch(() => {});
+    await page.waitForFunction(() => window._hestaraSC && window.hestaraDevice && window.hestaraDevice.lastOn, null, { timeout: 40000 }).catch(() => {});
     const r = await page.evaluate(async ({ SID }) => {
       const ha = document.querySelector('home-assistant');
       const mk = (cfg) => { const el = document.createElement('button-card'); el.setConfig(Object.assign({ type: 'custom:button-card' }, cfg));
         el.hass = ha.hass; document.body.appendChild(el); return el; };
-      const one = mk({ template: 'casora_badge_scene', entity: SID });
+      const one = mk({ template: 'hestara_badge_scene', entity: SID });
       const deep = (n) => { let t = ''; for (const c of n.childNodes) t += c.nodeType === 3 ? c.data + ' ' : c.nodeType === 1 && c.tagName !== 'STYLE' ? deep(c) : '';
         if (n.shadowRoot) t += deep(n.shadowRoot); return t; };
       const txt = (el) => (el.shadowRoot ? deep(el.shadowRoot) : '').replace(/\s+/g, ' ').trim();
       let t = 0, a = '', b = '';
       // Der Szenen-Kern lädt erst mit der ersten Szenen-Karte (qa-arbeit-mobile hat auf „home“ keine):
       // die Prüf-Badge oben bringt ihn mit, darauf warten.
-      for (let i = 0; i < 80 && !(window._casoraSC && window._casoraSC.lastActive); i++) await new Promise((res) => setTimeout(res, 250));
+      for (let i = 0; i < 80 && !(window._hestaraSC && window._hestaraSC.lastActive); i++) await new Promise((res) => setTimeout(res, 250));
       // Verlauf wird einmal abgefragt; die Badges zeichnen bei der nächsten hass-Aktualisierung neu.
       for (let i = 0; i < 40; i++) {
-        t = window._casoraSC.lastActive(SID, ha.hass.states) || 0;
+        t = window._hestaraSC.lastActive(SID, ha.hass.states) || 0;
         // Neues Zustandsobjekt der Szene: Mit identischen Zuständen zeichnet button-card nicht neu
         // (im echten HA übernimmt das triggers_update: all bei der nächsten Zustandsänderung).
         const st = Object.assign({}, ha.hass.states); st[SID] = Object.assign({}, st[SID]);
         one.hass = Object.assign({}, ha.hass, { states: st });
         await new Promise((res) => setTimeout(res, 250));
-        a = txt(one); b = window._casoraSC.chipHtml ? window._casoraSC.chipHtml(SID, ha.hass.states, {}).replace(/<[^>]*>/g, ' ').replace(/\s+/g, ' ') : '';
+        a = txt(one); b = window._hestaraSC.chipHtml ? window._hestaraSC.chipHtml(SID, ha.hass.states, {}).replace(/<[^>]*>/g, ' ').replace(/\s+/g, ' ') : '';
         if (t && /Min\.|gerade/.test(a) && /Min\.|gerade/.test(b)) break;
       }
       one.remove();

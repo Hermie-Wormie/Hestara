@@ -1,21 +1,21 @@
 // @zustand: arbeit
 // @parallel: allein
-// @deckt: custom_components/casora/scripts/local/32-media-badge.js tools/phone_room_badges.py
+// @deckt: custom_components/hestara/scripts/local/32-media-badge.js tools/phone_room_badges.py
 // Issue #64: the Home media badge said "1 läuft" (a TV that was only on, three speakers idle), but tapping it opened
 // nothing – the tap expanded a row of player pills that only showed players with a title. Now the tap always opens
-// the popup casora_popup_media with every configured player, and "läuft" counts exactly its "Läuft" list.
+// the popup hestara_popup_media with every configured player, and "läuft" counts exactly its "Läuft" list.
 // Reported on an iPad (Safari, 1180×674) with an LG webOS TV (state "on", no media_title, source list).
 // Steps: Home of the desktop and phone dashboard get four players of the house (three speakers, one TV); their states
 // are faked in the browser only (nothing is switched). TV on without a title → badge "1 läuft", tap opens the popup:
 // "Läuft" with the TV ("An"), the speakers below with Bereit/Standby/Aus. A speaker starts playing while the popup is
 // open → it moves to the top with "Pausieren", the badge says "2 laufen". Nothing plays → the badge hides by the same
 // rule. Phone home: the same badge opens the same popup.
-// Writes both dashboards (test HA only) and restores them. Pictures: CASORA_M64_BILDER=<folder>.
+// Writes both dashboards (test HA only) and restores them. Pictures: HESTARA_M64_BILDER=<folder>.
 import fs from 'node:fs';
-import { open, casoraDashboard, dashboard, stable, check, need, finish, usePage, atFinish, fakeStates } from './lib.mjs';
+import { open, hestaraDashboard, dashboard, stable, check, need, finish, usePage, atFinish, fakeStates } from './lib.mjs';
 import { ws } from '../ws.mjs';
 
-const BILDER = process.env.CASORA_M64_BILDER || '';
+const BILDER = process.env.HESTARA_M64_BILDER || '';
 if (BILDER) fs.mkdirSync(BILDER, { recursive: true });
 
 // ── Players of the house: three speakers and a TV ──
@@ -29,13 +29,13 @@ const speakers = mp.filter((s) => s !== tv && !/apple|playstation|test/i.test(s.
 await need('a TV and three speakers in the house', tv && speakers.length === 3, mp.map((s) => s.entity_id));
 const IDS = [speakers[0].entity_id, speakers[1].entity_id, tv.entity_id, speakers[2].entity_id];
 const NAME = { tv: 'QA Fernseher', a: 'QA Echo Küche', b: 'QA Echo Bad', c: 'QA Echo Schlafzimmer' };
-// The popup drops the leading word(s) all its players share (owner, 01.11.2026, casoraDropCommonPrefix), across the
+// The popup drops the leading word(s) all its players share (owner, 01.11.2026, hestaraDropCommonPrefix), across the
 // whole popup so a player keeps its name when it moves between „Läuft“ and „Weitere Geräte“.
 const SHOWN = { tv: 'Fernseher', a: 'Echo Küche', b: 'Echo Bad', c: 'Echo Schlafzimmer' };
 const label = (row, name) => row.startsWith(name) ? name : null;
 
-const dash = await casoraDashboard((d) => (d.config.views || []).length > 1);
-await need('Casora dashboard with its phone counterpart', dash && dash.phone);
+const dash = await hestaraDashboard((d) => (d.config.views || []).length > 1);
+await need('Hestara dashboard with its phone counterpart', dash && dash.phone);
 const d0 = await c.cmd({ type: 'lovelace/config', url_path: dash.url });
 const m0 = await c.cmd({ type: 'lovelace/config', url_path: dash.phone.url });
 let restored = false;
@@ -57,14 +57,14 @@ const setPlayers = (v) => {
 };
 const d1 = JSON.parse(JSON.stringify(d0));
 const home = (d1.views || []).find((v) => v.path === 'home') || d1.views[0];
-const room = (home.cards || []).find((x) => [].concat(x.template || []).includes('casora_room'));
-await need('desktop Home has a casora_room card', room);
+const room = (home.cards || []).find((x) => [].concat(x.template || []).includes('hestara_room'));
+await need('desktop Home has a hestara_room card', room);
 room.variables = room.variables || {};
 setPlayers(room.variables);
 await c.cmd({ type: 'lovelace/config/save', url_path: dash.url, config: d1 });
 const m1 = JSON.parse(JSON.stringify(m0));
 let fb = null;
-const walk = (o) => { if (Array.isArray(o)) o.forEach(walk); else if (o && typeof o === 'object') { if ([].concat(o.template || []).includes('casora_mobile_filter_badges')) fb = o; Object.values(o).forEach(walk); } };
+const walk = (o) => { if (Array.isArray(o)) o.forEach(walk); else if (o && typeof o === 'object') { if ([].concat(o.template || []).includes('hestara_mobile_filter_badges')) fb = o; Object.values(o).forEach(walk); } };
 walk(m1.views || []);
 await need('phone Home has its badge row', fb);
 fb.variables = fb.variables || {};
@@ -89,7 +89,7 @@ STATE.nothing = { [tv.entity_id]: { state: 'off', attributes: { friendly_name: N
 
 // ── Browser helpers ──
 const badge = () => {
-  const b = window.__pierce('button-card').find((x) => [].concat((x._config || {}).template || []).includes('casora_badge_media_group')
+  const b = window.__pierce('button-card').find((x) => [].concat((x._config || {}).template || []).includes('hestara_badge_media_group')
     && x.getBoundingClientRect().width > 20);
   if (!b) return null;
   b.scrollIntoView({ block: 'center', inline: 'center' });
@@ -98,17 +98,17 @@ const badge = () => {
   return { x: r.x + r.width / 2, y: r.y + r.height / 2, sub: t.replace(/\s+/g, ' ').trim() };
 };
 const POPUP = () => {
-  const s = window.casoraPopup && window.casoraPopup.surface;
+  const s = window.hestaraPopup && window.hestaraPopup.surface;
   if (!s) return null;
   const vis = (n) => n.getBoundingClientRect().height > 0;
-  const pop = window.__pierce('casora-popup')[0];
+  const pop = window.__pierce('hestara-popup')[0];
   const title = pop && pop.shadowRoot ? (pop.shadowRoot.querySelector('.header-title') || {}).textContent || '' : '';
   const rows = window.__pierce('.hui-row', s).filter(vis).map((r) => r.textContent.replace(/\s+/g, ' ').trim());
   const text = window.__pierce('.hui-plate, .hui-line, [class*="lbl"]', s).filter(vis).map((n) => n.textContent.replace(/\s+/g, ' ').trim()).join(' | ');
   const labels = window.__pierce('*', s).filter((n) => vis(n) && !n.children.length).map((n) => n.textContent.trim()).filter(Boolean);
   return { title: title.replace(/\s+/g, ' ').trim(), rows, text, labels };
 };
-const offen = (page) => page.evaluate(() => !!(window.casoraPopup && window.casoraPopup.surface)).catch(() => false);
+const offen = (page) => page.evaluate(() => !!(window.hestaraPopup && window.hestaraPopup.surface)).catch(() => false);
 const tapBadge = async (page, mobile) => {
   for (let t = 0; t < 4 && !(await offen(page)); t++) {
     const p = await page.evaluate(badge);
@@ -144,7 +144,7 @@ const run = async (tag, page, mobile, pre) => {
   await check(tag + ': playing row shows title and „Pausieren“', p && /QA Lied – QA Band/.test(p.rows[0]) && /Pausieren/.test(p.rows[0]), p && p.rows[0]);
   await check(tag + ': hero „2 laufen“', p && /2 laufen/.test(p.text), p && p.text);
   await shoot(page, pre + '-3-popup-playing.png');
-  await page.evaluate(() => window.casoraPopup && window.casoraPopup.close && window.casoraPopup.close());
+  await page.evaluate(() => window.hestaraPopup && window.hestaraPopup.close && window.hestaraPopup.close());
   await page.waitForTimeout(900);
   const b1 = await stable(page, badge, null, { max: 15000, until: (v) => v && v.sub === '2 laufen' });
   const dbg = await page.evaluate((id) => { const h = document.querySelector('home-assistant').hass; return h.states[id] && h.states[id].state; }, IDS[1]);
@@ -156,24 +156,24 @@ const run = async (tag, page, mobile, pre) => {
   await shoot(page, pre + '-4-nothing.png');
 };
 
-const dk = await open({ width: 1440, height: 1000, theme: 'Casora' });
+const dk = await open({ width: 1440, height: 1000, theme: 'Hestara' });
 usePage(dk.page);
 await dashboard(dk.page, dash.url + '/home', 3);
 await run('Desktop', dk.page, false, 'desktop');
 await dk.browser.close();
 
 // Tablet as reported: Safari (WebKit) 1180×674 with touch, iPadOS's desktop user agent, light.
-const tb = await open({ width: 1180, height: 674, safari: true, touch: true, dark: false, theme: 'Casora',
+const tb = await open({ width: 1180, height: 674, safari: true, touch: true, dark: false, theme: 'Hestara',
   userAgent: 'Mozilla/5.0 (Macintosh; Intel Mac OS X 10_15_7) AppleWebKit/605.1.15 (KHTML, like Gecko) Version/18.0 Safari/605.1.15' });
 usePage(tb.page);
 await dashboard(tb.page, dash.url + '/home', 3);
 await run('Tablet Safari', tb.page, true, 'tablet');
 await tb.browser.close();
 
-const ph = await open({ width: 393, height: 852, mobile: true, safari: true, scale: 2, dark: true, theme: 'Casora' });
+const ph = await open({ width: 393, height: 852, mobile: true, safari: true, scale: 2, dark: true, theme: 'Hestara' });
 usePage(ph.page);
 await dashboard(ph.page, dash.phone.url + '/home', 2);
-await ph.page.evaluate(() => window._casoraFilter && window._casoraFilter.set && window._casoraFilter.set('all'));
+await ph.page.evaluate(() => window._hestaraFilter && window._hestaraFilter.set && window._hestaraFilter.set('all'));
 await run('Phone', ph.page, true, 'phone');
 
 await finish();

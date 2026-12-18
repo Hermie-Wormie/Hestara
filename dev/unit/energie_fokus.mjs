@@ -5,8 +5,8 @@ import assert from 'node:assert/strict';
 
 const win = {};
 const ctx = vm.createContext({ window: win, console });
-vm.runInContext(fs.readFileSync(new URL('../../custom_components/casora/scripts/local/20-energie-fokus.js', import.meta.url), 'utf8'), ctx);
-const F = win._casoraEnergyFocus;
+vm.runInContext(fs.readFileSync(new URL('../../custom_components/hestara/scripts/local/20-energie-fokus.js', import.meta.url), 'utf8'), ctx);
+const F = win._hestaraEnergyFocus;
 
 const st = (state, unit, dc, name) => ({ state: String(state), attributes: { unit_of_measurement: unit, device_class: dc, friendly_name: name } });
 const states = {
@@ -88,9 +88,9 @@ assert.equal(P.grid.costToday, 'sensor.kosten_heute');
 }
 
 // #44: a power sensor of HA's energy settings has its role from there, before keys and names; the Studio field still
-// wins. The settings come from the shared cached load (window.casoraEnergyPrefs, 00-finder.js).
+// wins. The settings come from the shared cached load (window.hestaraEnergyPrefs, 00-finder.js).
 {
-  vm.runInContext(fs.readFileSync(new URL('../../custom_components/casora/scripts/local/00-finder.js', import.meta.url), 'utf8'), ctx);
+  vm.runInContext(fs.readFileSync(new URL('../../custom_components/hestara/scripts/local/00-finder.js', import.meta.url), 'utf8'), ctx);
   const S5 = { ...states, 'sensor.stp_8000tl_20_grid_power': st(2400, 'W', 'power', 'STP 8000TL-20 Grid power'),
     'sensor.stromzahler_emh_power_curr': st(424, 'W', 'power', 'Wirkleistung (W)'),
     'sensor.speicher_leistung': st(-200, 'W', 'power', 'Speicher Leistung'),
@@ -103,7 +103,7 @@ assert.equal(P.grid.costToday, 'sensor.kosten_heute');
       { type: 'battery', stat_energy_from: 'sensor.a', stat_energy_to: 'sensor.b', power_config: { stat_rate: 'sensor.speicher_leistung' } },
       // The Anker key says grid; the settings say solar.
       { type: 'solar', stat_energy_from: 'sensor.c', stat_rate: 'sensor.sb_netz' }] }) };
-  await win.casoraEnergyPrefs.load(h5, true);
+  await win.hestaraEnergyPrefs.load(h5, true);
   const d5 = (id, extra) => F.detect(h5, { energy_entity_1: id, ...(extra || {}) }, 1);
   assert.equal(d5('sensor.stromzahler_emh_power_curr'), 'grid', 'settings: grid');
   assert.equal(d5('sensor.stp_8000tl_20_grid_power'), 'solar', 'settings: solar');
@@ -131,7 +131,7 @@ assert.equal(P.grid.costToday, 'sensor.kosten_heute');
       'sensor.sb_state': { platform: 'anker_solix', translation_key: 'charging_status_desc' } };
     const S7 = { ...S5, 'sensor.sb_chg': st(999, 'W', 'power', 'Anker laden'), 'sensor.sb_dis': st(0, 'W', 'power', 'Anker entladen'),
       'sensor.sb_state': { state: 'charge', attributes: {} } };
-    win.casoraDevice = { byKey: (h, plat, k) => Object.keys(h.entities).find((id) => h.entities[id].platform === plat && h.entities[id].translation_key === k) || null };
+    win.hestaraDevice = { byKey: (h, plat, k) => Object.keys(h.entities).find((id) => h.entities[id].platform === plat && h.entities[id].translation_key === k) || null };
     const h7 = { states: S7, entities: ent7, callWS: h5.callWS };
     const P7 = F.peers(h7, {});
     assert.equal(P7.battery.power, 'sensor.speicher_leistung', 'battery from the settings, not Anker');
@@ -142,13 +142,13 @@ assert.equal(P.grid.costToday, 'sensor.kosten_heute');
     assert.equal(M7.state, null, 'no Anker charging state next to the settings\' battery');
     // Without a battery in the settings the Anker sensors are the fallback.
     const h8 = { states: S7, entities: ent7, callWS: async () => ({ energy_sources: [{ type: 'grid', stat_rate: 'sensor.stromzahler_emh_power_curr' }] }) };
-    await win.casoraEnergyPrefs.load(h8, true);
+    await win.hestaraEnergyPrefs.load(h8, true);
     const P8 = F.peers(h8, {});
     assert.equal(P8.battery.power, 'sensor.sb_akku', 'no battery in the settings: the Anker key');
     assert.equal(P8.battery.soc, 'sensor.sb_soc');
     assert.equal(F.model(h8, 'battery', P8, null).charge, 'sensor.sb_chg', 'Anker charge power as fallback');
-    delete win.casoraDevice;
-    await win.casoraEnergyPrefs.load(h5, true);
+    delete win.hestaraDevice;
+    await win.hestaraEnergyPrefs.load(h5, true);
   }
   // A sub-badge and a Studio field still win over the settings.
   assert.equal(F.peers(h5, { energy_entity_1: 'sensor.sb_akku' }).battery.power, 'sensor.sb_akku', 'sub-badge wins');
@@ -159,13 +159,13 @@ assert.equal(P.grid.costToday, 'sensor.kosten_heute');
 // #44 night: a solar or battery sensor of the settings that is unavailable is an inverter asleep (0 W) in the
 // popup hero; one outside the settings still shows no value.
 {
-  win._casoraUI = { hero: (o) => o };
+  win._hestaraUI = { hero: (o) => o };
   const S6 = { ...states, 'sensor.pv_ac': st('unavailable', 'W', 'power', 'PV AC'), 'sensor.akku_p': st('unknown', 'W', 'power', 'Akku P'),
     'sensor.zaehler_p': st(400, 'W', 'power', 'Zähler P'), 'sensor.fremd_pv': st('unavailable', 'W', 'power', 'Balkon PV') };
   const h6 = { states: S6, entities: {}, callWS: async () => ({ energy_sources: [
     { type: 'grid', stat_rate: 'sensor.zaehler_p' }, { type: 'solar', stat_rate: 'sensor.pv_ac' },
     { type: 'battery', stat_rate: 'sensor.akku_p' }] }) };
-  await win.casoraEnergyPrefs.load(h6, true);
+  await win.hestaraEnergyPrefs.load(h6, true);
   const P6 = F.peers(h6, {});
   assert.deepEqual([P6.grid.power, P6.solar.power, P6.battery.power], ['sensor.zaehler_p', 'sensor.pv_ac', 'sensor.akku_p']);
   const solarHero = F.sec('hero', F.model(h6, 'solar', P6, null), S6, h6);
@@ -178,11 +178,11 @@ assert.equal(P.grid.costToday, 'sensor.kosten_heute');
 
 // Review 23.10.2026: HA's battery power is positive while discharging – the hero must say "Entlädt", not "Lädt".
 {
-  win._casoraUI = { hero: (o) => o };
+  win._hestaraUI = { hero: (o) => o };
   const S7 = { ...states, 'sensor.zaehler_p': st(400, 'W', 'power', 'Zähler P'), 'sensor.akku_p': st(500, 'W', 'power', 'Akku P') };
   const h7 = { states: S7, entities: {}, callWS: async () => ({ energy_sources: [
     { type: 'grid', stat_rate: 'sensor.zaehler_p' }, { type: 'battery', stat_rate: 'sensor.akku_p' }] }) };
-  await win.casoraEnergyPrefs.load(h7, true);
+  await win.hestaraEnergyPrefs.load(h7, true);
   const P7 = F.peers(h7, {});
   assert.match(F.sec('hero', F.model(h7, 'battery', P7, null), S7, h7).sub, /Entlädt/, 'positive HA battery = discharging');
   S7['sensor.akku_p'] = st(-300, 'W', 'power', 'Akku P');

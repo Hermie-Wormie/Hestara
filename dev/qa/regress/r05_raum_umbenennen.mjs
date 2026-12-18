@@ -2,15 +2,15 @@
 // Gemeldet: Beim Umbenennen eines Raums im Namensfeld ging der erste Buchstabe verloren
 // (schnelles Tippen direkt nach dem Klick), und der Raum verlor sein Symbol (Haus statt
 // Küche …). Erwartet: Name exakt wie getippt, Symbol bleibt. Es wird nichts gespeichert.
-import { open, studio, casoraDashboard, check, need, finish } from './lib.mjs';
+import { open, studio, hestaraDashboard, check, need, finish } from './lib.mjs';
 
-const dash = await casoraDashboard();
-await need('Casora-Dashboard', dash);
+const dash = await hestaraDashboard();
+await need('Hestara-Dashboard', dash);
 const { page } = await open();
 await studio(page, dash.url);
 
 const room = await page.evaluate(async () => {
-  const p = window.__panel(), I = window.__casoraPanelInternals;
+  const p = window.__panel(), I = window.__hestaraPanelInternals;
   const rooms = p._state.compact.rooms;
   const ri = rooms.findIndex((r) => !I.isHomeRoom(r) && I.roomGlyph(r.name, r) !== 'home');
   if (ri < 0) return null;
@@ -35,7 +35,7 @@ await page.keyboard.type(NEU, { delay: 0 }); // sofort nach dem Klick, ohne Paus
 await page.keyboard.press('Tab');
 await page.waitForTimeout(900);
 const after = await page.evaluate((ri) => {
-  const p = window.__panel(), I = window.__casoraPanelInternals;
+  const p = window.__panel(), I = window.__hestaraPanelInternals;
   const r = p._state.compact.rooms[ri];
   return { name: r.name, label: p._roomLabel(r), glyph: I.roomGlyph(r.name, r) };
 }, room.ri);

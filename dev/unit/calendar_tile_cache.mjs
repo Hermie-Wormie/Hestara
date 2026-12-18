@@ -1,5 +1,5 @@
 // The Agenda tile's pick reads the shared event cache when it is ready, and falls back to the states.
-// @deckt: custom_components/casora/scripts/local/06-kalender.js#K.next,loadCache,stamp,K.load,K.repaint
+// @deckt: custom_components/hestara/scripts/local/06-kalender.js#K.next,loadCache,stamp,K.load,K.repaint
 import fs from 'node:fs';
 import vm from 'node:vm';
 import assert from 'node:assert/strict';
@@ -7,7 +7,7 @@ import { loadCalendars } from './lib/calendars_block.mjs';
 import { loadDayWordIn } from './lib/day_word.mjs';
 import { loadCalendarWindowIn } from './lib/calendar_window.mjs';
 
-const read = (p) => fs.readFileSync(new URL(`../../custom_components/casora/scripts/local/${p}`, import.meta.url), 'utf8');
+const read = (p) => fs.readFileSync(new URL(`../../custom_components/hestara/scripts/local/${p}`, import.meta.url), 'utf8');
 
 const now = new Date(2054, 10, 13, 10).getTime();
 class ClockDate extends Date {
@@ -42,14 +42,14 @@ function setup({ states, events, settings = {} }) {
     return Promise.resolve(list);
   } };
   const ha = { hass, shadowRoot: { querySelectorAll: () => [] } };
-  const win = { casoraSettings: () => settings, addEventListener() {} };
+  const win = { hestaraSettings: () => settings, addEventListener() {} };
   loadCalendars(win);
   const ctx = vm.createContext({ window: win, document: { querySelector: () => ha }, Date: ClockDate, setTimeout: () => 0, console });
   loadDayWordIn(ctx);
   loadCalendarWindowIn(ctx);
   vm.runInContext(read('06a-kalender-filter.js'), ctx);
   vm.runInContext(read('06-kalender.js'), ctx);
-  return { calendar: win._casoraCalendar, variables, cals, hass, win };
+  return { calendar: win._hestaraCalendar, variables, cals, hass, win };
 }
 
 // Calendar REST shape: timed events have start.dateTime, all-day events start.date.

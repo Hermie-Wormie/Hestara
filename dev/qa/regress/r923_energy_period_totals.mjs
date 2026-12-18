@@ -1,6 +1,6 @@
 // @zustand: arbeit
 // @parallel: ui
-// @deckt: custom_components/casora/scripts/local/48-energie-verlauf.js#sources,flows,flowRows,load,sec custom_components/casora/scripts/local/05-weich-mehr.js#build
+// @deckt: custom_components/hestara/scripts/local/48-energie-verlauf.js#sources,flows,flowRows,load,sec custom_components/hestara/scripts/local/05-weich-mehr.js#build
 // Issue #210: the house's energy popup showed the power now and the day's flow, but kWh over a day, a week or a month
 // only per device („Verbrauch je Gerät“). Expected: a section „Energie · <range>“ in the house popup with
 // Hausverbrauch, Netzbezug, Einspeisung and Solarerzeugung in kWh, switched with „Tag / Woche / Monat“ like the device
@@ -10,10 +10,10 @@
 // with the settings; nothing is saved in HA. What is checked: the request carries the settings' meters, and the
 // popup shows their sums for the chosen range.
 //   R923_SHOTS=<dir>: pictures of the house popup (desktop dark and light).
-import { open, casoraDashboard, dashboard, fakeStates, check, need, finish } from './lib.mjs';
+import { open, hestaraDashboard, dashboard, fakeStates, check, need, finish } from './lib.mjs';
 
-const dash = await casoraDashboard((d) => (d.config.views || []).length > 0);
-await need('Casora dashboard with Home', dash);
+const dash = await hestaraDashboard((d) => (d.config.views || []).length > 0);
+await need('Hestara dashboard with Home', dash);
 
 const P = (v, name) => ({ state: String(v), attributes: { unit_of_measurement: 'W', device_class: 'power', state_class: 'measurement', friendly_name: name } });
 const FULL = { energy_sources: [
@@ -34,7 +34,7 @@ const INIT = () => {
   window.__qa923 = { asked: [], sums: {} };
   const WS = window.WebSocket, pend = new Map(), done = new WeakMap();
   const setVars = (V) => {
-    Object.keys(V).forEach((k) => { if (/^energy_|^casora_energy_/.test(k) && k !== 'energy_title') delete V[k]; });
+    Object.keys(V).forEach((k) => { if (/^energy_|^hestara_energy_/.test(k) && k !== 'energy_title') delete V[k]; });
     Object.assign(V, cfg.vars, { show_energy: true });
   };
   const patch = (c, type) => {
@@ -42,7 +42,7 @@ const INIT = () => {
     const walk = (x, vi) => {
       if (!x || typeof x !== 'object') return;
       if (Array.isArray(x)) { x.forEach((y) => walk(y, vi)); return; }
-      if ([].concat(x.template || []).includes('casora_room') && x.variables && vi === 0) setVars(x.variables);
+      if ([].concat(x.template || []).includes('hestara_room') && x.variables && vi === 0) setVars(x.variables);
       Object.keys(x).forEach((k) => walk(x[k], vi));
     };
     ((c && c.views) || []).forEach((v, i) => walk(v, i));
@@ -88,7 +88,7 @@ const INIT = () => {
         const m = JSON.parse(d); answer(m, stats(m)); return;
       }
       if (typeof d === 'string' && d.indexOf('"lovelace/config"') > -1) { try { pend.set(JSON.parse(d).id, 'config'); } catch (e) { /* plain */ } }
-      if (typeof d === 'string' && d.indexOf('"casora/phone_room_badges"') > -1) { try { pend.set(JSON.parse(d).id, 'phone'); } catch (e) { /* plain */ } }
+      if (typeof d === 'string' && d.indexOf('"hestara/phone_room_badges"') > -1) { try { pend.set(JSON.parse(d).id, 'phone'); } catch (e) { /* plain */ } }
       return super.send(d);
     }
   };
@@ -96,22 +96,22 @@ const INIT = () => {
 
 // The section: the card holding the range segment of the energy history; its heading, rows and segments.
 const READ = () => {
-  const s = window.casoraPopup && window.casoraPopup.surface;
+  const s = window.hestaraPopup && window.hestaraPopup.surface;
   if (!s) return null;
   const vis = (n) => { const r = n.getBoundingClientRect(); return r.width > 0 && r.height > 0; };
-  const seg = window.__pierce('[data-casora-evr]', s).filter(vis);
+  const seg = window.__pierce('[data-hestara-evr]', s).filter(vis);
   if (!seg.length) return { open: true, section: false };
   const root = seg[0].getRootNode();
   const rows = [...root.querySelectorAll('.hui-row')].filter(vis).map((r) => r.innerText.replace(/\s+/g, ' ').trim());
   const texts = [];
   root.querySelectorAll('*').forEach((e) => { if (!e.children.length && vis(e)) texts.push(e.textContent.replace(/\s+/g, ' ').trim()); });
-  const at = (r) => { const n = seg.find((x) => x.getAttribute('data-casora-evr') === r); if (!n) return null; const b = n.getBoundingClientRect(); return { x: b.x + b.width / 2, y: b.y + b.height / 2, h: n.offsetHeight }; };
+  const at = (r) => { const n = seg.find((x) => x.getAttribute('data-hestara-evr') === r); if (!n) return null; const b = n.getBoundingClientRect(); return { x: b.x + b.width / 2, y: b.y + b.height / 2, h: n.offsetHeight }; };
   return { open: true, section: true, head: texts.find((t) => /^Energie · /.test(t)) || null, rows,
-    on: seg.filter((n) => n.classList.contains('on')).map((n) => n.getAttribute('data-casora-evr')).join(','),
+    on: seg.filter((n) => n.classList.contains('on')).map((n) => n.getAttribute('data-hestara-evr')).join(','),
     day: at('day'), week: at('week'), month: at('month'), qa: window.__qa923 };
 };
 const BADGE = () => {
-  const b = window.__pierce('button-card').find((x) => [].concat((x._config || {}).template || []).some((t) => t === 'casora_badge_energy_group' || t === 'casora_badge_energy')
+  const b = window.__pierce('button-card').find((x) => [].concat((x._config || {}).template || []).some((t) => t === 'hestara_badge_energy_group' || t === 'hestara_badge_energy')
     && x.getBoundingClientRect().width > 0 && (!x.checkVisibility || x.checkVisibility({ opacityProperty: true, visibilityProperty: true })));
   if (!b) return null;
   b.scrollIntoView({ block: 'nearest', inline: 'center' });
@@ -120,16 +120,16 @@ const BADGE = () => {
 };
 
 async function popup({ prefs = FULL, vars = HOUSE, noStats = false, size = [1440, 900], dark = true, touch = false }) {
-  const o = await open({ width: size[0], height: size[1], theme: 'Casora', dark, touch });
+  const o = await open({ width: size[0], height: size[1], theme: 'Hestara', dark, touch });
   await o.context.addInitScript(INIT);
   const page = o.page;
-  await page.goto(new URL('/' + dash.url + '/0', process.env.CASORA_URL || 'http://localhost:8124').href);
+  await page.goto(new URL('/' + dash.url + '/0', process.env.HESTARA_URL || 'http://localhost:8124').href);
   await page.evaluate((c) => localStorage.setItem('qa_r923', JSON.stringify(c)), { prefs, vars, per: PER, noStats });
   await dashboard(page, dash.url + '/0?qa=' + Date.now(), 3);
   // The test house's own energy meters stay out (as r353).
   const hide = await page.evaluate(() => Object.keys(document.querySelector('home-assistant').hass.states).filter((id) => /solarbank|system_home|iometer|smart_meter|stromzaehler/.test(id)));
   await fakeStates(page, { ...Object.fromEntries(hide.map((id) => [id, null])), ...STATES }, { sticky: true });
-  await page.evaluate(async () => { const h = document.querySelector('home-assistant').hass; if (window.casoraEnergyPrefs) await window.casoraEnergyPrefs.load(h, true); });
+  await page.evaluate(async () => { const h = document.querySelector('home-assistant').hass; if (window.hestaraEnergyPrefs) await window.hestaraEnergyPrefs.load(h, true); });
   let b = null;
   for (let i = 0; i < 20 && !b; i++) { b = await page.evaluate(BADGE); if (!b) await page.waitForTimeout(400); }
   if (!b) return { page, browser: o.browser, r: null };
@@ -217,7 +217,7 @@ if (process.env.R923_SHOTS) {
   ]) {
     const { page, browser, r } = await popup(o);
     if (r && r.section) {
-      await page.evaluate(() => { const s = window.casoraPopup.surface; const n = window.__pierce('[data-casora-evr]', s)[0]; if (n) n.scrollIntoView({ block: 'center' }); });
+      await page.evaluate(() => { const s = window.hestaraPopup.surface; const n = window.__pierce('[data-hestara-evr]', s)[0]; if (n) n.scrollIntoView({ block: 'center' }); });
       await page.waitForTimeout(600);
       await page.screenshot({ path: `${process.env.R923_SHOTS}/r923-${name}.png` });
     }

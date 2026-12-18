@@ -1,4 +1,4 @@
-// Issue #105: rows of an on/off entity in a popup show a switch (UI.row.toggle / UI.row.entity in casora-core.js),
+// Issue #105: rows of an on/off entity in a popup show a switch (UI.row.toggle / UI.row.entity in hestara-core.js),
 // not the word „An“/„Aus“. Without HA:
 //  1. the shared row builders: switch markup, service, unavailable greys the switch out and switches nothing
 //  2. the fridge popup's „Modi“ (the reported case) are switch rows
@@ -7,14 +7,14 @@
 import fs from 'node:fs';
 import assert from 'node:assert/strict';
 
-const ROOT = new URL('../../custom_components/casora/scripts/', import.meta.url);
-const core = fs.readFileSync(new URL('casora-core.js', ROOT), 'utf8');
+const ROOT = new URL('../../custom_components/hestara/scripts/', import.meta.url);
+const core = fs.readFileSync(new URL('hestara-core.js', ROOT), 'utf8');
 const local = (f) => fs.readFileSync(new URL('local/' + f, ROOT), 'utf8');
 
-// ── 1. Shared builders, cut out of casora-core.js ───────────────────────────
+// ── 1. Shared builders, cut out of hestara-core.js ───────────────────────────
 const a = core.indexOf('  function switchHtml(on, disabled) {');
 const b = core.indexOf('  // Sub pages of a module (rule 7)');
-assert.ok(a > 0 && b > a, 'switchHtml and row in casora-core.js');
+assert.ok(a > 0 && b > a, 'switchHtml and row in hestara-core.js');
 const { switchHtml, row } = new Function(core.slice(a, b) + '\nreturn { switchHtml: switchHtml, row: row };')();
 assert.ok(/class="hui-sw" role="switch" aria-checked="true"/.test(switchHtml(true)), 'the switch is marked for the tap handler');
 assert.ok(row.entity, 'UI.row.entity exists');
@@ -36,7 +36,7 @@ assert.equal(r.iconTone, 'bad', 'offTone while off');
 assert.equal(r.confirm, 'Einschalten', 'a confirmation stays');
 
 // The tap handler flips the switch at once (pending) and swaps the next service.
-assert.ok(/var flipSwitch = function \(rowEl, spec\)/.test(core), 'flipSwitch in casora-core.js');
+assert.ok(/var flipSwitch = function \(rowEl, spec\)/.test(core), 'flipSwitch in hestara-core.js');
 assert.ok(/flipSwitch\(t, spec\)/.test(core) && /flipSwitch\(t\.parentNode, cs\)/.test(core), 'row tap and confirm both flip');
 
 // ── 2. The fridge's modes ─────────────────────────────────────────────────
@@ -44,7 +44,7 @@ globalThis.window = globalThis;
 globalThis.document = { querySelector: () => null };
 new Function(local('00-finder.js'))();
 new Function(local('30-fridge.js'))();
-const K = window._casoraFridge;
+const K = window._hestaraFridge;
 const states = {}, entities = {}, devices = { f: { id: 'f', name: 'Truhe' } };
 const add = (id, state, key, attrs = {}) => {
   entities[id] = { entity_id: id, platform: 'liebherr', device_id: 'f', translation_key: key };
@@ -56,7 +56,7 @@ add('switch.truhe_superfrost', 'off', 'super_frost');
 add('switch.truhe_nachtmodus', 'on', 'night_mode');
 const hass = { states, entities, devices, areas: {} };
 let groups = [];
-window._casoraUI = { row, group: (rows, l) => { groups.push([l, rows]); return '<g>'; } };
+window._hestaraUI = { row, group: (rows, l) => { groups.push([l, rows]); return '<g>'; } };
 const C = K.find(hass, 'sensor.truhe', {});
 K.sec('modes', C, states, hass);
 const modes = groups.find((g) => g[0] === 'Modi');
@@ -76,7 +76,7 @@ const READONLY = {
 };
 const files = fs.readdirSync(new URL('local/', ROOT)).filter((f) => f.endsWith('.js'));
 const found = {};
-for (const f of files.concat(['../casora-core.js'])) {
+for (const f of files.concat(['../hestara-core.js'])) {
   const s = f.startsWith('..') ? core : local(f);
   const n = (s.match(/(?:value|action):\s*[^,\n]*\?\s*'An'\s*:\s*'Aus'/g) || []).length;
   if (n) found[f] = n;

@@ -1,5 +1,5 @@
-// @deckt: custom_components/casora/scripts/local/51-smart-heating.js custom_components/casora/scripts/local/00-finder.js#casoraShcFind
-// Smart Heating Control community card (#240, 51-smart-heating.js + casoraShcFind in 00-finder.js) without HA:
+// @deckt: custom_components/hestara/scripts/local/51-smart-heating.js custom_components/hestara/scripts/local/00-finder.js#hestaraShcFind
+// Smart Heating Control community card (#240, 51-smart-heating.js + hestaraShcFind in 00-finder.js) without HA:
 // detection by the platform advanced_climate and the Decision sensor's translation_key, reading the Decision sensor's
 // attributes (sensor.py DecisionSensor), the usual week (schedule.py profile_for, a slot running over midnight), the
 // tile's words, the popup's parts and the service calls of the dial, the moons, the profile switch and the editor.
@@ -17,9 +17,9 @@ globalThis.document = { querySelector: (q) => (q === 'home-assistant' && hass ? 
 globalThis.addEventListener = () => {};
 globalThis.setTimeout = () => 0;
 const esc = (t) => String(t == null ? '' : t).replace(/[&<>"']/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
-// Stand-in for casora-core's _casoraUI: rows, stages and quick items kept for the assertions.
+// Stand-in for hestara-core's _hestaraUI: rows, stages and quick items kept for the assertions.
 let groups = [], stages = [], quicks = [], lines = [];
-window._casoraUI = {
+window._hestaraUI = {
   esc, tokens: { font: 'x', ink: 'i', ink2: 'i2' }, soft: () => true,
   line: (main, rest) => { lines.push({ main, rest }); return '<div class="hui-line">' + esc(main) + (rest || []).map((r) => ' · ' + esc(r)).join('') + '</div>'; },
   group: (rows, label) => { groups.push({ label, rows }); return '<div class="g">' + esc(label || '') + rows.map((r) => '<div>' + esc(r.label) + '|' + esc(r.sub || '') + '|' + esc(r.value || '') + '</div>').join('') + '</div>'; },
@@ -28,13 +28,13 @@ window._casoraUI = {
   stage: (type, o) => { stages.push({ type, o }); if (typeof o.moons === 'function') o.moons(); return '<div class="stage"></div>'; },
   quick: (items, label) => { quicks.push({ items, label }); return ''; },
 };
-window._casoraSoftKit = { secCard: (watch, code) => ({ watch, code }), layout: (o) => ({ custom_fields: o.fields, o }) };
-window.casoraAsk = (o) => { asks.push(o); return Promise.resolve(true); };
+window._hestaraSoftKit = { secCard: (watch, code) => ({ watch, code }), layout: (o) => ({ custom_fields: o.fields, o }) };
+window.hestaraAsk = (o) => { asks.push(o); return Promise.resolve(true); };
 loadSaverClock(globalThis);
-const load = (p) => new Function(fs.readFileSync(new URL('../../custom_components/casora/scripts/local/' + p, import.meta.url), 'utf8'))();
+const load = (p) => new Function(fs.readFileSync(new URL('../../custom_components/hestara/scripts/local/' + p, import.meta.url), 'utf8'))();
 load('00-finder.js');
 load('51-smart-heating.js');
-const F = window.casoraShcFind, H = window._casoraShc;
+const F = window.hestaraShcFind, H = window._hestaraShc;
 assert.ok(F && H, 'modules loaded');
 
 const ID = 'sensor.test_room_decision';
@@ -230,11 +230,11 @@ assert.equal(lines[0].main, 'Nicht verfügbar');
 // ── The week page: profiles, the week, a day's slots, editing ──
 states[ID] = { entity_id: ID, state: 'schedule', attributes: attrs() };
 fresh();
-const tap = (mid) => window._casoraMiHooks.some((fn) => fn(mid));
+const tap = (mid) => window._hestaraMiHooks.some((fn) => fn(mid));
 const today = (new Date().getDay() + 6) % 7;
 let html = sec('plan');
 assert.ok(/class="lbl">Woche</.test(html), 'the week');
-assert.equal((html.match(/data-casora-mi="shc-day:/g) || []).length, 7);
+assert.equal((html.match(/data-hestara-mi="shc-day:/g) || []).length, 7);
 const profs = groups.find((g) => g.label === 'Tagesprofile');
 assert.ok(profs, 'profiles section');
 const late = profs.rows.find((r) => r.label === 'Late');
@@ -336,9 +336,9 @@ assert.equal(today >= 0, true);
 // u08-01: a tile without its own name is named after the room (room_name), not „<room> Decision“ (friendly_name);
 // popup title and the schedule page's head take the tile's name.
 {
-  const TPL = JSON.parse(fs.readFileSync(new URL('../../dashboards/casora/button_card_templates.json', import.meta.url), 'utf8'));
+  const TPL = JSON.parse(fs.readFileSync(new URL('../../dashboards/hestara/button_card_templates.json', import.meta.url), 'utf8'));
   // button-card: the tile's own template wins over the ones it inherits.
-  const expr = (TPL.casora_smart_heating.name || TPL.casora_entity.name).trim().replace(/^\[\[\[/, '').replace(/\]\]\]$/, '');
+  const expr = (TPL.hestara_smart_heating.name || TPL.hestara_entity.name).trim().replace(/^\[\[\[/, '').replace(/\]\]\]$/, '');
   const nameOf = (st) => new Function('entity', 'variables', 'states', 'hass', expr)(st, {}, {}, null);
   assert.equal(nameOf({ entity_id: ID, state: 'schedule', attributes: attrs({ friendly_name: 'Test Room Decision' }) }), 'Test Room');
   assert.equal(nameOf({ entity_id: ID, state: 'unavailable', attributes: { friendly_name: 'Test Room Decision' } }), 'Test Room Decision',
@@ -346,6 +346,6 @@ assert.equal(today >= 0, true);
 }
 
 // No emojis in the module (popup-richtlinien-v3 §4.8: MDI only).
-const src = fs.readFileSync(new URL('../../custom_components/casora/scripts/local/51-smart-heating.js', import.meta.url), 'utf8');
+const src = fs.readFileSync(new URL('../../custom_components/hestara/scripts/local/51-smart-heating.js', import.meta.url), 'utf8');
 assert.ok(!/\p{Extended_Pictographic}/u.test(src), 'no emoji');
 console.log('smart_heating: ok');

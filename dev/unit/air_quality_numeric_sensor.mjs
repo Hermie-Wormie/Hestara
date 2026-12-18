@@ -1,28 +1,28 @@
 // #384: a CO₂ sensor (ppm) picked as the room's „Air quality“ with no reading under „Popup detail“: the badge showed the
 // bare number without a word or colour, and its tap opened the climate popup on the temperature wheel with no CO₂
 // anywhere. The badge and the popup rated the quality sensor only by a word in its state. Expected: a numeric quality
-// sensor of a reading with known limits (CO₂, PM, VOC, NO₂, CO) counts as one of the readings (window.casoraAqSensors,
+// sensor of a reading with known limits (CO₂, PM, VOC, NO₂, CO) counts as one of the readings (window.hestaraAqSensors,
 // 01-basis.js): the badge says the word in its colour, the popup opens on the air quality wheel with that reading and
 // lists it. A number without known limits (a bare score) and a word state stay as they were. Invented entities.
 //   node dev/unit/air_quality_numeric_sensor.mjs
-// @deckt: dashboards/casora/button_card_templates.json#casora_climate_popup,casora_badge_air_quality custom_components/casora/scripts/local/01-basis.js#casoraAqSensors
+// @deckt: dashboards/hestara/button_card_templates.json#hestara_climate_popup,hestara_badge_air_quality custom_components/hestara/scripts/local/01-basis.js#hestaraAqSensors
 import assert from 'node:assert/strict';
 import fs from 'node:fs';
 
 const ROOT = new URL('../../', import.meta.url).pathname;
-const T = JSON.parse(fs.readFileSync(ROOT + 'dashboards/casora/button_card_templates.json', 'utf8'));
+const T = JSON.parse(fs.readFileSync(ROOT + 'dashboards/hestara/button_card_templates.json', 'utf8'));
 const cut = (s) => s.replace(/^\s*\[\[\[|\]\]\]\s*$/g, '');
 const S = (state, dc, unit, name) => ({ state: String(state), attributes: { device_class: dc, unit_of_measurement: unit, friendly_name: name || 'Testraum ' + dc } });
 
 // The helper as the dashboard loads it (01-basis.js sets it on window).
 const win = {};
 {
-  const src = fs.readFileSync(ROOT + 'custom_components/casora/scripts/local/01-basis.js', 'utf8');
+  const src = fs.readFileSync(ROOT + 'custom_components/hestara/scripts/local/01-basis.js', 'utf8');
   const a = src.indexOf('// aq-sensors:begin'), b = src.indexOf('// aq-sensors:end');
-  assert.ok(a > -1 && b > a, 'window.casoraAqSensors between its markers in 01-basis.js');
+  assert.ok(a > -1 && b > a, 'window.hestaraAqSensors between its markers in 01-basis.js');
   new Function('window', src.slice(a, b))(win);
 }
-const AQ = win.casoraAqSensors;
+const AQ = win.hestaraAqSensors;
 assert.equal(typeof AQ, 'function');
 
 const CO2 = 'sensor.testraum_monitor_kohlendioxid';
@@ -46,32 +46,32 @@ const base = (co2) => ({
   assert.deepEqual(AQ([], 'sensor.qa_temp', st), [], 'a temperature is no air quality reading');
 }
 
-// ── Badge (casora_badge_air_quality): word and colour ──
+// ── Badge (hestara_badge_air_quality): word and colour ──
 {
-  const B = T.casora_badge_air_quality;
-  const name = cut(B.name), color = cut(B.styles.card.find((x) => x['--casora-icon-color'])['--casora-icon-color']);
-  const w = { casoraAqSensors: AQ, casoraEsc: String, casoraBadgeOffline: (s) => /^(unavailable|unknown)$/.test(String(s)), casoraBadgeOfflineName: (t) => t + ' offline', casoraBadgeOfflineColor: 'off' };
+  const B = T.hestara_badge_air_quality;
+  const name = cut(B.name), color = cut(B.styles.card.find((x) => x['--hestara-icon-color'])['--hestara-icon-color']);
+  const w = { hestaraAqSensors: AQ, hestaraEsc: String, hestaraBadgeOffline: (s) => /^(unavailable|unknown)$/.test(String(s)), hestaraBadgeOfflineName: (t) => t + ' offline', hestaraBadgeOfflineColor: 'off' };
   const run = (body, id, states, sensors) => new Function('entity', 'states', 'hass', 'variables', 'window', body)(
     { entity_id: id, ...states[id] }, states, { formatEntityState: (e) => e.state + ' ' + (e.attributes.unit_of_measurement || '') }, { sensors, entity_quality: id }, w);
   const sub = (html) => (/badge-sub">([^<]*)</.exec(html) || [])[1];
   for (const [ppm, word, tone] of [[612, 'Ausgezeichnet', 'excellent'], [1200, 'Mäßig', 'moderate'], [1933, 'Schlecht', 'poor'], [6128, 'Sehr schlecht', 'bad']]) {
     const st = base(ppm);
     assert.equal(sub(run(name, CO2, st, [])), word, ppm + ' ppm: the badge says „' + word + '“, not the bare number');
-    assert.equal(run(color, CO2, st, []), 'var(--casora-badge-air-quality-' + tone + '-color)', ppm + ' ppm: the badge has its colour');
+    assert.equal(run(color, CO2, st, []), 'var(--hestara-badge-air-quality-' + tone + '-color)', ppm + ' ppm: the badge has its colour');
   }
   const st = base(1933);
   assert.equal(sub(run(name, 'sensor.qa_word', st, [])), 'Good ', 'a word state stays the state text');
   assert.equal(sub(run(name, 'sensor.qa_score', st, [])), '17 ', 'a bare score stays as it was');
 }
 
-// ── Popup (casora_climate_popup): the wheel and the readings ──
+// ── Popup (hestara_climate_popup): the wheel and the readings ──
 {
-  const body = cut(T.casora_climate_popup.tap_action.casora_popup.content);
+  const body = cut(T.hestara_climate_popup.tap_action.hestara_popup.content);
   const seen = [], groups = [];
   const UI = { soft: () => true, v3: () => true, esc: String,
     stage: (t, o) => { seen.push([t, o]); return '<stage ' + t + '>'; }, line: (m, r) => m + (r.length ? ' · ' + r.join(' · ') : ''),
     hero: () => '<hero>', group: (rows, l) => { groups.push(rows); return l + ':' + rows.map((r) => r.entity).join(','); }, label: (t) => '<l>' + t, legend: () => '', more: () => '', note: () => '' };
-  const w = { _casoraUI: UI, casoraLocale: () => 'de-DE', _casoraHH: { layout: (o) => o }, casoraAqSensors: AQ };
+  const w = { _hestaraUI: UI, hestaraLocale: () => 'de-DE', _hestaraHH: { layout: (o) => o }, hestaraAqSensors: AQ };
   const run = (own, states, vars) => {
     seen.length = 0; groups.length = 0;
     new Function('entity', 'states', 'hass', 'variables', 'window', body)({ entity_id: own, ...states[own] }, states, { language: 'de' },

@@ -1,6 +1,6 @@
-# Casora-Bau-Handbuch
+# Hestara-Bau-Handbuch
 
-Wie in Casora gebaut wird, damit neue Kacheln, Popups und Studio-Flächen zum Rest passen. Kurz halten: was hier
+Wie in Hestara gebaut wird, damit neue Kacheln, Popups und Studio-Flächen zum Rest passen. Kurz halten: was hier
 steht, gilt; was nicht hier steht, ist frei (mit Blick auf die Nachbarn).
 
 | Datei | Wofür |
@@ -16,6 +16,6 @@ steht, gilt; was nicht hier steht, ist frei (mit Blick auf die Nachbarn).
 
 ## Drei Sätze vorweg
 
-1. Erst wiederverwenden (Kern-Bausteine `window._casoraUI`, Finder `casoraDevice`, Theme-Variablen), dann bauen.
+1. Erst wiederverwenden (Kern-Bausteine `window._hestaraUI`, Finder `hestaraDevice`, Theme-Variablen), dann bauen.
 2. Eine Fläche ist fertig, wenn sie in ihren Zuständen, auf Desktop und Handy, hell und dunkel funktioniert.
 3. Jeder gefundene Fehler bekommt einen Test (`dev/unit/` ohne HA, `dev/qa/regress/` mit Test-HA).

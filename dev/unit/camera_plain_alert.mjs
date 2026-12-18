@@ -1,10 +1,10 @@
-// @deckt: dashboards/casora/button_card_templates.json#global
+// @deckt: dashboards/hestara/button_card_templates.json#global
 // A camera without listed triggers keeps the entity-ID alert texts unchanged.
 import assert from 'node:assert/strict';
 import { loadCameraAlert } from './_detection_rule.mjs';
 import fs from 'node:fs';
 
-const templates = JSON.parse(fs.readFileSync(new URL('../../dashboards/casora/button_card_templates.json', import.meta.url)));
+const templates = JSON.parse(fs.readFileSync(new URL('../../dashboards/hestara/button_card_templates.json', import.meta.url)));
 globalThis.window = globalThis;
 loadCameraAlert();
 const realNow = Date.now;
@@ -18,15 +18,15 @@ const states = {
   [ding]: { state: new Date(now).toISOString(), attributes: { friendly_name: 'Front Door Ding' } },
   [motion]: { state: 'unknown', attributes: { friendly_name: 'Front Motion' } },
 };
-const alert = () => window.casoraCameraAlert(hass, states, [camera], 5);
+const alert = () => window.hestaraCameraAlert(hass, states, [camera], 5);
 
-window.CASORA_SETTINGS = {};
+window.HESTARA_SETTINGS = {};
 assert.equal(alert(), 'Hat geklingelt', 'a ring without any settings shows the doorbell text');
 states[ding].state = 'unknown';
 states[motion].state = new Date(now).toISOString();
 assert.equal(alert(), 'Bewegung erkannt', 'motion without settings shows the motion text');
 
-delete window._casoraListedCameraAlerts;
-window.CASORA_SETTINGS = { cameras: [{ entity_id: 'camera.other', detection_triggers: ['binary_sensor.other'] }] };
+delete window._hestaraListedCameraAlerts;
+window.HESTARA_SETTINGS = { cameras: [{ entity_id: 'camera.other', detection_triggers: ['binary_sensor.other'] }] };
 assert.equal(alert(), 'Bewegung erkannt', 'a list for another camera does not change this one');
 Date.now = realNow;

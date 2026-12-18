@@ -1,15 +1,15 @@
 // @zustand: arbeit
 // @parallel: ui
-// @deckt: custom_components/casora/scripts/casora-core.js#casoraCoverTrim,casoraCoverFrame
+// @deckt: custom_components/hestara/scripts/hestara-core.js#hestaraCoverTrim,hestaraCoverFrame
 // Cover frame (Hemma 2.6.4 idea, 10.12.2026): album covers with a white or black band baked into all four edges looked
-// clipped in Casora's round/rounded cover boxes. Expected (desktop 1440): the media tile shows a framed cover without
+// clipped in Hestara's round/rounded cover boxes. Expected (desktop 1440): the media tile shows a framed cover without
 // its band (a cut picture, smaller than the original), an unframed cover exactly as before (its own URL).
-import { open, casoraDashboards, dashboard, check, need, finish, usePage, fakeStates } from './lib.mjs';
+import { open, hestaraDashboards, dashboard, check, need, finish, usePage, fakeStates } from './lib.mjs';
 
-const all = await casoraDashboards();
+const all = await hestaraDashboards();
 const desk = all.find((d) => !d.mobile && d.url === 'qa-arbeit') || all.find((d) => !d.mobile);
-await need('ein Casora-Dashboard', desk, all.map((d) => d.url));
-const { page } = await open({ width: 1440, height: 900, theme: 'Casora' });
+await need('ein Hestara-Dashboard', desk, all.map((d) => d.url));
+const { page } = await open({ width: 1440, height: 900, theme: 'Hestara' });
 usePage(page);
 await dashboard(page, desk.url);
 const mp = await page.evaluate(() => Object.keys(document.querySelector('home-assistant').hass.states).find((k) => k.startsWith('media_player.')));
@@ -41,7 +41,7 @@ const tile = async (name) => {
     const ha = document.querySelector('home-assistant');
     if (window.__r9733el) window.__r9733el.remove();
     const el = window.__r9733el = document.createElement('button-card');
-    el.setConfig({ type: 'custom:button-card', template: 'casora_media', entity: mp });
+    el.setConfig({ type: 'custom:button-card', template: 'hestara_media', entity: mp });
     el.hass = ha.hass;
     el.style.cssText = 'position:fixed;left:20px;top:20px;width:320px;height:200px;z-index:9999;';
     document.body.appendChild(el);
@@ -50,10 +50,10 @@ const tile = async (name) => {
     for (let i = 0; i < 60; i++) {
       await new Promise((r) => setTimeout(r, 150));
       const im = img();
-      if (im && im.complete && im.naturalWidth && (/^blob:/.test(im.src) || (i > 25 && window.casoraCoverTrim && window.casoraCoverTrim.box(url) === null))) break;
+      if (im && im.complete && im.naturalWidth && (/^blob:/.test(im.src) || (i > 25 && window.hestaraCoverTrim && window.hestaraCoverTrim.box(url) === null))) break;
     }
     const im = img();
-    return im ? { src: im.src, w: im.naturalWidth, h: im.naturalHeight, box: window.casoraCoverTrim ? window.casoraCoverTrim.box(url) : 'kein casoraCoverTrim', url: new URL(url, location.href).href } : null;
+    return im ? { src: im.src, w: im.naturalWidth, h: im.naturalHeight, box: window.hestaraCoverTrim ? window.hestaraCoverTrim.box(url) : 'kein hestaraCoverTrim', url: new URL(url, location.href).href } : null;
   }, { mp, url });
 };
 

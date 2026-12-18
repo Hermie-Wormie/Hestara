@@ -58,7 +58,7 @@ try:
     for name in ("dashboard/en.json", "dashboard/de.json", "dashboard/xx.json"):
         dump(os.path.join(tr, name), {"filter.all": {"en": "Home", "de": "Zuhause", "xx": "Casa"}[name.split("/")[1][:2]]}, 2)
     for name in ("en.json", "de.json", "xx.json"):
-        dump(os.path.join(tr, name), {"title": {"en": "Casora", "de": "Casora", "xx": "Casora"}[name[:2]]}, 2)
+        dump(os.path.join(tr, name), {"title": {"en": "Hestara", "de": "Hestara", "xx": "Hestara"}[name[:2]]}, 2)
     ts.TR = tr
 
     first = os.path.join(tmp, "first.xlsx")
@@ -145,7 +145,7 @@ finally:
     shutil.rmtree(tmp)
 
 # The real tables: rows cover every key of the four Spanish files.
-ts.TR = os.path.join(ROOT, "custom_components/casora/translations")
+ts.TR = os.path.join(ROOT, "custom_components/hestara/translations")
 real = ts.rows("es")
 check("Spanisch: jede Zeile hat eine Übersetzung", all(r[5] for r in real), [r[0] for r in real if not r[5]][:5])
 

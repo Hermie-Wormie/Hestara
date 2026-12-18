@@ -1,6 +1,6 @@
 """dev/qa/unit-tests.sh must call mktemp with a template that GNU and BSD mktemp both accept.
 
-`mktemp -d -t casora-unit` works on macOS only; GNU mktemp on Linux needs XXX in the template, fails, and every
+`mktemp -d -t hestara-unit` works on macOS only; GNU mktemp on Linux needs XXX in the template, fails, and every
 test is reported as "nicht gelaufen". Static on purpose: the maintainer works on macOS, where running the script
 would pass without the fix.
 

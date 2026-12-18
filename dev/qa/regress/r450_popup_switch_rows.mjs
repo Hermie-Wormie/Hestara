@@ -1,20 +1,20 @@
 // @zustand: arbeit
 // @parallel: allein
-// @deckt: custom_components/casora/scripts/casora-core.js#flipSwitch,swap,_casoraFlipSwitch,switchHtml,_casoraSoft,_casoraSoftWatch,_casoraSepScan,_casoraSoftColor,casoraDropCommonPrefix,_casoraSuppressDismiss custom_components/casora/scripts/local/30-fridge.js#swRow
+// @deckt: custom_components/hestara/scripts/hestara-core.js#flipSwitch,swap,_hestaraFlipSwitch,switchHtml,_hestaraSoft,_hestaraSoftWatch,_hestaraSepScan,_hestaraSoftColor,hestaraDropCommonPrefix,_hestaraSuppressDismiss custom_components/hestara/scripts/local/30-fridge.js#swRow
 // Issue #105: in the fridge/freezer popup the modes (SuperFrost …) showed their state as the word „An“/„Aus“.
-// Every row of an on/off entity in a popup is now a switch (UI.row.toggle in casora-core.js, as the light popup's lamp
+// Every row of an on/off entity in a popup is now a switch (UI.row.toggle in hestara-core.js, as the light popup's lamp
 // rows): tapping it switches the entity, the switch flips at once and follows the real state.
-// Uses the made-up fridge-freezer of the test house ("Testfrost", dev/casora_mock/fridge.py) on a copied dashboard.
+// Uses the made-up fridge-freezer of the test house ("Testfrost", dev/hestara_mock/fridge.py) on a copied dashboard.
 // Expected:
 //   - popup „Modi“: SuperFrost, SuperCool, Nachtmodus, Partymodus each with a switch (role=switch), no „An“/„Aus“ text
 //   - tap on the SuperFrost row switches the entity on, the switch shows on (aria-checked=true); tap again → off
 //   Everything changed is put back at the end.
-// Pictures: CASORA_I105_BILDER=<folder> stores the popup per view.
+// Pictures: HESTARA_I105_BILDER=<folder> stores the popup per view.
 import fs from 'node:fs';
-import { open, casoraDashboards, dashboard, check, need, finish, atFinish, stable, usePage } from './lib.mjs';
+import { open, hestaraDashboards, dashboard, check, need, finish, atFinish, stable, usePage } from './lib.mjs';
 import { ws } from '../ws.mjs';
 
-const BILDER = process.env.CASORA_I105_BILDER || '';
+const BILDER = process.env.HESTARA_I105_BILDER || '';
 if (BILDER) fs.mkdirSync(BILDER, { recursive: true });
 const TOP = 'sensor.testfrost_top_zone';
 const FROST = 'switch.testfrost_bottom_zone_superfrost';
@@ -29,19 +29,19 @@ atFinish(async () => { const c2 = await ws(); await put(c2, before); c2.close();
 const stateOf = async () => (await c.cmd({ type: 'get_states' })).find((s) => s.entity_id === FROST).state;
 
 // Dashboard copies with the fridge tile right behind a home-page tile both layouts show (as r324).
-const all = await casoraDashboards();
-const anchored = (d) => /"template":(?:\[[^\]]*)?"casora_(?:recipe|battery)"/.test(JSON.stringify((d.config.views || [])[0] || {}));
+const all = await hestaraDashboards();
+const anchored = (d) => /"template":(?:\[[^\]]*)?"hestara_(?:recipe|battery)"/.test(JSON.stringify((d.config.views || [])[0] || {}));
 const desk = all.find((d) => !d.mobile && (d.config.views || []).length > 1 && anchored(d));
 const phone = all.find((d) => d.mobile && anchored(d));
-await need('Casora dashboards', desk && phone, all.map((d) => d.url));
-const TILE = { type: 'custom:button-card', template: 'casora_fridge', entity: TOP, name: 'Gefrierschrank', variables: { icon: 'fridge', size: 'auto' } };
+await need('Hestara dashboards', desk && phone, all.map((d) => d.url));
+const TILE = { type: 'custom:button-card', template: 'hestara_fridge', entity: TOP, name: 'Gefrierschrank', variables: { icon: 'fridge', size: 'auto' } };
 const withTile = (cfg) => {
   const o = JSON.parse(JSON.stringify(cfg));
   let done = false;
   (function walk(x) {
     if (done || !x || typeof x !== 'object') return;
     if (Array.isArray(x)) {
-      const i = x.findIndex((y) => y && typeof y === 'object' && [].concat(y.template || []).some((n) => n === 'casora_recipe' || n === 'casora_battery'));
+      const i = x.findIndex((y) => y && typeof y === 'object' && [].concat(y.template || []).some((n) => n === 'hestara_recipe' || n === 'hestara_battery'));
       if (i >= 0) { x.splice(i + 1, 0, JSON.parse(JSON.stringify(TILE))); done = true; return; }
       x.forEach(walk);
       return;
@@ -70,7 +70,7 @@ atFinish(async () => {
   c2.close();
 });
 
-const TILES = () => window.__pierce('button-card').filter((b) => [].concat((b._config || {}).template || []).includes('casora_fridge')
+const TILES = () => window.__pierce('button-card').filter((b) => [].concat((b._config || {}).template || []).includes('hestara_fridge')
   && b.getBoundingClientRect().width > 20).slice(0, 1).map((b) => {   // only the first: scrolling to a second fridge would move it
   b.scrollIntoView({ block: 'center', inline: 'center' });
   const r = b.getBoundingClientRect();
@@ -90,10 +90,10 @@ const VIEWS = [
   ['Handy dunkel', { width: 390, height: 844, mobile: true, safari: true, scale: 2, dark: true }, 'qa-i105-mobile', true, false],
 ];
 for (const [tag, o, url, mobile, act] of VIEWS) {
-  const { page } = await open({ ...o, theme: 'Casora' });
+  const { page } = await open({ ...o, theme: 'Hestara' });
   usePage(page);
   await dashboard(page, url, 3);
-  const offen = () => page.evaluate(() => !!(window.casoraPopup && window.casoraPopup.surface)).catch(() => false);
+  const offen = () => page.evaluate(() => !!(window.hestaraPopup && window.hestaraPopup.surface)).catch(() => false);
   const tiles = await stable(page, TILES, null, { until: (v) => v && v.length });
   await need(tag + ': fridge tile on the page', tiles && tiles.length, tiles);
   for (let t = 0; t < 4 && !(await offen()); t++) {

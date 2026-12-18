@@ -1,6 +1,6 @@
 // @zustand: arbeit
 // @parallel: allein
-// @deckt: custom_components/casora/scripts/local/34-security-covers.js#GATE,C.isOpen,C.isNight,sees,C.scan,onHome,C.count,nameOf,roomOf,C.word custom_components/casora/settings.py custom_components/casora/panel/casora-panel-personal.js tools/phone_room_badges.py
+// @deckt: custom_components/hestara/scripts/local/34-security-covers.js#GATE,C.isOpen,C.isNight,sees,C.scan,onHome,C.count,nameOf,roomOf,C.word custom_components/hestara/settings.py custom_components/hestara/panel/hestara-panel-personal.js tools/phone_room_badges.py
 // Issue #76 (wish): "in the evening and at night see at a glance whether every security-relevant cover is closed,
 // with a choice of which covers count." Settings › Home & Devices › "Sicherheit: Jalousien" picks the covers and
 // "Nur abends und nachts" (on by default). Expected on Home: in the expanded security row a sub-badge "Jalousien ·
@@ -8,13 +8,13 @@
 // the number, the badge not secure. Tap → popup "Jalousien": "Offen" first with „Schließen" per cover and „Alle schließen",
 // then "Geschlossen". By day (sun above the horizon) nothing shows. Nothing picked: nothing changes. Phone Home the same.
 // Studio: the picker lists the covers of the house with check marks, the search finds it by "Rollladen".
-// Writes Casora's settings (security.covers, test HA only) and restores them; cover and sun states are faked in the
-// browser only, service calls are intercepted. Pictures: CASORA_R351_BILDER=<folder>.
+// Writes Hestara's settings (security.covers, test HA only) and restores them; cover and sun states are faked in the
+// browser only, service calls are intercepted. Pictures: HESTARA_R351_BILDER=<folder>.
 import fs from 'node:fs';
-import { open, casoraDashboard, dashboard, studio, stable, check, need, finish, usePage, atFinish, fakeStates } from './lib.mjs';
+import { open, hestaraDashboard, dashboard, studio, stable, check, need, finish, usePage, atFinish, fakeStates } from './lib.mjs';
 import { ws } from '../ws.mjs';
 
-const BILDER = process.env.CASORA_R351_BILDER || '';
+const BILDER = process.env.HESTARA_R351_BILDER || '';
 if (BILDER) fs.mkdirSync(BILDER, { recursive: true });
 
 // ── Covers of the house (no garage doors/gates, which count as gates already) ──
@@ -25,28 +25,28 @@ const covers = S.filter((s) => s.entity_id.startsWith('cover.') && !['garage', '
 await need('four covers in the test house', covers.length === 4, covers.map((s) => s.entity_id));
 const IDS = covers.map((s) => s.entity_id);
 const NAME = ['QA Rollo Terrasse', 'QA Rollo Küche', 'QA Rollo Schlafzimmer', 'QA Rollo Büro'];
-// Popup rows drop the leading words all names share (owner, 01.11.2026, casoraDropCommonPrefix): „QA Rollo Terrasse“ → „Terrasse“.
+// Popup rows drop the leading words all names share (owner, 01.11.2026, hestaraDropCommonPrefix): „QA Rollo Terrasse“ → „Terrasse“.
 // The row text starts with the name, the room (sub line) follows, so rows are matched by their start.
 const SHORT = NAME.map((n) => n.replace(/^QA Rollo /, ''));
 // A group of one row keeps the full name (the prefix rule needs two names), so a lone open cover reads „QA Rollo Küche“.
 const isRow = (row, i) => row.startsWith(NAME[i]) || row.startsWith(SHORT[i]);
 
-const dash = await casoraDashboard((d) => (d.config.views || []).length > 1);
-await need('Casora dashboard with its phone counterpart', dash && dash.phone);
+const dash = await hestaraDashboard((d) => (d.config.views || []).length > 1);
+await need('Hestara dashboard with its phone counterpart', dash && dash.phone);
 
 // ── Settings: pick the four covers (the integration has to keep the section "security") ──
-const r0 = await c.cmd({ type: 'casora/settings/get' });
+const r0 = await c.cmd({ type: 'hestara/settings/get' });
 const before = r0.stored ? r0.settings : null;
 let restored = false;
 atFinish(async () => {
   if (restored) return;
   restored = true;
   const c2 = await ws();
-  await c2.cmd({ type: 'casora/settings/set', settings: before || {} });
+  await c2.cmd({ type: 'hestara/settings/set', settings: before || {} });
   c2.close();
 });
-await c.cmd({ type: 'casora/settings/set', settings: { ...(before || {}), security: { covers: IDS } } });
-const r1 = await c.cmd({ type: 'casora/settings/get' });
+await c.cmd({ type: 'hestara/settings/set', settings: { ...(before || {}), security: { covers: IDS } } });
+const r1 = await c.cmd({ type: 'hestara/settings/get' });
 await check('integration stores security.covers', JSON.stringify((r1.settings.security || {}).covers) === JSON.stringify(IDS), r1.settings.security);
 c.close();
 
@@ -67,10 +67,10 @@ const look = (tpl) => {
     icon: sub ? sub.innerHTML.includes('cover_open') : false };
 };
 const POPUP = () => {
-  const s = window.casoraPopup && window.casoraPopup.surface;
+  const s = window.hestaraPopup && window.hestaraPopup.surface;
   if (!s) return null;
   const vis = (n) => n.getBoundingClientRect().height > 0;
-  const pop = window.__pierce('casora-popup')[0];
+  const pop = window.__pierce('hestara-popup')[0];
   const title = pop && pop.shadowRoot ? (pop.shadowRoot.querySelector('.header-title') || {}).textContent || '' : '';
   const rows = window.__pierce('.hui-row', s).filter(vis).map((r) => r.textContent.replace(/\s+/g, ' ').trim());
   const labels = window.__pierce('*', s).filter((n) => vis(n) && !n.children.length).map((n) => n.textContent.trim()).filter(Boolean);
@@ -79,7 +79,7 @@ const POPUP = () => {
   const stage = (window.__pierce('.hui-stage', s).filter(vis).map((n) => n.textContent.replace(/\s+/g, ' ').trim())[0]) || '';
   return { title: title.replace(/\s+/g, ' ').trim(), rows, labels, text, stage };
 };
-const offen = (page) => page.evaluate(() => !!(window.casoraPopup && window.casoraPopup.surface)).catch(() => false);
+const offen = (page) => page.evaluate(() => !!(window.hestaraPopup && window.hestaraPopup.surface)).catch(() => false);
 const shoot = async (page, file) => { if (BILDER) { await page.waitForTimeout(800); await page.screenshot({ path: BILDER + '/' + file }); } };
 const stub = (page) => page.evaluate(() => {
   window.__qaCalls = window.__qaCalls || [];
@@ -93,19 +93,19 @@ const run = async (tag, page, mobile, pre) => {
   const fake = (patch) => { cur = { ...cur, ...patch }; return fakeStates(page, cur, { sticky: true }); };
   // Night, two open (one at 40 %), two closed; the security row open.
   await fake(NIGHT);
-  if (mobile) await page.evaluate(() => window._casoraFilter && window._casoraFilter.set && window._casoraFilter.set('security'));
-  else await fake({ 'input_select.casora_expanded_row': { state: 'security', attributes: {} } });
-  const g = await stable(page, look, 'casora_badge_security_group', { max: 12000, until: (v) => v && (v.icon || /Jalousien offen/.test(v.sub)) });
+  if (mobile) await page.evaluate(() => window._hestaraFilter && window._hestaraFilter.set && window._hestaraFilter.set('security'));
+  else await fake({ 'input_select.hestara_expanded_row': { state: 'security', attributes: {} } });
+  const g = await stable(page, look, 'hestara_badge_security_group', { max: 12000, until: (v) => v && (v.icon || /Jalousien offen/.test(v.sub)) });
   await check(tag + ': security badge names the open covers (icon with 2 / „2 Jalousien offen“)',
     g && (g.items.includes('2 Jalousien offen') || /2 Jalousien offen/.test(g.sub)), g);
-  const b = await stable(page, look, 'casora_badge_security_covers', { max: 12000, until: (v) => v && v.sub === '2 offen' });
+  const b = await stable(page, look, 'hestara_badge_security_covers', { max: 12000, until: (v) => v && v.sub === '2 offen' });
   await check(tag + ': sub-badge „Jalousien · 2 geöffnet“ in the security row', b && b.title === 'Jalousien' && b.sub === '2 geöffnet', b);
-  if (b) await page.evaluate(() => { const x = window.__pierce('button-card').find((y) => [].concat((y._config || {}).template || []).includes('casora_badge_security_covers') && y.getBoundingClientRect().width > 20); if (x) x.scrollIntoView({ block: 'center', inline: 'center' }); });
+  if (b) await page.evaluate(() => { const x = window.__pierce('button-card').find((y) => [].concat((y._config || {}).template || []).includes('hestara_badge_security_covers') && y.getBoundingClientRect().width > 20); if (x) x.scrollIntoView({ block: 'center', inline: 'center' }); });
   await shoot(page, pre + '-1-home-night.png');
 
   // Tap → popup
   for (let t = 0; t < 4 && !(await offen(page)); t++) {
-    const p = await page.evaluate(look, 'casora_badge_security_covers');
+    const p = await page.evaluate(look, 'hestara_badge_security_covers');
     if (!p) break;
     await tap(p);
     for (let w = 0; w < 20 && !(await offen(page)); w++) await page.waitForTimeout(250);
@@ -126,7 +126,7 @@ const run = async (tag, page, mobile, pre) => {
   await page.waitForTimeout(800);
   await stub(page);
   const rowAt = await page.evaluate((n) => {
-    const s = window.casoraPopup.surface;
+    const s = window.hestaraPopup.surface;
     const r = window.__pierce('.hui-row', s).find((x) => x.textContent.replace(/\s+/g, ' ').trim().startsWith(n) && x.getBoundingClientRect().height > 0);
     if (!r) return null;
     const q = r.getBoundingClientRect();
@@ -136,7 +136,7 @@ const run = async (tag, page, mobile, pre) => {
   if (rowAt) await tap(rowAt);
   await page.waitForTimeout(700);
   const allAt = await page.evaluate(() => {
-    const s = window.casoraPopup.surface;
+    const s = window.hestaraPopup.surface;
     // v3: „Alle schließen“ is the dial's main moon (formerly a pill .hui-ga).
     const a = window.__pierce('.hui-moon, .hui-ga', s).find((x) => ((x.getAttribute('aria-label') || x.textContent).replace(/\s+/g, ' ').trim() === 'Alle schließen') && x.getBoundingClientRect().height > 0);
     if (!a) return null;
@@ -153,21 +153,21 @@ const run = async (tag, page, mobile, pre) => {
   await fake(cov(0, 'closed', 0));
   p = await stable(page, POPUP, null, { max: 8000, until: (v) => v && v.rows[0] && isRow(v.rows[0], 1) });
   await check(tag + ': live: a closed cover leaves „Offen“', p && isRow(p.rows[0], 1) && !p.labels.includes('Alle schließen'), p && p.rows);
-  await page.evaluate(() => window.casoraPopup && window.casoraPopup.close && window.casoraPopup.close());
+  await page.evaluate(() => window.hestaraPopup && window.hestaraPopup.close && window.hestaraPopup.close());
   await page.waitForTimeout(900);
-  const b1 = await stable(page, look, 'casora_badge_security_covers', { max: 8000, until: (v) => v && v.sub === '1 geöffnet' });
+  const b1 = await stable(page, look, 'hestara_badge_security_covers', { max: 8000, until: (v) => v && v.sub === '1 geöffnet' });
   await check(tag + ': badge follows („1 geöffnet“)', b1 && b1.sub === '1 geöffnet', b1);
 
   // Day: nothing shows, the security badge is as before.
   await fake(DAY);
-  const b2 = await stable(page, look, 'casora_badge_security_covers', { max: 8000, until: (v) => v === null });
+  const b2 = await stable(page, look, 'hestara_badge_security_covers', { max: 8000, until: (v) => v === null });
   await check(tag + ': by day no „Jalousien“ badge', b2 === null, b2);
-  const g2 = await stable(page, look, 'casora_badge_security_group', { max: 8000 });
+  const g2 = await stable(page, look, 'hestara_badge_security_group', { max: 8000 });
   await check(tag + ': by day no cover in the summary', g2 && !g2.icon && !/Rollo/.test(g2.sub), g2);
   await fake(NIGHT);
 };
 
-const dk = await open({ width: 1440, height: 900, dark: true, theme: 'Casora' });
+const dk = await open({ width: 1440, height: 900, dark: true, theme: 'Hestara' });
 usePage(dk.page);
 await dashboard(dk.page, dash.url + '/home', 3);
 await run('Desktop', dk.page, false, 'desktop');
@@ -190,13 +190,13 @@ await dk.page.waitForTimeout(2200);
 const st = await H((ids) => {
   const r = window.__panel().shadowRoot;
   const g = r.querySelector('#pane [data-pkey="security"]');
-  const rows = [...r.querySelectorAll('#pane .casora-psec-covers .frow[role="checkbox"]')];
+  const rows = [...r.querySelectorAll('#pane .hestara-psec-covers .frow[role="checkbox"]')];
   const box = g ? g.getBoundingClientRect() : null;
   // Since 04.11.2026 (one heading level) the group has no heading of its own: the block title „Jalousien und Tore“ is it.
   const bh = g && g.closest('.cn-block') ? g.closest('.cn-block').querySelector('.cn-bhead b') : null;
   return { group: !!g, head: bh ? bh.textContent : '', ownHead: [...r.querySelectorAll('#pane .fhead')].some((x) => x.textContent.trim() === 'Sicherheit: Jalousien'), night: g ? (g.querySelector('.sw') || {}).getAttribute?.('aria-checked') : null,
     rows: rows.length, checked: rows.filter((x) => x.getAttribute('aria-checked') === 'true').length, inView: !!box && box.top < innerHeight && box.bottom > 0,
-    areas: [...r.querySelectorAll('#pane .casora-psec-covers .fhead')].map((x) => x.textContent), ids };
+    areas: [...r.querySelectorAll('#pane .hestara-psec-covers .fhead')].map((x) => x.textContent), ids };
 }, IDS);
 await check('Studio: block „Sicherheit“ with the covers (no old heading), opened at it', st.group && st.head === 'Sicherheit' && st.ownHead === false && st.inView, st);
 await check('Studio: „Nur abends und nachts“ on by default', st.night === 'true', st);
@@ -207,8 +207,8 @@ await shoot(dk.page, 'desktop-4-studio.png');
 // general value as placeholder); typing a value puts it in the draft's security.closed_up_to_by.
 const own = await H(() => {
   const r = window.__panel().shadowRoot;
-  const rows = [...r.querySelectorAll('#pane .casora-psec-covers .frow.casora-psec-own')];
-  const inp = rows[0] && rows[0].querySelector('input.casora-psec-own-in');
+  const rows = [...r.querySelectorAll('#pane .hestara-psec-covers .frow.hestara-psec-own')];
+  const inp = rows[0] && rows[0].querySelector('input.hestara-psec-own-in');
   const prev = rows[0] && rows[0].previousElementSibling;
   if (inp) { inp.value = '40'; inp.dispatchEvent(new Event('input')); }
   return { rows: rows.length, title: rows[0] ? rows[0].querySelector('b').textContent : '', after: prev ? prev.getAttribute('aria-checked') : null,
@@ -218,24 +218,24 @@ await check('Studio: an own „Gilt als geschlossen bis“ row under each picked
 await check('Studio: an own value goes into the draft (closed_up_to_by)', own.by && Object.values(own.by)[0] === 40 && Object.keys(own.by).length === 1, own);
 const gate = await H(() => {
   const r = window.__panel().shadowRoot;
-  const rows = [...r.querySelectorAll('#pane .casora-psec-gates .frow')];
+  const rows = [...r.querySelectorAll('#pane .hestara-psec-gates .frow')];
   const row = rows.find((x) => /QA Garage/.test(x.textContent));
-  const inp = row && row.querySelector('input.casora-psec-own-in');
+  const inp = row && row.querySelector('input.hestara-psec-own-in');
   if (inp) { inp.value = '15'; inp.dispatchEvent(new Event('input')); }
-  return { head: (r.querySelector('#pane .casora-psec-gates .fhead') || {}).textContent, found: !!row, by: (((window.__panel()._cs || {}).S || {}).security || {}).closed_up_to_by || null };
+  return { head: (r.querySelector('#pane .hestara-psec-gates .fhead') || {}).textContent, found: !!row, by: (((window.__panel()._cs || {}).S || {}).security || {}).closed_up_to_by || null };
 });
 await check('Studio: a gate has its own value row, in the draft under closed_up_to_by', gate.found && gate.by && gate.by['cover.qa_gate_probe'] === 15, gate);
 // Unpick one: check mark goes, the save bar asks to save (nothing is saved here).
-await H(() => { const r = window.__panel().shadowRoot; const x = r.querySelector('#pane .casora-psec-covers .frow[aria-checked="true"]'); x.click(); });
+await H(() => { const r = window.__panel().shadowRoot; const x = r.querySelector('#pane .hestara-psec-covers .frow[aria-checked="true"]'); x.click(); });
 await dk.page.waitForTimeout(600);
-const after = await H(() => { const r = window.__panel().shadowRoot; return { checked: r.querySelectorAll('#pane .casora-psec-covers .frow[aria-checked="true"]').length,
+const after = await H(() => { const r = window.__panel().shadowRoot; return { checked: r.querySelectorAll('#pane .hestara-psec-covers .frow[aria-checked="true"]').length,
   bar: !!r.querySelector('.cs-bar:not(.cs-clean)'), draft: ((window.__panel()._cs || {}).S || {}).security };
 });
 await check('Studio: unpicking marks it and offers saving', after.checked === 3 && after.bar && after.draft.covers.length === 3, after);
-await check('Studio: the unpicked cover loses its own row', await H(() => window.__panel().shadowRoot.querySelectorAll('#pane .casora-psec-covers .frow.casora-psec-own').length) === 3);
+await check('Studio: the unpicked cover loses its own row', await H(() => window.__panel().shadowRoot.querySelectorAll('#pane .hestara-psec-covers .frow.hestara-psec-own').length) === 3);
 await dk.browser.close();
 
-const ph = await open({ width: 393, height: 852, mobile: true, safari: true, scale: 2, dark: true, theme: 'Casora' });
+const ph = await open({ width: 393, height: 852, mobile: true, safari: true, scale: 2, dark: true, theme: 'Hestara' });
 usePage(ph.page);
 await dashboard(ph.page, dash.phone.url + '/home', 2);
 await run('Phone', ph.page, true, 'phone');
@@ -247,7 +247,7 @@ const phs = await ph.page.evaluate(() => {
   const r = window.__panel().shadowRoot;
   const g = [...r.querySelectorAll('[data-pkey="security"]')].find((x) => x.getClientRects().length);
   if (g) g.scrollIntoView({ block: 'start' });
-  return { group: !!g, rows: r.querySelectorAll('.casora-psec-covers .frow[role="checkbox"]').length };
+  return { group: !!g, rows: r.querySelectorAll('.hestara-psec-covers .frow[role="checkbox"]').length };
 });
 await check('Studio phone: „Sicherheit: Jalousien“ with the covers', phs.group && phs.rows >= 4, phs);
 await shoot(ph.page, 'phone-4-studio.png');
@@ -255,14 +255,14 @@ await ph.browser.close();
 
 // Nothing picked: nothing changes (no badge, no cover in the summary) – desktop Home.
 const c3 = await ws();
-await c3.cmd({ type: 'casora/settings/set', settings: { ...(before || {}), security: { covers: [] } } });
+await c3.cmd({ type: 'hestara/settings/set', settings: { ...(before || {}), security: { covers: [] } } });
 c3.close();
-const dk2 = await open({ width: 1440, height: 900, dark: true, theme: 'Casora' });
+const dk2 = await open({ width: 1440, height: 900, dark: true, theme: 'Hestara' });
 usePage(dk2.page);
 await dashboard(dk2.page, dash.url + '/home', 3);
-await fakeStates(dk2.page, { ...NIGHT, 'input_select.casora_expanded_row': { state: 'security', attributes: {} } }, { sticky: true });
-const off = await stable(dk2.page, look, 'casora_badge_security_covers', { max: 6000 });
-const offG = await stable(dk2.page, look, 'casora_badge_security_group', { max: 6000 });
+await fakeStates(dk2.page, { ...NIGHT, 'input_select.hestara_expanded_row': { state: 'security', attributes: {} } }, { sticky: true });
+const off = await stable(dk2.page, look, 'hestara_badge_security_covers', { max: 6000 });
+const offG = await stable(dk2.page, look, 'hestara_badge_security_group', { max: 6000 });
 await check('nothing picked: no „Jalousien“ badge, no cover in the summary', off === null && offG && !offG.icon, { off, offG });
 await dk2.browser.close();
 

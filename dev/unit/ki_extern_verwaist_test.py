@@ -1,4 +1,4 @@
-"""Alte KI-Paket-Sensoren: nur ein noch gelieferter hält Casora passiv, ein verwaister nicht.
+"""Alte KI-Paket-Sensoren: nur ein noch gelieferter hält Hestara passiv, ein verwaister nicht.
 
     uv run --python 3.14 --with homeassistant python dev/unit/ki_extern_verwaist_test.py
 """
@@ -7,7 +7,7 @@ import sys
 from types import SimpleNamespace
 
 sys.path.insert(0, os.path.join(os.path.dirname(__file__), "..", ".."))
-from custom_components.casora import ki  # noqa: E402
+from custom_components.hestara import ki  # noqa: E402
 
 fails = []
 

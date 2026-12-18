@@ -4,7 +4,7 @@
 // sensor alone. The popup's chart config now names that number (read_as) when it has the switch, so the picked
 // series reads along. Same unit (no switch, all curves in one chart): the number keeps the first sensor's value.
 //   node dev/unit/chart_popup_selected_reads.mjs
-// @deckt: custom_components/casora/scripts/local/27-chart.js#chartCfg
+// @deckt: custom_components/hestara/scripts/local/27-chart.js#chartCfg
 import fs from 'node:fs';
 import assert from 'node:assert/strict';
 
@@ -14,27 +14,27 @@ const rd = (p) => fs.readFileSync(new URL('../../' + p, import.meta.url), 'utf8'
 globalThis.window = globalThis;
 globalThis.document = { querySelector: () => null, addEventListener: () => {} };
 globalThis.addEventListener = () => {};
-window.casoraLocale = () => 'de-DE';
-window.casoraTr = (s) => s;
-new Function(rd('custom_components/casora/scripts/local/27-chart.js'))();
-const M = window._casoraChartCard;
+window.hestaraLocale = () => 'de-DE';
+window.hestaraTr = (s) => s;
+new Function(rd('custom_components/hestara/scripts/local/27-chart.js'))();
+const M = window._hestaraChartCard;
 assert.ok(M, 'module loaded');
 
 const cpu = { entity: 'sensor.qa_cpu', name: 'CPU', color: 'c1', unit: '%' };
 const temp = { entity: 'sensor.qa_temp', name: 'Temp', color: 'c2', unit: '°C' };
 const ram = { entity: 'sensor.qa_ram', name: 'RAM', color: 'c3', unit: '%' };
 
-// casora-chart's _hero, as the chart calls it while scrubbing (readout 'hero', not in its own head).
+// hestara-chart's _hero, as the chart calls it while scrubbing (readout 'hero', not in its own head).
 let Chart = null;
-new Function('window', 'customElements', 'HTMLElement', 'document', rd('custom_components/casora/scripts/casora-chart.js'))(
-  { casoraLocale: () => 'de', casoraTr: (s) => s, casoraEsc: (s) => String(s) }, { get: () => null, define: (n, c) => { Chart = c; } }, class {}, {});
+new Function('window', 'customElements', 'HTMLElement', 'document', rd('custom_components/hestara/scripts/hestara-chart.js'))(
+  { hestaraLocale: () => 'de', hestaraTr: (s) => s, hestaraEsc: (s) => String(s) }, { get: () => null, define: (n, c) => { Chart = c; } }, class {}, {});
 const node = (attrs) => ({
   isConnected: true, textContent: 'orig', innerHTML: 'orig', _a: Object.assign({}, attrs), nextElementSibling: null,
   getAttribute(k) { return k in this._a ? this._a[k] : null; }, hasAttribute(k) { return k in this._a; },
   setAttribute(k, v) { this._a[k] = v; }, removeAttribute(k) { delete this._a[k]; },
 });
 const scrub = (cfg, vals) => {
-  const num = node({ 'data-casora-read': cpu.entity, 'data-casora-read-bare': '' }), when = node({ 'data-casora-read-when': '' });
+  const num = node({ 'data-hestara-read': cpu.entity, 'data-hestara-read-bare': '' }), when = node({ 'data-hestara-read-when': '' });
   Chart.prototype._hero.call({ _c: cfg, _tg: [num, when], _touched: [] }, vals, 'Mi, 22:54 Uhr');
   return { num: num.textContent, when: when.textContent };
 };

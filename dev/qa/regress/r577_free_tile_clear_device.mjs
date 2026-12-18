@@ -1,7 +1,7 @@
 // @zustand: arbeit
 // @parallel: allein
-// @deckt: custom_components/casora/scripts/local/28-free-tile.js#F.sec,F.popup,F.plan custom_components/casora/panel/casora-panel.js
-// GitHub issue 128 (Universal tile, casora_free): (1) the popup said "Wähle im Studio ein Gerät oder ergänze …" in the
+// @deckt: custom_components/hestara/scripts/local/28-free-tile.js#F.sec,F.popup,F.plan custom_components/hestara/panel/hestara-panel.js
+// GitHub issue 128 (Universal tile, hestara_free): (1) the popup said "Wähle im Studio ein Gerät oder ergänze …" in the
 // live dashboard when no device was chosen, although the device is optional; (2) once a device was chosen in the
 // Studio it could not be removed again – the tile had to be deleted and made anew.
 // Expected (desktop 1440):
@@ -10,7 +10,7 @@
 //   - live dashboard: the saved tile's popup opens with "Werte" and the value row, no "Wähle im Studio …",
 //     no "Kein Gerät gewählt", never empty
 // Entities are picked from the house at run time; the dashboard is restored at the end.
-import { open, studio, casoraDashboards, dashboard, check, need, finish, atFinish, usePage } from './lib.mjs';
+import { open, studio, hestaraDashboards, dashboard, check, need, finish, atFinish, usePage } from './lib.mjs';
 import { ws } from '../ws.mjs';
 
 const c = await ws();
@@ -20,9 +20,9 @@ const sw = S.filter((s) => s.entity_id.startsWith('switch.') && ['on', 'off'].in
 const temp = S.filter((s) => live(s) && s.entity_id.startsWith('sensor.') && s.attributes.device_class === 'temperature' && isFinite(parseFloat(s.state)))
   .sort((a, b) => a.entity_id.localeCompare(b.entity_id))[0];
 await need('a switch and a temperature sensor in the house', sw && temp, { sw: !!sw, temp: !!temp });
-const all = await casoraDashboards();
+const all = await hestaraDashboards();
 const desk = all.find((d) => !d.mobile && d.url === 'qa-arbeit') || all.find((d) => !d.mobile);
-await need('a Casora dashboard', desk, all.map((d) => d.url));
+await need('a Hestara dashboard', desk, all.map((d) => d.url));
 const URLS = [desk.url].concat(all.filter((d) => d.url === desk.url + '-mobile').map((d) => d.url));
 const saved0 = {};
 for (const u of URLS) saved0[u] = await c.cmd({ type: 'lovelace/config', url_path: u });
@@ -41,7 +41,7 @@ atFinish(async () => {
   await studio(o.page, desk.url);
   await H(async ([sw, temp]) => {
     const p = window.__panel(), room = p._state.compact.rooms[0];
-    const tile = { type: 'custom:button-card', template: 'casora_free', entity: sw, name: 'Universal-Kachel',
+    const tile = { type: 'custom:button-card', template: 'hestara_free', entity: sw, name: 'Universal-Kachel',
       variables: { qa_r577: true, size: 'auto', free_values: [temp] } };
     room.tiles.push(tile);
     p._room = 0; p._sel = null; p._renderTabs(); p._syncPreview();
@@ -98,9 +98,9 @@ await check('saved tile has no device', !saved.entity, saved.entity);
     el.hass = ha.hass; old.parentNode.insertBefore(el, old);
     await new Promise((res) => setTimeout(res, 800));
     el.addEventListener('hass-action', (ev) => { const act = ev.detail && ev.detail.config && ev.detail.config.tap_action;
-      if (act && act.casora_popup && window.casoraPopup) { ev.stopPropagation(); window.casoraPopup.open(Object.assign({}, act.casora_popup, { src: el })); } }, { capture: true, once: true });
+      if (act && act.hestara_popup && window.hestaraPopup) { ev.stopPropagation(); window.hestaraPopup.open(Object.assign({}, act.hestara_popup, { src: el })); } }, { capture: true, once: true });
     el._handleAction({ detail: { action: 'tap' } }, { isIcon: false });
-    const Sf = () => window.casoraPopup && window.casoraPopup.surface;
+    const Sf = () => window.hestaraPopup && window.hestaraPopup.surface;
     for (let i = 0; i < 40 && !(Sf() && window.__pierce('.hui-srow', Sf()).length); i++) await new Promise((res) => setTimeout(res, 200));
     await new Promise((res) => setTimeout(res, 800));
     const s = Sf();

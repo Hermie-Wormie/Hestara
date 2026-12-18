@@ -1,8 +1,8 @@
-"""casora/settings/set keeps sections this version does not know (Prüfrunde w01-02), without a running HA.
+"""hestara/settings/set keeps sections this version does not know (Prüfrunde w01-02), without a running HA.
 
   uv run --python 3.14 --with homeassistant python dev/unit/einstellungen_fremde_abschnitte_test.py
 
-Going back to an older Casora and saving any setting dropped every section the older version did not know
+Going back to an older Hestara and saving any setting dropped every section the older version did not know
 (climate room types from 26.11.28), and they stayed gone after the update. Now set replaces only the sections it
 knows (SECTIONS); everything else in the store stays as it is. Known sections are still replaced or removed as before.
 """
@@ -17,8 +17,8 @@ from types import SimpleNamespace
 ROOT = os.path.dirname(os.path.dirname(os.path.dirname(os.path.abspath(__file__))))
 sys.path.insert(0, ROOT)
 
-from custom_components.casora import settings  # noqa: E402
-from custom_components.casora.const import DOMAIN  # noqa: E402
+from custom_components.hestara import settings  # noqa: E402
+from custom_components.hestara.const import DOMAIN  # noqa: E402
 
 FAILS: list[str] = []
 
@@ -61,7 +61,7 @@ def run(stored, sent):
     handler = settings.ws_set
     while hasattr(handler, "__wrapped__"):
         handler = handler.__wrapped__
-    asyncio.run(handler(hass, conn, {"id": 1, "type": "casora/settings/set", "settings": sent}))
+    asyncio.run(handler(hass, conn, {"id": 1, "type": "hestara/settings/set", "settings": sent}))
     return store, conn
 
 

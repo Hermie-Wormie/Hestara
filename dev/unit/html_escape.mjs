@@ -2,7 +2,7 @@
 // button-card's HTML fields unescaped, several local esc() helpers replaced only some characters.
 //   node dev/unit/html_escape.mjs
 // Checks:
-//   1. the canonical block (casoraEsc / casoraEscJs / casoraSafeUrl) is the same in every file and escapes fully,
+//   1. the canonical block (hestaraEsc / hestaraEscJs / hestaraSafeUrl) is the same in every file and escapes fully,
 //   2. tools/html-escape-check.mjs: its rules on small samples, then the whole codebase is clean (no unescaped
 //      value in an HTML string, every escaper definition full, no stale allow entry, no escaper used before its
 //      var in the same function or without any declaration in reach),
@@ -22,40 +22,40 @@ const ROOT = new URL('../../', import.meta.url);
 const read = (p) => fs.readFileSync(new URL(p, ROOT), 'utf8');
 
 // ── 1. Canonical block ────────────────────────────────────────────────────────────────────────────────────────────
-const BLOCK_FILES = ['custom_components/casora/scripts/casora-core.js', 'custom_components/casora/scripts/casora-local.js',
-  'custom_components/casora/scripts/casora-chart.js', 'custom_components/casora/panel/casora-panel.js'];
+const BLOCK_FILES = ['custom_components/hestara/scripts/hestara-core.js', 'custom_components/hestara/scripts/hestara-local.js',
+  'custom_components/hestara/scripts/hestara-chart.js', 'custom_components/hestara/panel/hestara-panel.js'];
 const blockOf = (src) => {
-  const a = src.indexOf('// casora-esc:begin'), b = src.indexOf('// casora-esc:end');
-  assert.ok(a >= 0 && b > a, 'casora-esc block present');
+  const a = src.indexOf('// hestara-esc:begin'), b = src.indexOf('// hestara-esc:end');
+  assert.ok(a >= 0 && b > a, 'hestara-esc block present');
   return src.slice(a, b);
 };
 const blocks = BLOCK_FILES.map((f) => blockOf(read(f)));
-blocks.forEach((b, i) => assert.equal(b, blocks[0], BLOCK_FILES[i] + ': casora-esc block differs from casora-core.js'));
+blocks.forEach((b, i) => assert.equal(b, blocks[0], BLOCK_FILES[i] + ': hestara-esc block differs from hestara-core.js'));
 {
   const w = {};
   new Function('window', blocks[0])(w);
-  assert.equal(w.casoraEsc('<a href="x">\'&'), '&lt;a href=&quot;x&quot;&gt;&#39;&amp;');
-  assert.equal(w.casoraEsc(null), '');
-  assert.equal(w.casoraEsc(0), '0');
+  assert.equal(w.hestaraEsc('<a href="x">\'&'), '&lt;a href=&quot;x&quot;&gt;&#39;&amp;');
+  assert.equal(w.hestaraEsc(null), '');
+  assert.equal(w.hestaraEsc(0), '0');
   // JS string inside an attribute: no quote, no tag, no entity survives HTML decoding as such.
-  const js = w.casoraEscJs("a'b\"c</script>\\d\n");
+  const js = w.hestaraEscJs("a'b\"c</script>\\d\n");
   assert.ok(!/['"<>&\n]/.test(js.replace(/&#39;|&quot;|&lt;|&gt;|&amp;/g, '')), 'escJs: ' + js);
   const decoded = js.replace(/&lt;/g, '<').replace(/&gt;/g, '>').replace(/&quot;/g, '"').replace(/&#39;/g, "'").replace(/&amp;/g, '&');
   assert.equal(new Function("return '" + decoded + "';")(), "a'b\"c</script>\\d\n", 'escJs round trip through HTML + JS');
   for (const bad of ['javascript:alert(1)', ' JavaScript:alert(1)', 'java\nscript:alert(1)', 'vbscript:x', 'data:text/html,<b>x</b>', '\u0001javascript:x']) {
-    assert.equal(w.casoraSafeUrl(bad), '', 'safeUrl rejects ' + JSON.stringify(bad));
+    assert.equal(w.hestaraSafeUrl(bad), '', 'safeUrl rejects ' + JSON.stringify(bad));
   }
-  assert.equal(w.casoraSafeUrl('/api/camera_proxy/camera.x?token=a&b="'), '/api/camera_proxy/camera.x?token=a&amp;b=&quot;');
-  assert.equal(w.casoraSafeUrl('data:image/png;base64,AAA'), 'data:image/png;base64,AAA');
-  assert.equal(w.casoraSafeUrl('https://example.org/a.png'), 'https://example.org/a.png');
+  assert.equal(w.hestaraSafeUrl('/api/camera_proxy/camera.x?token=a&b="'), '/api/camera_proxy/camera.x?token=a&amp;b=&quot;');
+  assert.equal(w.hestaraSafeUrl('data:image/png;base64,AAA'), 'data:image/png;base64,AAA');
+  assert.equal(w.hestaraSafeUrl('https://example.org/a.png'), 'https://example.org/a.png');
 }
 
-// ── 1b. button-card's plain names/labels/states on Casora cards (casora-core.js) ───────────────────────────────────
+// ── 1b. button-card's plain names/labels/states on Hestara cards (hestara-core.js) ───────────────────────────────────
 {
-  const core = read('custom_components/casora/scripts/casora-core.js');
+  const core = read('custom_components/hestara/scripts/hestara-core.js');
   const a = core.indexOf('// button-card renders a plain name');
   const b = core.indexOf('\n})();\n', a) + 6;
-  assert.ok(a > 0 && b > a, 'plain-name guard in casora-core.js');
+  assert.ok(a > 0 && b > a, 'plain-name guard in hestara-core.js');
   class Card {
     _buildName(st, cs) { return (cs && cs.name) ? cs.name : this._config.name ? (/\[\[\[/.test(this._config.name) ? '<b>' + st.n + '</b>' : this._config.name) : st.attributes.friendly_name; }
     _buildLabel() { return this._config.label; }
@@ -69,12 +69,12 @@ blocks.forEach((b, i) => assert.equal(b, blocks[0], BLOCK_FILES[i] + ': casora-e
   ready();
   const st = { n: 'x', state: '<i>on</i>', attributes: { friendly_name: 'Lamp <img src=x onerror=a()>' } };
   const card = (cfg) => Object.assign(new Card(), { _config: cfg });
-  assert.equal(card({ template: 'casora_room', name: 'Wohnzimmer <b>' })._buildName(st), 'Wohnzimmer &lt;b&gt;', 'static room name escaped');
-  assert.equal(card({ template: ['casora_light'] })._buildName(st), 'Lamp &lt;img src=x onerror=a()&gt;', 'friendly_name fallback escaped');
-  assert.equal(card({ template: 'casora_light', name: 'A &amp; B' })._buildName(st), 'A &amp; B', 'already escaped stays');
-  assert.equal(card({ template: 'casora_light', name: '[[[ return x ]]]' })._buildName(st), '<b>x</b>', 'template result untouched');
-  assert.equal(card({ template: 'casora_light', label: '"x"' })._buildLabel(st), '&quot;x&quot;');
-  assert.equal(card({ template: 'casora_light' })._buildStateString(st), '&lt;i&gt;on&lt;/i&gt;', 'default state text escaped');
+  assert.equal(card({ template: 'hestara_room', name: 'Wohnzimmer <b>' })._buildName(st), 'Wohnzimmer &lt;b&gt;', 'static room name escaped');
+  assert.equal(card({ template: ['hestara_light'] })._buildName(st), 'Lamp &lt;img src=x onerror=a()&gt;', 'friendly_name fallback escaped');
+  assert.equal(card({ template: 'hestara_light', name: 'A &amp; B' })._buildName(st), 'A &amp; B', 'already escaped stays');
+  assert.equal(card({ template: 'hestara_light', name: '[[[ return x ]]]' })._buildName(st), '<b>x</b>', 'template result untouched');
+  assert.equal(card({ template: 'hestara_light', label: '"x"' })._buildLabel(st), '&quot;x&quot;');
+  assert.equal(card({ template: 'hestara_light' })._buildStateString(st), '&lt;i&gt;on&lt;/i&gt;', 'default state text escaped');
   assert.equal(card({ template: 'other' })._buildName(st), st.attributes.friendly_name, "other dashboards' cards untouched");
 }
 
@@ -94,12 +94,12 @@ blocks.forEach((b, i) => assert.equal(b, blocks[0], BLOCK_FILES[i] + ': casora-e
   assert.deepEqual(flagged('el.innerHTML = label;'), ['label']);
   assert.deepEqual(flagged("el.insertAdjacentHTML('beforeend', row);"), ['row']);
   assert.deepEqual(flagged("h = '<span>' + T.ink + rowHtml + '</span>';"), [], 'constants and …Html names pass');
-  assert.deepEqual(flagged("h = '<a onclick=\"f(\\'' + window.casoraEscJs(id) + '\\')\">';"), []);
+  assert.deepEqual(flagged("h = '<a onclick=\"f(\\'' + window.hestaraEscJs(id) + '\\')\">';"), []);
   // Code built as text (HACS review 5): a nested button-card's name template, a nested custom field, a popup body
   // kept in a string – that code runs too, so its HTML strings and name/label results are checked like any other.
   assert.deepEqual(flagged("const c = { name: '[[[ return states[' + sid + ']?.attributes?.friendly_name || ' + sid + '; ]]]' };"),
     ['return states[ __splice ]?.attributes?.friendly_name || __splice'], 'nested name template returning a raw name');
-  assert.deepEqual(flagged("const c = { name: '[[[ return (window.casoraEsc || String)(states[' + sid + ']?.attributes?.friendly_name); ]]]' };"), []);
+  assert.deepEqual(flagged("const c = { name: '[[[ return (window.hestaraEsc || String)(states[' + sid + ']?.attributes?.friendly_name); ]]]' };"), []);
   assert.deepEqual(flagged("const c = { custom_fields: { body: `[[[ var _label = states[_best].attributes.friendly_name; return '<div>' + _label + '</div>'; ]]]` } };"),
     ['_label'], 'nested custom field (template literal) with a raw name');
   assert.deepEqual(flagged("const _INNER = \"const opts = states[C.limit].attributes.options;\\nreturn '<div class=\\\"s\\\">' + opts[0] + '</div>';\";"),
@@ -112,18 +112,18 @@ blocks.forEach((b, i) => assert.equal(b, blocks[0], BLOCK_FILES[i] + ': casora-e
   CHK.checkEscapers('sample.js', "const esc = (t) => String(t).replace(/\"/g, '&quot;');", [], out);
   assert.equal(out.length, 1, 'quotes-only esc is reported');
   const ok = [];
-  CHK.checkEscapers('sample.js', "var esc = window.casoraEsc || function (t) { return String(t == null ? '' : t).replace(/[&<>\"']/g, function (c) { return { '&': '&amp;', '<': '&lt;', '>': '&gt;', '\"': '&quot;', \"'\": '&#39;' }[c]; }); };", [], ok);
+  CHK.checkEscapers('sample.js', "var esc = window.hestaraEsc || function (t) { return String(t == null ? '' : t).replace(/[&<>\"']/g, function (c) { return { '&': '&amp;', '<': '&lt;', '>': '&gt;', '\"': '&quot;', \"'\": '&#39;' }[c]; }); };", [], ok);
   assert.equal(ok.length, 0, 'the standard local esc passes');
   // An escaper redeclared further down in the same function is undefined above it (hoisting).
   const hoist = [];
-  CHK.checkHoist('sample.js', "var esc = window.casoraEsc; function f(x) { var a = '<b>' + esc(x) + '</b>'; var esc = UI.esc; return a; }", hoist);
+  CHK.checkHoist('sample.js', "var esc = window.hestaraEsc; function f(x) { var a = '<b>' + esc(x) + '</b>'; var esc = UI.esc; return a; }", hoist);
   assert.equal(hoist.length, 1, 'esc used before its var in the same function is reported');
   const noHoist = [];
-  CHK.checkHoist('sample.js', "function f(x) { const g = (t) => esc(t); const esc = window.casoraEsc; var h = function () { return esc(x); }; return { esc: 1 }.esc + g(x) + h(); }", noHoist);
+  CHK.checkHoist('sample.js', "function f(x) { const g = (t) => esc(t); const esc = window.hestaraEsc; var h = function () { return esc(x); }; return { esc: 1 }.esc + g(x) + h(); }", noHoist);
   assert.equal(noHoist.length, 0, 'uses in nested functions and property names are fine');
   // An escaper used in a module that never declares it (copied code from another IIFE) is a ReferenceError.
   const undef = [];
-  CHK.checkHoist('sample.js', "(function () { var esc = window.casoraEsc; })(); (function () { return '<b>' + esc(x) + '</b>'; })();", undef);
+  CHK.checkHoist('sample.js', "(function () { var esc = window.hestaraEsc; })(); (function () { return '<b>' + esc(x) + '</b>'; })();", undef);
   assert.equal(undef.length, 1, 'esc without a declaration in reach is reported');
   const params = [];
   CHK.checkHoist('sample.js', "function f(esc, x) { return esc(x); } var g = (escJs) => escJs(1); var h = esc2 => esc2(1); try { } catch (esc3) { esc3(); }", params);
@@ -150,7 +150,7 @@ const leaked = (s) => /<xss-|" xss-e=|' xss-f=/.test(s);
   G.document = stub();
   G.customElements = { get: () => null, define: noop, whenDefined: () => new Promise(noop) };
   G.HTMLElement = class {};
-  G.location = { pathname: '/casora/home', search: '', hash: '' };
+  G.location = { pathname: '/hestara/home', search: '', hash: '' };
   G.matchMedia = () => ({ matches: false, addEventListener: noop, addListener: noop });
   G.addEventListener = noop; G.removeEventListener = noop;
   G.setTimeout = () => 0; G.setInterval = () => 0; G.clearTimeout = noop; G.clearInterval = noop;
@@ -169,7 +169,7 @@ const leaked = (s) => /<xss-|" xss-e=|' xss-f=/.test(s);
   const failed = await loadDashboardScripts(read, ROOT);
   console.info = info; console.warn = warn; console.log = log; console.error = error;
   assert.deepEqual(failed, [], 'dashboard scripts load');
-  assert.equal(typeof window.casoraEsc, 'function');
+  assert.equal(typeof window.hestaraEsc, 'function');
 
   // The house: one entity per domain, everything named with markup.
   const states = {}, entities = {}, devices = {}, areas = {}, floors = {};
@@ -227,9 +227,9 @@ const leaked = (s) => /<xss-|" xss-e=|' xss-f=/.test(s);
     formatEntityAttributeName: (st, a) => a, localize: (k) => k, hassUrl: (p) => p,
   };
   window.document = Object.assign(stub(), {});
-  window.casoraHass = hass;
+  window.hestaraHass = hass;
 
-  const T = JSON.parse(read('custom_components/casora/panel/casora-templates.json')).templates;
+  const T = JSON.parse(read('custom_components/hestara/panel/hestara-templates.json')).templates;
   const js = (s) => s.trim().slice(3, -3);
   const isTpl = (v) => typeof v === 'string' && v.trim().startsWith('[[[') && v.trim().endsWith(']]]');
   const deepMerge = (a, b) => {
@@ -298,7 +298,7 @@ const leaked = (s) => /<xss-|" xss-e=|' xss-f=/.test(s);
     }
     for (const act of ['tap_action', 'hold_action', 'double_tap_action', 'icon_tap_action']) {
       const a = cfg[act];
-      const p = a && a.casora_popup;
+      const p = a && a.hestara_popup;
       if (p && depth < 3) {
         for (const pk of ['content']) { // the popup title is set as textContent
           if (isTpl(p[pk])) collect(evalTpl(p[pk], entity, variables), where + '.' + act + '.' + pk, entity, variables, depth + 1);
@@ -316,7 +316,7 @@ const leaked = (s) => /<xss-|" xss-e=|' xss-f=/.test(s);
   const reached = outputs.filter((o) => o.s.includes('Q&lt;xss-a&gt;'));
   STATS = `${evaluated} template expressions, ${outputs.length} outputs, ${reached.length} with an escaped hostile name`;
   assert.ok(reached.length > 50, 'hostile names rendered escaped in ' + reached.length + ' outputs');
-  for (const must of ['casora_badge_presence.name', 'casora_presence.name', 'casora_room.custom_fields.n']) {
+  for (const must of ['hestara_badge_presence.name', 'hestara_presence.name', 'hestara_room.custom_fields.n']) {
     assert.ok(outputs.some((o) => o.where === must), must + ' rendered');
   }
   // Escaped twice: the reader would see "&lt;xss-a&gt;" instead of the name.
@@ -335,16 +335,16 @@ const leaked = (s) => /<xss-|" xss-e=|' xss-f=/.test(s);
 
 // ── 4. Translator and escaped text ────────────────────────────────────────────────────────────────────────────────
 {
-  const w = { __casoraI18nPhrases: phrases(), document: { querySelector: (q) => (q === 'home-assistant' ? { hass: { language: 'en', locale: { language: 'en' } } } : null) } };
-  const src = read('custom_components/casora/scripts/casora-i18n.js');
+  const w = { __hestaraI18nPhrases: phrases(), document: { querySelector: (q) => (q === 'home-assistant' ? { hass: { language: 'en', locale: { language: 'en' } } } : null) } };
+  const src = read('custom_components/hestara/scripts/hestara-i18n.js');
   new Function('window', 'document', 'customElements', 'setTimeout', src)(w, w.document, undefined, () => 0);
-  const tr = w.casoraTr;
+  const tr = w.hestaraTr;
   assert.equal(typeof tr, 'function');
   assert.equal(tr('Gerät fehlt'), 'Device missing', 'plain phrase');
-  assert.equal(tr('<span>' + window.casoraEsc('Gerät fehlt') + '</span>'), '<span>Device missing</span>', 'escaped value in markup');
+  assert.equal(tr('<span>' + window.hestaraEsc('Gerät fehlt') + '</span>'), '<span>Device missing</span>', 'escaped value in markup');
   assert.equal(tr('Saugt &amp; wischt'), 'Vacuuming &amp; mopping', 'escaped "&" still translates, stays escaped');
   assert.equal(tr('<b>Saugt &amp; wischt</b>'), '<b>Vacuuming &amp; mopping</b>');
-  assert.equal(tr(window.casoraEsc(H)), window.casoraEsc(H), 'hostile text passes unchanged');
+  assert.equal(tr(window.hestaraEsc(H)), window.hestaraEsc(H), 'hostile text passes unchanged');
 }
 
 console.log('ok html_escape (' + STATS + ')');

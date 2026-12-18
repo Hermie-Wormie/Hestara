@@ -5,8 +5,8 @@
 import fs from 'node:fs';
 import assert from 'node:assert/strict';
 
-const src = fs.readFileSync(new URL('../../custom_components/casora/scripts/local/03-popups.js', import.meta.url), 'utf8');
-const a = src.lastIndexOf('(function () {', src.indexOf('if (window._casoraLightSoft) return;'));
+const src = fs.readFileSync(new URL('../../custom_components/hestara/scripts/local/03-popups.js', import.meta.url), 'utf8');
+const a = src.lastIndexOf('(function () {', src.indexOf('if (window._hestaraLightSoft) return;'));
 const b = src.indexOf('\n})();', a) + 6;
 const states = {};
 const hass = { states, callService() {} };
@@ -14,7 +14,7 @@ globalThis.window = { addEventListener() {} };
 globalThis.document = { querySelector: () => ({ hass }), documentElement: {} };
 globalThis.getComputedStyle = () => ({ getPropertyValue: () => 'soft' });
 new Function('window', 'document', src.slice(a, b))(window, document);
-const S = window._casoraLightSoft;
+const S = window._hestaraLightSoft;
 
 ['light.a', 'light.b', 'light.c'].forEach((id) => {
   states[id] = { entity_id: id, state: 'off', attributes: { friendly_name: id, supported_color_modes: ['onoff'] } };
@@ -31,14 +31,14 @@ const rowsOf = (html) => [...html.matchAll(/<div class="lps-row( [^"]*)?"([^>]*)
 const r1 = rowsOf(one);
 assert.ok(/\bsel\b/.test(r1[0].cls) && /aria-current="true"/.test(r1[0].attrs), 'open lamp row is marked selected');
 assert.ok(!/\bsel\b/.test(r1[1].cls) && !/aria-current/.test(r1[1].attrs), 'other rows are not marked');
-assert.ok(/\.lps-row\.sel[^{]*\{[^}]*background:var\(--casora-soft-seg-on/.test(one) && !/\.lps-row\.sel::after/.test(one), 'selected row filled like an active tile, no ring');
+assert.ok(/\.lps-row\.sel[^{]*\{[^}]*background:var\(--hestara-soft-seg-on/.test(one) && !/\.lps-row\.sel::after/.test(one), 'selected row filled like an active tile, no ring');
 
 // Without a room group: only the lamp itself, not tappable either.
 const alone = S.render({ gid: 'light.c', rooms: null, flat: { name: 'Room', rid: 'light.c', lights: ['light.c'], room: null } }, 'body', states, hass);
 assert.deepEqual(opens(alone), [null], 'single lamp without room: no row reopening itself');
 
 // House popup, a room with one lamp picked: that lamp still opens.
-window._casoraLF = { 'light.all': 1 };
+window._hestaraLF = { 'light.all': 1 };
 const house = S.render({ gid: 'light.all', init: 1, rooms: [
   { name: 'Two', rid: 'light.two', lights: ['light.a', 'light.b'] },
   { name: 'One', rid: 'light.one', lights: ['light.c'] },

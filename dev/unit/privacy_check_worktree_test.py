@@ -1,6 +1,6 @@
 """privacy-check in a git worktree uses the main checkout's private lists (02.11.2026).
 
-Agent worktrees have no copy of the gitignored lists (dev/privat-woerter.txt, dev/casora_mock/fixture.json);
+Agent worktrees have no copy of the gitignored lists (dev/privat-woerter.txt, dev/hestara_mock/fixture.json);
 the check ran there with "0 Wörter, 0 IDs" and real entity IDs slipped into r487/r488.
 
   python3 dev/unit/privacy_check_worktree_test.py

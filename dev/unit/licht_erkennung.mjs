@@ -1,4 +1,4 @@
-// Lights found when setting up (Basis, Device Assistant, badge fill all use casoraAssist.suggest): lamps behind a hub
+// Lights found when setting up (Basis, Device Assistant, badge fill all use hestaraAssist.suggest): lamps behind a hub
 // (Hue, Zigbee, Matter), several lights on one device, entity area before device area, a power sensor on the
 // dashboard does not hide the lamp, the light of a ceiling fan, and the light badge reads all ten lights.
 //   node dev/unit/licht_erkennung.mjs
@@ -9,9 +9,9 @@ globalThis.window = globalThis;
 globalThis.document = { querySelector: () => null, addEventListener() {}, head: { appendChild() {} }, createElement: () => ({ style: {} }) };
 globalThis.addEventListener = () => {};
 globalThis.customElements = { whenDefined: () => new Promise(() => {}), get: () => null, define() {} };
-const src = (p) => fs.readFileSync(new URL('../../custom_components/casora/' + p, import.meta.url), 'utf8');
+const src = (p) => fs.readFileSync(new URL('../../custom_components/hestara/' + p, import.meta.url), 'utf8');
 new Function(src('scripts/local/00-finder.js'))();
-new Function(src('panel/casora-panel-assist.js'))();
+new Function(src('panel/hestara-panel-assist.js'))();
 
 const hass = { states: {}, entities: {}, devices: {}, areas: { wz: { area_id: 'wz', name: 'Wohnzimmer' }, ku: { area_id: 'ku', name: 'Küche' }, bu: { area_id: 'bu', name: 'Büro' } } };
 const dev = (id, name, area, extra) => { hass.devices[id] = Object.assign({ id, name, area_id: area }, extra || {}); };
@@ -42,11 +42,11 @@ ent('fan.deckenventilator', 'fan'); ent('light.deckenventilator_licht', 'fan', {
 // Light of a device that already has a tile: not suggested again.
 dev('used', 'Alte Lampe', 'wz'); ent('light.alte_lampe', 'used');
 
-const types = ['light', 'fan', 'cover', 'thermostat', 'media', 'lock', 'vacuum', 'humidifier', 'casora_camera', 'casora_alarm']
+const types = ['light', 'fan', 'cover', 'thermostat', 'media', 'lock', 'vacuum', 'humidifier', 'hestara_camera', 'hestara_alarm']
   .map((id) => ({ id, label: id }));
 const rooms = [{ name: 'Wohnzimmer', tiles: [{ entity: 'light.alte_lampe' }], energy_entities: ['sensor.lichterkette_power'] },
   { name: 'Küche', tiles: [] }, { name: 'Büro', tiles: [] }];
-const out = window.casoraAssist.suggest(hass, rooms, types);
+const out = window.hestaraAssist.suggest(hass, rooms, types);
 const by = (e) => out.find((x) => x.entity === e);
 const where = (e) => by(e) && by(e).room;
 
@@ -64,8 +64,8 @@ assert.equal(where('light.deckenventilator_licht'), 'Büro');
 assert.ok(!by('light.alte_lampe'), 'lamp on a tile is not suggested again');
 
 // Light badge: the room passes ten lights, the badge reads all ten.
-const T = JSON.parse(fs.readFileSync(new URL('../../dashboards/casora/button_card_templates.json', import.meta.url), 'utf8'));
-const badge = JSON.stringify(T.casora_badge_light_group);
+const T = JSON.parse(fs.readFileSync(new URL('../../dashboards/hestara/button_card_templates.json', import.meta.url), 'utf8'));
+const badge = JSON.stringify(T.hestara_badge_light_group);
 assert.ok(badge.includes('variables?.entity_10') && !/entity_8\\n\s*\]/.test(badge), 'badge reads entity_9 and entity_10');
-assert.ok('entity_10' in T.casora_badge_light_group.variables);
+assert.ok('entity_10' in T.hestara_badge_light_group.variables);
 console.log('licht_erkennung: ok');

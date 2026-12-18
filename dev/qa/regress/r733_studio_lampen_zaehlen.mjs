@@ -1,14 +1,14 @@
 // @zustand: arbeit
 // @parallel: allein
-// @deckt: custom_components/casora/panel/casora-panel.js#_miniModel,lightTally
+// @deckt: custom_components/hestara/panel/hestara-panel.js#_miniModel,lightTally
 // Newcomer round (14.11.2026): the Studio opened straight (not after a dashboard) said "Lights 3 on" where the
 // dashboard said "4 on" for the same badge. Without the dashboard scripts the Studio counted a group's sub-groups
-// as one light each; the dashboard counts lamps (window.casoraLightTally). The Studio now counts as the dashboard.
-import { open, usePage, studio, casoraDashboard, check, need, finish, atFinish, BASE } from './lib.mjs';
+// as one light each; the dashboard counts lamps (window.hestaraLightTally). The Studio now counts as the dashboard.
+import { open, usePage, studio, hestaraDashboard, check, need, finish, atFinish, BASE } from './lib.mjs';
 import { ws } from '../ws.mjs';
 
-const d = (await casoraDashboard((x) => x.url === 'qa-arbeit')) || (await casoraDashboard());
-await need('Casora dashboard', d);
+const d = (await hestaraDashboard((x) => x.url === 'qa-arbeit')) || (await hestaraDashboard());
+await need('Hestara dashboard', d);
 const c = await ws();
 const states = Object.fromEntries((await c.cmd({ type: 'get_states' })).map((s) => [s.entity_id, s]));
 const mem = (id) => ((states[id] && states[id].attributes && states[id].attributes.entity_id) || []).filter((x) => states[x]);
@@ -26,9 +26,9 @@ const { page, context } = await open({ width: 1440, height: 900, dark: false });
 // The dashboard's count: its own scripts in a dashboard page of the same browser.
 const dp = await context.newPage();
 await dp.goto(BASE + '/' + d.url + '/0', { waitUntil: 'domcontentloaded' });
-await dp.waitForFunction(() => typeof window.casoraLightTally === 'function' && typeof window._casoraHomeLightVarsOf === 'function', null, { timeout: 60000 });
+await dp.waitForFunction(() => typeof window.hestaraLightTally === 'function' && typeof window._hestaraHomeLightVarsOf === 'function', null, { timeout: 60000 });
 const want = await dp.evaluate((g) => { const h = document.querySelector('home-assistant').hass;
-  return window.casoraLightTally(null, h.states, h, window._casoraHomeLightVarsOf({ light_group_entity: g })).on; }, G);
+  return window.hestaraLightTally(null, h.states, h, window._hestaraHomeLightVarsOf({ light_group_entity: g })).on; }, G);
 await dp.close();
 usePage(page);
 await studio(page, d.url);

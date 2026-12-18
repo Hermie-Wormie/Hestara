@@ -1,6 +1,6 @@
 // @zustand: arbeit
 // @parallel: allein
-// @deckt: custom_components/casora/scripts/local/56-weather-station.js#_casoraWeatherStation custom_components/casora/scripts/local/00-finder.js#casoraWeatherStationFind custom_components/casora/scripts/casora-core.js#compassSvg custom_components/casora/scripts/casora-chart.js#_quiet dashboards/casora/button_card_templates.json#casora_weather_station custom_components/casora/panel/casora-panel-types.js#CASORA_TILE_TYPES
+// @deckt: custom_components/hestara/scripts/local/56-weather-station.js#_hestaraWeatherStation custom_components/hestara/scripts/local/00-finder.js#hestaraWeatherStationFind custom_components/hestara/scripts/hestara-core.js#compassSvg custom_components/hestara/scripts/hestara-chart.js#_quiet dashboards/hestara/button_card_templates.json#hestara_weather_station custom_components/hestara/panel/hestara-panel-types.js#HESTARA_TILE_TYPES
 // Card request 383: a weather station of any make as one tile with a popup. The station is made up and lives only in this
 // browser: one device with single sensors, its history answered here. Nothing but the two check dashboards is saved.
 // Expected, desktop and phone (WebKit):
@@ -12,7 +12,7 @@
 //   - offline: „Nicht verfügbar“, no NaN, no „unknown“
 //   - Studio: the tile type is in the Add tile list
 // Pictures: R9744_SHOTS=<folder>.
-import { open, casoraDashboards, dashboard, studio, check, need, finish, usePage, atFinish, stable, fakeStates } from './lib.mjs';
+import { open, hestaraDashboards, dashboard, studio, check, need, finish, usePage, atFinish, stable, fakeStates } from './lib.mjs';
 import { ws } from '../ws.mjs';
 
 const SHOTS = process.env.R9744_SHOTS;
@@ -35,9 +35,9 @@ const FAKE = {
 const ALL = Object.keys(FAKE), WIND = [P + 'wind', P + 'gust', P + 'dir'], RAIN = ['rate', 'total', 'week', 'month'].map((x) => P + x);
 const DEVICE = 'qa-weather-station';
 
-// ── Check dashboards: a copy with the tile behind the first Casora tile of the longest row ──
+// ── Check dashboards: a copy with the tile behind the first Hestara tile of the longest row ──
 const tplOf = (x) => (x && typeof x === 'object' && !Array.isArray(x) ? [].concat(x.template || []) : []);
-const isTile = (x) => x && x.type === 'custom:button-card' && tplOf(x).some((t) => /^casora_/.test(t) && t !== 'casora_room' && !/^casora_popup/.test(t));
+const isTile = (x) => x && x.type === 'custom:button-card' && tplOf(x).some((t) => /^hestara_/.test(t) && t !== 'hestara_room' && !/^hestara_popup/.test(t));
 const withTile = (cfg) => {
   const c = JSON.parse(JSON.stringify(cfg));
   let best = null;
@@ -49,13 +49,13 @@ const withTile = (cfg) => {
       Object.keys(x).forEach((k) => walk(x[k]));
     })(v);
   });
-  if (best) best.list.splice(best.list.findIndex(isTile) + 1, 0, { type: 'custom:button-card', template: 'casora_weather_station', entity: P + 'wind' });
+  if (best) best.list.splice(best.list.findIndex(isTile) + 1, 0, { type: 'custom:button-card', template: 'hestara_weather_station', entity: P + 'wind' });
   return { config: c, view: best ? best.view : null };
 };
-const all = await casoraDashboards();
+const all = await hestaraDashboards();
 const D = all.filter((d) => !d.mobile).map((d) => withTile(d.config)).find((d) => d.view !== null);
 const M = all.filter((d) => d.mobile).map((d) => withTile(d.config)).find((d) => d.view !== null);
-await need('dashboards with a Casora tile', D && M, all.map((d) => d.url));
+await need('dashboards with a Hestara tile', D && M, all.map((d) => d.url));
 const c = await ws();
 const made = ['qa-wetterstation', 'qa-wetterstation-mobile'];
 const drop = async (k) => {
@@ -103,7 +103,7 @@ const HOUSE = ({ ids, P, DEVICE }) => {
   };
 };
 const TILE = () => {
-  const b = window.__pierce('button-card').find((x) => [].concat((x._config || {}).template || []).includes('casora_weather_station') && x.getBoundingClientRect().width > 20);
+  const b = window.__pierce('button-card').find((x) => [].concat((x._config || {}).template || []).includes('hestara_weather_station') && x.getBoundingClientRect().width > 20);
   if (!b) return null;
   b.scrollIntoView({ block: 'center', inline: 'center' });
   const q = (s) => { const e = b.shadowRoot.querySelector(s); return e ? e.textContent.replace(/\s+/g, ' ').trim() : ''; };
@@ -111,21 +111,21 @@ const TILE = () => {
   const pic = [...b.shadowRoot.querySelectorAll('*')].map((e) => [e.getAttribute('src'), e.getAttribute('style'), getComputedStyle(e).backgroundImage, getComputedStyle(e).webkitMaskImage].join(' ')).find((x) => /data:image\/svg/.test(x)) || '';
   let deco = ''; try { deco = decodeURIComponent(pic); } catch (e) { deco = pic; }
   return { x: r.x + r.width / 2, y: r.y + r.height / 2, box: [r.x, r.y, r.width, r.height], name: q('#name'), face: full ? full.textContent.trim() : q('#state'), all: b.shadowRoot.textContent,
-    cut: (() => { const f = st && st.querySelector('casora-statefit'); if (!f) return null; const s = [...f.children].find((x) => x.getClientRects().length); const g = document.createRange(); g.selectNodeContents(s); return Math.round((g.getBoundingClientRect().width - f.getBoundingClientRect().width) * 100) / 100; })(),
-    shown: (() => { const f = st && st.querySelector('casora-statefit'), s = f && [...f.children].find((x) => x.getClientRects().length); return s ? s.textContent : ''; })(),
-    inside: !!st && st.getBoundingClientRect().right <= r.right + 1, color: card ? getComputedStyle(card).getPropertyValue('--casora-icon-color-current') : '', needle: (deco.match(/rotate\((\d+)/) || [])[1] || null, cloud: /M7(%20| )15\.5/.test(deco) };
+    cut: (() => { const f = st && st.querySelector('hestara-statefit'); if (!f) return null; const s = [...f.children].find((x) => x.getClientRects().length); const g = document.createRange(); g.selectNodeContents(s); return Math.round((g.getBoundingClientRect().width - f.getBoundingClientRect().width) * 100) / 100; })(),
+    shown: (() => { const f = st && st.querySelector('hestara-statefit'), s = f && [...f.children].find((x) => x.getClientRects().length); return s ? s.textContent : ''; })(),
+    inside: !!st && st.getBoundingClientRect().right <= r.right + 1, color: card ? getComputedStyle(card).getPropertyValue('--hestara-icon-color-current') : '', needle: (deco.match(/rotate\((\d+)/) || [])[1] || null, cloud: /M7(%20| )15\.5/.test(deco) };
 };
 const POPUP = () => {
-  const p = window.casoraPopup && window.casoraPopup.element;
+  const p = window.hestaraPopup && window.hestaraPopup.element;
   if (!p || !p.hasAttribute('open')) return null;
   const R = p.shadowRoot, vis = (n) => n.getClientRects && n.getClientRects().length, els = window.__pierce('*', R).filter(vis), t = (e) => (e ? e.textContent.replace(/[\s ]+/g, ' ').trim() : '');
   const has = (k) => els.filter((e) => e.classList && e.classList.contains(k));
-  const stage = els.find((e) => e.getAttribute('data-casora-stage')), svg = stage && [...stage.querySelectorAll('svg')].find((s) => s.querySelector('.cl'));
+  const stage = els.find((e) => e.getAttribute('data-hestara-stage')), svg = stage && [...stage.querySelectorAll('svg')].find((s) => s.querySelector('.cl'));
   const y = (e) => (e ? Math.round(e.getBoundingClientRect().top) : null);
-  const charts = els.filter((e) => e.nodeName === 'CASORA-CHART'), rain = els.find((e) => e.hasAttribute('data-casora-wx-rain')), plate = rain && rain.closest('.hui-plate');
+  const charts = els.filter((e) => e.nodeName === 'HESTARA-CHART'), rain = els.find((e) => e.hasAttribute('data-hestara-wx-rain')), plate = rain && rain.closest('.hui-plate');
   const verl = charts.find((x) => !rain || !rain.contains(x));
   const rows = has('hui-srow'), hs = R.querySelector('.header-status');
-  const sr = window.casoraPopup.surface.getBoundingClientRect();
+  const sr = window.hestaraPopup.surface.getBoundingClientRect();
   return { title: t(R.querySelector('.header-title')), status: t(hs) || t(els.find((e) => /Brise|Windstille|Wind ·/.test(e.textContent) && !e.children.length)), stage: t(stage), compass: !!svg, letters: svg ? [...svg.querySelectorAll('.cl')].map(t) : [], knob: svg ? svg.querySelectorAll('.cn').length : 0,
     text: els.filter((e) => !e.children.length).map(t).join(' '), rain: t(plate), bars: rain ? window.__pierce('rect', rain).length : 0, rows: rows.map(t), chart: verl && verl.shadowRoot ? [...verl.shadowRoot.querySelectorAll('.sw button')].map((b) => t(b) + (b.querySelector('b') && b.querySelector('b').scrollWidth > b.querySelector('b').clientWidth ? ' CUT' : '')) : [], hours: verl && verl.shadowRoot ? [...verl.shadowRoot.querySelectorAll('svg text')].map(t).filter((x) => /^\d\d:00$/.test(x)).length : 0,
     order: { stage: y(stage), rain: y(rain), chart: y(charts.find((x) => !rain || !rain.contains(x))), rows: y(rows[0]) }, wide: els.filter((e) => e.getBoundingClientRect().right > sr.right + 1 && e.getBoundingClientRect().width > 1 && !e.closest('svg') && !e.matches('.scrim, .layer')).map((e) => e.nodeName + '.' + e.className + ' ' + Math.round(e.getBoundingClientRect().right - sr.right)) };
@@ -145,10 +145,10 @@ for (const [tag, o, url, view, mobile] of [
   ['Phone', { width: 393, height: 852, mobile: true, safari: true, scale: 2, dark: false }, made[1], M.view, true],
   ...(SHOTS ? [['Phone-dark', { width: 393, height: 852, mobile: true, safari: true, scale: 2, dark: true }, made[1], M.view, true]] : []),
 ]) {
-  const { page } = await open({ ...o, theme: 'Casora' });
+  const { page } = await open({ ...o, theme: 'Hestara' });
   usePage(page);
   const errs = [];
-  page.on('pageerror', (e) => { const t = String((e && e.message) || e); if (/Weather|weather|casora-chart|compass/.test(t + (e && e.stack))) errs.push(t); });
+  page.on('pageerror', (e) => { const t = String((e && e.message) || e); if (/Weather|weather|hestara-chart|compass/.test(t + (e && e.stack))) errs.push(t); });
   const tap = (p) => (mobile ? page.touchscreen.tap(p.x, p.y) : page.mouse.click(p.x, p.y));
   const load = async (states) => {
     await dashboard(page, url + '/' + view, 3);
@@ -156,14 +156,14 @@ for (const [tag, o, url, view, mobile] of [
     await fakeStates(page, states, { sticky: true });
   };
   const set = (o2) => fakeStates(page, Object.fromEntries(Object.entries(o2).map(([k, v]) => [P + k, v === null ? null : { ...FAKE[P + k], state: String(v) }])), { sticky: true });
-  const isOpen = () => page.evaluate(() => !!(window.casoraPopup && window.casoraPopup.element && window.casoraPopup.element.hasAttribute('open'))).catch(() => false);
+  const isOpen = () => page.evaluate(() => !!(window.hestaraPopup && window.hestaraPopup.element && window.hestaraPopup.element.hasAttribute('open'))).catch(() => false);
   const openPopup = async (ok) => {
     for (let t = 0; t < 4 && !(await isOpen()); t++) { await tap(await page.evaluate(TILE)); for (let w = 0; w < 16 && !(await isOpen()); w++) await page.waitForTimeout(250); }
     await until(page, POPUP, ok);
     return stable(page, POPUP, null, { quiet: 1000, max: 8000 });
   };
   const closePopup = async () => {
-    await page.evaluate(() => window.casoraPopup && window.casoraPopup.close());
+    await page.evaluate(() => window.hestaraPopup && window.hestaraPopup.close());
     for (let w = 0; w < 20 && (await isOpen()); w++) await page.waitForTimeout(250);
     await page.waitForTimeout(500);
   };
@@ -206,7 +206,7 @@ for (const [tag, o, url, view, mobile] of [
   if (mobile) await check(tag + ': order: stage, rain, Verlauf, readings', p.order.stage < p.order.rain && p.order.rain < p.order.chart && p.order.chart < p.order.rows, p.order);
   if (SHOTS) {
     if (mobile) {   // the whole content: a window as high as the sheet
-      const h = await page.evaluate(() => Math.max(...window.__pierce('*', window.casoraPopup.element.shadowRoot).map((e) => e.scrollHeight || 0)));
+      const h = await page.evaluate(() => Math.max(...window.__pierce('*', window.hestaraPopup.element.shadowRoot).map((e) => e.scrollHeight || 0)));
       await page.screenshot({ path: `${SHOTS}/popup_${tag.toLowerCase()}_top.png` });
       await page.setViewportSize({ width: 393, height: Math.min(h + 160, 2400) });
       await page.waitForTimeout(1500);
@@ -216,7 +216,7 @@ for (const [tag, o, url, view, mobile] of [
   }
   // A reading opens its history page.
   const row = await page.evaluate(() => {
-    const e = window.__pierce('.hui-srow', window.casoraPopup.element.shadowRoot).find((x) => /Luftfeuchte/.test(x.textContent) && x.getClientRects().length);
+    const e = window.__pierce('.hui-srow', window.hestaraPopup.element.shadowRoot).find((x) => /Luftfeuchte/.test(x.textContent) && x.getClientRects().length);
     if (!e) return null;
     e.scrollIntoView({ block: 'center' });
     const r = e.getBoundingClientRect();
@@ -253,9 +253,9 @@ for (const [tag, o, url, view, mobile] of [
     return page.evaluate(async ({ anchor, gone }) => {
       const ha = document.querySelector('home-assistant'), h = { ...ha.hass, entities: { ...ha.hass.entities } };
       gone.forEach((id) => delete h.entities[id]);
-      const m = window._casoraWeatherStation.popup({ entity_id: anchor }, h, {});
-      const html = window._casoraWeatherStation.sec('stage', { id: anchor, vars: {} }, h.states, h, null);
-      return { text: JSON.stringify(m), stage: html.replace(/<style[\s\S]*?<\/style>/g, '').replace(/<[^>]+>/g, ' ').replace(/\s+/g, ' ').trim(), tile: window._casoraWeatherStation.tileState(h.states[anchor], h, h.states, {}) };
+      const m = window._hestaraWeatherStation.popup({ entity_id: anchor }, h, {});
+      const html = window._hestaraWeatherStation.sec('stage', { id: anchor, vars: {} }, h.states, h, null);
+      return { text: JSON.stringify(m), stage: html.replace(/<style[\s\S]*?<\/style>/g, '').replace(/<[^>]+>/g, ' ').replace(/\s+/g, ' ').trim(), tile: window._hestaraWeatherStation.tileState(h.states[anchor], h, h.states, {}) };
     }, { anchor, gone });
   };
   const nw = await only(WIND, P + 'total');

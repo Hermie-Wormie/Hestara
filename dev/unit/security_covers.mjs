@@ -1,36 +1,36 @@
-// #76: covers in "Security". Settings › Home & Devices › Security picks the covers that count (CASORA_SETTINGS.security);
+// #76: covers in "Security". Settings › Home & Devices › Security picks the covers that count (HESTARA_SETTINGS.security);
 // without any nothing changes. "Evening and night only" (default on) counts them from sunset to sunrise (sun.sun
-// below_horizon, always without sun.sun). Open = the blinds tile's rule (window.casoraBlindOpen). Unavailable ones are
+// below_horizon, always without sun.sun). Open = the blinds tile's rule (window.hestaraBlindOpen). Unavailable ones are
 // left out of the count; garage doors/gates/doors already count as gates. Home only: the security badge counts them
 // (summary icon "Jalousien offen"), the sub-badge "Jalousien · N geöffnet" opens a popup with "Schließen" / "Alle schließen".
 //   node dev/unit/security_covers.mjs
-// @deckt: custom_components/casora/scripts/casora-core.js#casoraBlindOpen,casoraCoverSummary, custom_components/casora/scripts/local/34-security-covers.js#C.isOpen,C.coverOpen,C.sec
+// @deckt: custom_components/hestara/scripts/hestara-core.js#hestaraBlindOpen,hestaraCoverSummary, custom_components/hestara/scripts/local/34-security-covers.js#C.isOpen,C.coverOpen,C.sec
 import fs from 'node:fs';
 import assert from 'node:assert/strict';
 import { loadCoverRule } from './lib/cover_rule.mjs';
 
 const read = (p) => fs.readFileSync(new URL('../../' + p, import.meta.url), 'utf8');
-const T = JSON.parse(read('dashboards/casora/button_card_templates.json'));
+const T = JSON.parse(read('dashboards/hestara/button_card_templates.json'));
 const esc = (t) => String(t == null ? '' : t).replace(/[&<>"']/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
 
 globalThis.window = globalThis;
 globalThis.document = { querySelector: () => null, addEventListener: () => {} };
 globalThis.customElements = { whenDefined: () => new Promise(() => {}), get: () => null };
-new Function(read('custom_components/casora/scripts/local/00-finder.js'))();
-window.casoraIconUrl = (k) => '/i/' + k + '.svg';
+new Function(read('custom_components/hestara/scripts/local/00-finder.js'))();
+window.hestaraIconUrl = (k) => '/i/' + k + '.svg';
 const groups = [];
-window._casoraUI = {
+window._hestaraUI = {
   esc,
   line: (main, rest, o) => '<div class="hui-line" data-tone="' + esc((o && o.tone) || '') + '">' + esc(main) + (rest || []).map((r) => ' · ' + esc(r)).join('') + '</div>',
   group: (rows, label, act) => { groups.push({ label, rows, act }); return '<div class="g">' + esc(label) + '</div>'; },
   note: (t) => '<div class="note">' + esc(t) + '</div>',
 };
-window._casoraSoftKit = { secCard: (watch, code) => ({ watch, code }), layout: (o) => ({ o }) };
+window._hestaraSoftKit = { secCard: (watch, code) => ({ watch, code }), layout: (o) => ({ o }) };
 loadCoverRule(window);
-new Function(read('custom_components/casora/scripts/local/34-security-covers.js'))();
-const C = window._casoraSecCovers;
+new Function(read('custom_components/hestara/scripts/local/34-security-covers.js'))();
+const C = window._hestaraSecCovers;
 assert.ok(C && C.scan && C.popup && C.sec, 'module loaded');
-assert.ok(read('custom_components/casora/scripts/casora-local.js').includes("'34-security-covers'"), 'module in MODULES');
+assert.ok(read('custom_components/hestara/scripts/hestara-local.js').includes("'34-security-covers'"), 'module in MODULES');
 
 const cv = (state, attrs) => ({ state, attributes: Object.assign({ friendly_name: 'X', supported_features: 15 }, attrs || {}) });
 const states = {
@@ -46,7 +46,7 @@ const states = {
   'sun.sun': { state: 'below_horizon', attributes: {} },
 };
 const hass = { states, entities: { 'cover.living': { area_id: 'wz' } }, devices: {}, areas: { wz: { name: 'Wohnzimmer' } } };
-const set = (sec) => { window.CASORA_SETTINGS = sec === undefined ? {} : { security: sec }; };
+const set = (sec) => { window.HESTARA_SETTINGS = sec === undefined ? {} : { security: sec }; };
 
 // ── isOpen: not fully closed = open; unavailable = null ──
 assert.equal(C.isOpen(states['cover.living']), true);
@@ -98,18 +98,18 @@ assert.equal(C.count(states, hass, null, { place: 'home' }), 1);
 assert.equal(C.count(states, hass, null, { place: 'room' }), 0, 'a room badge does not count them');
 assert.equal(C.count(states, hass, null, {}, 'home'), 1);
 assert.equal(C.count(states, hass, null, {}, undefined), 0, 'phone room page (no card, no place): not Home');
-window.casoraOnHomeView = (el) => el === 'HOME_CARD';
+window.hestaraOnHomeView = (el) => el === 'HOME_CARD';
 assert.equal(C.count(states, hass, null, {}, { x: 1 }), 0);
-window.casoraOnHomeView = (el) => !!(el && el.home);
+window.hestaraOnHomeView = (el) => !!(el && el.home);
 assert.equal(C.count(states, hass, null, {}, { home: true }), 1);
 assert.equal(C.show(states, hass, null, {}, { home: true }), true);
 assert.equal(C.show(day, hass, null, {}, { home: true }), false, 'no badge by day');
-window.casoraSeesEntity = (id) => id !== 'cover.living';
+window.hestaraSeesEntity = (id) => id !== 'cover.living';
 assert.equal(C.count(states, hass, null, { place: 'home' }), 0, 'hidden for this user: not counted');
-delete window.casoraSeesEntity;
+delete window.hestaraSeesEntity;
 
 // ── Summary of the security badge: icon with number, words ──
-const sum = window.casoraSecuritySummary;
+const sum = window.hestaraSecuritySummary;
 const base = { triggered: false, disarmed: false, locks: 0, lockDead: 0, doors: 0, windows: 1, doorsTilted: 0, windowsTilted: 0, gates: 0, camDead: 0 };
 const s2 = Object.assign({}, base, { covers: 2, insecure: true, problem: false });
 assert.equal(sum(s2, { summary: 'detailed' }).text, 'Fenster offen · 2 Jalousien offen');
@@ -118,12 +118,12 @@ const short = sum(s2, { summary: 'short' }).html;
 assert.ok(short.includes('/i/cover_open.svg') && short.includes('>2</span>'), 'cover icon with its number');
 
 // ── Security group badge: counts covers on Home (all four _sec copies), insecure in the night window ──
-const G = T.casora_badge_security_group;
+const G = T.hestara_badge_security_group;
 const body = (s) => s.trim().replace(/^\[\[\[/, '').replace(/\]\]\]$/, '');
-// #209: one count (window.casoraSecCount, 00-finder.js) for name, icon and colours; it counts the covers.
-for (const k of ['extra_styles', 'icon', 'name']) assert.match(G[k], /window\.casoraSecCount\(states, hass, variables, user, this\)/, k);
-assert.match(G.styles.card.find((e) => e['--casora-badge-icon-color'])['--casora-badge-icon-color'], /window\.casoraSecCount\(/);
-assert.ok(read('custom_components/casora/scripts/local/00-finder.js').includes('window._casoraSecCovers.count(S, hass, user, v, el)'), 'the count asks the covers');
+// #209: one count (window.hestaraSecCount, 00-finder.js) for name, icon and colours; it counts the covers.
+for (const k of ['extra_styles', 'icon', 'name']) assert.match(G[k], /window\.hestaraSecCount\(states, hass, variables, user, this\)/, k);
+assert.match(G.styles.card.find((e) => e['--hestara-badge-icon-color'])['--hestara-badge-icon-color'], /window\.hestaraSecCount\(/);
+assert.ok(read('custom_components/hestara/scripts/local/00-finder.js').includes('window._hestaraSecCovers.count(S, hass, user, v, el)'), 'the count asks the covers');
 const evalT = (src, vars, st) => new Function('states', 'hass', 'variables', 'user', 'entity', body(src))
   .call({}, st, Object.assign({}, hass, { states: st }), vars, null, null);
 set({ covers: ['cover.living', 'cover.kitchen', 'cover.bed'] });
@@ -135,11 +135,11 @@ set(undefined);
 assert.equal(evalT(G.icon, { place: 'home' }, states), 'mdi:shield-check', 'feature off: nothing changes');
 
 // ── Sub-badge and popup templates ──
-const B = T.casora_badge_security_covers;
-assert.deepEqual(B.template, ['casora_badge_base', 'casora_popup_security_covers']);
-const P = T.casora_popup_security_covers;
-assert.match(P.tap_action.casora_popup.content, /_casoraSecCovers\.popup/);
-assert.match(P.tap_action.casora_popup.title, /'Jalousien'/);
+const B = T.hestara_badge_security_covers;
+assert.deepEqual(B.template, ['hestara_badge_base', 'hestara_popup_security_covers']);
+const P = T.hestara_popup_security_covers;
+assert.match(P.tap_action.hestara_popup.content, /_hestaraSecCovers\.popup/);
+assert.match(P.tap_action.hestara_popup.title, /'Jalousien'/);
 set({ covers: ['cover.living', 'cover.kitchen', 'cover.bed'] });
 const nm = new Function('states', 'hass', 'variables', 'user', 'entity', body(B.name)).call({}, states, hass, {}, null, null);
 assert.match(nm, /badge-title">Jalousien</); assert.match(nm, /badge-sub">2 geöffnet</);
@@ -150,22 +150,22 @@ assert.equal(disp.call({}, states, hass, { enabled: false }, null, null), 'none'
 
 // Rows: after „Fenster" in the expanded row (desktop), the inline row (Home only) and the phone's Home row.
 const after = (cards) => {
-  const i = cards.findIndex((c) => c.template === 'casora_badge_security_covers');
+  const i = cards.findIndex((c) => c.template === 'hestara_badge_security_covers');
   assert.ok(i > 0, 'card present');
   assert.equal(cards[i - 1].variables.contacts_kind, 'window', 'right after Fenster');
   return cards[i];
 };
-const R = T.casora_room.custom_fields;
-assert.match(after(R.badges_security.card.cards).variables.enabled, /_casoraSecCovers\.show\(states,hass,user,variables,this\)/);
+const R = T.hestara_room.custom_fields;
+assert.match(after(R.badges_security.card.cards).variables.enabled, /_hestaraSecCovers\.show\(states,hass,user,variables,this\)/);
 const inl = after(R.badges.card.cards);
 assert.equal(inl.variables.inline, true); assert.match(inl.variables.enabled, /show_security_inline/);
-const M = T.casora_mobile_sensor_chips.custom_fields;
-assert.match(after(M.security_row.card.cards).variables.enabled, /_casoraSecCovers\.show\(states,hass,user,variables,'home'\)/);
+const M = T.hestara_mobile_sensor_chips.custom_fields;
+assert.match(after(M.security_row.card.cards).variables.enabled, /_hestaraSecCovers\.show\(states,hass,user,variables,'home'\)/);
 // Phone room pages (derived from the room header) never ask for Home.
 for (const k of ['rooms_row', 'room_sub_security']) {
-  const c = M[k].card.cards.find((x) => x.template === 'casora_badge_security_covers');
+  const c = M[k].card.cards.find((x) => x.template === 'hestara_badge_security_covers');
   assert.ok(c, k);
-  assert.match(c.variables.enabled, /_casoraSecCovers\.show\(states,hass,user,_rv\)/, k + ': no card, no Home');
+  assert.match(c.variables.enabled, /_hestaraSecCovers\.show\(states,hass,user,_rv\)/, k + ': no card, no Home');
 }
 
 // ── Popup: open ones first with „Schließen", „Alle schließen" for the open ones, then „Geschlossen" ──
@@ -207,20 +207,20 @@ assert.equal(C.sec('hero', null, day, hass), '<div class="hui-line" data-tone=""
 
 // ── Studio and storage: section "security" is stored by the integration; since 03.11.2026 a block of the tile
 // "Home & devices" (under "Advanced"), found by everyday words, and the earlier jump (page "home", focus) lands there ──
-assert.match(read('custom_components/casora/settings.py'), /SECTIONS = \([^)]*"security"/);
-const st = read('custom_components/casora/panel/casora-panel-settings.js');
+assert.match(read('custom_components/hestara/settings.py'), /SECTIONS = \([^)]*"security"/);
+const st = read('custom_components/hestara/panel/hestara-panel-settings.js');
 // #209: the block is "Security" now; the covers keep their group "Blinds and gates" inside it.
 assert.match(st, /\{ k: "security", personal: \["security"\], title: "Security",[^}]*kw: "[^"]*rollo[^"]*rollladen[^"]*jalousie/);
 assert.match(st, /security: "security"/);
-const pers = read('custom_components/casora/panel/casora-panel-personal.js');
+const pers = read('custom_components/hestara/panel/hestara-panel-personal.js');
 assert.match(pers, /want\("security"\)/);
 assert.match(pers, /covers_night = false/);
 
 // ── #199 "Always show": the sub badge stays on Home by day and with every cover closed; security counts as before ──
-const SB = T.casora_badge_security_covers;
+const SB = T.hestara_badge_security_covers;
 const shown = (st, sec) => { set(sec); return evalT(SB.styles.card[0].display, { enabled: true }, st) !== 'none'; };
 const sub = (st, sec) => { set(sec); return evalT(SB.name, {}, st); };
-const tone = (st, sec) => { set(sec); return evalT(SB.styles.card[1]['--casora-badge-icon-color'], {}, st); };
+const tone = (st, sec) => { set(sec); return evalT(SB.styles.card[1]['--hestara-badge-icon-color'], {}, st); };
 const closedOnly = ['cover.bed', 'cover.office'];
 assert.equal(shown(states, { covers: closedOnly }), false, 'without the switch: all closed hides the badge');
 assert.equal(shown(day, { covers: ALL }), false, 'without the switch: hidden by day');
@@ -234,7 +234,7 @@ assert.doesNotMatch(sub(day, { covers: ['cover.bed', 'cover.gone'], covers_alway
 assert.match(sub(states, { covers: ['cover.living', 'cover.bed'] }), /badge-sub">1 geöffnet</, 'night, as before');
 assert.match(tone(states, { covers: ['cover.living'], covers_always: true }), /security-warn-color/, 'counting at night: warn');
 assert.match(tone(day, { covers: ['cover.living'], covers_always: true }), /security-warn-color/, 'by day open: warn colour like an open window');
-assert.match(tone(states, { covers: closedOnly, covers_always: true }), /^var\(--casora-security-ok-color/, 'all closed: ok colour');
+assert.match(tone(states, { covers: closedOnly, covers_always: true }), /^var\(--hestara-security-ok-color/, 'all closed: ok colour');
 set({ covers: closedOnly, covers_always: true });
 assert.match(evalT(SB.extra_styles, { enabled: true }, day), /\/i\/cover_closed\.svg/, 'all closed: the closed blind icon');
 set({ covers: ['cover.living'], covers_always: true });
@@ -246,10 +246,10 @@ assert.equal(C.show(day, hass, null, { place: 'home' }), true);
 assert.equal(C.show(day, hass, null, { place: 'room' }), false, 'Home only, also with always');
 assert.match(pers, /sec\.covers_always = true; else delete sec\.covers_always/);
 
-// ── One rule for "is this blind open" (Open count): security and the blinds tile ask casoraBlindOpen ──
+// ── One rule for "is this blind open" (Open count): security and the blinds tile ask hestaraBlindOpen ──
 // Expected values written by hand from the GLOSSARY entry "Open count": a position wins (open above the closed-up-to
 // point); without a position the state decides (open, opening, stopping = open); unavailable, unknown, missing = null.
-const rule = window.casoraBlindOpen;
+const rule = window.hestaraBlindOpen;
 assert.equal(typeof rule, 'function', 'the shared rule exists');
 set({ closed_up_to: 10 });
 const bl = (id, state, pos) => Object.assign({ entity_id: id, state, attributes: pos === undefined ? {} : { current_position: pos } });
@@ -271,7 +271,7 @@ const bl = (id, state, pos) => Object.assign({ entity_id: id, state, attributes:
 set({ covers: ['cover.a'] });
 const only = { 'cover.a': bl('cover.a', 'closing'), 'sun.sun': states['sun.sun'] };
 assert.deepEqual(C.scan(only, hass).closed, ['cover.a'], 'closing without position: closed in security');
-assert.equal(window.casoraCoverSummary(only, ['cover.a']).open, 0, 'closing without position: closed on the blinds tile');
+assert.equal(window.hestaraCoverSummary(only, ['cover.a']).open, 0, 'closing without position: closed on the blinds tile');
 {
   const mix = { 'cover.a': bl('cover.a', 'open'), 'cover.b': bl('cover.b', 'closed'), 'cover.c': bl('cover.c', 'unavailable'), 'sun.sun': states['sun.sun'] };
   set({ covers: ['cover.a', 'cover.b', 'cover.c'] });
@@ -282,8 +282,8 @@ assert.equal(window.casoraCoverSummary(only, ['cover.a']).open, 0, 'closing with
   groups.length = 0; C.sec('list', null, mix, hass);
   assert.deepEqual(groups.map((g) => g.label), ['Offen', 'Geschlossen', 'Nicht verfügbar'], 'still listed');
   let stage = null;
-  window._casoraUI.stage = (k, o) => { stage = o; return 'S'; };
-  window._casoraUI.empty = () => 'EMPTY';
+  window._hestaraUI.stage = (k, o) => { stage = o; return 'S'; };
+  window._hestaraUI.empty = () => 'EMPTY';
   C.sec('stage', null, mix, hass);
   assert.equal(stage.segs.length, 2, 'dial: one segment per counted cover (Y)');
   // Every picked blind unavailable: hero and Stage say so; no Studio hint.
@@ -297,18 +297,18 @@ assert.equal(window.casoraCoverSummary(only, ['cover.a']).open, 0, 'closing with
   assert.equal(stage.segs.length, 0);
   assert.notEqual(C.sec('list', null, dead, hass), 'EMPTY');
 }
-// casora-core.js not run yet (the loader goes on after 15 s without it): the module must not throw, a blind is just not
+// hestara-core.js not run yet (the loader goes on after 15 s without it): the module must not throw, a blind is just not
 // known yet, so the security badge's count and level still work.
 {
-  const keep = window.casoraBlindOpen;
-  delete window.casoraBlindOpen;
+  const keep = window.hestaraBlindOpen;
+  delete window.hestaraBlindOpen;
   set({ covers: ['cover.a'] });
   const late = { 'cover.a': bl('cover.a', 'open', 80), 'sun.sun': states['sun.sun'] };
   try {
     assert.equal(C.isOpen(late['cover.a']), null, 'without core: not known yet');
     assert.equal(C.count(late, hass, null, { place: 'home' }), 0, 'without core: counts nothing, no error');
-    assert.equal(window.casoraSecurityLevel({ states: late, entities: {}, devices: {}, areas: {} }, []), 'ok', 'without core: level still works');
-  } finally { window.casoraBlindOpen = keep; }
+    assert.equal(window.hestaraSecurityLevel({ states: late, entities: {}, devices: {}, areas: {} }, []), 'ok', 'without core: level still works');
+  } finally { window.hestaraBlindOpen = keep; }
   assert.equal(C.count(late, hass, null, { place: 'home' }), 1, 'core there: counted again');
 }
 set(undefined);

@@ -2,30 +2,30 @@
 // Gemeldet (Issue #6, 04.10.2026): Am Handy wanderten aktive Kacheln (eingeschaltetes Licht,
 // laufende Waschmaschine) in den Räumen nicht nach vorne, am Desktop schon. Ursache war nicht das
 // Einrasten der Reihe (scroll-snap, am Handy gibt es dort keine waagrechte Reihe), sondern die
-// Raumseite (casora-filter-overlay mit room) ließ das Sortieren bewusst aus.
+// Raumseite (hestara-filter-overlay mit room) ließ das Sortieren bewusst aus.
 // Erwartet: Raumseite am Handy (WebKit 390×844) zeigt aktive Kacheln vorn, innerhalb der Gruppen
 // in der Studio-Reihenfolge; schaltet sich eine Kachel bei offenem Raum ein, rückt sie nach vorn.
 // Seit 1.0.6 (Raum-Kategorien) innerhalb ihrer Kategorie; ohne Kategorien global.
 // Es wird nichts gespeichert: Zustände nur im Browser untergeschoben (fakeStates).
-import { open, usePage, casoraDashboard, dashboard, fakeStates, check, need, finish } from './lib.mjs';
+import { open, usePage, hestaraDashboard, dashboard, fakeStates, check, need, finish } from './lib.mjs';
 
-const dash = await casoraDashboard();
-await need('Casora-Dashboard mit Handy-Gegenstück', dash && dash.phone);
+const dash = await hestaraDashboard();
+await need('Hestara-Dashboard mit Handy-Gegenstück', dash && dash.phone);
 
 // Raum-Abschnitt am Handy mit Licht und dahinter (Studio-Reihenfolge) einer Jalousie.
 const kids = (((dash.phone.config.views[0] || {}).cards || [])[1] || {}).cards || [];
 let room = null;
 for (let i = 0; i < kids.length - 1 && !room; i++) {
   const h = kids[i], r = kids[i + 1];
-  if (h.template !== 'casora_mobile_header' || r.type !== 'custom:casora-smart-row' || r.sort === false) continue;
+  if (h.template !== 'hestara_mobile_header' || r.type !== 'custom:hestara-smart-row' || r.sort === false) continue;
   if (/^(favorites|favoriten|scenes|szenen)$/i.test(String(h.name || '')) || (h.variables || {}).favorites) continue;
   const ents = [...new Set((r.cards || []).map((c) => c && c.entity).filter((e) => typeof e === 'string' && /^[a-z_]+\./.test(e)))];
   const light = ents.find((e) => e.startsWith('light.')), cover = ents.find((e) => e.startsWith('cover.'));
   if (light && cover && ents.indexOf(cover) > ents.indexOf(light)) room = { name: h.name, ents, light, cover };
 }
 await need('Raum am Handy mit Licht und dahinter einer Jalousie', room);
-const overlay = kids.find((c) => c.type === 'custom:casora-filter-overlay' && c.room === room.name);
-await need('Raumseite (casora-filter-overlay) des Raums', overlay);
+const overlay = kids.find((c) => c.type === 'custom:hestara-filter-overlay' && c.room === room.name);
+await need('Raumseite (hestara-filter-overlay) des Raums', overlay);
 const key = overlay.filter_category || 'room_' + String(room.name).trim().toLowerCase().replace(/[^a-z0-9]+/g, '');
 
 // Mit Raum-Kategorien (1.0.6, Standard an) gilt „aktiv vorn“ innerhalb der Kategorie (die Jalousie
@@ -37,10 +37,10 @@ const off = Object.fromEntries(room.ents.map((e) => [e, { state: OFF[e.split('.'
 for (const groupsOn of [true, false]) {
   const tag = groupsOn ? 'mit Kategorien' : 'ohne Kategorien';
   const { page, context } = await open({ width: 390, height: 844, mobile: true, safari: true });
-  await context.addInitScript((v) => localStorage.setItem('casora-room-groups', v), groupsOn ? 'on' : 'off');
+  await context.addInitScript((v) => localStorage.setItem('hestara-room-groups', v), groupsOn ? 'on' : 'off');
   // The checks below are the "only when opening" mode (stays while open, front on the next open). Since 26.11.6
   // "Sort tiles" defaults to right away (r379 covers it), so pin that mode here.
-  await context.addInitScript(() => { window.CASORA_SORT_MODE = 'open'; });
+  await context.addInitScript(() => { window.HESTARA_SORT_MODE = 'open'; });
   usePage(page);
   await dashboard(page, dash.phone.url + '/' + (dash.phone.config.views[0].path || '0'), 3);
 
@@ -48,18 +48,18 @@ for (const groupsOn of [true, false]) {
   // sticky: Echte Updates des Test-HAs dürfen die untergeschobenen Zustände nicht zurücksetzen,
   // sonst war das Licht beim Neusortieren wieder aus (wackelte ~1 von 10, Gate 1.1.1).
   await fakeStates(page, { ...off, [room.cover]: { state: 'open' } }, { sticky: true });
-  await page.evaluate((k) => window.dispatchEvent(new CustomEvent('ll-custom', { detail: { casora_filter: k } })), key);
+  await page.evaluate((k) => window.dispatchEvent(new CustomEvent('ll-custom', { detail: { hestara_filter: k } })), key);
   await page.waitForTimeout(3500);
 
   // Kacheln der Raumseite in Bildschirm-Reihenfolge (oben → unten, links → rechts), je Kachel mit
   // ihrer Kategorie (letzte Gruppen-Überschrift davor; ohne Überschriften eine Gruppe „“).
   const order = () => page.evaluate(() => {
-    const heads = window.__pierce('[data-casora-room-group]').filter((h) => h.getBoundingClientRect().height > 0);
-    const grids = window.__pierce('.casora-entity-grid').filter((g) => g.getBoundingClientRect().height > 0);
+    const heads = window.__pierce('[data-hestara-room-group]').filter((h) => h.getBoundingClientRect().height > 0);
+    const grids = window.__pierce('.hestara-entity-grid').filter((g) => g.getBoundingClientRect().height > 0);
     const out = [];
     grids.forEach((g) => {
       let grp = '';
-      for (const h of heads) if (h.compareDocumentPosition(g) & Node.DOCUMENT_POSITION_FOLLOWING) grp = h.getAttribute('data-casora-room-group');
+      for (const h of heads) if (h.compareDocumentPosition(g) & Node.DOCUMENT_POSITION_FOLLOWING) grp = h.getAttribute('data-hestara-room-group');
       [...g.children].forEach((c) => {
         const r = c.getBoundingClientRect();
         const bc = c.localName === 'button-card' ? c : c.querySelector && c.querySelector('button-card');
@@ -100,9 +100,9 @@ for (const groupsOn of [true, false]) {
   const ok = (l) => (grouped
     ? scope(l, room.light)[0] === room.light && scope(l, room.cover)[0] === room.cover
     : ids(l)[0] === room.light && ids(l)[1] === room.cover);
-  await page.evaluate(() => window.dispatchEvent(new CustomEvent('ll-custom', { detail: { casora_filter: 'all' } })));
+  await page.evaluate(() => window.dispatchEvent(new CustomEvent('ll-custom', { detail: { hestara_filter: 'all' } })));
   await page.waitForTimeout(1200);
-  await page.evaluate((k) => window.dispatchEvent(new CustomEvent('ll-custom', { detail: { casora_filter: k } })), key);
+  await page.evaluate((k) => window.dispatchEvent(new CustomEvent('ll-custom', { detail: { hestara_filter: k } })), key);
   let after = [];
   for (let i = 0; i < 12; i++) {
     await page.waitForTimeout(500);

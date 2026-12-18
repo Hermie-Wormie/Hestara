@@ -1,6 +1,6 @@
 // @zustand: arbeit
 // @parallel: ui
-// @deckt: custom_components/casora/scripts/local/05-weich-mehr.js#stage3
+// @deckt: custom_components/hestara/scripts/local/05-weich-mehr.js#stage3
 // Reported (#308, second round, Android app, browser and iOS app, "at random"): the energy popup looks as if a layer
 // that is not quite see-through lay over the flow, the big number is a grey bar and the circles take no tap. Cause:
 // the tile's house sensor was unavailable for a moment; the stage then was inert (.hui-stage.na: half opacity, no
@@ -10,19 +10,19 @@
 // new values, and a tap on the solar circle reaches it and opens its sensor's page.
 // Second part, the reporter's kind of house: grid, two solar inputs and two batteries (power as two sensors each)
 // only in HA's energy settings, Home with its house sensor, no solar or battery field on the tile. While the popup
-// is open (phone, Casora, dark): the house sensor unavailable, unknown and gone, one battery, one solar input and the
+// is open (phone, Hestara, dark): the house sensor unavailable, unknown and gone, one battery, one solar input and the
 // grid without a value: the stage stays live, the number and the circles follow; the house and the grid gone: a dash,
 // still live; every sensor gone: a dash and inert as before (the whole plant offline, no „0 W“ as the number); back
 // again: live with the values of now (no values of the flow's first build); the solar and the battery circle open
 // their pages with both systems; opened while the house sensor is unavailable: live at once. Then the same in short
-// as a dialog on the desktop (WebKit, Casora Glas, light).
+// as a dialog on the desktop (WebKit, Hestara Glas, light).
 // The sensors exist only in the browser (invented ids), HA's energy settings are answered in the browser, nothing is
 // saved.
 import fs from 'node:fs';
-import { open, casoraDashboard, dashboard, fakeStates, check, need, finish, stable, usePage } from './lib.mjs';
+import { open, hestaraDashboard, dashboard, fakeStates, check, need, finish, stable, usePage } from './lib.mjs';
 
-const dash = await casoraDashboard((d) => (d.config.views || []).length > 1);
-await need('a Casora dashboard', dash);
+const dash = await hestaraDashboard((d) => (d.config.views || []).length > 1);
+await need('a Hestara dashboard', dash);
 const ID = {
   home: 'sensor.qa_r9736_home', solar: 'sensor.qa_r9736_solar', soc: 'sensor.qa_r9736_soc', grid: 'sensor.qa_r9736_grid',
   chg: 'sensor.qa_r9736_charge', dis: 'sensor.qa_r9736_discharge',
@@ -38,8 +38,8 @@ const START = {
 };
 // The stage of the open popup with its flow (in the page).
 const READ = () => {
-  const pop = window.__pierce('casora-popup').find((p) => p.hasAttribute('open'));
-  const box = pop ? window.__pierce('[data-casora-kind="e1"]', pop.shadowRoot)[0] : null;
+  const pop = window.__pierce('hestara-popup').find((p) => p.hasAttribute('open'));
+  const box = pop ? window.__pierce('[data-hestara-kind="e1"]', pop.shadowRoot)[0] : null;
   if (!box) return null;
   const st = box.closest('.hui-stage'), v = (k) => { const n = box.querySelector('[data-e1-node="' + k + '"] [data-e1-v]'); return n ? n.textContent.trim() : null; };
   const node = box.querySelector('[data-e1-node="solar"]'), r = node.getBoundingClientRect();
@@ -69,7 +69,7 @@ for (const [tag, o] of [
   // An energy tile with solar, battery and grid, made in the browser, then tapped.
   await page.evaluate(async ([I]) => {
     const h = await window.loadCardHelpers();
-    const el = h.createCardElement({ type: 'custom:button-card', template: 'casora_energy', entity: I.home,
+    const el = h.createCardElement({ type: 'custom:button-card', template: 'hestara_energy', entity: I.home,
       variables: { entity_solar_power: I.solar, entity_battery_soc: I.soc, entity_netz_power: I.grid,
         entity_battery_charge: I.chg, entity_battery_discharge: I.dis } });
     el.classList.add('qa-r9736');
@@ -103,10 +103,10 @@ for (const [tag, o] of [
   await page.touchscreen.tap(off.at.x, off.at.y);
   // The sensor's page replaces the flow in the popup (head „Solar“, its value on the stage).
   const went = await stable(page, () => {
-    const pop = window.__pierce('casora-popup').find((p) => p.hasAttribute('open'));
+    const pop = window.__pierce('hestara-popup').find((p) => p.hasAttribute('open'));
     if (!pop) return { open: false };
     const text = window.__pierce('*', pop.shadowRoot).filter((n) => !n.children.length && n.tagName !== 'STYLE').map((n) => n.textContent.trim()).filter(Boolean);
-    return { open: true, flow: window.__pierce('[data-casora-kind="e1"]', pop.shadowRoot).length, solar: /solar/i.test(text.join(' ')), value: text.includes('145') };
+    return { open: true, flow: window.__pierce('[data-hestara-kind="e1"]', pop.shadowRoot).length, solar: /solar/i.test(text.join(' ')), value: text.includes('145') };
   }, null, { max: 6000, quiet: 700, until: (v) => v.open && !v.flow && v.solar && v.value });
   await check(tag + ': a tap on the solar circle opens its sensor', went && went.open && !went.flow && went.solar && went.value, went);
   await browser.close();
@@ -135,10 +135,10 @@ const BASE = {
   'sensor.qa_r9736_a_pct': PCT(20, 'Speicher A Ladestand'), 'sensor.qa_r9736_b_pct': PCT(24, 'Speicher B Ladestand'),
 };
 const dead = (ids, st = 'unavailable') => Object.fromEntries([].concat(ids).map((id) => [id, { ...BASE[id], state: st }]));
-const TPL = process.env.CASORA_LOCAL ? (() => {
-  const all = JSON.parse(fs.readFileSync(new URL('../../../custom_components/casora/panel/casora-templates.json', import.meta.url), 'utf8'));
+const TPL = process.env.HESTARA_LOCAL ? (() => {
+  const all = JSON.parse(fs.readFileSync(new URL('../../../custom_components/hestara/panel/hestara-templates.json', import.meta.url), 'utf8'));
   const B = all.templates || all;
-  return Object.fromEntries(['casora_popup_energy', 'casora_badge_energy_group', 'casora_badge_energy', 'casora_mobile_filter_badges'].filter((k) => B[k]).map((k) => [k, B[k]]));
+  return Object.fromEntries(['hestara_popup_energy', 'hestara_badge_energy_group', 'hestara_badge_energy', 'hestara_mobile_filter_badges'].filter((k) => B[k]).map((k) => [k, B[k]]));
 })() : null;
 // Browser side (as r353): answer energy/get_prefs and set Home's energy fields in the dashboard config as it arrives.
 const INIT = () => {
@@ -147,7 +147,7 @@ const INIT = () => {
   if (!cfg) return;
   const WS = window.WebSocket, pend = new Map(), done = new WeakMap();
   const setVars = (V) => {
-    Object.keys(V).forEach((k) => { if (/^energy_|^casora_energy_/.test(k) && k !== 'energy_title') delete V[k]; });
+    Object.keys(V).forEach((k) => { if (/^energy_|^hestara_energy_/.test(k) && k !== 'energy_title') delete V[k]; });
     Object.assign(V, cfg.vars, { show_energy: true });
   };
   const patch = (c, type) => {
@@ -156,7 +156,7 @@ const INIT = () => {
     const walk = (x, vi) => {
       if (!x || typeof x !== 'object') return;
       if (Array.isArray(x)) { x.forEach((y) => walk(y, vi)); return; }
-      if ([].concat(x.template || []).includes('casora_room') && x.variables && vi === 0) setVars(x.variables);
+      if ([].concat(x.template || []).includes('hestara_room') && x.variables && vi === 0) setVars(x.variables);
       Object.keys(x).forEach((k) => walk(x[k], vi));
     };
     ((c && c.views) || []).forEach((v, i) => walk(v, i));
@@ -184,13 +184,13 @@ const INIT = () => {
         return;
       }
       if (typeof d === 'string' && d.indexOf('"lovelace/config"') > -1) { try { pend.set(JSON.parse(d).id, 'config'); } catch (e) { /* plain */ } }
-      if (typeof d === 'string' && d.indexOf('"casora/phone_room_badges"') > -1) { try { pend.set(JSON.parse(d).id, 'phone'); } catch (e) { /* plain */ } }
+      if (typeof d === 'string' && d.indexOf('"hestara/phone_room_badges"') > -1) { try { pend.set(JSON.parse(d).id, 'phone'); } catch (e) { /* plain */ } }
       return super.send(d);
     }
   };
 };
 const BADGE = () => {
-  const b = window.__pierce('button-card').find((x) => [].concat((x._config || {}).template || []).includes('casora_badge_energy_group') && x.getBoundingClientRect().width > 0);
+  const b = window.__pierce('button-card').find((x) => [].concat((x._config || {}).template || []).includes('hestara_badge_energy_group') && x.getBoundingClientRect().width > 0);
   if (!b) return null;
   // The phone's badge row scrolls sideways: bring the badge into view first.
   b.scrollIntoView({ block: 'nearest', inline: 'center' });
@@ -199,11 +199,11 @@ const BADGE = () => {
 };
 // The open popup: its stage, the flow's circles (text, whether a finger meets them), the lines with dots, head, rows.
 const POP = () => {
-  const pop = window.__pierce('casora-popup').find((p) => p.hasAttribute('open'));
+  const pop = window.__pierce('hestara-popup').find((p) => p.hasAttribute('open'));
   if (!pop) return null;
-  const box = window.__pierce('[data-casora-kind="e1"]', pop.shadowRoot)[0];
+  const box = window.__pierce('[data-hestara-kind="e1"]', pop.shadowRoot)[0];
   const st = box ? box.closest('.hui-stage') : null;
-  const s = window.casoraPopup && window.casoraPopup.surface, hs = s && s.querySelector('.header-status'), ht = s && s.querySelector('.header-title');
+  const s = window.hestaraPopup && window.hestaraPopup.surface, hs = s && s.querySelector('.header-status'), ht = s && s.querySelector('.header-title');
   const out = { title: ht ? ht.textContent.trim() : '', head: hs ? hs.textContent.replace(/\s+/g, ' ').trim() : '', flow: !!box, nodes: {}, at: {}, met: true, dots: [] };
   if (st) { const cs = getComputedStyle(st), n = st.querySelector('.hui-st-n'), u = st.querySelector('.hui-st-u');
     Object.assign(out, { na: st.classList.contains('na'), opacity: cs.opacity, number: ((n ? n.textContent : '') + ' ' + (u ? u.textContent : '')).trim() }); }
@@ -227,15 +227,15 @@ async function house(tag, o, full) {
   const { page, browser, context } = await open(o);
   usePage(page);
   await context.addInitScript(INIT);
-  await page.goto(new URL('/' + dash.url + '/0', process.env.CASORA_URL || 'http://localhost:8124').href);
-  // casoraPhoneRoom keeps the last answer in localStorage: start without it.
-  await page.evaluate((c) => { Object.keys(localStorage).filter((k) => k.indexOf('casora.phoneRooms.') === 0).forEach((k) => localStorage.removeItem(k));
+  await page.goto(new URL('/' + dash.url + '/0', process.env.HESTARA_URL || 'http://localhost:8124').href);
+  // hestaraPhoneRoom keeps the last answer in localStorage: start without it.
+  await page.evaluate((c) => { Object.keys(localStorage).filter((k) => k.indexOf('hestara.phoneRooms.') === 0).forEach((k) => localStorage.removeItem(k));
     localStorage.setItem('qa_r9736', JSON.stringify(c)); }, { prefs: PREFS, vars: { energy_power_entity: HOUSE }, tpl: TPL });
   await dashboard(page, dash.url + '/0?qa=' + Date.now(), 3);
   // Hide the test house's own energy devices (auto-detected battery fields of the energy popup).
   const hide = await page.evaluate(() => Object.keys(document.querySelector('home-assistant').hass.states).filter((id) => /solarbank|system_home|iometer|smart_meter/.test(id)));
   await fakeStates(page, { ...Object.fromEntries(hide.map((id) => [id, null])), ...BASE }, { sticky: true });
-  await page.evaluate(async () => { const h = document.querySelector('home-assistant').hass; if (window.casoraEnergyPrefs) await window.casoraEnergyPrefs.load(h, true); });
+  await page.evaluate(async () => { const h = document.querySelector('home-assistant').hass; if (window.hestaraEnergyPrefs) await window.hestaraEnergyPrefs.load(h, true); });
   const tap = (pt) => (o.mobile ? page.touchscreen.tap(pt.x, pt.y) : page.mouse.click(pt.x, pt.y));
   const openPopup = async () => {
     const b = await stable(page, BADGE, null, { max: 8000, quiet: 600 });
@@ -291,7 +291,7 @@ async function house(tag, o, full) {
   if (full) {
     // The circles open the pages of both systems (house sensor still unavailable).
     for (const [k, title, rows] of [['solar', 'Solar', [['A', '100 W'], ['B', '45 W']]], ['battery', 'Akku', [['A', '100 W'], ['B', '45 W']]]]) {
-      await page.evaluate(() => window.casoraPopup && window.casoraPopup.close());
+      await page.evaluate(() => window.hestaraPopup && window.hestaraPopup.close());
       await page.waitForTimeout(600);
       await fakeStates(page, { ...BASE, ...dead(HOUSE) }, { sticky: true });
       const p0 = await openPopup();
@@ -306,5 +306,5 @@ async function house(tag, o, full) {
   await browser.close();
 }
 await house('Settings house, Chromium phone', { width: 375, height: 667, mobile: true, scale: 2 }, true);
-await house('Settings house, WebKit desktop, Casora Glas light', { width: 1440, height: 900, safari: true, theme: 'Casora Glas', dark: false }, false);
+await house('Settings house, WebKit desktop, Hestara Glas light', { width: 1440, height: 900, safari: true, theme: 'Hestara Glas', dark: false }, false);
 await finish();

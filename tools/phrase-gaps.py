@@ -6,8 +6,8 @@
     python3 tools/phrase-gaps.py --max 70   # Gate: Rückgabe 1, wenn es mehr Lücken werden
     python3 tools/phrase-gaps.py --lang es  # same check against phrases/es.json (default: en)
 
-Liest String-Literale aus den Kachel-Vorlagen (panel/casora-templates.json) und den
-Dashboard-Skripten (scripts/local/*.js, casora-core.js) und prüft sie wie die
+Liest String-Literale aus den Kachel-Vorlagen (panel/hestara-templates.json) und den
+Dashboard-Skripten (scripts/local/*.js, hestara-core.js) und prüft sie wie die
 Laufzeit: exakter Eintrag, sonst Muster, sonst Teile zwischen „ · “. Stücke aus
 zusammengesetzten Texten ('alle ' + n + ' Wochen') tauchen als Bruchstück auf –
 die brauchen ein Muster für den fertigen Text, nicht einen Eintrag fürs Stück.
@@ -19,10 +19,10 @@ import re
 import sys
 
 ROOT = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
-CC = os.path.join(ROOT, "custom_components/casora")
+CC = os.path.join(ROOT, "custom_components/hestara")
 LANG = sys.argv[sys.argv.index("--lang") + 1] if "--lang" in sys.argv else "en"
 PHRASES = os.path.join(CC, "translations/dashboard/phrases/%s.json" % LANG)
-SOURCES = [os.path.join(CC, "scripts/casora-core.js")] + sorted(
+SOURCES = [os.path.join(CC, "scripts/hestara-core.js")] + sorted(
     os.path.join(CC, "scripts/local", f) for f in os.listdir(os.path.join(CC, "scripts/local")) if f.endswith(".js"))
 
 GERMAN = re.compile(r"[äöüÄÖÜß]|\b(und|oder|nicht|kein|keine|jetzt|heute|gestern|morgen|seit|noch|vor|läuft|Uhr|Tage?|"
@@ -40,7 +40,7 @@ except OSError:
     ENGLISH = set()
 ENGLISH |= {"ok", "wifi", "wlan", "app", "apps", "online", "offline", "status", "min", "kwh", "ppm", "pm", "co", "uv",
             "hpa", "mbit", "rgb", "led", "usb", "tv", "ams", "pla", "petg", "pei", "eco", "auto", "bypass", "nfkd"}
-ENGLISH |= {"casa"}  # Spanish name of the overview in casora-core.js (casoraRoomName), not German
+ENGLISH |= {"casa"}  # Spanish name of the overview in hestara-core.js (hestaraRoomName), not German
 TEXTLIKE = re.compile(r"^[A-Za-zÄÖÜäöüß0-9 .,:;·–\-!?()/%°²³₂„“”'…+&]+$")
 
 
@@ -53,7 +53,7 @@ def german(part: str) -> bool:
     return bool(words) and any(w not in ENGLISH and w.rstrip("s") not in ENGLISH for w in words)
 
 
-CODEISH = re.compile(r"^[a-z_$][\w.\-/#:%]*$|^[\w.\-/#:%]*[_./#:%][\w.\-/#:%]*$|[{};=]|=>|\bfunction\b|\breturn\b|^mdi:|^\.|\$\{|^<|^>|>$|<$|\bvar\(--|[\w-]\(|^[+),:?|\-]|[(,]$| \+ |%[0-9A-F]{2}|\b(px|ms|deg|fr|vh|vw|dvh)\b|\d(cqmin|cqmax|cqw|cqh|cqi|cqb|em|rem)\b|^[a-z]+(-[a-z]+)+\b|^casora[ :-]|\b(the|is|was|has|not|got|with|and)\b")
+CODEISH = re.compile(r"^[a-z_$][\w.\-/#:%]*$|^[\w.\-/#:%]*[_./#:%][\w.\-/#:%]*$|[{};=]|=>|\bfunction\b|\breturn\b|^mdi:|^\.|\$\{|^<|^>|>$|<$|\bvar\(--|[\w-]\(|^[+),:?|\-]|[(,]$| \+ |%[0-9A-F]{2}|\b(px|ms|deg|fr|vh|vw|dvh)\b|\d(cqmin|cqmax|cqw|cqh|cqi|cqb|em|rem)\b|^[a-z]+(-[a-z]+)+\b|^hestara[ :-]|\b(the|is|was|has|not|got|with|and)\b")
 
 
 # Strings first (so "//" in a URL stays), then comments: a quote in a comment is no text users see.
@@ -81,7 +81,7 @@ def js_sources():
     for p in SOURCES:
         with open(p, encoding="utf-8") as fh:
             yield os.path.relpath(p, ROOT), fh.read()
-    with open(os.path.join(CC, "panel/casora-templates.json"), encoding="utf-8") as fh:
+    with open(os.path.join(CC, "panel/hestara-templates.json"), encoding="utf-8") as fh:
         tpl = json.load(fh)["templates"]
 
     def strings(node):

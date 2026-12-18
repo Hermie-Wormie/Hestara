@@ -1,14 +1,14 @@
 // @zustand: arbeit
-// @deckt: custom_components/casora/panel/casora-panel.js
+// @deckt: custom_components/hestara/panel/hestara-panel.js
 // Issue #21 (14.10.2026): In Sammelkacheln (Jalousien, Schlösser, Batterien) tat „Löschen“ nach „−“ an einer
 // Mitglied-Zeile nichts. Die Regel `.tile:not(.armed) .delbtn { pointer-events:none }` für den Kachel-Löschknopf
 // traf auch den Zeilen-Knopf im Kachel-Editor; der Mausklick ging an die Zeile darunter.
 // Prüft per echtem Mausklick: „−“ → „Löschen“ entfernt das Mitglied.
-import { open, usePage, studio, casoraDashboard, check, need, finish } from './lib.mjs';
+import { open, usePage, studio, hestaraDashboard, check, need, finish } from './lib.mjs';
 
-const dash = await casoraDashboard();
-await need('ein Casora-Dashboard', dash);
-const { page } = await open({ width: 1440, height: 1000, theme: 'Casora', dark: false });
+const dash = await hestaraDashboard();
+await need('ein Hestara-Dashboard', dash);
+const { page } = await open({ width: 1440, height: 1000, theme: 'Hestara', dark: false });
 usePage(page);
 await studio(page, dash.url);
 const COVERS = await page.evaluate(() => Object.keys(document.querySelector('home-assistant').hass.states)
@@ -17,7 +17,7 @@ await need('vier Jalousien in der Test-HA', COVERS.length === 4, COVERS);
 await page.evaluate((covers) => {
   const p = window.__panel();
   const home = p._state.compact.rooms[0];
-  home.tiles.unshift({ type: 'custom:button-card', template: ['casora_cover', 'casora_popup_cover'], entity: covers[0],
+  home.tiles.unshift({ type: 'custom:button-card', template: ['hestara_cover', 'hestara_popup_cover'], entity: covers[0],
     name: 'QA r272 Jalousien', variables: { room_name: 'Zuhause', covers } });
   p._markDirty(); p._renderForm();
   p._select({ group: 'tiles', key: p._tileKey(home.tiles[0]) });

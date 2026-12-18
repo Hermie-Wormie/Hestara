@@ -3,18 +3,18 @@
 // cameras tile opted out of the offline state (show_offline: false). Now a tile over several devices
 // (variables.offline_members) takes the offline look when all of them are offline.
 //   node dev/unit/kameras_offline.mjs
-// @deckt: custom_components/casora/scripts/casora-core.js#casoraTileOfflineMembers,casoraTileOffline dashboards/casora/button_card_templates.json#casora_entity,casora_cameras
+// @deckt: custom_components/hestara/scripts/hestara-core.js#hestaraTileOfflineMembers,hestaraTileOffline dashboards/hestara/button_card_templates.json#hestara_entity,hestara_cameras
 import fs from 'node:fs';
 import assert from 'node:assert/strict';
 
 globalThis.window = globalThis;
 const read = (p) => fs.readFileSync(new URL('../../' + p, import.meta.url), 'utf8');
-const core = read('custom_components/casora/scripts/casora-core.js');
-const a = core.indexOf('// casora-offline:start'), b = core.indexOf('// casora-offline:end');
+const core = read('custom_components/hestara/scripts/hestara-core.js');
+const a = core.indexOf('// hestara-offline:start'), b = core.indexOf('// hestara-offline:end');
 new Function(core.slice(a, b))();
-const T = JSON.parse(read('custom_components/casora/panel/casora-templates.json')).templates;
+const T = JSON.parse(read('custom_components/hestara/panel/hestara-templates.json')).templates;
 const body = (s) => s.replace(/^\s*\[\[\[/, '').replace(/\]\]\]\s*$/, '');
-const st = T.casora_entity.state.find((x) => x.id === 'casora_offline');
+const st = T.hestara_entity.state.find((x) => x.id === 'hestara_offline');
 const run = (src, entity, states, variables, hass = {}) => new Function('entity', 'states', 'variables', 'hass', body(src))(entity, states, variables, hass);
 
 const ago = (min) => new Date(Date.now() - min * 60000).toISOString();
@@ -25,7 +25,7 @@ const S = {
   'camera.example_door': cam('camera.example_door', 'idle'),
 };
 // The cameras tile's own list (its variable), evaluated like button-card does.
-const V = T.casora_cameras.variables;
+const V = T.hestara_cameras.variables;
 const membersOf = (cameras) => run(V.offline_members, S[cameras[0]], S, { cameras });
 assert.equal(V.show_offline, false, 'the tile\'s own entity still does not decide');
 
@@ -47,14 +47,14 @@ assert.equal(V.show_offline, false, 'the tile\'s own entity still does not decid
 // Test round 26.11.2026 (u06-08, decision „Offline überall gleich: orange Warnung, auch für die Kameras-Gruppe“): with
 // some cameras offline the tile's own „1 offline“ is in the offline look's warning colour, not grey.
 {
-  globalThis.casoraStateFit = (t) => t;
-  const sd = (cameras) => run(T.casora_cameras.state_display, S[cameras[0]], S, { cameras });
+  globalThis.hestaraStateFit = (t) => t;
+  const sd = (cameras) => run(T.hestara_cameras.state_display, S[cameras[0]], S, { cameras });
   const one = sd(['camera.example_living', 'camera.example_door']);
-  assert.match(one, /^<span style="color:var\(--casora-entity-offline-color, var\(--casora-popup-ui-warn/, 'warning colour');
+  assert.match(one, /^<span style="color:var\(--hestara-entity-offline-color, var\(--hestara-popup-ui-warn/, 'warning colour');
   assert.match(one, />1 offline<\/span>$/);
-  assert.equal(st.styles.state[0].color.split(' !important')[0], 'var(--casora-entity-offline-color, var(--casora-popup-ui-warn, var(--casora-color-orange-deep, #B96A33)))', 'same colour as the offline look');
+  assert.equal(st.styles.state[0].color.split(' !important')[0], 'var(--hestara-entity-offline-color, var(--hestara-popup-ui-warn, var(--hestara-color-orange-deep, #B96A33)))', 'same colour as the offline look');
   assert.ok(!/<span/.test(sd(['camera.example_door'])), 'all reachable: no warning');
-  delete globalThis.casoraStateFit;
+  delete globalThis.hestaraStateFit;
 }
 // Other tiles keep their rule.
 assert.equal(run(st.value, S['camera.example_living'], S, { show_offline: false }), false);

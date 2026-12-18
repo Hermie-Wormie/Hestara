@@ -256,7 +256,7 @@
    }
   },
   "studio_main": {
-   "casora_dishwasher": [
+   "hestara_dishwasher": [
     "sensor.siemens_sn658x06te_68a40e000003_bsh_common_status_operationstate"
    ]
   }

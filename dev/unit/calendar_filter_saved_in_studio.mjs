@@ -1,6 +1,6 @@
 // The Studio saves the calendar filter; the dashboard's Agenda tile and greeting line then skip the filtered
 // event and show the next one. The tile and the greeting read the shared event cache, not only the calendar state.
-// @deckt: custom_components/casora/panel/casora-panel-settings.js#_csSave,_csDiscardAll,custom_components/casora/panel/casora-panel-personal.js#_casoraPersonalGroups,custom_components/casora/scripts/local/06-kalender.js#K.next,K.tile,custom_components/casora/scripts/local/00-finder.js#casoraHomeNext,custom_components/casora/scripts/local/06a-kalender-filter.js#casoraCalendarAllows
+// @deckt: custom_components/hestara/panel/hestara-panel-settings.js#_csSave,_csDiscardAll,custom_components/hestara/panel/hestara-panel-personal.js#_hestaraPersonalGroups,custom_components/hestara/scripts/local/06-kalender.js#K.next,K.tile,custom_components/hestara/scripts/local/00-finder.js#hestaraHomeNext,custom_components/hestara/scripts/local/06a-kalender-filter.js#hestaraCalendarAllows
 //   node dev/unit/calendar_filter_saved_in_studio.mjs
 import fs from 'node:fs';
 import vm from 'node:vm';
@@ -11,21 +11,21 @@ import { loadDayWordIn } from './lib/day_word.mjs';
 import { loadCalendarWindowIn } from './lib/calendar_window.mjs';
 
 const ROOT = new URL('../../', import.meta.url);
-const local = (p) => fs.readFileSync(new URL(`custom_components/casora/scripts/local/${p}`, ROOT), 'utf8');
-const panelSrc = (m) => fs.readFileSync(new URL(`custom_components/casora/panel/casora-panel-${m}.js`, ROOT), 'utf8');
+const local = (p) => fs.readFileSync(new URL(`custom_components/hestara/scripts/local/${p}`, ROOT), 'utf8');
+const panelSrc = (m) => fs.readFileSync(new URL(`custom_components/hestara/panel/hestara-panel-${m}.js`, ROOT), 'utf8');
 const settle = () => new Promise((resolve) => setImmediate(resolve));
 
 // --- The Studio: edit the filter field and press "Save settings" (the real _csSave, a fake server behind callWS).
 const { P } = await loadPanel();
-const fix = (s) => s.replace(/import\.meta\.url/g, '"http://x/casora-panel.js?v=0"').replace(/\bimport\((["'])/g, 'Promise.reject($1');
+const fix = (s) => s.replace(/import\.meta\.url/g, '"http://x/hestara-panel.js?v=0"').replace(/\bimport\((["'])/g, 'Promise.reject($1');
 for (const m of ['personal', 'settings']) new Function(fix(panelSrc(m)))();
 await settle();
 assert.equal(typeof P._csSave, 'function', 'the Studio settings module loaded');
 
 let server = {};
 const callWS = async (msg) => {
-  if (msg.type === 'casora/settings/get') return { stored: true, settings: server };
-  if (msg.type === 'casora/settings/set') { server = JSON.parse(JSON.stringify(msg.settings)); return { settings: server }; }
+  if (msg.type === 'hestara/settings/get') return { stored: true, settings: server };
+  if (msg.type === 'hestara/settings/set') { server = JSON.parse(JSON.stringify(msg.settings)); return { settings: server }; }
   throw Object.assign(new Error('unknown'), { code: 'unknown_command' });
 };
 const studio = Object.create(P);
@@ -61,22 +61,22 @@ async function dashboard(events, state) {
   const states = { 'calendar.mock_a': { state: 'on', attributes: state } };
   const hass = { states, callApi: (method, path) => Promise.resolve(events), locale: { language: 'de' } };
   const ha = { hass, shadowRoot: { querySelectorAll: () => [] } };
-  const win = { CASORA_SETTINGS: server, addEventListener() {} };
+  const win = { HESTARA_SETTINGS: server, addEventListener() {} };
   const ctx = vm.createContext({ window: win, document: { querySelector: () => ha }, Date: ClockDate, setTimeout: () => 0, console });
   loadDayWordIn(ctx);
   loadCalendarWindowIn(ctx);
-  const settingsFn = finderSrc.slice(finderSrc.indexOf('function settings(key) {'), finderSrc.indexOf('window.casoraSettings = settings;') + 'window.casoraSettings = settings;'.length);
+  const settingsFn = finderSrc.slice(finderSrc.indexOf('function settings(key) {'), finderSrc.indexOf('window.hestaraSettings = settings;') + 'window.hestaraSettings = settings;'.length);
   vm.runInContext(settingsFn, ctx);
   vm.runInContext(calendarsBlock(), ctx);
   vm.runInContext(local('06a-kalender-filter.js'), ctx);
   vm.runInContext(local('06-kalender.js'), ctx);
-  vm.runInContext(finderSrc.slice(finderSrc.indexOf('// casora-home-next:start'), finderSrc.indexOf('// casora-home-next:end')), ctx);
+  vm.runInContext(finderSrc.slice(finderSrc.indexOf('// hestara-home-next:start'), finderSrc.indexOf('// hestara-home-next:end')), ctx);
   const variables = { calendars: [{ entity: 'calendar.mock_a' }] };
-  win._casoraCalendar.tile(states, variables);   // the first read starts the fetch
+  win._hestaraCalendar.tile(states, variables);   // the first read starts the fetch
   await settle();
   return {
-    tile: win._casoraCalendar.tile(states, variables),
-    greeting: win.casoraHomeNext({ states, locale: hass.locale }, { casora_greeting_next: true, calendars: variables.calendars }, new ClockDate()),
+    tile: win._hestaraCalendar.tile(states, variables),
+    greeting: win.hestaraHomeNext({ states, locale: hass.locale }, { hestara_greeting_next: true, calendars: variables.calendars }, new ClockDate()),
   };
 }
 // Home Assistant's state holds the running all-day event; the list also has the later timed one.
@@ -111,7 +111,7 @@ console.log('ok the filter saved in the Studio skips "Naam vrij" on the tile and
   studio._rebuildPreview = () => {};
   studio._csRepaint = () => {};
   studio._cs = { loaded: false, S: {}, S0: '{}', O: {}, O0: '{}' };
-  const drawGroups = () => { flipped.length = 0; studio._casoraPersonalGroups(element(), studio._cs.S, ['calendars'], () => {}); };
+  const drawGroups = () => { flipped.length = 0; studio._hestaraPersonalGroups(element(), studio._cs.S, ['calendars'], () => {}); };
   const timedSwitch = () => flipped.find((f) => f.label === 'Agenda tile: timed events today first');
 
   await P._csLoad.call(studio);                                  // the saved filter words, no switch stored yet

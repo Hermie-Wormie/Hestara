@@ -1,5 +1,5 @@
-// @deckt: custom_components/casora/scripts/local/52-assist-show.js custom_components/casora/scripts/local/01-basis.js#_casoraAssist
-// Assist shows the matching popup (52-assist-show.js) without HA: what a target from casora/assist/take opens on the
+// @deckt: custom_components/hestara/scripts/local/52-assist-show.js custom_components/hestara/scripts/local/01-basis.js#_hestaraAssist
+// Assist shows the matching popup (52-assist-show.js) without HA: what a target from hestara/assist/take opens on the
 // open dashboard (the search's index) – a room's lights, its thermostat or temperature page, a camera/weather tile,
 // a device's energy (its tile, else its measurement page when the device is on the dashboard), security, a room –
 // and nothing for what the dashboard does not show. The Studio switch (assist_popups: false) turns it off; the chat
@@ -13,10 +13,10 @@ const sent = [];
 const timers = [];
 globalThis.window = globalThis;
 globalThis.document = { querySelector: (q) => (q === 'home-assistant' && hass ? { hass } : null), addEventListener: () => {} };
-globalThis.location = { pathname: '/casora/home' };
+globalThis.location = { pathname: '/hestara/home' };
 globalThis.setTimeout = (fn) => { timers.push(fn); return 0; };
-new Function(fs.readFileSync(new URL('../../custom_components/casora/scripts/local/52-assist-show.js', import.meta.url), 'utf8'))();
-const X = window._casoraAssistShow;
+new Function(fs.readFileSync(new URL('../../custom_components/hestara/scripts/local/52-assist-show.js', import.meta.url), 'utf8'))();
+const X = window._hestaraAssistShow;
 assert.ok(X && X.plan && X.after, 'module loaded');
 
 hass = {
@@ -30,7 +30,7 @@ hass = {
   user: { id: 'u' },
 };
 const idx = {
-  rooms: [{ kind: 'room', name: 'Wohnzimmer', url: '/casora/wohnzimmer' }, { kind: 'room', name: 'Bad', url: '/casora/bad' }],
+  rooms: [{ kind: 'room', name: 'Wohnzimmer', url: '/hestara/wohnzimmer' }, { kind: 'room', name: 'Bad', url: '/hestara/bad' }],
   devices: ['light.decke', 'light.stehlampe', 'light.bad', 'climate.wz', 'camera.tuer', 'weather.home', 'switch.wama']
     .map((id) => ({ kind: 'device', id, name: id, room: null, card: null })),
 };
@@ -60,30 +60,30 @@ assert.deepEqual(X.plan({ view: 'energy', entity_id: 'sensor.wama_energy' }, idx
 assert.equal(X.plan({ view: 'energy', entity_id: 'sensor.other_energy' }, idx, hass), null);
 
 // Room page (umlauts and case folded), security without an alarm panel → doors & windows.
-assert.equal(X.plan({ view: 'room', area: 'wohnzimmer' }, idx, hass).item.url, '/casora/wohnzimmer');
+assert.equal(X.plan({ view: 'room', area: 'wohnzimmer' }, idx, hass).item.url, '/hestara/wohnzimmer');
 assert.equal(X.plan({ view: 'room', area: 'Keller' }, idx, hass), null);
 assert.deepEqual(X.plan({ view: 'security' }, idx, hass), { how: 'contacts' });
 assert.equal(X.plan({ view: 'nonsense' }, idx, hass), null);
 assert.equal(X.plan(null, idx, hass), null);
 
 // Studio switch: Home's room card or the phone's title card with assist_popups: false.
-const cfg = (v) => ({ views: [{ cards: [{ type: 'custom:button-card', template: ['casora_room'], variables: v }] }] });
+const cfg = (v) => ({ views: [{ cards: [{ type: 'custom:button-card', template: ['hestara_room'], variables: v }] }] });
 assert.equal(X.enabled(cfg({})), true);
 assert.equal(X.enabled(cfg({ assist_popups: false })), false);
-assert.equal(X.enabled({ views: [{ cards: [{ type: 'vertical-stack', cards: [{ template: 'casora_mobile_weather', variables: { assist_popups: false } }] }] }] }), false);
+assert.equal(X.enabled({ views: [{ cards: [{ type: 'vertical-stack', cards: [{ template: 'hestara_mobile_weather', variables: { assist_popups: false } }] }] }] }), false);
 
 // after(): asks the integration and opens what fits; with the switch off it does not ask.
 let next = { view: 'camera', entity_id: 'camera.tuer' };
 const opened = [];
 let shownCfg = cfg({});
-window._casoraSearch = {
-  _configNow: () => shownCfg, isCasoraCfg: () => true, index: () => idx,
+window._hestaraSearch = {
+  _configNow: () => shownCfg, isHestaraCfg: () => true, index: () => idx,
   _actions: { openDevice: (it) => opened.push(it.id), openRoom: (it) => opened.push(it.url) },
 };
-window.casoraPopup = { close: () => {} };
+window.hestaraPopup = { close: () => {} };
 X.after();
 await new Promise((r) => setImmediate(r));
-assert.deepEqual(sent, [{ type: 'casora/assist/take' }]);
+assert.deepEqual(sent, [{ type: 'hestara/assist/take' }]);
 timers.splice(0).forEach((f) => f());
 assert.deepEqual(opened, ['camera.tuer']);
 shownCfg = cfg({ assist_popups: false });
@@ -98,27 +98,27 @@ await new Promise((r) => setImmediate(r));
 timers.splice(0).forEach((f) => f());
 assert.deepEqual(opened, ['camera.tuer']);
 
-// "Show me the weather" stays HA's own intent (HassGetWeather, not a Casora sentence): its answer names the
+// "Show me the weather" stays HA's own intent (HassGetWeather, not a Hestara sentence): its answer names the
 // weather entity, and that opens the weather popup.
 const haWeather = { response: { response_type: 'query_answer', data: { success: [{ type: 'entity', name: 'Home', id: 'weather.home' }], failed: [] } } };
 assert.deepEqual(X.fromHa(haWeather), { view: 'weather', entity_id: 'weather.home' });
 assert.equal(X.fromHa({ response: { response_type: 'action_done', data: { success: [{ type: 'entity', id: 'light.decke' }] } } }), null, 'a switched light opens nothing');
 assert.equal(X.fromHa({ response: { response_type: 'error', data: { code: 'no_intent_match' } } }), null);
 assert.equal(X.fromHa(undefined), null);
-window._casoraNotifyOpenViaCard = (_a, _b, card) => opened.push(card.template + ':' + card.entity);
+window._hestaraNotifyOpenViaCard = (_a, _b, card) => opened.push(card.template + ':' + card.entity);
 next = null;
 X.after(haWeather);
 await new Promise((r) => setImmediate(r));
 timers.splice(0).forEach((f) => f());
-assert.deepEqual(opened, ['camera.tuer', 'casora_weather:weather.home'], 'the weather popup from HA\'s answer');
-// Casora's own target wins over HA's answer.
+assert.deepEqual(opened, ['camera.tuer', 'hestara_weather:weather.home'], 'the weather popup from HA\'s answer');
+// Hestara's own target wins over HA's answer.
 next = { view: 'camera', entity_id: 'camera.tuer' };
 X.after(haWeather);
 await new Promise((r) => setImmediate(r));
 timers.splice(0).forEach((f) => f());
-assert.deepEqual(opened, ['camera.tuer', 'casora_weather:weather.home', 'camera.tuer']);
+assert.deepEqual(opened, ['camera.tuer', 'hestara_weather:weather.home', 'camera.tuer']);
 
 // The chat calls it after each answer (text and voice) with HA's intent output.
-const basis = fs.readFileSync(new URL('../../custom_components/casora/scripts/local/01-basis.js', import.meta.url), 'utf8');
-assert.equal((basis.match(/window\._casoraAssistShow\.after\(o\)/g) || []).length, 2, 'text and voice answer hook');
+const basis = fs.readFileSync(new URL('../../custom_components/hestara/scripts/local/01-basis.js', import.meta.url), 'utf8');
+assert.equal((basis.match(/window\._hestaraAssistShow\.after\(o\)/g) || []).length, 2, 'text and voice answer hook');
 console.log('assist_show_plan OK');

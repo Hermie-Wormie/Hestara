@@ -2,9 +2,9 @@
 import { open, ready, HAUS } from './harness.mjs';
 import { check, ende, echteFehler } from './ergebnis.mjs';
 const { browser, page } = await open();
-await ready(page, '/dashboard-hemma/home', () => !!(window.casoraDevice && window.casoraDevice.byKey)); // Adresse des Test-Dashboards
+await ready(page, '/dashboard-hemma/home', () => !!(window.hestaraDevice && window.hestaraDevice.byKey)); // Adresse des Test-Dashboards
 const res = await page.evaluate((W) => {
-  const h = document.querySelector('home-assistant').hass; const D = window.casoraDevice;
+  const h = document.querySelector('home-assistant').hass; const D = window.hestaraDevice;
   const want = W;
   const bad = [];
   for (const [k, id] of Object.entries(want)) { const dom = id.split('.')[0]; const got = D.byKey(h, 'anker_solix', k, dom); if (got !== id) bad.push(k + ': ' + got + ' ≠ ' + id); }

@@ -2,13 +2,13 @@
 // Stand 12:00 Uhr“) ran past its popup column (it inherited the card's nowrap); the check mark in the Aa menu pushed the
 // chosen name to the right; the bin type's icon button looked like a second delete button beside the ×.
 //   node dev/unit/text_size_polish.mjs
-// @deckt: custom_components/casora/scripts/casora-core.js#_casoraTextSize,softLabel custom_components/casora/panel/casora-panel-personal.js
+// @deckt: custom_components/hestara/scripts/hestara-core.js#_hestaraTextSize,softLabel custom_components/hestara/panel/hestara-panel-personal.js
 import assert from 'node:assert/strict';
 import fs from 'node:fs';
 import { coreCut } from './lib/core_clock.mjs';
 
-const read = (p) => fs.readFileSync(new URL('../../custom_components/casora/' + p, import.meta.url), 'utf8');
-const core = read('scripts/casora-core.js');
+const read = (p) => fs.readFileSync(new URL('../../custom_components/hestara/' + p, import.meta.url), 'utf8');
+const core = read('scripts/hestara-core.js');
 const a = core.indexOf('function softLabel(text, action) {'), b = core.indexOf('\n  }\n', a);
 assert.ok(a > -1 && b > a);
 const label = new Function('T', 'esc', 'tone', core.slice(a, b + 4) + '; return softLabel;')({ font: 'x', blue: 'b' }, String, () => null);
@@ -21,17 +21,17 @@ const el = (tag) => ({ tag, style: {}, attrs: {}, children: [], textContent: '',
   insertBefore(c, r) { this.children.splice(Math.max(0, this.children.indexOf(r)), 0, c); return c; } });
 const body = el('body');
 const doc = { documentElement: { style: { setProperty() {}, removeProperty() {} } }, body, querySelector: () => null, createElement: el, addEventListener() {} };
-const win = { matchMedia: () => ({ matches: false }), addEventListener() {}, innerWidth: 1280, casoraTap() {},
-  casoraMenuGlass: { apply() {}, enter() {}, dropTop: () => 80 } };
+const win = { matchMedia: () => ({ matches: false }), addEventListener() {}, innerWidth: 1280, hestaraTap() {},
+  hestaraMenuGlass: { apply() {}, enter() {}, dropTop: () => 80 } };
 new Function('window', 'document', 'location', 'localStorage', 'setTimeout', coreCut('// text-size:begin', '// text-size:end'))(
-  win, doc, { pathname: '/x/y' }, { getItem: (k) => (k === 'casora_text_size' ? '130' : null), setItem() {} }, () => 0);
-win._casoraTextSize.open({ getBoundingClientRect: () => ({ right: 1200 }) });
+  win, doc, { pathname: '/x/y' }, { getItem: (k) => (k === 'hestara_text_size' ? '130' : null), setItem() {} }, () => 0);
+win._hestaraTextSize.open({ getBoundingClientRect: () => ({ right: 1200 }) });
 const rows = body.children[0].children.filter((c) => c.tag === 'button');
 assert.deepEqual(rows.map((r) => r.textContent), ['Normal', 'Größer', 'Am größten'], 'the names carry no check mark of their own');
 assert.deepEqual(rows.map((r) => r.children[0].textContent), ['', '', '✓'], 'the mark stands in its own column');
 assert.equal(new Set(rows.map((r) => r.children[0].style.cssText)).size, 1, 'the column is equally wide in every row');
 
-const pers = read('panel/casora-panel-personal.js');
-assert.match(pers, /icon\.className = "scpick casora-binicon"/);
-assert.match(pers, /\.scpick\.casora-binicon\{[^}]*background:var\(--field\)/, 'the icon button has a field ground');
+const pers = read('panel/hestara-panel-personal.js');
+assert.match(pers, /icon\.className = "scpick hestara-binicon"/);
+assert.match(pers, /\.scpick\.hestara-binicon\{[^}]*background:var\(--field\)/, 'the icon button has a field ground');
 console.log('text_size_polish ok');

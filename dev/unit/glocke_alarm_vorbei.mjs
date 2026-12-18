@@ -2,14 +2,14 @@
 // „Rauch erkannt, 11:05 bis 11:09“ under the detector's name, calm (not red), until it is swiped away or removed with
 // „Alle entfernen“, also after a reload. While the alarm lasts only the live row shows. A restart (unavailable) does
 // not end an alarm. A triggered alarm panel the same, without a second „ausgelöst“ row from the logbook.
-// @deckt: custom_components/casora/scripts/casora-core.js#settleEnded,endedRow,settleSeen,standing,collect custom_components/casora/scripts/casora-time.js#casoraUse12
+// @deckt: custom_components/hestara/scripts/hestara-core.js#settleEnded,endedRow,settleSeen,standing,collect custom_components/hestara/scripts/hestara-time.js#hestaraUse12
 //   node dev/unit/glocke_alarm_vorbei.mjs
 import fs from 'node:fs';
 import assert from 'node:assert/strict';
 import { loadSaverClock } from './lib/core_clock.mjs';
 
-const core = fs.readFileSync(new URL('../../custom_components/casora/scripts/casora-core.js', import.meta.url), 'utf8');
-const start = core.indexOf('(function () {\n  if (window._casoraNotify) return;');
+const core = fs.readFileSync(new URL('../../custom_components/hestara/scripts/hestara-core.js', import.meta.url), 'utf8');
+const start = core.indexOf('(function () {\n  if (window._hestaraNotify) return;');
 assert.ok(start > 0, 'notify module found');
 const mod = core.slice(start, core.indexOf('\n})();', start) + 6)
   .replace('    open: open,', '    open: open, _hide: hideRows, _hideAll: hideAll,');
@@ -27,7 +27,7 @@ const hass = { callWS: (m) => Promise.resolve(m.type === 'logbook/get_events' ? 
   entities: {}, devices: {}, areas: {}, locale: { time_format: '24' } };
 Object.defineProperty(hass, 'states', { get: () => states });
 
-const store = { casora_notify_read_v1: String(Date.now() - 60 * 60000) };
+const store = { hestara_notify_read_v1: String(Date.now() - 60 * 60000) };
 globalThis.window = globalThis;
 globalThis.localStorage = { getItem: (k) => store[k] ?? null, setItem: (k, v) => { store[k] = String(v); }, removeItem: (k) => { delete store[k]; } };
 globalThis.document = {
@@ -38,27 +38,27 @@ globalThis.document = {
 globalThis.addEventListener = () => {};
 globalThis.dispatchEvent = () => true;
 globalThis.setInterval = () => 0;
-window.casoraSecurityIcon = () => 'shield_alarm';
+window.hestaraSecurityIcon = () => 'shield_alarm';
 loadSaverClock(window);
 const hm = (d) => String(d.getHours()).padStart(2, '0') + ':' + String(d.getMinutes()).padStart(2, '0');
-window.casoraClockText = (h, use12, d) => hm(d);
+window.hestaraClockText = (h, use12, d) => hm(d);
 const realTimeout = globalThis.setTimeout;
 // A page load: a fresh module on the same localStorage.
 const load = () => {
-  delete window._casoraNotify;
+  delete window._hestaraNotify;
   globalThis.setTimeout = () => 0;
   try { new Function(mod)(); } finally { globalThis.setTimeout = realTimeout; }
-  return window._casoraNotify;
+  return window._hestaraNotify;
 };
 let N = load();
 const tick = () => new Promise((r) => realTimeout(r, 5));
-const W = () => Number(store.casora_notify_read_v1);
-const ended = (eid) => N.rows.filter((r) => String(r.id).startsWith('casora:ended:' + eid + '@'));
+const W = () => Number(store.hestara_notify_read_v1);
+const ended = (eid) => N.rows.filter((r) => String(r.id).startsWith('hestara:ended:' + eid + '@'));
 
 // Smoke: on 4 minutes ago, the bell sees it live.
 states['binary_sensor.smoke'] = smoke('on', 4);
 await N.refresh();
-assert.ok(N.rows.some((r) => r.id === 'casora:safety:binary_sensor.smoke'), 'live smoke row');
+assert.ok(N.rows.some((r) => r.id === 'hestara:safety:binary_sensor.smoke'), 'live smoke row');
 assert.equal(ended('binary_sensor.smoke').length, 0, 'while the alarm lasts: no ended row');
 // A restart while it lasts does not end it.
 states['binary_sensor.smoke'] = smoke('unavailable', 0);
@@ -71,7 +71,7 @@ await tick();
 // Over now, after the bell was read.
 states['binary_sensor.smoke'] = smoke('off', 0);
 await N.refresh();
-assert.ok(!N.rows.some((r) => r.id === 'casora:safety:binary_sensor.smoke'), 'live row gone');
+assert.ok(!N.rows.some((r) => r.id === 'hestara:safety:binary_sensor.smoke'), 'live row gone');
 let e = ended('binary_sensor.smoke');
 assert.equal(e.length, 1, 'ended alarm stays');
 const from = hm(new Date(Date.now() - 4 * 60000)), to = hm(new Date(Date.parse(states['binary_sensor.smoke'].last_changed)));
@@ -116,7 +116,7 @@ states['alarm_control_panel.home'] = panel('triggered', 0);
 const tOn = Date.parse(states['alarm_control_panel.home'].last_changed) / 1000;
 logbook = [{ entity_id: 'alarm_control_panel.home', state: 'triggered', when: tOn }];
 await N.refresh();
-assert.ok(N.rows.some((r) => r.id === 'casora:alarm:alarm_control_panel.home'), 'live alarm row');
+assert.ok(N.rows.some((r) => r.id === 'hestara:alarm:alarm_control_panel.home'), 'live alarm row');
 await tick();
 states['alarm_control_panel.home'] = panel('disarmed', 0);
 logbook = [...logbook, { entity_id: 'alarm_control_panel.home', state: 'disarmed', when: Date.now() / 1000 }];

@@ -8,7 +8,7 @@
 import fs from 'node:fs';
 import assert from 'node:assert/strict';
 
-const src = fs.readFileSync(new URL('../../custom_components/casora/panel/casora-panel.js', import.meta.url), 'utf8');
+const src = fs.readFileSync(new URL('../../custom_components/hestara/panel/hestara-panel.js', import.meta.url), 'utf8');
 function grab(re) {
   const m = re.exec(src);
   assert.ok(m, 'nicht gefunden: ' + re);
@@ -19,15 +19,15 @@ const deriveEnergyRooms = new Function(grab(/^function deriveEnergyRooms\(/m) + 
 
 // Das Versionen-Modul mit einem Mini-window laden; extractAny liest hier schon fertige Zustände.
 const window = {
-  __casoraPanelInternals: { extractAny: (cfg) => JSON.parse(JSON.stringify(cfg)), deriveEnergyRooms },
+  __hestaraPanelInternals: { extractAny: (cfg) => JSON.parse(JSON.stringify(cfg)), deriveEnergyRooms },
 };
 const customElements = { whenDefined: () => new Promise(() => {}) };
-const vsrc = fs.readFileSync(new URL('../../custom_components/casora/panel/casora-panel-versions.js', import.meta.url), 'utf8');
+const vsrc = fs.readFileSync(new URL('../../custom_components/hestara/panel/hestara-panel-versions.js', import.meta.url), 'utf8');
 new Function('window', 'customElements', vsrc)(window, customElements);
-const V = window.__casoraVersionsInternals;
+const V = window.__hestaraVersionsInternals;
 assert.ok(V && V.summarize, 'Versionen-Bausteine fehlen');
 
-const tile = (name, entity) => ({ type: 'custom:button-card', template: ['casora_light'], entity, name });
+const tile = (name, entity) => ({ type: 'custom:button-card', template: ['hestara_light'], entity, name });
 const room = (path, name, variables, tiles) => ({ path, name, variables: variables || {}, tiles: tiles || [] });
 const state = (rooms) => ({ compact: { rooms } });
 const clone = (x) => JSON.parse(JSON.stringify(x));
@@ -39,11 +39,11 @@ const base = state([
   room('flur', 'Flur', {}, [tile('Decke', 'light.f1')]),
 ]);
 
-// (a) Speichern so nachstellen, wie _save es tut: abgeleitete Badges + casora_ui_managed.
+// (a) Speichern so nachstellen, wie _save es tut: abgeleitete Badges + hestara_ui_managed.
 const saved = (st) => {
   const out = clone(st);
   deriveEnergyRooms(out.compact.rooms);
-  out.compact.rooms.forEach((r) => { r.variables.casora_ui_managed = true; });
+  out.compact.rooms.forEach((r) => { r.variables.hestara_ui_managed = true; });
   return out;
 };
 
@@ -77,7 +77,7 @@ const saved = (st) => {
   const sum = [V.summarize(base, saved(s1), null, null, false),
     V.summarize(saved(s1), saved(s2), null, null, false),
     V.summarize(saved(s2), saved(s3), null, null, false)];
-  // Neueste zuerst, wie casora/versions/list sie liefert; ts als ISO-Text mit Zeitzone.
+  // Neueste zuerst, wie hestara/versions/list sie liefert; ts als ISO-Text mit Zeitzone.
   const list = [
     { id: '3', ts: '2026-10-03T11:57:09.100000+02:00', kind: 'save', summary: sum[2] },
     { id: '2', ts: '2026-10-03T11:57:05.200000+02:00', kind: 'save', summary: sum[1] },
@@ -115,10 +115,10 @@ const saved = (st) => {
 }
 
 // Das Festhalten nach dem Speichern wird abgewartet (sonst kann das nächste Speichern dazwischenkommen).
-assert.match(vsrc, /await this\._hass\.callWS\(\{ type: "casora\/versions\/snap", url_path, mobile_url, kind: "save", summary \}\)/,
+assert.match(vsrc, /await this\._hass\.callWS\(\{ type: "hestara\/versions\/snap", url_path, mobile_url, kind: "save", summary \}\)/,
   'Snap nach dem Speichern muss abgewartet werden');
 // Lange Zusammenfassungen werden nicht mitten im JSON abgeschnitten.
-const py = fs.readFileSync(new URL('../../custom_components/casora/versions.py', import.meta.url), 'utf8');
+const py = fs.readFileSync(new URL('../../custom_components/hestara/versions.py', import.meta.url), 'utf8');
 assert.ok(/SUMMARY_MAX = (\d+)/.exec(py) && Number(/SUMMARY_MAX = (\d+)/.exec(py)[1]) >= 2000, 'Zusammenfassung darf lang sein');
 
 // Benannte und angeheftete Stände (06.10.2026): nie in eine Gruppe, angeheftete oben,
@@ -154,7 +154,7 @@ assert.ok(/SUMMARY_MAX = (\d+)/.exec(py) && Number(/SUMMARY_MAX = (\d+)/.exec(py
 }
 // V-06: Was beim Wiederherstellen verloren geht (Änderungen vom Stand bis jetzt, Klartext der Änderungsliste).
 {
-  new Function('window', fs.readFileSync(new URL('../../custom_components/casora/panel/casora-panel-b-mehr.js', import.meta.url), 'utf8'))(window);
+  new Function('window', fs.readFileSync(new URL('../../custom_components/hestara/panel/hestara-panel-b-mehr.js', import.meta.url), 'utf8'))(window);
   const then = clone(base);
   const now = clone(base);
   now.compact.rooms[1].name = 'Kochecke';

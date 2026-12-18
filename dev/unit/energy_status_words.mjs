@@ -4,10 +4,10 @@
 import fs from 'node:fs';
 import assert from 'node:assert/strict';
 
-const src = fs.readFileSync(new URL('../../custom_components/casora/scripts/local/05-weich-mehr.js', import.meta.url), 'utf8');
+const src = fs.readFileSync(new URL('../../custom_components/hestara/scripts/local/05-weich-mehr.js', import.meta.url), 'utf8');
 globalThis.window = globalThis;
 new Function(src)();
-const E = window._casoraSoftEnergy;
+const E = window._hestaraSoftEnergy;
 assert.equal(typeof E.statusWords, 'function', 'statusWords');
 
 const st = (o) => Object.fromEntries(Object.entries(o).map(([id, s]) => [id, { entity_id: id, state: String(s), attributes: { unit_of_measurement: 'W' } }]));
@@ -45,10 +45,10 @@ assert.ok(/n\.w == null && n\.off \? 'Offline'/.test(src), 'flow writes „Offli
 assert.equal(E.flowValues(F, st({ 'sensor.home': 513, 'sensor.solar': 0, 'sensor.grid': 513, 'sensor.chg': 0, 'sensor.dis': 0 })).gridOff, false);
 
 // v3 layout: a status line field on top (lifted into the head), so the frame never falls back to „513 W“.
-assert.ok(/f3\.hero = \{ card: secCard\(w3, 'return window\._casoraSoftEnergy \? window\._casoraSoftEnergy\.status3\(/.test(src), 'status line field');
+assert.ok(/f3\.hero = \{ card: secCard\(w3, 'return window\._hestaraSoftEnergy \? window\._hestaraSoftEnergy\.status3\(/.test(src), 'status line field');
 assert.ok(/layout\(\{ fields: f3, top: \['hero'\]/.test(src), 'status line on top');
-// Label: energy popups get the room, else „Zuhause“ (casora-core roomLabelOf).
-const core = fs.readFileSync(new URL('../../custom_components/casora/scripts/casora-core.js', import.meta.url), 'utf8');
+// Label: energy popups get the room, else „Zuhause“ (hestara-core roomLabelOf).
+const core = fs.readFileSync(new URL('../../custom_components/hestara/scripts/hestara-core.js', import.meta.url), 'utf8');
 assert.ok(/return er \|\| placeRoomOf\(src\) \|\| 'Zuhause';/.test(core), 'energy label: room of the sensor, else the room the badge sits in, else Zuhause');
 console.log('energy_status_words: ok');
 process.exit(0);

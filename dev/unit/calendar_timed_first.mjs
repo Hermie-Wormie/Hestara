@@ -1,7 +1,7 @@
 // Timed first: the Agenda tile shows a running timed event, then the next timed event today, then a running
 // all-day event, then the next event. Off (default, or a plain text filter): the order of Upstream's state rule.
-// @deckt: custom_components/casora/scripts/local/06-kalender.js#K.next,K.tile
-// @deckt: custom_components/casora/scripts/local/06a-kalender-filter.js#casoraCalendarTimedFirst
+// @deckt: custom_components/hestara/scripts/local/06-kalender.js#K.next,K.tile
+// @deckt: custom_components/hestara/scripts/local/06a-kalender-filter.js#hestaraCalendarTimedFirst
 import fs from 'node:fs';
 import vm from 'node:vm';
 import assert from 'node:assert/strict';
@@ -9,7 +9,7 @@ import { loadCalendars } from './lib/calendars_block.mjs';
 import { loadDayWordIn } from './lib/day_word.mjs';
 import { loadCalendarWindowIn } from './lib/calendar_window.mjs';
 
-const read = (p) => fs.readFileSync(new URL(`../../custom_components/casora/scripts/local/${p}`, import.meta.url), 'utf8');
+const read = (p) => fs.readFileSync(new URL(`../../custom_components/hestara/scripts/local/${p}`, import.meta.url), 'utf8');
 
 // Mock clock: 13 Nov 2054, 10:00 local time.
 const now = new Date(2054, 10, 13, 10).getTime();
@@ -18,20 +18,20 @@ class ClockDate extends Date {
   static now() { return now; }
 }
 
-// One calendar module with the given saved settings. The tile reads the settings through window.casoraSettings.
+// One calendar module with the given saved settings. The tile reads the settings through window.hestaraSettings.
 function setup({ states, settings }) {
   const cals = Object.keys(states).map(entity => ({ entity }));
   const variables = { calendars: cals };
   const hass = { states, callApi: () => Promise.reject(new Error('no fetch in this test')) };
   const ha = { hass, shadowRoot: { querySelectorAll: () => [] } };
-  const win = { casoraSettings: () => settings, addEventListener() {} };
+  const win = { hestaraSettings: () => settings, addEventListener() {} };
   loadCalendars(win);
   const ctx = vm.createContext({ window: win, document: { querySelector: () => ha }, Date: ClockDate, setTimeout: () => 0, console });
   loadDayWordIn(ctx);
   loadCalendarWindowIn(ctx);
   vm.runInContext(read('06a-kalender-filter.js'), ctx);
   vm.runInContext(read('06-kalender.js'), ctx);
-  return { calendar: win._casoraCalendar, variables, states, win };
+  return { calendar: win._hestaraCalendar, variables, states, win };
 }
 
 const state = (on, message, start, end, allDay) => ({ state: on ? 'on' : 'off', attributes: { message, start_time: start, end_time: end, all_day: allDay } });
@@ -83,12 +83,12 @@ console.log('ok a plain text filter without the section means timed first off (u
   const env = setup({ states, settings: offSettings });
   const draft = { calendar_options: { timed_first: true } };
   assert.equal(env.calendar.tile(states, variables), 'Heute · Ganztag', 'draft on, not saved: tile unchanged');
-  env.win.casoraSettings = () => draft;
+  env.win.hestaraSettings = () => draft;
   assert.equal(env.calendar.tile(states, variables), 'Heute 15:00 · Zahnarzt', 'saved on: tile shows the timed event');
 }
 console.log('ok the tile follows the saved setting only');
 
-// The tile pick (K.next) and the shared rule (casoraCalendarNext, as the Studio preview calls it) give the same event,
+// The tile pick (K.next) and the shared rule (hestaraCalendarNext, as the Studio preview calls it) give the same event,
 // switch on and off, on the same states.
 {
   const cases = [
@@ -105,7 +105,7 @@ console.log('ok the tile follows the saved setting only');
     for (const timedFirst of [true, false]) {
       const env = setup({ states: c.states, settings: timedFirst ? onSettings : offSettings });
       const tilePick = env.calendar.next(c.states, variables, null, null, timedFirst);
-      const sharedPick = env.win.casoraCalendarNext(c.states, variables.calendars, new Date(now), null, timedFirst);
+      const sharedPick = env.win.hestaraCalendarNext(c.states, variables.calendars, new Date(now), null, timedFirst);
       const want = timedFirst ? c.on : c.off;
       const name = (ev) => (ev ? ev.name : null);
       assert.equal(name(tilePick), want, `${c.name}, timed first ${timedFirst}: tile pick`);

@@ -1,4 +1,4 @@
-// @deckt: custom_components/casora/panel/casora-panel-settings.js#_csSaverPreview
+// @deckt: custom_components/hestara/panel/hestara-panel-settings.js#_csSaverPreview
 // The Studio's camera picker sits in the shared expander row, without switching away from rotation.
 import fs from 'node:fs';
 import vm from 'node:vm';
@@ -38,7 +38,7 @@ class Element {
   get textContent() { return this.text || this.children.map((child) => child.textContent).join(''); }
   click() { this.onclick?.(); }
 }
-const read = (path) => fs.readFileSync(new URL('../../custom_components/casora/' + path, import.meta.url), 'utf8');
+const read = (path) => fs.readFileSync(new URL('../../custom_components/hestara/' + path, import.meta.url), 'utf8');
 class Panel {
   // The chips read the field's list: the real field of the Studio.
   _fieldFor() { return kindField; }
@@ -54,10 +54,10 @@ const context = vm.createContext({
 context.window = context;
 vm.runInContext(read('scripts/local/00-finder.js'), context);
 vm.runInContext(read('scripts/local/46-screensaver.js'), context);
-context._casoraSaver.mount = () => ({ update() {}, destroy() {} });
-vm.runInContext(read('panel/casora-panel-settings.js'), context);
+context._hestaraSaver.mount = () => ({ update() {}, destroy() {} });
+vm.runInContext(read('panel/hestara-panel-settings.js'), context);
 // The shared expander row (.adv > .advsum) comes from the Studio's fold code.
-vm.runInContext(read('panel/casora-panel-b-ux.js'), context);
+vm.runInContext(read('panel/hestara-panel-b-ux.js'), context);
 await new Promise((resolve) => setImmediate(resolve));
 function nodes(root) { return [root, ...root.children.flatMap(nodes)]; }
 // The shared row around the camera list, its closed grey line and its bold word.
@@ -65,8 +65,8 @@ const fold = (root) => nodes(root).find((node) => node.classes().includes('adv')
   && nodes(node).some((n) => n.classes().includes('advsum') && n.children[0]?.textContent === 'Choose cameras'));
 const head = (root) => fold(root).children.find((node) => node.classes().includes('advsum'));
 const grey = (root) => nodes(head(root)).find((node) => node.classes().includes('uxsum')).textContent;
-const cameraList = (root) => nodes(root).find((node) => node.dataset.key === 'casora_screensaver_cameras');
-const rotationRow = (root) => nodes(root).find((node) => node.dataset.key === 'casora_screensaver_mix')
+const cameraList = (root) => nodes(root).find((node) => node.dataset.key === 'hestara_screensaver_cameras');
+const rotationRow = (root) => nodes(root).find((node) => node.dataset.key === 'hestara_screensaver_mix')
   ?.children.flatMap(nodes).find((node) => node.dataset.id === 'kameras');
 const isOpen = (root) => fold(root).classes().includes('open');
 
@@ -89,8 +89,8 @@ function render(variables = {}) {
 
 for (const [name, variables] of [
   ['default rotation', {}],
-  ['explicit rotation', { casora_screensaver_kind: 'mix', casora_screensaver_mix: ['wort', 'kameras'] }],
-  ['cameras only', { casora_screensaver_kind: 'kameras' }],
+  ['explicit rotation', { hestara_screensaver_kind: 'mix', hestara_screensaver_mix: ['wort', 'kameras'] }],
+  ['cameras only', { hestara_screensaver_kind: 'kameras' }],
 ]) {
   const { panel, root } = render(variables);
   assert.ok(fold(root), name + ' wraps the cameras in the shared row');
@@ -99,7 +99,7 @@ for (const [name, variables] of [
   assert.equal(isOpen(root), false, name + ' starts closed');
   assert.equal(head(root).getAttribute('aria-expanded'), 'false');
   assert.equal(grey(root), 'Automatic', name + ' shows the current choice in the grey line');
-  if (variables.casora_screensaver_kind === 'kameras') {
+  if (variables.hestara_screensaver_kind === 'kameras') {
     const lists = nodes(root).find((node) => node.className === 'cs-saver-lists');
     const chips = nodes(root).find((node) => node.className === 'cs-saver-chips');
     assert.equal(fold(root).parentElement, lists, 'single-mode row is below the mode choices');
@@ -124,36 +124,36 @@ for (const [name, variables] of [
   assert.equal(panel.dirtyCalls, 0, 'opening and closing does not mark settings dirty');
 }
 for (const variables of [
-  { casora_screensaver_mix: ['wort'] },
-  { casora_screensaver_kind: 'wort' },
+  { hestara_screensaver_mix: ['wort'] },
+  { hestara_screensaver_kind: 'wort' },
 ]) {
   const { root } = render(variables);
   assert.equal(fold(root), undefined, 'no camera row when Cameras is not active');
   assert.equal(cameraList(root), undefined, 'no camera picker when Cameras is not active');
 }
 {
-  const { panel, root } = render({ casora_screensaver_cameras: ['camera.example_door'] });
+  const { panel, root } = render({ hestara_screensaver_cameras: ['camera.example_door'] });
   assert.equal(grey(root), '1 camera', 'one picked camera is counted');
   rotationRow(root).click();
   assert.equal(fold(root), undefined, 'excluding Cameras hides the row and picker');
   assert.equal(cameraList(root), undefined);
   rotationRow(root).click();
   assert.ok(fold(root), 'including Cameras restores the row');
-  assert.deepEqual(Array.from(panel._state.compact.rooms[0].variables.casora_screensaver_cameras),
+  assert.deepEqual(Array.from(panel._state.compact.rooms[0].variables.hestara_screensaver_cameras),
     ['camera.example_door'], 'rotation inclusion does not clear camera choices');
 }
 {
-  const { root } = render({ casora_screensaver_cameras: ['camera.example_door', 'camera.gone'] });
+  const { root } = render({ hestara_screensaver_cameras: ['camera.example_door', 'camera.gone'] });
   assert.equal(grey(root), '1 camera', 'a stored camera that no longer exists is not counted');
 }
 {
-  const { panel, root } = render({ casora_screensaver_cameras: ['camera.example_door'] });
+  const { panel, root } = render({ hestara_screensaver_cameras: ['camera.example_door'] });
   head(root).click();
   nodes(cameraList(root)).find((node) => node.dataset.id === 'auto').click();
-  assert.equal(panel._state.compact.rooms[0].variables.casora_screensaver_cameras, undefined,
+  assert.equal(panel._state.compact.rooms[0].variables.hestara_screensaver_cameras, undefined,
     'Automatic restores the existing default selection');
   assert.equal(panel.dirtyCalls, 1, 'camera selection is a settings draft change');
-  assert.equal(panel._state.compact.rooms[0].variables.casora_screensaver_kind, undefined,
+  assert.equal(panel._state.compact.rooms[0].variables.hestara_screensaver_kind, undefined,
     'choosing cameras keeps rotation mode');
   assert.equal(isOpen(root), true, 'selection keeps the row open');
   assert.equal(grey(root), 'Automatic');
@@ -175,14 +175,14 @@ for (const variables of [
   assert.equal(root.rootNode.activeElement, elsewhere, 'a redraw does not steal unrelated focus');
 }
 {
-  const { panel, root } = render({ casora_screensaver_cameras: ['camera.example_door'] });
+  const { panel, root } = render({ hestara_screensaver_cameras: ['camera.example_door'] });
   head(root).click();
   nodes(root).find((node) => node.dataset.kind === 'kameras').click();
-  assert.equal(panel._state.compact.rooms[0].variables.casora_screensaver_kind, 'kameras');
+  assert.equal(panel._state.compact.rooms[0].variables.hestara_screensaver_kind, 'kameras');
   assert.equal(grey(root), '1 camera');
   nodes(root).find((node) => node.dataset.kind === 'mix').click();
-  assert.equal(panel._state.compact.rooms[0].variables.casora_screensaver_kind, undefined);
-  assert.deepEqual(Array.from(panel._state.compact.rooms[0].variables.casora_screensaver_cameras),
+  assert.equal(panel._state.compact.rooms[0].variables.hestara_screensaver_kind, undefined);
+  assert.deepEqual(Array.from(panel._state.compact.rooms[0].variables.hestara_screensaver_cameras),
     ['camera.example_door'], 'switching modes retains camera choices');
 }
 {

@@ -2,11 +2,11 @@
 //   node dev/unit/zurueck_ohne_schleier.mjs
 // The back arrow set _sel to null but left _group on "tiles": _focusPreview kept the preview dimmed with nothing
 // selected, through a dashboard switch and „Verwerfen“. Same rule as removing the selected tile (r160 ds-10).
-// @deckt: casora-panel.js#_popRow,_focusPreview
+// @deckt: hestara-panel.js#_popRow,_focusPreview
 import fs from 'node:fs';
 import assert from 'node:assert/strict';
 
-const src = fs.readFileSync(new URL('../../custom_components/casora/panel/casora-panel.js', import.meta.url), 'utf8');
+const src = fs.readFileSync(new URL('../../custom_components/hestara/panel/hestara-panel.js', import.meta.url), 'utf8');
 const a = src.indexOf('\n  _popRow() {');
 const body = src.slice(a, src.indexOf('\n  }\n', a) + 4).trim();
 const popRow = new Function('GROUPS', 'return { ' + body.replace(/^_popRow/, 'f: function') + ' }.f;')([{ id: 'rooms' }, { id: 'tiles' }]);

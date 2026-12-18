@@ -1,11 +1,11 @@
-// @deckt: custom_components/casora/scripts/local/18-ziele.js#openMeasure,_casoraZiele
+// @deckt: custom_components/hestara/scripts/local/18-ziele.js#openMeasure,_hestaraZiele
 // #399: a doorbell's motion and person sensors (both motion class) opened sensor pages titled only „Doorbell“. The
 // title keeps the sensor's own name when its device has more than one motion-class sensor (Z.motionSiblings);
 // a device with one motion sensor keeps the device as title (r530). Browser check: r399_doorbell_sensor_titles.
 import fs from 'node:fs';
 import assert from 'node:assert/strict';
 
-const src = fs.readFileSync(new URL('../../custom_components/casora/scripts/local/18-ziele.js', import.meta.url), 'utf8');
+const src = fs.readFileSync(new URL('../../custom_components/hestara/scripts/local/18-ziele.js', import.meta.url), 'utf8');
 const a = src.indexOf('  var MOTION_DC = /^(motion|occupancy|presence)$/;');
 const b = src.indexOf('  Z.motionSiblings = function (h, id) {');
 assert.ok(a > 0 && b > a, 'Z.motionSiblings is defined in 18-ziele.js');

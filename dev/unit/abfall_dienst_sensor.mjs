@@ -3,7 +3,7 @@
 // before, November was filled while the text beside it said „Nicht dran“ (sensor off). The Studio greys the month chips
 // out while a sensor is picked. Without a sensor everything stays as it was.
 //   node dev/unit/abfall_dienst_sensor.mjs
-// @deckt: custom_components/casora/scripts/local/00-finder.js#waste dashboards/casora/button_card_templates.json#casora_trash custom_components/casora/panel/casora-panel-personal.js
+// @deckt: custom_components/hestara/scripts/local/00-finder.js#waste dashboards/hestara/button_card_templates.json#hestara_trash custom_components/hestara/panel/hestara-panel-personal.js
 import fs from 'node:fs';
 import assert from 'node:assert/strict';
 
@@ -13,11 +13,11 @@ globalThis.document = { querySelector: () => null, createElement: () => ({}) };
 globalThis.addEventListener = () => {};
 globalThis.setTimeout = () => 0;
 globalThis.fetch = () => Promise.reject(new Error('offline'));
-new Function(read('custom_components/casora/scripts/local/00-finder.js'))();
-const D = window.casoraDevice;
-const T = JSON.parse(read('dashboards/casora/button_card_templates.json'));
+new Function(read('custom_components/hestara/scripts/local/00-finder.js'))();
+const D = window.hestaraDevice;
+const T = JSON.parse(read('dashboards/hestara/button_card_templates.json'));
 const body = (s) => s.trim().replace(/^\[\[\[/, '').replace(/\]\]\]$/, '');
-const popup = new Function('states', 'entity', 'user', 'hass', 'variables', 'html', body(T.casora_trash.tap_action.casora_popup.content));
+const popup = new Function('states', 'entity', 'user', 'hass', 'variables', 'html', body(T.hestara_trash.tap_action.hestara_popup.content));
 
 const now = new Date().getMonth() + 1;
 const other = (now % 12) + 1;
@@ -30,8 +30,8 @@ const hassWith = (dutyState) => {
 // Months: this one and the next; the sensor may say otherwise.
 const vars = (sensor) => Object.assign({ trash_sensors: [BIN], trash_duty_months: [now, other] }, sensor ? { trash_duty_entity: DUTY } : {});
 const dutyOf = (hass, v) => {
-  window._casoraUI = { tokens: {}, esc: String, hero: () => '', group: () => '' };
-  try { return popup(hass.states, null, {}, hass, v, null).cards[0].custom_fields.duty; } finally { delete window._casoraUI; }
+  window._hestaraUI = { tokens: {}, esc: String, hero: () => '', group: () => '' };
+  try { return popup(hass.states, null, {}, hass, v, null).cards[0].custom_fields.duty; } finally { delete window._hestaraUI; }
 };
 const cells = (html) => [...html.matchAll(/class="tr-mc([^"]*)"/g)].map((m) => m[1]);
 
@@ -67,10 +67,10 @@ const cells = (html) => [...html.matchAll(/class="tr-mc([^"]*)"/g)].map((m) => m
 
 // Studio: the month chips are greyed out (disabled) while a sensor is picked, with a note why.
 {
-  const src = read('custom_components/casora/panel/casora-panel-personal.js');
+  const src = read('custom_components/hestara/panel/hestara-panel-personal.js');
   assert.ok(/b\.disabled = bySensor/.test(src), 'chips disabled with a sensor');
   assert.ok(/bySensor \? "The sensor decides" : "Months you put the bins out"/.test(src), 'note why');
-  const de = JSON.parse(read('custom_components/casora/translations/panel/de.json')).exact;
+  const de = JSON.parse(read('custom_components/hestara/translations/panel/de.json')).exact;
   assert.ok(de['The sensor decides'], 'translated');
 }
 console.log('abfall_dienst_sensor: ok');

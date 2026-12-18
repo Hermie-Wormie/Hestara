@@ -1,24 +1,24 @@
 // @zustand: arbeit
 // @parallel: ui
-// @deckt: custom_components/casora/scripts/local/20-energie-fokus.js#build,sec,stage3,span,setSpan,chartCfg,spanHtml,pickSpan
+// @deckt: custom_components/hestara/scripts/local/20-energie-fokus.js#build,sec,stage3,span,setSpan,chartCfg,spanHtml,pickSpan
 // Issue #195: the energy sub-pages showed fixed ranges (solar/house 4 h, grid/battery 24 h), so grid and solar could not be
 // compared over the same time. Under the stage's chart a switch „4 Std. / 24 Std.“: each page opens on its old range
 // until it is tapped, then the choice holds for all energy pages for the session. Desktop (click) and tablet (finger,
 // touchend). The Home badge gets the mock house's solar and grid sensors as sub-badges only in the browser (setConfig).
-import { open, casoraDashboard, dashboard, check, need, finish, usePage } from './lib.mjs';
+import { open, hestaraDashboard, dashboard, check, need, finish, usePage } from './lib.mjs';
 
 const SOLAR = 'sensor.testsolarbank_solarleistung', GRID = 'sensor.teststromzaehler_leistung';
-const dash = await casoraDashboard((d) => (d.config.views || []).length > 1);
-await need('Casora dashboard', dash);
-for (const [tag, o] of [['Desktop', { width: 1440, height: 900, theme: 'Casora' }], ['Tablet', { width: 1180, height: 820, touch: true, theme: 'Casora' }]]) {
+const dash = await hestaraDashboard((d) => (d.config.views || []).length > 1);
+await need('Hestara dashboard', dash);
+for (const [tag, o] of [['Desktop', { width: 1440, height: 900, theme: 'Hestara' }], ['Tablet', { width: 1180, height: 820, touch: true, theme: 'Hestara' }]]) {
   const { page, browser } = await open(o);
   usePage(page);
   await dashboard(page, dash.url + '/home', 3);
   const set = await page.evaluate(([solar, grid]) => {
     const h = document.querySelector('home-assistant').hass;
     if (!h.states[solar] || !h.states[grid]) return 'no mock solar/grid sensors';
-    const el = window.__pierce('button-card').find((b) => [].concat(b._config?.template || []).includes('casora_room') && b.getBoundingClientRect().width > 0)
-      || window.__pierce('button-card').find((b) => [].concat(b._config?.template || []).includes('casora_room'));
+    const el = window.__pierce('button-card').find((b) => [].concat(b._config?.template || []).includes('hestara_room') && b.getBoundingClientRect().width > 0)
+      || window.__pierce('button-card').find((b) => [].concat(b._config?.template || []).includes('hestara_room'));
     if (!el) return 'no room card';
     const cfg = JSON.parse(JSON.stringify(el._config));
     Object.keys(cfg.variables || {}).forEach((k) => { if (/^energy_(entity|popup_focus|label)_\d+$/.test(k)) delete cfg.variables[k]; });
@@ -30,26 +30,26 @@ for (const [tag, o] of [['Desktop', { width: 1440, height: 900, theme: 'Casora' 
   const tapAt = async (q, wait = 2800) => { if (o.touch) await page.touchscreen.tap(q.x, q.y); else await page.mouse.click(q.x, q.y); await page.waitForTimeout(wait); };
   const at = (t) => page.evaluate((t) => { const b = window.__pierce('button-card').find((x) => [].concat(x._config?.template || []).includes(t) && x.getBoundingClientRect().width > 20);
     if (!b) return null; b.scrollIntoView({ block: 'center', inline: 'center' }); const r = b.getBoundingClientRect(); return { x: r.x + r.width / 2, y: r.y + r.height / 2 }; }, t);
-  const g = await at('casora_badge_energy_group');
+  const g = await at('hestara_badge_energy_group');
   await need(tag + ': energy badge', g);
   await tapAt(g);
-  if (await page.evaluate(() => !!(window.casoraPopup && window.casoraPopup.surface))) { await page.evaluate(() => window.casoraPopup.close()); await page.waitForTimeout(900); }
-  const sub = (i) => page.evaluate((i) => { const b = window.__pierce('button-card').filter((x) => [].concat(x._config?.template || []).includes('casora_badge_energy') && x.getBoundingClientRect().width > 20)[i];
+  if (await page.evaluate(() => !!(window.hestaraPopup && window.hestaraPopup.surface))) { await page.evaluate(() => window.hestaraPopup.close()); await page.waitForTimeout(900); }
+  const sub = (i) => page.evaluate((i) => { const b = window.__pierce('button-card').filter((x) => [].concat(x._config?.template || []).includes('hestara_badge_energy') && x.getBoundingClientRect().width > 20)[i];
     if (!b) return null; b.scrollIntoView({ block: 'center', inline: 'center' }); const r = b.getBoundingClientRect(); return { x: r.x + r.width / 2, y: r.y + r.height / 2 }; }, i);
   // What the open page shows: the chosen segment, the range of the mounted chart and whether it drew a line.
   const read = () => page.evaluate(() => {
-    const s = window.casoraPopup && window.casoraPopup.surface;
-    const st = s ? window.__pierce('[data-casora-stage="S6"]', s).find((n) => n.getBoundingClientRect().height > 0) : null;
-    const segs = st ? window.__pierce('[data-casora-efspan]', st).filter((n) => n.getBoundingClientRect().width > 0) : [];
-    const on = segs.filter((n) => n.classList.contains('on')).map((n) => n.getAttribute('data-casora-efspan'));
-    const c = st ? window.__pierce('casora-chart', st)[0] : null;
+    const s = window.hestaraPopup && window.hestaraPopup.surface;
+    const st = s ? window.__pierce('[data-hestara-stage="S6"]', s).find((n) => n.getBoundingClientRect().height > 0) : null;
+    const segs = st ? window.__pierce('[data-hestara-efspan]', st).filter((n) => n.getBoundingClientRect().width > 0) : [];
+    const on = segs.filter((n) => n.classList.contains('on')).map((n) => n.getAttribute('data-hestara-efspan'));
+    const c = st ? window.__pierce('hestara-chart', st)[0] : null;
     const lines = c && c.shadowRoot ? [...c.shadowRoot.querySelectorAll('path')].filter((x) => (x.getAttribute('d') || '').length > 20).length : 0;
-    const r = (sp) => { const n = segs.find((x) => x.getAttribute('data-casora-efspan') === sp); if (!n) return null; const b = n.getBoundingClientRect(); return { x: b.x + b.width / 2, y: b.y + b.height / 2, h: b.height }; };
+    const r = (sp) => { const n = segs.find((x) => x.getAttribute('data-hestara-efspan') === sp); if (!n) return null; const b = n.getBoundingClientRect(); return { x: b.x + b.width / 2, y: b.y + b.height / 2, h: b.height }; };
     return { open: !!s, segs: segs.length, on: on.join(','), chart: c && c._c ? c._c.span : null, lines, at4: r('4h'), at24: r('24h') };
   });
   const until = async (ok) => { let r = null; for (let k = 0; k < 25; k++) { r = await read(); if (ok(r)) break; await page.waitForTimeout(300); } return r; };
   const openSub = async (i) => { const q = await sub(i); await need(tag + ': sub-badge ' + (i + 1), q); await tapAt(q); };
-  const close = async () => { await page.evaluate(() => window.casoraPopup.close()); await page.waitForTimeout(900); };
+  const close = async () => { await page.evaluate(() => window.hestaraPopup.close()); await page.waitForTimeout(900); };
 
   // Solar opens on 4 h (as before), grid on 24 h.
   await openSub(0);

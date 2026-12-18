@@ -11,9 +11,9 @@
 import fs from 'node:fs';
 import { loadSaverClock } from './core_clock.mjs';
 
-const SCRIPTS = new URL('../../../custom_components/casora/scripts/', import.meta.url);
+const SCRIPTS = new URL('../../../custom_components/hestara/scripts/', import.meta.url);
 const read = (p) => fs.readFileSync(new URL(p, SCRIPTS), 'utf8');
-const TEMPLATES = JSON.parse(fs.readFileSync(new URL('../../../dashboards/casora/button_card_templates.json', import.meta.url), 'utf8'));
+const TEMPLATES = JSON.parse(fs.readFileSync(new URL('../../../dashboards/hestara/button_card_templates.json', import.meta.url), 'utf8'));
 
 // A stand-in that accepts any call and any property, answers an empty string when printed (for the parts of a popup a test does not look at).
 const sink = () => new Proxy(function () {}, { get: (t, k) => (k === Symbol.toPrimitive ? () => '' : sink()), apply: () => sink() });
@@ -25,14 +25,14 @@ export function loadSeitBuilders() {
     static now() { return clock.now; }
   }
   const root = { querySelector: (q) => (q === 'home-assistant' ? { get hass() { return clock.hass; } } : null), addEventListener() {} };
-  // casoraDayWord is core's ("Heute", "Morgen", else null: the caller falls back to the weekday name).
-  const win = { casoraLocale: () => clock.locale, casoraTr: (s) => s, casoraDayWord: (n) => (n === 0 ? 'Heute' : n === 1 ? 'Morgen' : null), addEventListener() {}, innerWidth: 1200 };
-  loadSaverClock(win, { document: root });   // casora-time.js, reading the root hass from clock.hass
+  // hestaraDayWord is core's ("Heute", "Morgen", else null: the caller falls back to the weekday name).
+  const win = { hestaraLocale: () => clock.locale, hestaraTr: (s) => s, hestaraDayWord: (n) => (n === 0 ? 'Heute' : n === 1 ? 'Morgen' : null), addEventListener() {}, innerWidth: 1200 };
+  loadSaverClock(win, { document: root });   // hestara-time.js, reading the root hass from clock.hass
   const run = (file, ...extra) => new Function('window', 'document', 'Date', 'customElements', read(file))(win, root, FakeDate, undefined, ...extra);
   const runLocal = (file) => { try { run('local/' + file); } catch (e) { if (!/00-finder|07-weich/.test(file)) throw e; } };   // 07: the rest needs a DOM
-  run('casora-chart.js');
+  run('hestara-chart.js');
   ['00-finder.js', '07-weich-spezial.js', '13-schloss.js', '15-person.js', '26-haustier.js', '18-ziele.js', '48-energie-verlauf.js', '50-smart-meter.js', '51-smart-heating.js'].forEach(runLocal);
-  const PET = win._casoraPet, AL = win._casoraAlarmSoft, P = win._casoraPerson, L = win._casoraLockView, Z = win._casoraZiele, SM = win._casoraSmartMeter, S = win._casoraShc;
+  const PET = win._hestaraPet, AL = win._hestaraAlarmSoft, P = win._hestaraPerson, L = win._hestaraLockView, Z = win._hestaraZiele, SM = win._hestaraSmartMeter, S = win._hestaraShc;
 
   // Capture what the builders hand to the UI kit.
   const got = { lines: [], stages: [], rows: [], groups: [] };
@@ -43,7 +43,7 @@ export function loadSeitBuilders() {
     v3: () => true, esc: (t) => String(t), soft: () => true, tokens: {},
     row: new Proxy({}, { get: (t, k) => (k === 'next' ? (o) => { got.rows.push(o); return ''; } : sink()) }),
   };
-  win._casoraUI = new Proxy(ui, { get: (t, k) => (k in t ? t[k] : sink()) });
+  win._hestaraUI = new Proxy(ui, { get: (t, k) => (k in t ? t[k] : sink()) });
   const lastLine = () => got.lines.splice(0).pop();
 
   // Template popups: the code between [[[ and ]]], run like button-card does, against stubs.
@@ -62,7 +62,7 @@ export function loadSeitBuilders() {
       const v = val.variables && typeof val.variables === 'object' ? val.variables : vars;
       Object.values(val).forEach((x) => walk(x, v, depth + 1));
     };
-    walk(TEMPLATES[name].tap_action.casora_popup.content, variables, 0);
+    walk(TEMPLATES[name].tap_action.hestara_popup.content, variables, 0);
   };
   const iso = (ms) => new Date(ms).toISOString();
   const ago = (ms) => (clock.now - ms) / 60000;
@@ -102,22 +102,22 @@ export function loadSeitBuilders() {
     },
     media: (ms) => {
       const entity = { entity_id: 'sensor.game_account', state: 'online', last_changed: iso(ms), attributes: { friendly_name: 'Account' } };
-      popup('casora_media', { entity, states: { [entity.entity_id]: entity }, hass: { states: { [entity.entity_id]: entity }, entities: {}, devices: {} }, variables: { v3: true, game: 'Game' } });
+      popup('hestara_media', { entity, states: { [entity.entity_id]: entity }, hass: { states: { [entity.entity_id]: entity }, entities: {}, devices: {} }, variables: { v3: true, game: 'Game' } });
       const html = got.stages.splice(0).pop().controls;
       return (html.match(/Account(?: · [^<]*?)? · (seit [^<]*)</) || [])[1] || null;
     },
     switchRow: (ms) => {
       const entity = { entity_id: 'switch.lamp', state: 'on', last_changed: iso(ms), attributes: { friendly_name: 'Lamp' } };
       const states = { [entity.entity_id]: entity };
-      popup('casora_switch', { entity, states, hass: { states, entities: {}, devices: {}, language: 'de' }, variables: {} });
+      popup('hestara_switch', { entity, states, hass: { states, entities: {}, devices: {}, language: 'de' }, variables: {} });
       const row = got.rows.splice(0).find((r) => r.icon === 'mdi:history');
       return row && row.value !== '—' ? row.value : null;
     },
     contacts: (ms) => {
       const entity = { entity_id: 'binary_sensor.door', state: 'on', last_changed: iso(ms), attributes: { friendly_name: 'Door', device_class: 'door' } };
       const states = { [entity.entity_id]: entity };
-      win.casoraContactsStage = () => '';
-      popup('casora_popup_contacts', { states, hass: { states, entities: {}, devices: {}, areas: {}, language: 'de' }, variables: {} });
+      win.hestaraContactsStage = () => '';
+      popup('hestara_popup_contacts', { states, hass: { states, entities: {}, devices: {}, areas: {}, language: 'de' }, variables: {} });
       const l = got.lines.splice(0).pop();
       return l && l[1].find((x) => /^seit /.test(x)) || null;
     },
@@ -129,14 +129,14 @@ export function loadSeitBuilders() {
     // The person (and pet) visit list, one visit from ms to ms + endAfter (null: still there): [day label, time, "bis" text].
     visit: (ms, endAfter = 20 * 60000) => {
       const end = endAfter == null ? null : ms + endAfter;
-      const html = P.lastHtml(win._casoraUI, [{ state: 'home', start: ms, end }], 'person.someone', clock.now);
+      const html = P.lastHtml(win._hestaraUI, [{ state: 'home', start: ms, end }], 'person.someone', clock.now);
       const m = html.match(/tabular-nums;padding-top:2px;white-space:nowrap;">(?:<div[^>]*>([^<]*)<\/div>)?([^<]*)<\/div>/);
       const until = (html.match(/<span>(bis [^<]*|jetzt hier)<\/span>/) || [])[1] || null;
       return m ? [m[1] || '', m[2], until] : null;
     },
     // Several visits (newest first) for the day grouping: the day label ('' when none) and time of each.
     visits: (list) => {
-      const html = P.lastHtml(win._casoraUI, list.map(([start, end]) => ({ state: 'home', start, end })), 'person.someone', clock.now);
+      const html = P.lastHtml(win._hestaraUI, list.map(([start, end]) => ({ state: 'home', start, end })), 'person.someone', clock.now);
       return [...html.matchAll(/tabular-nums;padding-top:2px;white-space:nowrap;">(?:<div[^>]*>([^<]*)<\/div>)?([^<]*)<\/div>/g)].map((m) => [m[1] || '', m[2]]);
     },
     // The lock popup's "Heute" list with one event at ms: its time, or null when the list does not show it.
@@ -165,7 +165,7 @@ export function loadSeitBuilders() {
         levels: { eco: 17, comfort: 21, home: 20 } } };
       got.groups.length = 0;
       const html = String(S.sec('plan', id, { [id]: st }, { states: { [id]: st } }, null));
-      const row = html.split('data-casora-mi="shc-day:climate.room|').slice(1).map((x) => x.match(/^(\d)[^]*?left:calc\(([\d.]+)% - 1px\)/)).find((m) => m && !/shc-day/.test(m[0]));
+      const row = html.split('data-hestara-mi="shc-day:climate.room|').slice(1).map((x) => x.match(/^(\d)[^]*?left:calc\(([\d.]+)% - 1px\)/)).find((m) => m && !/shc-day/.test(m[0]));
       const slots = got.groups.map(([rows]) => rows).find((r) => r.some((x) => x.label && /^\d\d:\d\d–/.test(x.label))) || [];
       const active = slots.find((x) => x.active);
       return { weekday: row ? +row[1] : null, nowMinute: row ? Math.round(+row[2] * 14.4) : null, active: active ? active.label : null };

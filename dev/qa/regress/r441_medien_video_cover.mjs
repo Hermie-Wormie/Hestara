@@ -1,12 +1,12 @@
 // @zustand: arbeit
 // @parallel: ui
 // Owner wish (01.11.2026, phone, Apple TV playing a series in Prime Video): the media wheel showed a record with a
-// small round cover even for a film. Expected (Casora look, phone 390, light and dark): video (series, film, TV app)
+// small round cover even for a film. Expected (Hestara look, phone 390, light and dark): video (series, film, TV app)
 // → the cover fills the whole disc (same size as the record), no grooves, not turning; music → the turning record.
-import { open, usePage, dashboard, casoraDashboards, fakeStates, check, need, finish, shot } from './lib.mjs';
+import { open, usePage, dashboard, hestaraDashboards, fakeStates, check, need, finish, shot } from './lib.mjs';
 
-const all = await casoraDashboards();
-const hasTile = (v) => /"template":"casora_media"|"template":\["casora_media"/.test(JSON.stringify(v));
+const all = await hestaraDashboards();
+const hasTile = (v) => /"template":"hestara_media"|"template":\["hestara_media"/.test(JSON.stringify(v));
 const d = all.find((x) => x.mobile && (x.config.views || []).some(hasTile));
 await need('Handy-Dashboard mit Medien-Kachel', d, all.map((x) => x.url));
 const cover = (pg) => pg.evaluate(() => { const c = document.createElement('canvas'); c.width = 160; c.height = 90; const x = c.getContext('2d');
@@ -14,16 +14,16 @@ const cover = (pg) => pg.evaluate(() => { const c = document.createElement('canv
   x.fillStyle = '#f1faee'; x.fillRect(70, 30, 20, 30); return c.toDataURL('image/png'); });
 for (const dark of [false, true]) {
   const look = dark ? 'dunkel' : 'hell';
-  const { page } = await open({ width: 390, height: 844, mobile: true, safari: true, dark, theme: 'Casora' });
+  const { page } = await open({ width: 390, height: 844, mobile: true, safari: true, dark, theme: 'Hestara' });
   usePage(page);
   const views = d.config.views.map((v, i) => [v, v.path || String(i)]);
   const mv = views.find(([v]) => hasTile(v)) || views[0];
   await dashboard(page, d.url + '/' + mv[1], 3);
-  await page.evaluate(() => window.dispatchEvent(new CustomEvent('ll-custom', { detail: { casora_filter: 'media' } })));
+  await page.evaluate(() => window.dispatchEvent(new CustomEvent('ll-custom', { detail: { hestara_filter: 'media' } })));
   await page.waitForTimeout(1500);
   const ent = await page.evaluate(() => {
     const h = document.querySelector('home-assistant').hass;
-    const b = window.__pierce('button-card').find((x) => [].concat((x._config || {}).template || []).includes('casora_media')
+    const b = window.__pierce('button-card').find((x) => [].concat((x._config || {}).template || []).includes('hestara_media')
       && x.getBoundingClientRect().width > 50 && /^media_player\./.test(x._config.entity || '') && h.states[x._config.entity]);
     return b ? b._config.entity : null;
   });
@@ -41,13 +41,13 @@ for (const dark of [false, true]) {
   await page.touchscreen.tap(pos.x, pos.y);
   await page.waitForTimeout(1500);
   await fakeStates(page, { [ent]: { state: 'playing', attributes: video } }, { sticky: true });
-  const disc = () => page.evaluate(() => { const s = window.casoraPopup && window.casoraPopup.surface; if (!s) return null;
+  const disc = () => page.evaluate(() => { const s = window.hestaraPopup && window.hestaraPopup.surface; if (!s) return null;
     const c = window.__pierce('.hui-dl-cover', s).find((x) => x.getBoundingClientRect().width > 0); if (!c) return null;
     const r = c.getBoundingClientRect(), img = c.querySelector('img'), ir = img && img.getBoundingClientRect();
     return { cls: c.className, w: Math.round(r.width), h: Math.round(r.height), anim: getComputedStyle(c).animationName,
       grooves: getComputedStyle(c, '::before').display, label: !!c.querySelector('.hui-dl-lbl'), imgW: ir ? Math.round(ir.width) : 0,
       fit: img ? getComputedStyle(img).objectFit : '', round: getComputedStyle(c).borderRadius }; });
-  await page.waitForFunction(() => { const s = window.casoraPopup && window.casoraPopup.surface; return s && window.__pierce('.hui-dl-cover', s).some((x) => x.getBoundingClientRect().width > 0); }, null, { timeout: 15000 }).catch(() => {});
+  await page.waitForFunction(() => { const s = window.hestaraPopup && window.hestaraPopup.surface; return s && window.__pierce('.hui-dl-cover', s).some((x) => x.getBoundingClientRect().width > 0); }, null, { timeout: 15000 }).catch(() => {});
   await page.waitForTimeout(800);
   const v = await disc();
   await shot('Handy ' + look + ' Video');
@@ -55,7 +55,7 @@ for (const dark of [false, true]) {
   await check(look + ': Video → Cover füllt die Scheibe', /\bvideo\b/.test(v.cls) && !v.label && Math.abs(v.imgW - v.w) <= 1 && v.fit === 'cover', v);
   await check(look + ': Video → keine Rillen, dreht nicht', v.grooves === 'none' && (v.anim === 'none' || !v.anim), v);
   await fakeStates(page, { [ent]: { state: 'playing', attributes: music } }, { sticky: true });
-  await page.waitForFunction(() => { const s = window.casoraPopup && window.casoraPopup.surface; return s && window.__pierce('.hui-dl-cover.spin', s).length > 0; }, null, { timeout: 10000 }).catch(() => {});
+  await page.waitForFunction(() => { const s = window.hestaraPopup && window.hestaraPopup.surface; return s && window.__pierce('.hui-dl-cover.spin', s).length > 0; }, null, { timeout: 10000 }).catch(() => {});
   await page.waitForTimeout(600);
   const m = await disc();
   await shot('Handy ' + look + ' Musik');

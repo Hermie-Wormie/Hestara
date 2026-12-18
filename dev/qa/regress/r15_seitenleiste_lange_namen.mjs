@@ -3,10 +3,10 @@
 // („Wohnzimmer mit Galerie und Leseecke“, „Schlafzimmer Dachgeschoss“) hart abgeschnitten,
 // der Inhalt ragte über den Rand der Leiste. Erwartet: einzeilig mit „…“, voller Name als
 // title, die Seitenleiste läuft nicht quer über.
-import { open, casoraDashboard, studio, check, need, finish } from './lib.mjs';
+import { open, hestaraDashboard, studio, check, need, finish } from './lib.mjs';
 
-const dash = await casoraDashboard((d) => (d.config.views || []).some((v) => String(v.title || '').length >= 24));
-await need('Casora-Dashboard mit langen Raumnamen', dash);
+const dash = await hestaraDashboard((d) => (d.config.views || []).some((v) => String(v.title || '').length >= 24));
+await need('Hestara-Dashboard mit langen Raumnamen', dash);
 // Die Seitenleiste mit der Raumliste gibt es nur im bisherigen Studio (A); das neue (B) ist Standard.
 const { page } = await open({ width: 1440, height: 900, studio: 'a' });
 await studio(page, dash.url);

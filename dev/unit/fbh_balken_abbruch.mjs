@@ -3,7 +3,7 @@
 //   node dev/unit/fbh_balken_abbruch.mjs
 import fs from 'node:fs';
 import assert from 'node:assert/strict';
-const src = fs.readFileSync(new URL('../../custom_components/casora/scripts/local/03-popups.js', import.meta.url), 'utf8');
+const src = fs.readFileSync(new URL('../../custom_components/hestara/scripts/local/03-popups.js', import.meta.url), 'utf8');
 const a = src.indexOf('  /* ── Eingaben: Raum antippen → Raum-Popup; Temperaturbalken tippen/ziehen ── */');
 const b = src.indexOf("  window.addEventListener('mouseup', function () { barEnd(); }, true);", a);
 assert.ok(a > 0 && b > a, 'Balken-Block gefunden');

@@ -23,17 +23,17 @@ const hass = {
 };
 const window = {};
 globalThis.document = { querySelector: (s) => (s === 'home-assistant' ? { hass } : null) };
-new Function('window', 'document', read('custom_components/casora/scripts/local/00-finder.js'))(window, globalThis.document);
+new Function('window', 'document', read('custom_components/hestara/scripts/local/00-finder.js'))(window, globalThis.document);
 
-const src = read('custom_components/casora/scripts/local/02-devices.js');
+const src = read('custom_components/hestara/scripts/local/02-devices.js');
 const str = (states, e) => { const s = e && states[e] && states[e].state; return !s || ['unknown', 'unavailable', 'none', 'off'].includes(s) ? null : s; };
 const num = (states, e) => { const v = e && states[e] ? parseFloat(states[e].state) : NaN; return Number.isFinite(v) ? v : null; };
-window._casoraLaundry = { util: { str, num, DIM: {}, f: (v) => String(v), dur: (m) => m + ' Min.' }, fetch: () => {} };
+window._hestaraLaundry = { util: { str, num, DIM: {}, f: (v) => String(v), dur: (m) => m + ' Min.' }, fetch: () => {} };
 let stageOpts = null;
 const esc = (x) => String(x).replace(/[&<>"]/g, (c) => '&#' + c.charCodeAt(0) + ';');
-window._casoraUI = { esc, tokens: { ink: '#fff', ink3: '#888', font: 'x' }, stage: (k, o) => { stageOpts = o; return ''; }, hero: () => '' };
-new Function('window', 'document', cut(src, '// ── Robot vacuum (casora_vacuum', '// ── Notifications'))(window, globalThis.document);
-const V = window._casoraVac;
+window._hestaraUI = { esc, tokens: { ink: '#fff', ink3: '#888', font: 'x' }, stage: (k, o) => { stageOpts = o; return ''; }, hero: () => '' };
+new Function('window', 'document', cut(src, '// ── Robot vacuum (hestara_vacuum', '// ── Notifications'))(window, globalThis.document);
+const V = window._hestaraVac;
 
 // The room word.
 assert.equal(V.roomsWord(['Küche']), 'Küche');
@@ -79,7 +79,7 @@ assert.ok(/class="hv-go"[^>]*>Küche \+ Bad saugen</.test(h), 'two rooms: both n
 
 // Every language has the hint.
 for (const l of ['en', 'es', 'fr', 'it', 'nl', 'pl', 'pt', 'nb']) {
-  const ex = JSON.parse(read('custom_components/casora/translations/dashboard/phrases/' + l + '.json')).exact;
+  const ex = JSON.parse(read('custom_components/hestara/translations/dashboard/phrases/' + l + '.json')).exact;
   assert.ok(ex['Räume antippen'], l + ': Räume antippen');
 }
 

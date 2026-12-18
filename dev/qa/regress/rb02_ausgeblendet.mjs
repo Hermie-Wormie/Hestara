@@ -4,17 +4,17 @@
 // Eine ausgeschaltete Kachel steht als gestrichelter Platzhalter in der Reihe und in der Liste
 // „N ausgeblendet“ unter der Vorschau; ein Klick darauf öffnet ihren Editor. In der Liste
 // „Inhalt“ haben Badges und Kacheln ihren Schalter in der Zeile. Es wird nichts gespeichert.
-import { open, studio, casoraDashboard, check, need, finish } from './lib.mjs';
+import { open, studio, hestaraDashboard, check, need, finish } from './lib.mjs';
 
-const dash = await casoraDashboard();
-await need('Casora-Dashboard', dash);
+const dash = await hestaraDashboard();
+await need('Hestara-Dashboard', dash);
 const { page } = await open({ width: 1440, height: 900, dark: false, studio: 'b' });
 await studio(page, dash.url);
 const H = (fn, a) => page.evaluate(fn, a);
 
 // Raum mit mindestens zwei sichtbaren Kacheln, Liste „Inhalt“ offen, Kacheln aufgeklappt.
 const pick = await H(async () => {
-  const p = window.__panel(), I = window.__casoraPanelInternals;
+  const p = window.__panel(), I = window.__hestaraPanelInternals;
   const rooms = p._state.compact.rooms;
   const ri = rooms.findIndex((r) => !I.isHomeRoom(r, rooms) && (r.tiles || []).filter((t) => (t.variables || {}).enabled !== false).length >= 2);
   if (ri < 0) return null;

@@ -1,4 +1,4 @@
-// Desktop room bar (casora-nav): every casora-nav card (one per view) looked for ha-app-layout with a walk through
+// Desktop room bar (hestara-nav): every hestara-nav card (one per view) looked for ha-app-layout with a walk through
 // every shadow root of the page, on load and on each room change. HA no longer has ha-app-layout, so each walk
 // ended at document.body (~875 querySelectorAll('*') per walk on the test house's desktop dashboard).
 // Expected: one walk per dashboard (hui-root), the same host as before, a new walk once hui-root or the host changed.
@@ -6,9 +6,9 @@
 import fs from 'node:fs';
 import assert from 'node:assert/strict';
 
-const core = fs.readFileSync(new URL('../../custom_components/casora/scripts/casora-core.js', import.meta.url), 'utf8');
+const core = fs.readFileSync(new URL('../../custom_components/hestara/scripts/hestara-core.js', import.meta.url), 'utf8');
 const a = core.indexOf('  function walkFind(root, selector, out, depth) {');
-const b = core.indexOf('  class CasoraNav extends HTMLElement {', a);
+const b = core.indexOf('  class HestaraNav extends HTMLElement {', a);
 assert.ok(a > 0 && b > a, 'walkFind … persistentHost found');
 
 // Made-up page: home-assistant → home-assistant-main → partial-panel-resolver ha-panel-lovelace → hui-root,
@@ -47,7 +47,7 @@ const document = {
 };
 const persistentHost = new Function('document', core.slice(a, b) + '\nreturn persistentHost;')(document);
 
-// 1. Load: several casora-nav adopt the bar – one walk, the host stays document.body.
+// 1. Load: several hestara-nav adopt the bar – one walk, the host stays document.body.
 for (let i = 0; i < 6; i++) assert.equal(persistentHost(), body, 'no ha-app-layout: document.body');
 const perWalk = star;
 assert.ok(perWalk > 50, 'the first call walks the page');

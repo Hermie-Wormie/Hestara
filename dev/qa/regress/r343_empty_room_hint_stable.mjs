@@ -1,26 +1,26 @@
 // @zustand: arbeit
 // @parallel: allein
-// @deckt: custom_components/casora/scripts/smart-row.js#_updateWrapperVisibility,_emptyHintShown,_init,casora-smart-row
+// @deckt: custom_components/hestara/scripts/smart-row.js#_updateWrapperVisibility,_emptyHintShown,_init,hestara-smart-row
 // Owner report (26.10.60): a new room without devices (no HA area of that name) showed the pill
 // "+ Noch keine Geräte – im Studio hinzufügen" at the bottom of the room view on the desktop, and the pill flickered.
-// Cause: casora-smart-row showed the row on every state change (_updateWrapperVisibility › show) and its sweep
+// Cause: hestara-smart-row showed the row on every state change (_updateWrapperVisibility › show) and its sweep
 // 500 ms later hid the whole row again, because a row without tiles has no visible wrapper.
 // Steps through the Studio: add the room "Kinderzimmer" (no HA area), save, open the room on the desktop (light),
 // then 20 s with a state change every 700 ms. Expected: the hint stays visible the whole time and is never
 // re-created or hidden. Writes the desktop dashboard (test HA only) and restores it.
-import { open, studio, casoraDashboard, dashboard, check, need, finish, usePage, atFinish } from './lib.mjs';
+import { open, studio, hestaraDashboard, dashboard, check, need, finish, usePage, atFinish } from './lib.mjs';
 import { ws } from '../ws.mjs';
 
 const ROOM = 'Kinderzimmer';
-const dash = await casoraDashboard((d) => (d.config.views || []).length > 1);
-await need('Casora dashboard', dash);
+const dash = await hestaraDashboard((d) => (d.config.views || []).length > 1);
+await need('Hestara dashboard', dash);
 const cfgOf = async (u) => { const c = await ws(); try { return await c.cmd({ type: 'lovelace/config', url_path: u }); } finally { c.close(); } };
 const saveCfg = async (u, cfg) => { const c = await ws(); try { await c.cmd({ type: 'lovelace/config/save', url_path: u, config: cfg }); } finally { c.close(); } };
 const urls = [dash.url].concat(dash.phone ? [dash.phone.url] : []);
 const saved0 = {};
 for (const u of urls) saved0[u] = await cfgOf(u);
 atFinish(async () => { for (const u of urls) await saveCfg(u, saved0[u]); });
-const shotDir = process.env.CASORA_OUT || '/tmp/casora-qa';
+const shotDir = process.env.HESTARA_OUT || '/tmp/hestara-qa';
 
 const c = await ws();
 const areas = await c.cmd({ type: 'config/area_registry/list' });
@@ -55,7 +55,7 @@ try {
 
   await dashboard(pg, dash.url + '/' + path, 2);
   // Wait for the hint, then watch it: identity, visibility of hint and row, DOM replacements.
-  const found = await pg.waitForFunction(() => window.__pierce('casora-smart-row').some((r) => {
+  const found = await pg.waitForFunction(() => window.__pierce('hestara-smart-row').some((r) => {
     const h = r.shadowRoot && r.shadowRoot.querySelector('.empty-hint');
     return h && h.getClientRects().length && h.getBoundingClientRect().width > 0;
   }), null, { timeout: 20000 }).then(() => true).catch(() => false);
@@ -63,7 +63,7 @@ try {
   await need('Desktop: the empty room shows the hint', found);
 
   const res = await H(() => new Promise((resolve) => {
-    const row = window.__pierce('casora-smart-row').find((r) => r.shadowRoot && r.shadowRoot.querySelector('.empty-hint'));
+    const row = window.__pierce('hestara-smart-row').find((r) => r.shadowRoot && r.shadowRoot.querySelector('.empty-hint'));
     const first = row.shadowRoot.querySelector('.empty-hint');
     const box = first.parentNode;
     let removed = 0, hostStyle = 0, hidden = 0, replaced = 0, samples = 0;

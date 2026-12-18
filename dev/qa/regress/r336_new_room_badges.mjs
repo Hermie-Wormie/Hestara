@@ -1,27 +1,27 @@
 // @zustand: arbeit
 // @parallel: allein
-// @deckt: custom_components/casora/panel/casora-panel.js custom_components/casora/scripts/casora-core.js
+// @deckt: custom_components/hestara/panel/hestara-panel.js custom_components/hestara/scripts/hestara-core.js
 // Issue #57: a room added in the Studio showed only its own badges on the desktop, none of the switched-on built-in
 // badges, and on the phone no badges at all. Cause: a new room started without the devices of its HA area (a new
-// dashboard gets them, casoraBasis.fillBadges), and the phone room page laid out its badge row only for built-in
-// badges (casoraPhoneRoom._any ignored custom_badges).
+// dashboard gets them, hestaraBasis.fillBadges), and the phone room page laid out its badge row only for built-in
+// badges (hestaraPhoneRoom._any ignored custom_badges).
 // Steps as reported, through the Studio: add the room "Garten" (an HA area with lights), add an own badge from a
 // device, save. Expected: the Studio filled the room's lights by itself; the desktop room header shows the Lights
 // badge and the own badge after it; the phone room page shows both. Then a room in the reported state (only an own
 // badge, saved without devices): the phone shows its own badge, and the Studio fills its devices on load.
 // Writes both dashboards (test HA only) and restores them.
-import { open, studio, casoraDashboard, dashboard, check, need, finish, usePage, atFinish } from './lib.mjs';
+import { open, studio, hestaraDashboard, dashboard, check, need, finish, usePage, atFinish } from './lib.mjs';
 import { ws } from '../ws.mjs';
 
-const dash = await casoraDashboard((d) => (d.config.views || []).length > 1);
-await need('Casora dashboard with its phone counterpart', dash && dash.phone);
+const dash = await hestaraDashboard((d) => (d.config.views || []).length > 1);
+await need('Hestara dashboard with its phone counterpart', dash && dash.phone);
 const URLS = [dash.url, dash.phone.url];
 const cfgOf = async (u) => { const c = await ws(); try { return await c.cmd({ type: 'lovelace/config', url_path: u }); } finally { c.close(); } };
 const saveCfg = async (u, cfg) => { const c = await ws(); try { await c.cmd({ type: 'lovelace/config/save', url_path: u, config: cfg }); } finally { c.close(); } };
 const saved0 = {};
 for (const u of URLS) saved0[u] = await cfgOf(u);
 atFinish(async () => { for (const u of URLS) await saveCfg(u, saved0[u]); });
-const shotDir = process.env.CASORA_OUT || '/tmp/casora-qa';
+const shotDir = process.env.HESTARA_OUT || '/tmp/hestara-qa';
 
 const AREA = 'Garten';
 // Dashboards made from the whole house (t03's test-neu, qa-arbeit) already have the room: take it out
@@ -35,26 +35,26 @@ await need('Test house has the HA area "Garten" with lights and no room of that 
 
 // Badges in the room header (desktop) / on the phone room page.
 const deskBadges = (pg) => pg.evaluate(() => {
-  const room = window.__pierce('button-card').find((b) => [].concat((b._config || {}).template || []).includes('casora_room') && b.getBoundingClientRect().width > 0);
+  const room = window.__pierce('button-card').find((b) => [].concat((b._config || {}).template || []).includes('hestara_room') && b.getBoundingClientRect().width > 0);
   const row = room && room.shadowRoot.querySelector('#badges');
   if (!row) return null;
   const r = row.getBoundingClientRect();
   return window.__pierce('button-card').filter((x) => {
     const t = [].concat((x._config || {}).template || []).join(',');
     const q = x.getBoundingClientRect();
-    return /^casora_badge_/.test(t) && q.width > 0 && q.y >= r.y - 4 && q.bottom <= r.bottom + 4;
+    return /^hestara_badge_/.test(t) && q.width > 0 && q.y >= r.y - 4 && q.bottom <= r.bottom + 4;
   }).map((x) => ({ t: [].concat(x._config.template).join(','), x: Math.round(x.getBoundingClientRect().x),
     text: (x.shadowRoot.querySelector('ha-card') || {}).innerText?.replace(/\s+/g, ' ').trim() || '' }));
 });
 const phoneBadges = (pg) => pg.evaluate(() => {
-  const chips = window.__pierce('button-card').find((b) => [].concat((b._config || {}).template || []).includes('casora_mobile_sensor_chips'));
+  const chips = window.__pierce('button-card').find((b) => [].concat((b._config || {}).template || []).includes('hestara_mobile_sensor_chips'));
   const row = chips && chips.shadowRoot.querySelector('#rooms_row');
   if (!row || getComputedStyle(row).display === 'none') return [];
   const r = row.getBoundingClientRect();
   return window.__pierce('button-card').filter((x) => {
     const t = [].concat((x._config || {}).template || []).join(',');
     const q = x.getBoundingClientRect();
-    return /^casora_badge_/.test(t) && q.width > 0 && q.y >= r.y - 4 && q.bottom <= r.bottom + 4;
+    return /^hestara_badge_/.test(t) && q.width > 0 && q.y >= r.y - 4 && q.bottom <= r.bottom + 4;
   }).map((x) => ({ t: [].concat(x._config.template).join(','),
     text: (x.shadowRoot.querySelector('ha-card') || {}).innerText?.replace(/\s+/g, ' ').trim() || '' }));
 });
@@ -62,9 +62,9 @@ const phoneRoom = async (key, until) => {
   const ph = await open({ width: 393, height: 852, mobile: true, dark: true });
   usePage(ph.page);
   await dashboard(ph.page, dash.phone.url + '/home', 2);
-  await ph.page.evaluate(() => window.casoraPhoneRoom && window.casoraPhoneRoom.refresh && window.casoraPhoneRoom.refresh());
+  await ph.page.evaluate(() => window.hestaraPhoneRoom && window.hestaraPhoneRoom.refresh && window.hestaraPhoneRoom.refresh());
   await ph.page.waitForTimeout(1500);
-  await ph.page.evaluate((k) => window._casoraFilter.set(k), key);
+  await ph.page.evaluate((k) => window._hestaraFilter.set(k), key);
   let list = [];
   for (let i = 0; i < 40; i++) {
     list = await phoneBadges(ph.page);
@@ -101,7 +101,7 @@ try {
   const vars = () => H(() => { const p = window.__panel(); const r = p._state.compact.rooms[p._room]; return { name: r.name, path: r.path, v: JSON.parse(JSON.stringify(r.variables)) }; });
   const a = await vars();
   const lights = Object.keys(a.v).filter((k) => /^light_entity_\d+$/.test(k)).map((k) => a.v[k]);
-  await check('New room: the Studio filled the lights of its HA area', a.name === AREA && lights.length > 0 && a.v.casora_badges_auto === true, a.v);
+  await check('New room: the Studio filled the lights of its HA area', a.name === AREA && lights.length > 0 && a.v.hestara_badges_auto === true, a.v);
 
   // Own badge: "Add badge" › "From a device" › pick a light that is not on the Lights badge.
   await H(() => { const p = window.__panel(); p._select({ group: 'badges', key: 'Own badges', label: 'Own badges' }); });
@@ -137,31 +137,31 @@ try {
   let dl = [];
   for (let i = 0; i < 40; i++) {
     dl = (await deskBadges(pg)) || [];
-    if (dl.some((x) => /casora_badge_custom/.test(x.t)) && dl.some((x) => /casora_badge_light_group/.test(x.t))) break;
+    if (dl.some((x) => /hestara_badge_custom/.test(x.t)) && dl.some((x) => /hestara_badge_light_group/.test(x.t))) break;
     await pg.waitForTimeout(400);
   }
   await pg.screenshot({ path: shotDir + '/r335_desktop.png' });
-  const lg = dl.find((x) => /casora_badge_light_group/.test(x.t));
-  const cb = dl.find((x) => /casora_badge_custom/.test(x.t));
+  const lg = dl.find((x) => /hestara_badge_light_group/.test(x.t));
+  const cb = dl.find((x) => /hestara_badge_custom/.test(x.t));
   await check('Desktop: built-in Lights badge in the new room', !!lg, dl);
   await check('Desktop: own badge in the new room, after the built-in ones', !!cb && !!lg && cb.x > lg.x, dl);
 
   // Phone: the room page shows both.
   const key = 'room_' + AREA.toLowerCase().replace(/[^a-z0-9]+/g, '');
-  const p1 = await phoneRoom(key, (l) => l.some((x) => /casora_badge_custom/.test(x.t)) && l.some((x) => /casora_badge_light_group/.test(x.t)));
+  const p1 = await phoneRoom(key, (l) => l.some((x) => /hestara_badge_custom/.test(x.t)) && l.some((x) => /hestara_badge_light_group/.test(x.t)));
   await p1.page.screenshot({ path: shotDir + '/r335_phone.png' });
-  await check('Phone: Lights badge on the new room page', p1.list.some((x) => /casora_badge_light_group/.test(x.t)), p1.list);
-  await check('Phone: own badge on the new room page', p1.list.some((x) => /casora_badge_custom/.test(x.t)), p1.list);
+  await check('Phone: Lights badge on the new room page', p1.list.some((x) => /hestara_badge_light_group/.test(x.t)), p1.list);
+  await check('Phone: own badge on the new room page', p1.list.some((x) => /hestara_badge_custom/.test(x.t)), p1.list);
 
   // ── 2. A room in the reported state: only an own badge, no devices ─────────
   const d = await cfgOf(dash.url);
   const view = d.views.find((v) => v.path === b.path);
   const V = view.cards[0].variables;
-  Object.keys(V).forEach((k) => { if (/^(light_|climate_entity_|temp_sensor_|humidity_sensor|quality_sensor|security_|media_player_|energy_|casora_badges_auto|casora_energy_auto)/.test(k)) delete V[k]; });
+  Object.keys(V).forEach((k) => { if (/^(light_|climate_entity_|temp_sensor_|humidity_sensor|quality_sensor|security_|media_player_|energy_|hestara_badges_auto|hestara_energy_auto)/.test(k)) delete V[k]; });
   await saveCfg(dash.url, d);
-  const p2 = await phoneRoom(key, (l) => l.some((x) => /casora_badge_custom/.test(x.t)));
+  const p2 = await phoneRoom(key, (l) => l.some((x) => /hestara_badge_custom/.test(x.t)));
   await p2.page.screenshot({ path: shotDir + '/r335_phone_own_only.png' });
-  await check('Phone: a room with only an own badge shows its badge row', p2.list.length >= 1 && p2.list.every((x) => /casora_badge_custom/.test(x.t)), p2.list);
+  await check('Phone: a room with only an own badge shows its badge row', p2.list.length >= 1 && p2.list.every((x) => /hestara_badge_custom/.test(x.t)), p2.list);
 
   const o3 = await open({ width: 1600, height: 1000, dark: false });
   usePage(o3.page);
@@ -169,7 +169,7 @@ try {
   const re = await o3.page.evaluate((path) => { const p = window.__panel(); const r = p._state.compact.rooms.find((x) => x.path === path);
     return { dirty: p._isDirty(), v: r && r.variables }; }, b.path);
   await check('Studio load: the room without devices gets its area\'s lights (unsaved, one save fixes it)',
-    re.dirty && !!re.v && Object.keys(re.v).some((k) => /^light_entity_\d+$/.test(k)) && re.v.casora_badges_auto === true, re);
+    re.dirty && !!re.v && Object.keys(re.v).some((k) => /^light_entity_\d+$/.test(k)) && re.v.hestara_badges_auto === true, re);
 } catch (e) {
   await check('Run without abort', false, String(e && e.message || e).split('\n')[0]);
 }

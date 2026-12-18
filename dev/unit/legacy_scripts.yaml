@@ -1,7 +1,7 @@
-# The four scripts Casora up to 26.10.59 appended to scripts.yaml (custom_components/casora/helfer.yaml before
+# The four scripts Hestara up to 26.10.59 appended to scripts.yaml (custom_components/hestara/helfer.yaml before
 # d7e161ae, unchanged since 1.0.3). Test data for legacy_cleanup.py and dev/qa/regress/r332_legacy_cleanup.mjs.
-casora_restart_toggle:
-  alias: "Casora - Restart Toggle"
+hestara_restart_toggle:
+  alias: "Hestara - Restart Toggle"
   description: >
     One-button handler: first tap enters confirm mode, second tap
     restarts the device and shows a done state, tapping done dismisses it.
@@ -42,8 +42,8 @@ casora_restart_toggle:
             entity_id: "{{ helper_entity }}"
 
 # Lights - smart toggle
-casora_light_smart_toggle:
-  alias: "Casora - Smart Light Toggle"
+hestara_light_smart_toggle:
+  alias: "Hestara - Smart Light Toggle"
   description: >
     Saves the current light state before turning off.
     For light groups, snapshots each individual member so only
@@ -60,8 +60,8 @@ casora_light_smart_toggle:
   max: 5
   sequence:
     - variables:
-        scene_id: "casora_restore_{{ light_entity | replace('.', '_') }}"
-        scene_entity: "scene.casora_restore_{{ light_entity | replace('.', '_') }}"
+        scene_id: "hestara_restore_{{ light_entity | replace('.', '_') }}"
+        scene_entity: "scene.hestara_restore_{{ light_entity | replace('.', '_') }}"
     - choose:
         # Light is ON → snapshot current state then turn off
         - conditions:
@@ -95,8 +95,8 @@ casora_light_smart_toggle:
                 entity_id: "{{ light_entity }}"
 
 # Thermostat toggle
-casora_thermostat_overlay_toggle:
-  alias: "Casora - Thermostat Overlay Toggle"
+hestara_thermostat_overlay_toggle:
+  alias: "Hestara - Thermostat Overlay Toggle"
   description: >
     Debounced open/close/switch for the thermostat temperature controls
     overlay. Tapping a card opens its controls; tapping the same card again
@@ -113,30 +113,30 @@ casora_thermostat_overlay_toggle:
   sequence:
     - if:
         - condition: state
-          entity_id: input_boolean.casora_thermostat_overlay
+          entity_id: input_boolean.hestara_thermostat_overlay
           state: "on"
         - condition: template
-          value_template: "{{ states('input_text.casora_thermostat_active_entity') == thermostat_entity_id }}"
+          value_template: "{{ states('input_text.hestara_thermostat_active_entity') == thermostat_entity_id }}"
       then:
         - service: input_boolean.turn_off
           data:
-            entity_id: input_boolean.casora_thermostat_overlay
+            entity_id: input_boolean.hestara_thermostat_overlay
       else:
         - service: input_text.set_value
           data:
-            entity_id: input_text.casora_thermostat_active_entity
+            entity_id: input_text.hestara_thermostat_active_entity
             value: "{{ thermostat_entity_id }}"
         - service: input_boolean.turn_on
           data:
-            entity_id: input_boolean.casora_thermostat_overlay
+            entity_id: input_boolean.hestara_thermostat_overlay
     - delay:
         milliseconds: 400
 
 # Entity actions toggle
-casora_actions_overlay_toggle:
-  alias: "Casora - Entity Actions Overlay Toggle"
+hestara_actions_overlay_toggle:
+  alias: "Hestara - Entity Actions Overlay Toggle"
   description: >
-    Open/close/switch for the casora_entity_actions inline controls. Same
+    Open/close/switch for the hestara_entity_actions inline controls. Same
     shape as the thermostat overlay: the boolean alone cannot say WHICH
     card was tapped, so the companion input_text carries the entity and
     every visibility gate checks both.
@@ -148,21 +148,21 @@ casora_actions_overlay_toggle:
   sequence:
     - if:
         - condition: state
-          entity_id: input_boolean.casora_actions_overlay
+          entity_id: input_boolean.hestara_actions_overlay
           state: "on"
         - condition: template
-          value_template: "{{ states('input_text.casora_actions_active_entity') == actions_entity_id }}"
+          value_template: "{{ states('input_text.hestara_actions_active_entity') == actions_entity_id }}"
       then:
         - service: input_boolean.turn_off
           data:
-            entity_id: input_boolean.casora_actions_overlay
+            entity_id: input_boolean.hestara_actions_overlay
       else:
         - service: input_text.set_value
           data:
-            entity_id: input_text.casora_actions_active_entity
+            entity_id: input_text.hestara_actions_active_entity
             value: "{{ actions_entity_id }}"
         - service: input_boolean.turn_on
           data:
-            entity_id: input_boolean.casora_actions_overlay
+            entity_id: input_boolean.hestara_actions_overlay
     - delay:
         milliseconds: 400

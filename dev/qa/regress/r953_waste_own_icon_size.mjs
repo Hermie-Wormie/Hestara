@@ -1,24 +1,24 @@
 // @zustand: arbeit
 // @parallel: ui
-// @deckt: dashboards/casora/button_card_templates.json#casora_trash custom_components/casora/scripts/local/00-finder.js#waste
+// @deckt: dashboards/hestara/button_card_templates.json#hestara_trash custom_components/hestara/scripts/local/00-finder.js#waste
 // PR #366 (own bin types): the own icon of a bin type (mdi) filled the whole circle of the waste tile, while the
-// ready-made glyphs of all tiles take --casora-icon-mask-scale of it. Expected: the own icon as large as the glyph of
+// ready-made glyphs of all tiles take --hestara-icon-mask-scale of it. Expected: the own icon as large as the glyph of
 // a standard tile next to it, quiet and active (on duty, pickup tomorrow), on desktop and phone.
 // Made-up bin sensor and duty sensor (fakeStates, this browser only); the own bin type is set in this browser only.
 // R953_BILD=<dir>: pictures of the tile next to its neighbour (desktop quiet/active, phone active).
 import fs from 'node:fs';
 import path from 'node:path';
-import { open, casoraDashboards, dashboard, check, need, finish, usePage, fakeStates } from './lib.mjs';
+import { open, hestaraDashboards, dashboard, check, need, finish, usePage, fakeStates } from './lib.mjs';
 
-const all = await casoraDashboards();
+const all = await hestaraDashboards();
 const tileOf = (o) => {
   if (!o || typeof o !== 'object') return null;
-  if ([].concat(o.template || []).includes('casora_trash')) return o;
+  if ([].concat(o.template || []).includes('hestara_trash')) return o;
   for (const x of Object.values(o)) { const t = tileOf(x); if (t) return t; }
   return null;
 };
 const desk = all.find((d) => !d.mobile && !/importiert/.test(d.url) && tileOf(d.config));
-await need('Casora-Dashboard mit Abfall-Kachel', desk);
+await need('Hestara-Dashboard mit Abfall-Kachel', desk);
 const ymd = (n) => { const d = new Date(); d.setHours(0, 0, 0, 0); d.setDate(d.getDate() + n);
   return d.getFullYear() + '-' + String(d.getMonth() + 1).padStart(2, '0') + '-' + String(d.getDate()).padStart(2, '0'); };
 const TEX = 'sensor.qa_r953_textil', DUTY = 'binary_sensor.qa_r953_dienst';
@@ -29,7 +29,7 @@ const FAKE = {
 const BASE = JSON.parse(JSON.stringify(tileOf(desk.config)));
 const tileWith = (duty) => Object.assign({}, BASE, { variables: Object.assign({}, BASE.variables,
   { trash_sensors: { [TEX]: 'Textilsammlung' }, trash_duty_entity: duty ? DUTY : null, trash_duty_months: duty ? null : [] }) });
-const OWN = { list: [{ words: ['textil'], color: 'var(--casora-color-pink, #ff4d70)', icon: 'mdi:tshirt-crew' }] };
+const OWN = { list: [{ words: ['textil'], color: 'var(--hestara-color-pink, #ff4d70)', icon: 'mdi:tshirt-crew' }] };
 const DIR = process.env.R953_BILD;
 if (DIR) fs.mkdirSync(DIR, { recursive: true });
 
@@ -40,10 +40,10 @@ const measure = (pg, tile, id) => pg.evaluate(async ([tile, id]) => {
   window.__pierce('button-card').filter((b) => /^qa-r953-/.test(b.id)).forEach((b) => b.remove());
   const other = window.__pierce('button-card').find((b) => { const x = b.getBoundingClientRect();
     const img = b.shadowRoot && b.shadowRoot.querySelector('#img-cell img');
-    // A tile on the default glyph size (lights, locks and the car set their own --casora-icon-mask-scale).
-    const scale = img && getComputedStyle(img.parentNode).getPropertyValue('--casora-icon-mask-scale').trim();
+    // A tile on the default glyph size (lights, locks and the car set their own --hestara-icon-mask-scale).
+    const scale = img && getComputedStyle(img.parentNode).getPropertyValue('--hestara-icon-mask-scale').trim();
     return x.width > 100 && x.height > 50 && x.top > 60 && img && img.getBoundingClientRect().width > 0
-      && (scale === '' || scale === '60%') && ![].concat((b._config || {}).template || []).includes('casora_trash'); });
+      && (scale === '' || scale === '60%') && ![].concat((b._config || {}).template || []).includes('hestara_trash'); });
   if (!other) return null;
   const el = document.createElement('button-card');
   el.id = id;
@@ -55,7 +55,7 @@ const measure = (pg, tile, id) => pg.evaluate(async ([tile, id]) => {
   const svgOf = (n) => { if (!n) return null; if (String(n.tagName).toLowerCase() === 'svg') return n;
     for (const c of [...(n.shadowRoot ? n.shadowRoot.children : []), ...n.children]) { const s = svgOf(c); if (s) return s; } return null; };
   const sr = el.shadowRoot, cell = sr && sr.querySelector('#img-cell'), svg = svgOf(sr && sr.querySelector('#icon'));
-  const W = window.casoraDevice.waste(ha.hass, tile.variables);
+  const W = window.hestaraDevice.waste(ha.hass, tile.variables);
   const c = cell && cell.getBoundingClientRect(), s = svg && svg.getBoundingClientRect();
   const o = other.shadowRoot.querySelector('#img-cell img').getBoundingClientRect();
   return { icon: W.next && W.next.icon, active: !!(W.duty !== false && W.days != null && W.days <= 1),
@@ -81,12 +81,12 @@ const pic = async (pg, id, name) => {
 };
 const same = (m) => m && m.own && Math.abs(m.own - m.neighbour) <= 0.5 && m.centred;
 
-for (const [label, opts] of [['Desktop', { dark: false, theme: 'Casora', width: 1440, height: 900 }],
-  ['Handy', { dark: false, theme: 'Casora', width: 393, height: 852, mobile: true }]]) {
+for (const [label, opts] of [['Desktop', { dark: false, theme: 'Hestara', width: 1440, height: 900 }],
+  ['Handy', { dark: false, theme: 'Hestara', width: 393, height: 852, mobile: true }]]) {
   const o = await open(opts);
   usePage(o.page);
   await dashboard(o.page, desk.url, 3);
-  await o.page.evaluate((own) => { window.CASORA_SETTINGS = Object.assign({}, window.CASORA_SETTINGS, { bin_types: own }); }, OWN);
+  await o.page.evaluate((own) => { window.HESTARA_SETTINGS = Object.assign({}, window.HESTARA_SETTINGS, { bin_types: own }); }, OWN);
   await fakeStates(o.page, FAKE, { sticky: true });
   for (const duty of [false, true]) {
     const m = await measure(o.page, tileWith(duty), 'qa-r953-' + (duty ? 'on' : 'off'));

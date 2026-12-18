@@ -1,14 +1,14 @@
 // @zustand: arbeit
-// @parallel: allein   (creates qa-ebike as a copy of the Casora desktop dashboard, deleted at the end)
-// @deckt: custom_components/casora/scripts/local/03-popups.js#hassOf,fmtN,PLATFORMS,BIKE_KEYS,CODES,modeName,SPEC,scan,score,ofDev dev/casora_mock/ebike.py
+// @parallel: allein   (creates qa-ebike as a copy of the Hestara desktop dashboard, deleted at the end)
+// @deckt: custom_components/hestara/scripts/local/03-popups.js#hassOf,fmtN,PLATFORMS,BIKE_KEYS,CODES,modeName,SPEC,scan,score,ofDev dev/hestara_mock/ebike.py
 // Reported (forum, 24.10.2026): with the Bosch eBike integration 1.19 the e-bike tile and popup showed only
 // „Diebstahl: Nicht gemeldet“ and an empty „Nächster Service“ – in a German HA the entity ids read
 // sensor.<rad>_tage_seit_letzter_fahrt, the old prefix logic anchored on one English suffix and found just
-// the theft sensor. Expected: the bike is found by its device (test house: „Testrad“, dev/casora_mock/ebike.py),
+// the theft sensor. Expected: the bike is found by its device (test house: „Testrad“, dev/hestara_mock/ebike.py),
 // the tile shows the last ride, the popup fills odometer, service (days and km computed from the date entity
 // and the due odometer), range per mode with the assist modes, the last ride, theft and last location –
-// no „—“ anywhere and no note about the integration. Pictures: CASORA_OUT (tile, popup).
-import { open, casoraDashboard, dashboard, stable, check, need, finish, atFinish, shot } from './lib.mjs';
+// no „—“ anywhere and no note about the integration. Pictures: HESTARA_OUT (tile, popup).
+import { open, hestaraDashboard, dashboard, stable, check, need, finish, atFinish, shot } from './lib.mjs';
 import { ws } from '../ws.mjs';
 
 const KM = 'sensor.testrad_kilometerstand';
@@ -24,14 +24,14 @@ const [y, m, d] = st('date.testrad_service_due_date').state.split('-').map(Numbe
 const dueDays = Math.round((new Date(y, m - 1, d) - today) / 86400000);
 const since = Math.round(parseFloat(st('sensor.testrad_tage_seit_letzter_fahrt').state));
 
-// Copy of the Casora desktop dashboard with the e-bike tile first on the home page.
-const dash = await casoraDashboard((x) => x.url === 'qa-arbeit' || (x.config.views || []).some((v) => (v.cards || []).some((k) => k.type === 'custom:casora-smart-row')));
-await need('Casora desktop dashboard with a tile row on the home page', dash && dash.config.views && dash.config.views[0]);
+// Copy of the Hestara desktop dashboard with the e-bike tile first on the home page.
+const dash = await hestaraDashboard((x) => x.url === 'qa-arbeit' || (x.config.views || []).some((v) => (v.cards || []).some((k) => k.type === 'custom:hestara-smart-row')));
+await need('Hestara desktop dashboard with a tile row on the home page', dash && dash.config.views && dash.config.views[0]);
 const URL = 'qa-ebike';
 const D = JSON.parse(JSON.stringify(dash.config));
-const row = (view) => view && (view.cards || []).find((x) => x.type === 'custom:casora-smart-row');
+const row = (view) => view && (view.cards || []).find((x) => x.type === 'custom:hestara-smart-row');
 await need('tile row on the home page', row(D.views[0]));
-row(D.views[0]).cards.unshift({ type: 'custom:button-card', template: 'casora_ebike', name: 'Testrad', entity: KM, variables: { icon: 'ebike', size: 'auto' } });
+row(D.views[0]).cards.unshift({ type: 'custom:button-card', template: 'hestara_ebike', name: 'Testrad', entity: KM, variables: { icon: 'ebike', size: 'auto' } });
 const c = await ws();
 const list = await c.cmd({ type: 'lovelace/dashboards/list' });
 if (!list.some((x) => x.url_path === URL)) await c.cmd({ type: 'lovelace/dashboards/create', url_path: URL, title: 'QA E-Bike', mode: 'storage', show_in_sidebar: false, require_admin: false });
@@ -46,13 +46,13 @@ atFinish(async () => {
 });
 
 const tile = () => window.__pierce('button-card')
-  .filter((b) => [].concat((b._config || {}).template || []).includes('casora_ebike'))
+  .filter((b) => [].concat((b._config || {}).template || []).includes('hestara_ebike'))
   .map((b) => { const r = b.getBoundingClientRect(); return { x: r.x + r.width / 2, y: r.y + r.height / 2, w: r.width, h: r.height, l: r.x, t: r.y,
     text: (((b.shadowRoot && b.shadowRoot.querySelector('ha-card')) || {}).innerText || '').replace(/\s+/g, ' ').trim() }; })
   .filter((b) => b.w > 0);
 // Every text of the open popup.
 const popup = () => {
-  const p = window.__pierce('casora-popup').find((x) => x.hasAttribute('open'));
+  const p = window.__pierce('hestara-popup').find((x) => x.hasAttribute('open'));
   if (!p) return null;
   const out = [];
   const walk = (root) => root.childNodes.forEach((n) => {
@@ -66,16 +66,16 @@ const popup = () => {
 };
 const fmt = (n) => n.toLocaleString('de-DE');
 
-const { page } = await open({ width: 1440, height: 900, dark: true, theme: 'Casora' });
+const { page } = await open({ width: 1440, height: 900, dark: true, theme: 'Hestara' });
 await dashboard(page, URL);
 let t = await stable(page, tile);
 await need('e-bike tile on the home page', t.length, t);
 // A tile half outside the row only scrolls into view when tapped; bring it fully in first.
-await page.evaluate(() => { const b = window.__pierce('button-card').find((x) => [].concat((x._config || {}).template || []).includes('casora_ebike')
+await page.evaluate(() => { const b = window.__pierce('button-card').find((x) => [].concat((x._config || {}).template || []).includes('hestara_ebike')
   && x.getBoundingClientRect().width > 0); if (b) b.scrollIntoView({ block: 'center', inline: 'center' }); });
 t = await stable(page, tile);
 await check('tile: last ride instead of „Keine Daten“', new RegExp('Letzte Fahrt vor ' + since + ' T\\.|Heute gefahren|Gestern gefahren').test(t[0].text), t[0].text);
-await page.screenshot({ path: `${process.env.CASORA_OUT || '/tmp/casora-qa'}/r323_kachel.png`, clip: { x: Math.max(0, t[0].l - 12), y: Math.max(0, t[0].t - 12), width: t[0].w + 24, height: t[0].h + 24 } });
+await page.screenshot({ path: `${process.env.HESTARA_OUT || '/tmp/hestara-qa'}/r323_kachel.png`, clip: { x: Math.max(0, t[0].l - 12), y: Math.max(0, t[0].t - 12), width: t[0].w + 24, height: t[0].h + 24 } });
 await page.mouse.click(t[0].x, t[0].y);
 let txt = (await stable(page, popup, undefined, { max: 9000, quiet: 900 })) || '';
 await need('popup opens', txt.length > 0);
@@ -87,9 +87,9 @@ await check('next service: date with remaining days (computed from the date enti
 await check('service by distance: ' + dueKm + ' km (due odometer minus odometer)', txt.includes('in ' + fmt(dueKm) + ' km'), txt.match(/Service nach Strecke.{0,40}/) || '-');
 await check('range per mode with names and the active assist modes', /Reichweite je Modus/.test(txt) && /Eco/.test(txt) && /84 km/.test(txt) && /Turbo/.test(txt) && /Unterstützungsmodi/.test(txt) && /Eco, Auto, Sport, Turbo/.test(txt), txt.match(/Reichweite je Modus.{0,160}/) || '-');
 // v3 §8: the rides total, the battery values and the last ride's details (power, cadence) stood under „Mehr“ in the
-// Casora look – they are gone with it (Studio and the integration's device page have them). The last ride stays as a row.
+// Hestara look – they are gone with it (Studio and the integration's device page have them). The last ride stays as a row.
 await check('last ride with title, distance and date', /Letzte Fahrt/.test(txt) && /Feierabendrunde/.test(txt) && /23,4 km/.test(txt) && /\d{2}\.\d{2}\.\d{4}/.test(txt), txt.match(/Feierabendrunde.{0,80}/) || '-');
-await check('no „Mehr“ fold any more (v3 §8)', !/\bMehr\b/.test(txt) && !(await page.evaluate(() => window.__pierce('[data-casora-more-tg]').some((e) => e.getBoundingClientRect().width > 0))), txt.match(/.{0,30}Mehr.{0,30}/) || '-');
+await check('no „Mehr“ fold any more (v3 §8)', !/\bMehr\b/.test(txt) && !(await page.evaluate(() => window.__pierce('[data-hestara-more-tg]').some((e) => e.getBoundingClientRect().width > 0))), txt.match(/.{0,30}Mehr.{0,30}/) || '-');
 await check('theft not reported and last location at home', /Diebstahl/.test(txt) && /Nicht gemeldet/.test(txt) && /Zuletzt gesehen/.test(txt) && /Zuhause/.test(txt), txt.match(/Diebstahl.{0,80}/) || '-');
 await check('no empty value („—“) in the popup', !txt.includes('—') || /\d–\d/.test(txt) && !/—/.test(txt), (txt.match(/.{0,40}—.{0,40}/g) || []).slice(0, 3));
 await check('no note about the integration (the bike was found)', !/Für Räder mit Bosch Smart System/.test(txt));

@@ -6,9 +6,9 @@
 import fs from 'node:fs';
 import assert from 'node:assert/strict';
 
-const rd = (f) => fs.readFileSync(new URL('../../custom_components/casora/panel/' + f, import.meta.url), 'utf8');
-const bplus = rd('casora-panel-b-plus.js');
-const panel = rd('casora-panel.js');
+const rd = (f) => fs.readFileSync(new URL('../../custom_components/hestara/panel/' + f, import.meta.url), 'utf8');
+const bplus = rd('hestara-panel-b-plus.js');
+const panel = rd('hestara-panel.js');
 const bg = (bplus.match(/\.btoast \{[\s\S]*?background:([^;]+);/) || [])[1];
 assert.ok(bg, '.btoast hat einen Hintergrund');
 const status = (panel.match(/\.status:not\(:empty\) \{[\s\S]*?background:([^;]+);/) || [])[1];

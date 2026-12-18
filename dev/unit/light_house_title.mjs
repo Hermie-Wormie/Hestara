@@ -8,7 +8,7 @@ import fs from 'node:fs';
 import assert from 'node:assert/strict';
 
 const read = (p) => fs.readFileSync(new URL('../../' + p, import.meta.url), 'utf8');
-const T = JSON.parse(read('dashboards/casora/button_card_templates.json'));
+const T = JSON.parse(read('dashboards/hestara/button_card_templates.json'));
 
 let soft = false;
 globalThis.window = globalThis;
@@ -17,27 +17,27 @@ globalThis.customElements = { whenDefined: () => new Promise(() => {}), get: () 
 globalThis.getComputedStyle = () => ({ getPropertyValue: () => (soft ? 'soft' : '') });
 globalThis.innerWidth = 1200;
 globalThis.addEventListener = () => {};
-window.casoraIconUrl = (n) => '/casora_assets/icons/' + n + '.svg';
+window.hestaraIconUrl = (n) => '/hestara_assets/icons/' + n + '.svg';
 
 // Real code: setup plan, room lookup, soft light popup, light popup (LPC), room label of the popup head.
-window.__casoraPanelInternals = { TILE_TYPES: [{ id: 'light', template: 'casora_light' }], clone: (x) => JSON.parse(JSON.stringify(x)) };
-new Function(read('custom_components/casora/panel/casora-panel-basis.js'))();
-const B = window.casoraBasis;
-const basis = read('custom_components/casora/scripts/local/01-basis.js');
-const b0 = basis.indexOf('window._casoraRoomNames = function');
-new Function(basis.slice(b0, basis.indexOf('window._casoraStreamOk = function', b0)))();
-const pop = read('custom_components/casora/scripts/local/03-popups.js');
-const p0 = pop.lastIndexOf('(function () {', pop.indexOf('if (window._casoraLightSoft) return;'));
+window.__hestaraPanelInternals = { TILE_TYPES: [{ id: 'light', template: 'hestara_light' }], clone: (x) => JSON.parse(JSON.stringify(x)) };
+new Function(read('custom_components/hestara/panel/hestara-panel-basis.js'))();
+const B = window.hestaraBasis;
+const basis = read('custom_components/hestara/scripts/local/01-basis.js');
+const b0 = basis.indexOf('window._hestaraRoomNames = function');
+new Function(basis.slice(b0, basis.indexOf('window._hestaraStreamOk = function', b0)))();
+const pop = read('custom_components/hestara/scripts/local/03-popups.js');
+const p0 = pop.lastIndexOf('(function () {', pop.indexOf('if (window._hestaraLightSoft) return;'));
 new Function(pop.slice(p0, pop.indexOf('\n})();', p0) + 6))();
-const LS = window._casoraLightSoft;
+const LS = window._hestaraLightSoft;
 let softCfg = null;
 const cards0 = LS.cards;
 LS.cards = (cfg, ...rest) => { softCfg = cfg; return cards0(cfg, ...rest); };
-const lpcSrc = T.casora_popup_light.custom_fields.lpc_init;
+const lpcSrc = T.hestara_popup_light.custom_fields.lpc_init;
 new Function('entity', 'states', 'hass', 'variables', lpcSrc.trim().replace(/^\[\[\[/, '').replace(/\]\]\]$/, ''))(null, {}, null, {});
-const core = read('custom_components/casora/scripts/casora-core.js');
+const core = read('custom_components/hestara/scripts/hestara-core.js');
 const cm = core.match(/  var HOUSE_POPUP = [^\n]*\n  function roomLabelOf\(src\) \{[\s\S]*?\n  \}\n/);
-assert.ok(cm, 'roomLabelOf in casora-core.js');
+assert.ok(cm, 'roomLabelOf in hestara-core.js');
 const roomLabelOf = new Function(cm[0] + ' return roomLabelOf;')();
 
 // A made-up house: areas, lights (no devices, like helpers), optional light groups.
@@ -60,22 +60,22 @@ const LIGHTS = [
   ['light.demo_ku_spot', 'ku', 'Spot'],
   ['light.demo_bad_spiegel', 'bad', 'Beleuchtung Spiegel'],
 ];
-const lightTile = (entity, variables, name) => ({ type: 'custom:button-card', template: 'casora_light', entity, ...(name ? { name } : {}), ...(variables ? { variables } : {}) });
-const room = (title, tiles) => ({ title, path: title.toLowerCase(), cards: [{ type: 'custom:button-card', template: 'casora_room', name: title }, ...tiles] });
-const useDash = (views) => { const cfg = { views }; window._casoraLovelaceCfg = () => cfg; return cfg; };
+const lightTile = (entity, variables, name) => ({ type: 'custom:button-card', template: 'hestara_light', entity, ...(name ? { name } : {}), ...(variables ? { variables } : {}) });
+const room = (title, tiles) => ({ title, path: title.toLowerCase(), cards: [{ type: 'custom:button-card', template: 'hestara_room', name: title }, ...tiles] });
+const useDash = (views) => { const cfg = { views }; window._hestaraLovelaceCfg = () => cfg; return cfg; };
 
 // The popup as a tile opens it: header title, soft body, room label above the title.
 function popup(h, tile) {
-  const vars = Object.assign({}, T.casora_popup_light.variables, T[tile.template].variables, tile.variables || {});
+  const vars = Object.assign({}, T.hestara_popup_light.variables, T[tile.template].variables, tile.variables || {});
   const ent = h.states[tile.entity];
   soft = false;
-  const head = window._casoraLPC(ent, h.states, h, vars, 'header');
+  const head = window._hestaraLPC(ent, h.states, h, vars, 'header');
   const title = head.title;
   // Standard look: the power control in the head names what it switches.
   const strs = (o) => (typeof o === 'string' ? [o] : o && typeof o === 'object' ? Object.values(o).flatMap(strs) : []);
   const std = strs(head.actions).join('\n');
   soft = true; softCfg = null;
-  window._casoraLPC(ent, h.states, h, vars);
+  window._hestaraLPC(ent, h.states, h, vars);
   const body = softCfg ? LS.render(softCfg, 'body', h.states, h, null) : '';
   soft = false;
   const label = roomLabelOf({ _config: { template: tile.template, variables: tile.variables }, _stateObj: ent, _hass: h });
@@ -157,8 +157,8 @@ const see = (r) => JSON.stringify([r.title, r.heading, r.label]);
   assert.equal(r.title, 'Alle Lampen', '(e) own title in the popup');
   assert.equal(r.heading, 'Lampen', '(e) heading');
   assert.equal(r.label, 'Zuhause', '(e) label Zuhause');
-  const expr = T.casora_light.tap_action.casora_popup.title.trim().replace(/^\[\[\[/, '').replace(/\]\]\]$/, '');
-  const vars = Object.assign({}, T.casora_popup_light.variables, home.variables);
+  const expr = T.hestara_light.tap_action.hestara_popup.title.trim().replace(/^\[\[\[/, '').replace(/\]\]\]$/, '');
+  const vars = Object.assign({}, T.hestara_popup_light.variables, home.variables);
   assert.equal(new Function('entity', 'states', 'variables', 'hass', expr).call({ _config: home }, h.states[home.entity], h.states, vars, h), 'Alle Lampen', '(e) tile title');
 }
 
@@ -167,10 +167,10 @@ const see = (r) => JSON.stringify([r.title, r.heading, r.label]);
   const h = house(LIGHTS);
   const t = lightTile('light.demo_bad_spiegel', null, 'Spiegel');
   useDash([{ path: 'home', cards: [] }, room('Bad', [t]), room('Küche', [lightTile('light.demo_ku_spot')])]);
-  const expr = T.casora_light.tap_action.casora_popup.title.trim().replace(/^\[\[\[/, '').replace(/\]\]\]$/, '');
-  const vars = Object.assign({}, T.casora_popup_light.variables, T.casora_light.variables);
+  const expr = T.hestara_light.tap_action.hestara_popup.title.trim().replace(/^\[\[\[/, '').replace(/\]\]\]$/, '');
+  const vars = Object.assign({}, T.hestara_popup_light.variables, T.hestara_light.variables);
   assert.equal(new Function('entity', 'states', 'variables', 'hass', expr).call({ _config: t }, h.states[t.entity], h.states, vars, h), 'Spiegel', '(f) tile title');
-  assert.equal(window._casoraLightsHouse(vars, t.entity, null, h), false, '(f) one lamp is no house');
+  assert.equal(window._hestaraLightsHouse(vars, t.entity, null, h), false, '(f) one lamp is no house');
   assert.equal(roomLabelOf({ _config: t, _stateObj: h.states[t.entity], _hass: h }), 'Bad', '(f) room label');
 }
 
@@ -227,7 +227,7 @@ for (const area of [true, false]) {
   assert.deepEqual([g.title, g.heading, g.label], ['Wohnzimmer', 'Lampen im Raum', 'Wohnzimmer'], tag + 'room group tile');
   // The lights badge of the house lists the same groups.
   h.states['input_select.demo_row'] = { entity_id: 'input_select.demo_row', state: 'none', attributes: {} };
-  const badge = { type: 'custom:button-card', template: 'casora_badge_light_group', entity: 'input_select.demo_row',
+  const badge = { type: 'custom:button-card', template: 'hestara_badge_light_group', entity: 'input_select.demo_row',
     variables: { entity_1: 'light.demo_wohnzimmer', entity_2: 'light.demo_kueche', entity_3: 'light.demo_bad_spiegel' } };
   const b = popup(h, badge);
   // Since 26.10.63 (#80) picked room groups show as the house view of just those rooms: still titled „Beleuchtung“.
@@ -241,7 +241,7 @@ for (const area of [true, false]) {
   const all = ['light.demo_wz_decke', 'light.demo_wz_lese', 'light.demo_ku_spot'];
   const home = lightTile('light.demo_wz_decke', { lights: all }, 'Lichter');
   useDash([{ path: 'home', cards: [home] }, room('Wohnzimmer', [lightTile('light.demo_wz_decke'),
-    { type: 'custom:button-card', template: 'casora_scene', entity: 'scene.demo_abend' }])]);
+    { type: 'custom:button-card', template: 'hestara_scene', entity: 'scene.demo_abend' }])]);
   const r = popup(h, home);
   assert.deepEqual([r.title, r.heading, r.label], ['Beleuchtung', 'Lampen', 'Zuhause'], '(j) Home tile: ' + see(r));
 }
@@ -263,7 +263,7 @@ for (const area of [true, false]) {
     assert.deepEqual([r.title, r.heading, r.label], ['Wohnzimmer', 'Lampen im Raum', 'Wohnzimmer'], '(k) ' + what + ': ' + see(r));
   }
   // Phone: one view, rooms under headers, the Home tiles under the favorites header.
-  const header = (name, fav) => ({ type: 'custom:button-card', template: 'casora_mobile_header', name, ...(fav ? { variables: { favorites: true } } : {}) });
+  const header = (name, fav) => ({ type: 'custom:button-card', template: 'hestara_mobile_header', name, ...(fav ? { variables: { favorites: true } } : {}) });
   const home = lightTile('light.demo_wz_decke', { lights: LIGHTS.map((x) => x[0]) }, 'Lichter');
   const t = lightTile('light.demo_wz_decke', { lights: mixed }, 'Lichter');
   useDash([{ path: 'home', cards: [header('Favoriten', true), home, header('Wohnzimmer'), t, header('Küche'), lightTile('light.demo_ku_spot'),
@@ -277,7 +277,7 @@ for (const area of [true, false]) {
 {
   const h = house(LIGHTS, { 'light.demo_etage': ['Etage', ['light.demo_wz_decke', 'light.demo_ku_spot']] });
   useDash([{ path: 'home', cards: [] }, room('Wohnzimmer', [lightTile('light.demo_wz_decke')]), room('Küche', [lightTile('light.demo_ku_spot')])]);
-  const r = popup(h, { type: 'custom:button-card', template: 'casora_badge_light', entity: 'light.demo_etage' });
+  const r = popup(h, { type: 'custom:button-card', template: 'hestara_badge_light', entity: 'light.demo_etage' });
   assert.equal(r.title, 'Etage', '(l) badge popup title: ' + r.title);
 }
 
@@ -287,12 +287,12 @@ for (const area of [true, false]) {
   const h = house(many);
   const ids = many.map((x) => x[0]);
   let n = 0;
-  window._casoraLovelaceCfg = () => { n++; return null; };
-  assert.equal(window._casoraLightsHouse({ lights: ids }, ids[0], ids, h), true, '(m) the areas still tell the house');
+  window._hestaraLovelaceCfg = () => { n++; return null; };
+  assert.equal(window._hestaraLightsHouse({ lights: ids }, ids[0], ids, h), true, '(m) the areas still tell the house');
   assert.equal(n, 1, '(m) page lookups: ' + n);
 }
 
 // Cached LPC code from before is replaced; English for the new heading.
-assert.ok(Number((lpcSrc.match(/window\._casoraLPCv !== (\d+)/) || [])[1]) >= 84, 'LPC version bumped');
-assert.equal(JSON.parse(read('custom_components/casora/translations/dashboard/phrases/en.json')).exact['Lampen im Raum'], 'Lamps in this room');
+assert.ok(Number((lpcSrc.match(/window\._hestaraLPCv !== (\d+)/) || [])[1]) >= 84, 'LPC version bumped');
+assert.equal(JSON.parse(read('custom_components/hestara/translations/dashboard/phrases/en.json')).exact['Lampen im Raum'], 'Lamps in this room');
 console.log('light_house_title: ok');

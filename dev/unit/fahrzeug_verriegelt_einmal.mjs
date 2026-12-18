@@ -3,19 +3,19 @@
 // line carries the lock (with or without a vehicle picture), the wheel has no lock fact, the list says „Alles zu“.
 // A warning (unlocked, a door open) still shows in the head and in the list. All ids made up.
 //   node dev/unit/fahrzeug_verriegelt_einmal.mjs
-// @deckt: custom_components/casora/scripts/local/03-popups.js#_casoraCar
+// @deckt: custom_components/hestara/scripts/local/03-popups.js#_hestaraCar
 import fs from 'node:fs';
 import assert from 'node:assert/strict';
 
-const src = fs.readFileSync(new URL('../../custom_components/casora/scripts/local/03-popups.js', import.meta.url), 'utf8');
-const a = src.indexOf('(function () {\n  if (window._casoraCar) return;');
+const src = fs.readFileSync(new URL('../../custom_components/hestara/scripts/local/03-popups.js', import.meta.url), 'utf8');
+const a = src.indexOf('(function () {\n  if (window._hestaraCar) return;');
 const b = src.indexOf('\n})();', a);
 const block = src.slice(a, b + 6);
 const ids = ['sensor.qa_auto_fuel_level', 'sensor.qa_auto_remaining_range_total', 'binary_sensor.qa_auto_doors_locked'];
 const entities = Object.fromEntries(ids.map((id) => [id, { entity_id: id, device_id: 'car', translation_key: null, platform: 'x' }]));
-const window = { _casoraUI: { stage: (type, o) => o, line: (first, rest) => [first].concat(rest || []), group: (rows, label) => ({ label, rows }) } };
+const window = { _hestaraUI: { stage: (type, o) => o, line: (first, rest) => [first].concat(rest || []), group: (rows, label) => ({ label, rows }) } };
 new Function('window', 'document', block)(window, { querySelector: () => ({ hass: { entities } }) });
-const C = window._casoraCar;
+const C = window._hestaraCar;
 // binary_sensor lock: off = locked.
 const S = (locked) => Object.fromEntries([['sensor.qa_auto_fuel_level', '19', { unit_of_measurement: '%' }],
   ['sensor.qa_auto_remaining_range_total', '140', { unit_of_measurement: 'km' }],

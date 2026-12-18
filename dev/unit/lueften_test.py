@@ -18,7 +18,7 @@ sys.path.insert(0, ROOT)
 
 from homeassistant.util import dt as dt_util  # noqa: E402
 
-from custom_components.casora import raumklima  # noqa: E402
+from custom_components.hestara import raumklima  # noqa: E402
 
 fails: list[str] = []
 
@@ -38,7 +38,7 @@ def st(eid, state, changed=None, **attrs):
 
 def hass_with(states, contacts=None):
     m = {s.entity_id: s for s in states}
-    data = {"casora": {"media_pause": SimpleNamespace(contacts=contacts or {})}}
+    data = {"hestara": {"media_pause": SimpleNamespace(contacts=contacts or {})}}
     return SimpleNamespace(states=SimpleNamespace(get=m.get), data=data)
 
 

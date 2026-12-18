@@ -1,15 +1,15 @@
-// Übersetzer für das Casora-Panel.
+// Übersetzer für das Hestara-Panel.
 //
-// Das Panel (casora-panel.js) schreibt seine Texte auf Englisch. Dieser Teil
+// Das Panel (hestara-panel.js) schreibt seine Texte auf Englisch. Dieser Teil
 // folgt der HA-Sprache des Benutzers und ersetzt sichtbare Texte anhand der
 // Tabellen – nur exakte UI-Texte, nie Werte von Eingabefeldern (deren
 // Platzhalter, Titel und aria-label schon). Die Originale werden
 // gemerkt, damit ein Sprachwechsel ohne Neuladen zurückschalten kann.
 //
-// Fehlende Texte sammeln: in der Browser-Konsole casoraI18nMissing() aufrufen.
+// Fehlende Texte sammeln: in der Browser-Konsole hestaraI18nMissing() aufrufen.
 (() => {
-  if (window.__casoraPanelI18n) return;
-  window.__casoraPanelI18n = true;
+  if (window.__hestaraPanelI18n) return;
+  window.__hestaraPanelI18n = true;
 
   // English ships inline; every other language is panel/i18n/<lang>.json, fetched for the language shown
   // (Ladezeit stage 1: all 8 languages were 1.4 MB / ~500 KB gzip on every Studio start).
@@ -17,7 +17,7 @@
   const AVAIL = /*__AVAIL__*/[];
   // URL of this module (with the Studio's ?v=), filled in by the build; null when evaluated elsewhere.
   const SELF = /*__SELF__*/null;
-  const REMEMBER = "casora.i18n.lang";
+  const REMEMBER = "hestara.i18n.lang";
   const loading = new Map();
   const failed = new Map();
   const ATTRS = ["placeholder", "title", "aria-label", "label", "helper", "heading"];
@@ -54,7 +54,7 @@
     let url;
     try {
       const v = SELF ? new URL(SELF).searchParams.get("v") : null;
-      url = new URL(w + ".json" + (v ? "?v=" + encodeURIComponent(v) : ""), SELF ? new URL("./i18n/", SELF) : new URL("/casora_panel/i18n/", location.href)).href;
+      url = new URL(w + ".json" + (v ? "?v=" + encodeURIComponent(v) : ""), SELF ? new URL("./i18n/", SELF) : new URL("/hestara_panel/i18n/", location.href)).href;
     } catch (e) { return Promise.resolve(); }
     const p = fetch(url, { credentials: "same-origin" })
       .then((r) => { if (!r.ok) throw new Error("HTTP " + r.status); return r.json(); })
@@ -66,7 +66,7 @@
         const root = curRoot();
         if (root && pick(lang) === w) walk(root);
       })
-      .catch((e) => { failed.set(w, Date.now()); console.warn("[casora-panel-i18n] " + w + " not loaded:", e && e.message || e); })
+      .catch((e) => { failed.set(w, Date.now()); console.warn("[hestara-panel-i18n] " + w + " not loaded:", e && e.message || e); })
       .finally(() => loading.delete(w));
     loading.set(w, p);
     return p;
@@ -218,8 +218,8 @@
   }
 
   function attach(sr) {
-    if (!sr || sr.__casoraI18n) return;
-    sr.__casoraI18n = true;
+    if (!sr || sr.__hestaraI18n) return;
+    sr.__hestaraI18n = true;
     rootRef = new WeakRef(sr);
     new MutationObserver((muts) => {
       for (const m of muts) {
@@ -231,11 +231,11 @@
     walk(sr);
   }
 
-  customElements.whenDefined("casora-panel").then(() => {
-    const C = customElements.get("casora-panel");
+  customElements.whenDefined("hestara-panel").then(() => {
+    const C = customElements.get("hestara-panel");
     const desc = Object.getOwnPropertyDescriptor(C.prototype, "hass");
-    if (!desc || !desc.set || C.prototype.__casoraI18nHooked) return;
-    C.prototype.__casoraI18nHooked = true;
+    if (!desc || !desc.set || C.prototype.__hestaraI18nHooked) return;
+    C.prototype.__hestaraI18nHooked = true;
     Object.defineProperty(C.prototype, "hass", {
       configurable: true,
       get: desc.get,
@@ -248,10 +248,10 @@
           const w = pick(next);
           // The language's table is not here yet: keep the panel hidden until it is (at most 3 s), so it
           // does not show English first and then switch.
-          if (w && !TABLES[w] && !this.__casoraI18nHeld) {
-            this.__casoraI18nHeld = true;
+          if (w && !TABLES[w] && !this.__hestaraI18nHeld) {
+            this.__hestaraI18nHeld = true;
             this.style.visibility = "hidden";
-            const show = () => { if (this.__casoraI18nHeld) { this.__casoraI18nHeld = false; this.style.visibility = ""; } };
+            const show = () => { if (this.__hestaraI18nHeld) { this.__hestaraI18nHeld = false; this.style.visibility = ""; } };
             const t = setTimeout(show, 3000);
             load(w).then(() => { clearTimeout(t); show(); });
           }
@@ -273,7 +273,7 @@
     });
   }
 
-  window.casoraI18nMissing = () => [...missing].sort();
-  // Für Casora-Erweiterungen: einzelnen Text in der aktuellen Sprache (sonst unverändert).
-  window.casoraI18n = { t: (s) => (s && tr(String(s))) || s, ready };
+  window.hestaraI18nMissing = () => [...missing].sort();
+  // Für Hestara-Erweiterungen: einzelnen Text in der aktuellen Sprache (sonst unverändert).
+  window.hestaraI18n = { t: (s) => (s && tr(String(s))) || s, ready };
 })();

@@ -1,6 +1,6 @@
 // @zustand: arbeit
 // @parallel: ui
-// @deckt: custom_components/casora/scripts/local/52-photo-weather.js#_casoraPhotoWx custom_components/casora/panel/casora-panel-settings.js#photowx dashboards/casora/button_card_templates.json#casora_mobile_weather,casora_mobile_bg,casora_room
+// @deckt: custom_components/hestara/scripts/local/52-photo-weather.js#_hestaraPhotoWx custom_components/hestara/panel/hestara-panel-settings.js#photowx dashboards/hestara/button_card_templates.json#hestara_mobile_weather,hestara_mobile_bg,hestara_room
 // New (living house photo, stage 1): the weather of the dashboard lightly over the room photo.
 // Expected:
 //   - desktop 1440 (light) and tablet 1024 (dark): rain gives the hero card of the open view a layer between the photo
@@ -10,26 +10,26 @@
 //   - fog and clear weather: no layer at all (a fog veil read as a dirty screen, removed 06.12.2026)
 //   - while the screensaver shows, the layer is hidden and draws nothing
 //   - prefers-reduced-motion: no layer
-//   - phone 393 (WebKit): snow gives the phone's photo shell (casora_mobile_bg) the layer, masked to the photo
+//   - phone 393 (WebKit): snow gives the phone's photo shell (hestara_mobile_bg) the layer, masked to the photo
 //   - Studio: Settings › Look & feel has the block "Weather effects on the dashboard" with the choice off / Home only /
 //     everywhere (#374, r9735), everywhere by default, in English and German
 // Nothing is stored in HA: the weather is put under the page with fakeStates.
-import { open, usePage, casoraDashboard, dashboard, studio, fakeStates, check, need, finish } from './lib.mjs';
+import { open, usePage, hestaraDashboard, dashboard, studio, fakeStates, check, need, finish } from './lib.mjs';
 
-const dash = await casoraDashboard((d) => /"casora_room"/.test(JSON.stringify(d.config)));
-await need('Casora dashboard with room card', dash);
+const dash = await hestaraDashboard((d) => /"hestara_room"/.test(JSON.stringify(d.config)));
+await need('Hestara dashboard with room card', dash);
 
-// The weather entity the dashboard uses (casoraWx remembers it for this dashboard once the hero has drawn).
-const wxOf = (pg) => pg.evaluate(() => (window.casoraWx ? window.casoraWx({}, 'entity') : '') || '');
+// The weather entity the dashboard uses (hestaraWx remembers it for this dashboard once the hero has drawn).
+const wxOf = (pg) => pg.evaluate(() => (window.hestaraWx ? window.hestaraWx({}, 'entity') : '') || '');
 const RAIN = { state: 'rainy', attributes: { wind_speed: 30, wind_speed_unit: 'km/h', wind_bearing: 270 } };
 
-// The layer of the visible hero card (casora_room or casora_mobile_bg).
+// The layer of the visible hero card (hestara_room or hestara_mobile_bg).
 const layer = (pg, tpl) => pg.evaluate((tpl) => {
   const card = window.__pierce('button-card').find((b) => [].concat((b._config || {}).template || []).includes(tpl)
     && b.getBoundingClientRect().width > 0);
   if (!card) return { card: false };
   const ha = card.shadowRoot && card.shadowRoot.querySelector('ha-card');
-  const w = ha && ha.querySelector(':scope > .casora-pwx');
+  const w = ha && ha.querySelector(':scope > .hestara-pwx');
   if (!w) return { card: true, layer: false };
   const cs = getComputedStyle(w), cv = w.querySelector('canvas');
   let ink = 0;
@@ -45,16 +45,16 @@ const layer = (pg, tpl) => pg.evaluate((tpl) => {
 const fps = (pg) => pg.evaluate(() => new Promise((res) => {
   const P = CanvasRenderingContext2D.prototype, orig = P.clearRect;
   let n = 0;
-  P.clearRect = function () { if (this.canvas && this.canvas.parentNode && this.canvas.parentNode.classList.contains('casora-pwx')) n++; return orig.apply(this, arguments); };
+  P.clearRect = function () { if (this.canvas && this.canvas.parentNode && this.canvas.parentNode.classList.contains('hestara-pwx')) n++; return orig.apply(this, arguments); };
   setTimeout(() => { P.clearRect = orig; res(n); }, 1000);
 }));
 const titleOnTop = (pg) => pg.evaluate(() => {
-  const card = window.__pierce('button-card').find((b) => [].concat((b._config || {}).template || []).includes('casora_room') && b.getBoundingClientRect().width > 0);
+  const card = window.__pierce('button-card').find((b) => [].concat((b._config || {}).template || []).includes('hestara_room') && b.getBoundingClientRect().width > 0);
   const t = card && ['#name', '#n'].map((s) => card.shadowRoot.querySelector(s)).find((e) => e && e.getBoundingClientRect().width > 0);
   if (!t) return null;
   const r = t.getBoundingClientRect();
   let hit = card.shadowRoot.elementFromPoint(r.left + Math.min(20, r.width / 2), r.top + r.height / 2);
-  return !!hit && !(hit.closest && hit.closest('.casora-pwx'));
+  return !!hit && !(hit.closest && hit.closest('.hestara-pwx'));
 });
 
 for (const v of [{ name: 'desktop', width: 1440, height: 900, dark: false }, { name: 'tablet', width: 1024, height: 768, dark: true, touch: true }]) {
@@ -66,12 +66,12 @@ for (const v of [{ name: 'desktop', width: 1440, height: 900, dark: false }, { n
   await need(v.name + ': dashboard has a weather entity', /^weather\./.test(wx), wx);
 
   await fakeStates(pg, { [wx]: { state: 'sunny', attributes: {} } }, { sticky: true });
-  let L = await layer(pg, 'casora_room');
+  let L = await layer(pg, 'hestara_room');
   await check(v.name + ': clear weather draws no layer', L.card && !L.layer, L);
 
   await fakeStates(pg, { [wx]: RAIN }, { sticky: true });
   await pg.waitForTimeout(800);
-  L = await layer(pg, 'casora_room');
+  L = await layer(pg, 'hestara_room');
   await check(v.name + ': rain → layer as first child of the hero card, z-index -9, no pointer events, hidden from readers',
     L.layer && L.first && L.z === '-9' && L.pe === 'none' && L.hidden === 'true' && L.shown, L);
   await check(v.name + ': canvas at half resolution draws streaks', L.cw > 100 && L.cw <= Math.ceil(v.width / 2) + 1 && L.ink > 0, L);
@@ -95,33 +95,33 @@ for (const v of [{ name: 'desktop', width: 1440, height: 900, dark: false }, { n
     await fakeStates(pg, { [wx]: { state: 'snowy', attributes: {} } }, { sticky: true });
     await go(here); await pg.waitForTimeout(1200);
     const nSnow = await fps(pg);
-    L = await layer(pg, 'casora_room');
+    L = await layer(pg, 'hestara_room');
     await check(v.name + ': back with new weather → snow draws', L.layer && L.shown && nSnow >= 5 && L.ink > 0, { L, nSnow });
     await fakeStates(pg, { [wx]: RAIN }, { sticky: true });
     await pg.waitForTimeout(600);
   } else console.log('  info   ' + v.name + ': only one view – away-and-back skipped');
 
   // Screensaver showing: hidden, no frames.
-  await pg.evaluate(() => { window.__qaShown = window._casoraSaver && window._casoraSaver.shown; if (window._casoraSaver) window._casoraSaver.shown = () => true; });
+  await pg.evaluate(() => { window.__qaShown = window._hestaraSaver && window._hestaraSaver.shown; if (window._hestaraSaver) window._hestaraSaver.shown = () => true; });
   await pg.waitForTimeout(400);
   const nSaver = await fps(pg);
-  L = await layer(pg, 'casora_room');
+  L = await layer(pg, 'hestara_room');
   await check(v.name + ': screensaver → layer hidden, no frames', !L.shown && nSaver === 0, { L, nSaver });
-  await pg.evaluate(() => { if (window._casoraSaver && window.__qaShown) window._casoraSaver.shown = window.__qaShown; });
+  await pg.evaluate(() => { if (window._hestaraSaver && window.__qaShown) window._hestaraSaver.shown = window.__qaShown; });
 
   await fakeStates(pg, { [wx]: { state: 'fog', attributes: {} } }, { sticky: true });
   await pg.waitForTimeout(600);
-  L = await layer(pg, 'casora_room');
+  L = await layer(pg, 'hestara_room');
   const nFog = await fps(pg);
   await check(v.name + ': fog → no veil, no layer, no frames', !L.layer && nFog === 0, { L, nFog });
 
   await fakeStates(pg, { [wx]: { state: 'partlycloudy', attributes: {} } }, { sticky: true });
-  L = await layer(pg, 'casora_room');
+  L = await layer(pg, 'hestara_room');
   await check(v.name + ': back to clear → layer gone', L.card && !L.layer, L);
 
   await pg.emulateMedia({ reducedMotion: 'reduce' });
   await fakeStates(pg, { [wx]: RAIN }, { sticky: true });
-  L = await layer(pg, 'casora_room');
+  L = await layer(pg, 'hestara_room');
   await check(v.name + ': reduced motion → no layer', L.card && !L.layer, L);
   await o.browser.close().catch(() => {});
 }
@@ -132,12 +132,12 @@ if (dash.phone) {
   usePage(o.page);
   const pg = o.page;
   await dashboard(pg, dash.phone.url);
-  // The phone's header names its weather entity for the photo shell (casora_mobile_weather → phoneWeather).
-  const wx = await pg.evaluate(() => (window._casoraPhotoWx && window._casoraPhotoWx._phoneWx) || '');
+  // The phone's header names its weather entity for the photo shell (hestara_mobile_weather → phoneWeather).
+  const wx = await pg.evaluate(() => (window._hestaraPhotoWx && window._hestaraPhotoWx._phoneWx) || '');
   await need('phone: weather entity', /^weather\./.test(wx), wx);
   await fakeStates(pg, { [wx]: { state: 'snowy', attributes: { wind_speed: 12, wind_speed_unit: 'km/h' } } }, { sticky: true });
   await pg.waitForTimeout(800);
-  const L = await layer(pg, 'casora_mobile_bg');
+  const L = await layer(pg, 'hestara_mobile_bg');
   await check('phone: snow → layer in the photo shell, masked to the photo', L.layer && L.first && L.where === 'phone' && L.z === '-9' && /gradient/.test(L.mask), L);
   await check('phone: canvas draws flakes', L.ink > 0 || L.ink === -1, L);
   await o.browser.close().catch(() => {});

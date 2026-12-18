@@ -1,6 +1,6 @@
 // Pflanzenmonitor Plus: a plant is a status sensor (platform pflanzenmonitor_plus, translation_key status) instead of
-// Plant Monitor's plant.*, with the same state (ok/problem) and attributes. Everywhere Casora knows a plant it has to
-// know both alike: the shared helper (00-finder.js casoraIsPlant, used by casora-core.js and the Studio's isPlantEntity), the bell (plant problems,
+// Plant Monitor's plant.*, with the same state (ok/problem) and attributes. Everywhere Hestara knows a plant it has to
+// know both alike: the shared helper (00-finder.js hestaraIsPlant, used by hestara-core.js and the Studio's isPlantEntity), the bell (plant problems,
 // CO2 of a plant's own sensor left out), the finder (bell sources, outdoor sensor not on a plant), the plant doctor
 // in the popup (plant over the reading's device), the plant popup template (readings and limits of a Plus plant) and
 // the Studio (plant tile picker, plant sensors, tile name, import suggestion). Plant Monitor stays as it was.
@@ -98,19 +98,19 @@ globalThis.setInterval = () => 0;
 globalThis.clearInterval = noop;
 globalThis.customElements = { whenDefined: () => new Promise(noop), get: () => null };
 globalThis.CustomEvent = class { constructor(n, o) { this.type = n; this.detail = o && o.detail; } };
-window.casoraSecurityIcon = () => 'door-open';
-window.CASORA_SETTINGS = { notify: {} };
+window.hestaraSecurityIcon = () => 'door-open';
+window.HESTARA_SETTINGS = { notify: {} };
 
-const core = read('custom_components/casora/scripts/casora-core.js');
-// The single plant check lives in 00-finder.js; casora-core.js only uses it.
-const finderSrc = read('custom_components/casora/scripts/local/00-finder.js');
+const core = read('custom_components/hestara/scripts/hestara-core.js');
+// The single plant check lives in 00-finder.js; hestara-core.js only uses it.
+const finderSrc = read('custom_components/hestara/scripts/local/00-finder.js');
 new Function(slice(finderSrc, '// ── Is this entity a plant?', '\n};\n'))();
-assert.ok(!/window\.casoraIsPlant\s*=[^=]/.test(core), 'casora-core.js has no plant check of its own');
+assert.ok(!/window\.hestaraIsPlant\s*=[^=]/.test(core), 'hestara-core.js has no plant check of its own');
 
 // ── The helper ─────────────────────────────────────────────────────────────────
 {
-  const P = window.casoraIsPlant;
-  assert.equal(typeof P, 'function', 'casoraIsPlant defined');
+  const P = window.hestaraIsPlant;
+  assert.equal(typeof P, 'function', 'hestaraIsPlant defined');
   assert.ok(P(hass, 'plant.farn'), 'plant.* is a plant');
   assert.ok(P(hass, 'sensor.palme'), 'Plus status sensor is a plant');
   assert.ok(P(null, 'sensor.palme'), 'without hass: the one on <home-assistant>');
@@ -122,18 +122,18 @@ assert.ok(!/window\.casoraIsPlant\s*=[^=]/.test(core), 'casora-core.js has no pl
   console.log('ok plant_plus: helper');
 }
 
-// ── Bell (casora-core.js notify module) ────────────────────────────────────────
+// ── Bell (hestara-core.js notify module) ────────────────────────────────────────
 globalThis.setTimeout = () => 0;
-new Function(slice(core, '(function () {\n  if (window._casoraNotify) return;', '\n})();'))();
-const finden = read('custom_components/casora/scripts/local/00-finder.js');
+new Function(slice(core, '(function () {\n  if (window._hestaraNotify) return;', '\n})();'))();
+const finden = read('custom_components/hestara/scripts/local/00-finder.js');
 new Function(finden)();
-window._casoraLocalLoaded = ['00-finder.js'];
+window._hestaraLocalLoaded = ['00-finder.js'];
 {
-  const N = window._casoraNotify;
+  const N = window._hestaraNotify;
   await N.refresh();
   const rows = N.rows;
   const byId = Object.fromEntries(rows.map((r) => [r.id, r]));
-  const farn = byId['casora:plant:plant.farn'], palme = byId['casora:plant:sensor.palme'];
+  const farn = byId['hestara:plant:plant.farn'], palme = byId['hestara:plant:sensor.palme'];
   assert.ok(farn, 'Plant Monitor plant with a problem: a row');
   assert.equal(farn.label, 'Farn braucht Wasser');
   assert.equal(farn.sub, 'Boden bei 12%');
@@ -141,16 +141,16 @@ window._casoraLocalLoaded = ['00-finder.js'];
   assert.equal(palme.label, 'Palme braucht Dünger');
   assert.equal(palme.entity, 'sensor.palme');
   assert.deepEqual(palme.opens, farn.opens, 'opens the same plant tile/popup');
-  assert.ok(!byId['casora:plant:sensor.kaktus'], 'Plus plant that is ok: no row');
-  assert.ok(!byId['casora:plant:sensor.router_status'], 'not a plant: no plant row');
-  const co2 = rows.filter((r) => /^casora:co2:/.test(r.id)).map((r) => r.entity);
+  assert.ok(!byId['hestara:plant:sensor.kaktus'], 'Plus plant that is ok: no row');
+  assert.ok(!byId['hestara:plant:sensor.router_status'], 'not a plant: no plant row');
+  const co2 = rows.filter((r) => /^hestara:co2:/.test(r.id)).map((r) => r.entity);
   assert.deepEqual(co2, ['sensor.buero_co2'], 'CO2: the room sensor, not the plants\' own (Plant Monitor and Plus)');
   console.log('ok plant_plus: bell');
 }
 
 // ── Finder (00-finder.js) ──────────────────────────────────────────────────────
 {
-  const src = window.casoraNotifySources(hass, {});
+  const src = window.hestaraNotifySources(hass, {});
   const byId = Object.fromEntries(src.map((x) => [x.entity, x]));
   assert.deepEqual(byId['plant.farn'].kinds, ['plant'], 'Plant Monitor plant can report');
   assert.ok(byId['plant.farn'].active, 'Plant Monitor plant reports now');
@@ -178,16 +178,16 @@ window._casoraLocalLoaded = ['00-finder.js'];
     devices: { dev_farn: { area_id: 'garten' }, dev_olive: { area_id: 'garten' }, dev_station: { area_id: 'garten' } },
     areas: garden,
   };
-  assert.equal(window.casoraDevice.outdoor(out, 'temperature'), 'sensor.station_temperatur',
+  assert.equal(window.hestaraDevice.outdoor(out, 'temperature'), 'sensor.station_temperatur',
     'outdoor temperature: the station, not a plant\'s (Plant Monitor or Plus)');
   console.log('ok plant_plus: finder');
 }
 
 // ── Plant doctor in the popup (03-popups.js) ───────────────────────────────────
 {
-  const popups = read('custom_components/casora/scripts/local/03-popups.js');
-  new Function(slice(popups, '(function () {\n  if (window._casoraPlantAi) return;', '\n})();'))();
-  const PA = window._casoraPlantAi;
+  const popups = read('custom_components/hestara/scripts/local/03-popups.js');
+  new Function(slice(popups, '(function () {\n  if (window._hestaraPlantAi) return;', '\n})();'))();
+  const PA = window._hestaraPlantAi;
   assert.equal(typeof PA.plantOf, 'function', 'plantOf exposed');
   assert.equal(PA.plantOf(hass, 'sensor.farn_moisture'), 'plant.farn', 'Plant Monitor reading → plant.*');
   assert.equal(PA.plantOf(hass, 'sensor.palme_bodenfeuchtigkeit'), 'sensor.palme', 'Plus reading → Plus status sensor');
@@ -197,8 +197,8 @@ window._casoraLocalLoaded = ['00-finder.js'];
 
 // ── Plant popup template (readings and limits) ─────────────────────────────────
 {
-  const tpl = JSON.parse(read('dashboards/casora/button_card_templates.json'));
-  const src = tpl.casora_popup_plant.tap_action.casora_popup.content;
+  const tpl = JSON.parse(read('dashboards/hestara/button_card_templates.json'));
+  const src = tpl.hestara_popup_plant.tap_action.hestara_popup.content;
   const parts = [
     slice(src, '  const _PLANT_DC = ', ';\n'),
     slice(src, '  const safeNum = (id) => {', '\n  };\n'),
@@ -224,7 +224,7 @@ window._casoraLocalLoaded = ['00-finder.js'];
   console.log('ok plant_plus: plant popup');
 }
 
-// ── Studio (casora-panel.js, casora-panel-import.js) ───────────────────────────
+// ── Studio (hestara-panel.js, hestara-panel-import.js) ───────────────────────────
 {
   let Panel = null;
   const stub = () => new Proxy(function () {}, { get: (t, k) => (k === Symbol.toPrimitive ? () => '' : stub()), apply: () => stub(), construct: () => stub() });
@@ -237,31 +237,31 @@ window._casoraLocalLoaded = ['00-finder.js'];
   globalThis.innerWidth = 1400;
   globalThis.innerHeight = 900;
   globalThis.customElements = { get: () => Panel, define: (n, c) => { Panel = c; }, whenDefined: () => new Promise(noop) };
-  const fix = (s) => s.replace(/import\.meta\.url/g, '"http://x/casora-panel.js?v=0"');
+  const fix = (s) => s.replace(/import\.meta\.url/g, '"http://x/hestara-panel.js?v=0"');
   const info = console.info;
   console.info = noop;
   const doc = globalThis.document;
   globalThis.document = stub();
-  new Function(fix(read('custom_components/casora/panel/casora-panel-types.js')))();
-  new Function(fix(read('custom_components/casora/panel/casora-panel.js')))();
-  new Function(fix(read('custom_components/casora/panel/casora-panel-import.js')))();
+  new Function(fix(read('custom_components/hestara/panel/hestara-panel-types.js')))();
+  new Function(fix(read('custom_components/hestara/panel/hestara-panel.js')))();
+  new Function(fix(read('custom_components/hestara/panel/hestara-panel-import.js')))();
   console.info = info;
   globalThis.document = doc;
   assert.ok(Panel, 'panel class');
   const P = Panel.prototype;
-  const I = window.__casoraPanelInternals;
+  const I = window.__hestaraPanelInternals;
   assert.equal(typeof I.isPlantEntity, 'function', 'isPlantEntity exported');
   ['plant.farn', 'sensor.palme', 'sensor.kaktus'].forEach((id) => assert.ok(I.isPlantEntity(hass, id), 'plant: ' + id));
   ['sensor.palme_bodenfeuchtigkeit', 'sensor.router_status', 'number.palme_max_bodenfeuchtigkeit']
     .forEach((id) => assert.ok(!I.isPlantEntity(hass, id), 'no plant: ' + id));
   {
     // The Studio asks the shared helper; before 00-finder.js has arrived only plant.* counts.
-    const shared = window.casoraIsPlant;
-    window.casoraIsPlant = (h, id) => id === 'sensor.only_shared';
-    assert.ok(I.isPlantEntity(hass, 'sensor.only_shared') && !I.isPlantEntity(hass, 'sensor.palme'), 'Studio uses casoraIsPlant');
-    delete window.casoraIsPlant;
+    const shared = window.hestaraIsPlant;
+    window.hestaraIsPlant = (h, id) => id === 'sensor.only_shared';
+    assert.ok(I.isPlantEntity(hass, 'sensor.only_shared') && !I.isPlantEntity(hass, 'sensor.palme'), 'Studio uses hestaraIsPlant');
+    delete window.hestaraIsPlant;
     assert.ok(I.isPlantEntity(hass, 'plant.farn') && !I.isPlantEntity(hass, 'sensor.palme'), 'Studio fallback: plant.* only');
-    window.casoraIsPlant = shared;
+    window.hestaraIsPlant = shared;
   }
 
   const p = Object.create(P);
@@ -287,7 +287,7 @@ window._casoraLocalLoaded = ['00-finder.js'];
   assert.equal(t1.name, 'Farn', 'new plant tile named like the plant (plant.*)');
   assert.equal(t2.name, 'Palme', 'new plant tile named like the plant (Plus)');
 
-  const sug = (id) => (window.casoraLegacy.suggest({ entity: id, template: 'old_plant_card' }, hass)[0] || {}).type;
+  const sug = (id) => (window.hestaraLegacy.suggest({ entity: id, template: 'old_plant_card' }, hass)[0] || {}).type;
   assert.equal((sug('plant.farn') || {}).id, 'plant', 'import: plant.* → plant tile');
   assert.equal((sug('sensor.palme') || {}).id, 'plant', 'import: Plus plant → plant tile');
   assert.notEqual((sug('sensor.palme_bodenfeuchtigkeit') || {}).id, 'plant', 'import: a reading is no plant tile');

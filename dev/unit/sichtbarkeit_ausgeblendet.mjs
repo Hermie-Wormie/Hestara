@@ -1,11 +1,11 @@
 // A tile switched off says so under „Sichtbarkeit & Halten“ (Prüfrunde u02-07).   node dev/unit/sichtbarkeit_ausgeblendet.mjs
 // The preview showed „Ausgeblendet“, the sentence below still „Alle sehen diese Kachel – auf Desktop und Handy.“ and
 // the summary „Alle · überall“.
-// @deckt: casora-panel-b-ux.js#_uxVisSentence,_uxVisSummary
+// @deckt: hestara-panel-b-ux.js#_uxVisSentence,_uxVisSummary
 import fs from 'node:fs';
 import assert from 'node:assert/strict';
 
-const src = fs.readFileSync(new URL('../../custom_components/casora/panel/casora-panel-b-ux.js', import.meta.url), 'utf8');
+const src = fs.readFileSync(new URL('../../custom_components/hestara/panel/hestara-panel-b-ux.js', import.meta.url), 'utf8');
 const cut = (name) => {
   const a = src.indexOf('    P.' + name + ' = function');
   assert.ok(a > 0, name);

@@ -10,9 +10,9 @@ import assert from 'node:assert/strict';
 globalThis.window = globalThis;
 globalThis.document = { querySelector: () => null };
 globalThis.localStorage = { getItem: () => null, setItem() {} };
-const read = (p) => fs.readFileSync(new URL('../../custom_components/casora/' + p, import.meta.url), 'utf8');
+const read = (p) => fs.readFileSync(new URL('../../custom_components/hestara/' + p, import.meta.url), 'utf8');
 new Function(read('scripts/local/25-coffee.js'))();
-const K = window._casoraCoffee;
+const K = window._hestaraCoffee;
 
 // One machine per row: [entity_id, state, translation_key, attributes]; platform and device from the row.
 const HCP = 'consumer_products_coffee_maker_program_';
@@ -162,7 +162,7 @@ const MACHINES = {
     ['button.ep_brew_coffee', 'unknown', 'espresso_brew_coffee'],
   ], status: 'Läuft', needs: ['Wasser nachfüllen'], drinks: ['Kaffee', 'Espresso'],
   ready: { 'sensor.ep_machine_state': 'ready', 'binary_sensor.ep_water_tank_empty': 'off' }, calls: ['button.press'] },
-  strom: { platform: 'casora_mock', name: 'Strombohne', entities: [
+  strom: { platform: 'hestara_mock', name: 'Strombohne', entities: [
     ['sensor.strombohne_status', 'running', 'status', { options: ['off', 'ready', 'running'], power_w: 1400 }],
     ['switch.strombohne_power', 'on', 'power'],
     ['sensor.strombohne_learning', '4', 'learning'],
@@ -228,9 +228,9 @@ for (const src of K.SOURCES) {
 }
 assert.deepEqual(fails, [], 'coffee sources:\n  ' + fails.join('\n  '));
 
-// The Studio recognizes the same integrations (casora-panel-b-ux.js COFFEE_PLATFORMS): every platform of the table
+// The Studio recognizes the same integrations (hestara-panel-b-ux.js COFFEE_PLATFORMS): every platform of the table
 // except those that build other appliances too (there the coffee keys decide).
-const ux = read('panel/casora-panel-b-ux.js');
+const ux = read('panel/hestara-panel-b-ux.js');
 const studio = JSON.parse('[' + /const COFFEE_PLATFORMS = new Set\(\[([^\]]*)\]\)/.exec(ux)[1] + ']').sort();
 const shared = ['home_connect', 'homeconnect_ws', 'home_connect_alt', 'miele', 'philips_homeid'];
 assert.deepEqual(studio, K.SOURCES.flatMap((x) => x.platforms).filter((p) => !shared.includes(p)).sort(), 'Studio coffee platforms = source table');
@@ -269,9 +269,9 @@ assert.equal(K.status(K.find(plugHass('Siebträger'), 'switch.p'), plugHass('Sie
   });
   const hass = { states, entities, devices: { [dev]: { id: dev, name: 'Labor' } }, areas: {} };
   const sec = (part, c) => {
-    const prev = window._casoraUI;
-    window._casoraUI = { group: (rows, title) => ({ rows, title }) };
-    try { return K.sec(part, c, states, hass, null) || { rows: [] }; } finally { window._casoraUI = prev; }
+    const prev = window._hestaraUI;
+    window._hestaraUI = { group: (rows, title) => ({ rows, title }) };
+    try { return K.sec(part, c, states, hass, null) || { rows: [] }; } finally { window._hestaraUI = prev; }
   };
   const c = K.find(hass, 'sensor.' + P + '_status');
   assert.equal(c.fam, 'strom', 'done buttons: family strom');

@@ -1,6 +1,6 @@
-// @deckt: custom_components/casora/scripts/local/00-finder.js#casoraCalendars,isWasteCalendar,casoraWasteSource,casoraHomeNext custom_components/casora/scripts/local/06-kalender.js#cals custom_components/casora/scripts/local/46-screensaver.js#calendars
+// @deckt: custom_components/hestara/scripts/local/00-finder.js#hestaraCalendars,isWasteCalendar,hestaraWasteSource,hestaraHomeNext custom_components/hestara/scripts/local/06-kalender.js#cals custom_components/hestara/scripts/local/46-screensaver.js#calendars
 // V26: one rule for which calendars count, the same on the calendar tile, the line under the greeting and the
-// screensaver (window.casoraCalendars, 00-finder.js). Before, each chose on its own: a visible Workday calendar was on
+// screensaver (window.hestaraCalendars, 00-finder.js). Before, each chose on its own: a visible Workday calendar was on
 // the tile but not under the greeting, the waste calendar was in the screensaver but not under the greeting.
 // The rule: the tile's own list, else the Studio pick (Settings › Home & devices › Calendars), else every calendar
 // except holidays/working days (Workday, Holiday), waste calendars and those disabled or hidden in Home Assistant.
@@ -31,8 +31,8 @@ const entities = {
 };
 const hass = { states, entities, locale: { language: 'en' } };
 
-// The real finder: casoraDevice.waste finds the waste calendar set in the settings (calendar.bins) and casoraCalendars.
-const win = { CASORA_SETTINGS: { waste: { calendar: 'calendar.bins' } }, addEventListener() {}, matchMedia: () => ({ matches: false }) };
+// The real finder: hestaraDevice.waste finds the waste calendar set in the settings (calendar.bins) and hestaraCalendars.
+const win = { HESTARA_SETTINGS: { waste: { calendar: 'calendar.bins' } }, addEventListener() {}, matchMedia: () => ({ matches: false }) };
 const doc = { querySelector: (q) => (q === 'home-assistant' ? { hass } : null), addEventListener() {}, querySelectorAll: () => [] };
 const box = { window: win, document: doc, console, Intl, Date, Math, parseFloat, isFinite, isNaN, parseInt, String, Number, JSON, WeakMap,
   setTimeout: () => 0, clearTimeout() {}, setInterval: () => 0, clearInterval() {}, location: { search: '', pathname: '/' },
@@ -42,37 +42,37 @@ win.document = doc;
 vm.runInContext(timeSource, box);
 vm.runInContext(finderSrc, box);
 // The dashboard loads the shared rule (06a) before the calendar module; K.next ranks through it.
-vm.runInContext(read('custom_components/casora/scripts/local/06a-kalender-filter.js'), box);
-vm.runInContext(read('custom_components/casora/scripts/local/06-kalender.js'), box);
-vm.runInContext(read('custom_components/casora/scripts/local/46-screensaver.js'), box);
-assert.equal(typeof win.casoraCalendars, 'function', 'shared rule in 00-finder.js');
-assert.equal(win.casoraDevice.waste(hass, {}).calendar, 'calendar.bins', 'the waste calendar from the settings');
+vm.runInContext(read('custom_components/hestara/scripts/local/06a-kalender-filter.js'), box);
+vm.runInContext(read('custom_components/hestara/scripts/local/06-kalender.js'), box);
+vm.runInContext(read('custom_components/hestara/scripts/local/46-screensaver.js'), box);
+assert.equal(typeof win.hestaraCalendars, 'function', 'shared rule in 00-finder.js');
+assert.equal(win.hestaraDevice.waste(hass, {}).calendar, 'calendar.bins', 'the waste calendar from the settings');
 
 const J = (x) => JSON.parse(JSON.stringify(x));
-const tile = (v) => J(win._casoraCalendar.cals(v || {}).map((c) => c.entity));
-const greeting = () => win.casoraHomeNext(hass, { casora_greeting_next: true }, now);
-const saver = (only) => J(win._casoraSaver.calendars(hass, only));
+const tile = (v) => J(win._hestaraCalendar.cals(v || {}).map((c) => c.entity));
+const greeting = () => win.hestaraHomeNext(hass, { hestara_greeting_next: true }, now);
+const saver = (only) => J(win._hestaraSaver.calendars(hass, only));
 
 // Without a pick: the same two calendars everywhere.
 const AUTO = ['calendar.family', 'calendar.work'];
-assert.deepEqual(J(win.casoraCalendars(hass).map((c) => c.entity)), AUTO,
+assert.deepEqual(J(win.hestaraCalendars(hass).map((c) => c.entity)), AUTO,
   'no Workday, no Holiday, no waste calendar (settings or Waste Collection Schedule), no hidden one');
 assert.deepEqual(tile(), AUTO, 'calendar tile: the same calendars');
 assert.deepEqual(saver([]), AUTO, 'screensaver: the same calendars');
 assert.match(greeting(), /^Morgen 15:00 Dentist/, 'greeting: the earliest of the same calendars (not Workday, holiday or bins today)');
-assert.ok(win._casoraCalendar.cals({}).every((c) => /^#[0-9A-F]{6}$/i.test(c.color) && c.name), 'automatic calendars get a name and colour');
+assert.ok(win._hestaraCalendar.cals({}).every((c) => /^#[0-9A-F]{6}$/i.test(c.color) && c.name), 'automatic calendars get a name and colour');
 
 // The Studio pick counts for all three; a calendar only for the popup (tile: false) is no appointment.
-win.CASORA_SETTINGS = { waste: { calendar: 'calendar.bins' }, calendars: [{ entity: 'calendar.work', name: 'Work' }, { entity: 'calendar.family', tile: false }] };
+win.HESTARA_SETTINGS = { waste: { calendar: 'calendar.bins' }, calendars: [{ entity: 'calendar.work', name: 'Work' }, { entity: 'calendar.family', tile: false }] };
 assert.deepEqual(tile(), ['calendar.work', 'calendar.family'], 'tile: the pick, in its order (popup-only one in the popup)');
 assert.deepEqual(saver([]), ['calendar.work'], 'screensaver: the pick without the popup-only one');
 assert.match(greeting(), /^Wednesday 09:00 Meeting/, 'greeting: the pick without the popup-only one');
 // A pick may name a calendar the automatic rule leaves out: it is the user's choice.
-win.CASORA_SETTINGS = { calendars: ['calendar.workday_sensor'] };
+win.HESTARA_SETTINGS = { calendars: ['calendar.workday_sensor'] };
 assert.deepEqual(saver([]), ['calendar.workday_sensor'], 'a picked Workday calendar counts');
 
 // A calendar tile with a list of its own keeps it; the others still follow the settings.
-win.CASORA_SETTINGS = { waste: { calendar: 'calendar.bins' } };
+win.HESTARA_SETTINGS = { waste: { calendar: 'calendar.bins' } };
 assert.deepEqual(tile({ calendars: [{ entity: 'calendar.bins', name: 'Waste', color: '#30D158' }] }), ['calendar.bins'], 'tile: its own list wins');
 assert.deepEqual(saver([]), AUTO, 'screensaver: not touched by one tile’s list');
 // The screensaver's own pick still wins for the screensaver.

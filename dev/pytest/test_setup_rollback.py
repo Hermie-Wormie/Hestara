@@ -19,7 +19,7 @@ from homeassistant.config_entries import ConfigEntryState
 from homeassistant.core import HomeAssistant
 from homeassistant.setup import async_setup_component
 
-DOMAIN = "casora"
+DOMAIN = "hestara"
 
 
 @pytest.fixture
@@ -36,15 +36,15 @@ async def http(hass: HomeAssistant, tmp_path):
 
 @pytest.fixture
 def panel():
-    import custom_components.casora  # noqa: F401, PLC0415
+    import custom_components.hestara  # noqa: F401, PLC0415
 
-    with patch("custom_components.casora.async_register_built_in_panel") as reg, \
-         patch("custom_components.casora.async_remove_panel") as rem:
+    with patch("custom_components.hestara.async_register_built_in_panel") as reg, \
+         patch("custom_components.hestara.async_remove_panel") as rem:
         yield reg, rem
 
 
 def _snapshot(hass: HomeAssistant) -> tuple[Counter, int, int]:
-    """Bus listeners per event, Casora services, and scheduled loop timers."""
+    """Bus listeners per event, Hestara services, and scheduled loop timers."""
     # homeassistant_final_write: one per Store with a pending delayed save (HA drops it after writing), not a leak.
     listeners = Counter({k: v for k, v in hass.bus.async_listeners().items() if v and k != "homeassistant_final_write"})
     services = len(hass.services.async_services().get(DOMAIN, {}))
@@ -53,7 +53,7 @@ def _snapshot(hass: HomeAssistant) -> tuple[Counter, int, int]:
 
 
 def _entry(hass: HomeAssistant) -> MockConfigEntry:
-    entry = MockConfigEntry(domain=DOMAIN, title="Casora", data={}, options={}, version=1, minor_version=2)
+    entry = MockConfigEntry(domain=DOMAIN, title="Hestara", data={}, options={}, version=1, minor_version=2)
     entry.add_to_hass(hass)
     return entry
 
@@ -79,10 +79,10 @@ async def test_failed_setup_rolls_back(hass: HomeAssistant, http, panel, step) -
     entry = _entry(hass)
     boom = RuntimeError("simulated failure late in setup")
     target = {
-        "live": ("custom_components.casora.live_activity.async_setup_live", AsyncMock(side_effect=boom)),
+        "live": ("custom_components.hestara.live_activity.async_setup_live", AsyncMock(side_effect=boom)),
         "platforms": ("homeassistant.config_entries.ConfigEntries.async_forward_entry_setups",
                       AsyncMock(side_effect=boom)),
-        "update_push": ("custom_components.casora.async_start_update_push", AsyncMock(side_effect=boom)),
+        "update_push": ("custom_components.hestara.async_start_update_push", AsyncMock(side_effect=boom)),
     }[step]
     with patch(target[0], target[1]):
         assert not await hass.config_entries.async_setup(entry.entry_id)

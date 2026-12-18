@@ -1,14 +1,14 @@
 // Every German weather word the weather card can show has a phrase in every other dashboard language, in the
 // source phrase files and in the shipped tables. tools/i18ncheck.py cannot see a missing phrase like this.
 //   node dev/unit/weather_words_i18n.mjs
-// @deckt: dashboards/casora/button_card_templates.json#casora_weather custom_components/casora/translations/dashboard/phrases/*.json custom_components/casora/scripts/i18n/*.json
+// @deckt: dashboards/hestara/button_card_templates.json#hestara_weather custom_components/hestara/translations/dashboard/phrases/*.json custom_components/hestara/scripts/i18n/*.json
 import fs from 'node:fs';
 import assert from 'node:assert/strict';
 
 const read = (p) => fs.readFileSync(new URL('../../' + p, import.meta.url), 'utf8');
-const T = JSON.parse(read('dashboards/casora/button_card_templates.json'));
-const PHRASES = 'custom_components/casora/translations/dashboard/phrases/';
-const COMPILED = 'custom_components/casora/scripts/i18n/';
+const T = JSON.parse(read('dashboards/hestara/button_card_templates.json'));
+const PHRASES = 'custom_components/hestara/translations/dashboard/phrases/';
+const COMPILED = 'custom_components/hestara/scripts/i18n/';
 
 // The body of one object literal in a template source, e.g. "const map = { ... };".
 function objectBody(src, head) {
@@ -20,8 +20,8 @@ function objectBody(src, head) {
 
 // The label map ('sunny': 'Sonnig') and the popup map ('fog': ['Nebel', icon]).
 const words = new Set([
-  ...[...objectBody(T.casora_weather.label, 'const map =').matchAll(/:\s*'([^']+)'/g)].map((m) => m[1]),
-  ...[...objectBody(T.casora_weather.tap_action.casora_popup.content, 'const COND =').matchAll(/\[\s*'([^']+)'/g)].map((m) => m[1]),
+  ...[...objectBody(T.hestara_weather.label, 'const map =').matchAll(/:\s*'([^']+)'/g)].map((m) => m[1]),
+  ...[...objectBody(T.hestara_weather.tap_action.hestara_popup.content, 'const COND =').matchAll(/\[\s*'([^']+)'/g)].map((m) => m[1]),
 ]);
 assert.ok(words.size >= 20 && words.has('Nebel') && words.has('Windig & bewölkt'), 'German words read from the card: ' + words.size);
 

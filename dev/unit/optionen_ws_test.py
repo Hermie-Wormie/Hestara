@@ -1,4 +1,4 @@
-"""options.py ohne laufendes HA: casora/options/get und /set gegen einen Attrappen-Eintrag.
+"""options.py ohne laufendes HA: hestara/options/get und /set gegen einen Attrappen-Eintrag.
 
   uv run --python 3.14 --with homeassistant python dev/unit/optionen_ws_test.py
 
@@ -19,8 +19,8 @@ from types import SimpleNamespace
 ROOT = os.path.dirname(os.path.dirname(os.path.dirname(os.path.abspath(__file__))))
 sys.path.insert(0, ROOT)
 
-from custom_components.casora import config_flow, options  # noqa: E402
-from custom_components.casora.options import build_options, options_schema  # noqa: E402
+from custom_components.hestara import config_flow, options  # noqa: E402
+from custom_components.hestara.options import build_options, options_schema  # noqa: E402
 
 TOKEN = "unit-test-token-value"  # nur ein Platzhalter, kein echter Token
 KEY = "csk_" + "k" * 43  # Platzhalter, kein echter Schlüssel
@@ -66,7 +66,7 @@ class Conn:
         self.errors.append((code, message))
 
 
-# Ein Eintrag, wie ihn eine ältere Casora-Version hinterlassen hat (mit Update-Zugang).
+# Ein Eintrag, wie ihn eine ältere Hestara-Version hinterlassen hat (mit Update-Zugang).
 entry = SimpleNamespace(entry_id="abc", options={"ai_task_entity": "ai_task.claude", "ki_auto": True, **LEGACY})
 hass = SimpleNamespace(
     data={},
@@ -96,7 +96,7 @@ check("Dialog speichert alte Update-Optionen nicht mit",
 
 # get
 c = Conn()
-options.ws_get(hass, c, {"id": 1, "type": "casora/options/get"})
+options.ws_get(hass, c, {"id": 1, "type": "hestara/options/get"})
 r = c.results[-1]
 check("get: alte Update-Optionen unsichtbar", TOKEN not in repr(r) and KEY not in repr(r)
       and not set(LEGACY) & set(r["options"]) and "key" not in r and "token" not in r)
@@ -107,7 +107,7 @@ check("get: mehrere KI-Aufgaben → Automatik = HAs Standard", r["auto"]["ai_tas
 
 def ws_set(msg):
     c = Conn()
-    msg = options.ws_set._ws_schema({"id": 2, "type": "casora/options/set", **msg})
+    msg = options.ws_set._ws_schema({"id": 2, "type": "hestara/options/set", **msg})
     options.ws_set(hass, c, msg)
     return c
 

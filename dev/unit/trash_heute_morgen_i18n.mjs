@@ -8,24 +8,24 @@ import assert from 'node:assert/strict';
 import { phrases } from './lib/i18n_phrases.mjs';
 import { loadDayWord } from './lib/day_word.mjs';
 
-const src = fs.readFileSync(new URL('../../custom_components/casora/scripts/casora-i18n.js', import.meta.url), 'utf8');
+const src = fs.readFileSync(new URL('../../custom_components/hestara/scripts/hestara-i18n.js', import.meta.url), 'utf8');
 function translator(lang) {
-  const win = { __casoraI18nPhrases: phrases() };
+  const win = { __hestaraI18nPhrases: phrases() };
   const doc = { querySelector: (q) => (q === 'home-assistant' ? { hass: { locale: { language: lang } } } : null), addEventListener() {} };
   try { new Function('window', 'document', 'customElements', 'MutationObserver', src)(win, doc, { whenDefined: () => new Promise(() => {}), get: () => null }, class { observe() {} }); } catch (e) { /* DOM watcher without a browser */ }
-  assert.ok(win.casoraTr, 'casoraTr loaded');
-  return win.casoraTr;
+  assert.ok(win.hestaraTr, 'hestaraTr loaded');
+  return win.hestaraTr;
 }
 
-// The strings the tile builds for days 0 and 1 (casora_trash state_display).
-const T = JSON.parse(fs.readFileSync(new URL('../../dashboards/casora/button_card_templates.json', import.meta.url), 'utf8'));
-const code = T.casora_trash.state_display.replace(/^\s*\[\[\[/, '').replace(/\]\]\]\s*$/, '');
+// The strings the tile builds for days 0 and 1 (hestara_trash state_display).
+const T = JSON.parse(fs.readFileSync(new URL('../../dashboards/hestara/button_card_templates.json', import.meta.url), 'utf8'));
+const code = T.hestara_trash.state_display.replace(/^\s*\[\[\[/, '').replace(/\]\]\]\s*$/, '');
 const tileText = (days) => {
   const asked = [];
   globalThis.window = {
-    _casoraTrashFetch: () => {},
-    casoraTr: (s) => { asked.push(s); return s; },
-    casoraDevice: { waste: () => ({ days, next: { label: 'Restmüll' }, bins: [{}] }) },
+    _hestaraTrashFetch: () => {},
+    hestaraTr: (s) => { asked.push(s); return s; },
+    hestaraDevice: { waste: () => ({ days, next: { label: 'Restmüll' }, bins: [{}] }) },
   };
   loadDayWord(globalThis.window);
   new Function('hass', 'variables', 'entity', code)({}, {}, null);

@@ -1,6 +1,6 @@
 // @zustand: arbeit
 // @parallel: ui
-// @deckt: custom_components/casora/scripts/local/02-devices.js
+// @deckt: custom_components/hestara/scripts/local/02-devices.js
 // Owner (03.11.2026, 26.11.9): the tank popup's light channels were saturated gradient pills („sehen billig aus“);
 // now one list with a slim track per channel (design A, handbook §6.1). A tank with a dosing pump (Studio dosing_*)
 // showed no dosing at all in the v3 popup – v3 had lost the row of v2. Now: one row „Dosierung“ (warning below 20 %
@@ -11,11 +11,11 @@
 // hourly means of the other temperature charts, on a 0.4 °C scale. Now hourly means and at least 2 °C of scale.
 // Tiles mounted in the browser (made-up tank variables over the test house's aquarium mock), extra pump sensors faked
 // in the browser (qa_ ids), service calls caught – nothing is switched in HA. Desktop 1440 and phone 393.
-import { open, casoraDashboards, dashboard, check, need, finish, fakeStates, usePage } from './lib.mjs';
+import { open, hestaraDashboards, dashboard, check, need, finish, fakeStates, usePage } from './lib.mjs';
 
-const all = await casoraDashboards();
+const all = await hestaraDashboards();
 const desk = all.find((d) => !d.mobile && d.url === 'qa-arbeit') || all.find((d) => !d.mobile);
-await need('ein Casora-Dashboard', desk, all.map((d) => d.url));
+await need('ein Hestara-Dashboard', desk, all.map((d) => d.url));
 const P = 'testdosierpumpe_pumpe_';
 const btn = [1, 2, 3, 4].map((n) => `button.${P}${n}_dosieren`);
 const by = (to, end) => Object.fromEntries(btn.map((b) => [b, b.replace('button.', to + '.').replace('_dosieren', end)]));
@@ -45,26 +45,26 @@ const mount = (pg, t) => pg.evaluate(async (t) => {
     };
   }
   window.__qaCalls = [];
-  if (window.casoraPopup) window.casoraPopup.close();
+  if (window.hestaraPopup) window.hestaraPopup.close();
   if (window.__qaTile) window.__qaTile.remove();
   const el = document.createElement('button-card');
-  el.setConfig({ type: 'custom:button-card', template: 'casora_aquarium_tank', entity: t.entity, name: t.name, variables: t.variables });
+  el.setConfig({ type: 'custom:button-card', template: 'hestara_aquarium_tank', entity: t.entity, name: t.name, variables: t.variables });
   el.hass = ha.hass; document.body.appendChild(el); window.__qaTile = el;
   await new Promise((r) => setTimeout(r, 1000));
   el.addEventListener('hass-action', (ev) => { const act = ev.detail && ev.detail.config && ev.detail.config.tap_action;
-    if (act && act.casora_popup && window.casoraPopup) { ev.stopPropagation(); window.casoraPopup.open(act.casora_popup); } }, { capture: true, once: true });
+    if (act && act.hestara_popup && window.hestaraPopup) { ev.stopPropagation(); window.hestaraPopup.open(act.hestara_popup); } }, { capture: true, once: true });
   el._handleAction({ detail: { action: 'tap' } }, { isIcon: false });
   return true;
 }, t);
-const waitPopup = async (pg) => { for (let i = 0; i < 40; i++) { if (await pg.evaluate(() => !!(window.casoraPopup && window.casoraPopup.surface))) break; await pg.waitForTimeout(250); } await pg.waitForTimeout(1800); };
-const rows = (pg) => pg.evaluate(() => { const s = window.casoraPopup && window.casoraPopup.surface; if (!s) return [];
-  return window.__pierce('.hui-row', s).filter((r) => r.getBoundingClientRect().width > 0).map((r) => ({ t: r.textContent.replace(/\s+/g, ' ').trim(), page: r.dataset.casoraPage || '' })); });
-const tapRow = (pg, re) => pg.evaluate((src) => { const s = window.casoraPopup && window.casoraPopup.surface; const rx = new RegExp(src);
+const waitPopup = async (pg) => { for (let i = 0; i < 40; i++) { if (await pg.evaluate(() => !!(window.hestaraPopup && window.hestaraPopup.surface))) break; await pg.waitForTimeout(250); } await pg.waitForTimeout(1800); };
+const rows = (pg) => pg.evaluate(() => { const s = window.hestaraPopup && window.hestaraPopup.surface; if (!s) return [];
+  return window.__pierce('.hui-row', s).filter((r) => r.getBoundingClientRect().width > 0).map((r) => ({ t: r.textContent.replace(/\s+/g, ' ').trim(), page: r.dataset.hestaraPage || '' })); });
+const tapRow = (pg, re) => pg.evaluate((src) => { const s = window.hestaraPopup && window.hestaraPopup.surface; const rx = new RegExp(src);
   const r = window.__pierce('.hui-row', s).find((x) => x.getBoundingClientRect().width > 0 && rx.test(x.textContent.replace(/\s+/g, ' ')));
   if (!r) return false; r.scrollIntoView({ block: 'center' }); r.click(); return true; }, re.source);
 
 for (const [label, size] of [['Desktop', { width: 1440, height: 900 }], ['Handy', { width: 393, height: 852, mobile: true }]]) {
-  const { page } = await open({ ...size, dark: false, theme: 'Casora' });
+  const { page } = await open({ ...size, dark: false, theme: 'Hestara' });
   usePage(page);
   await dashboard(page, desk.url);
   await fakeStates(page, { 'number.testriff_lampe_purple': { state: '0' }, 'number.testriff_lampe_cold_white': { state: '20' },
@@ -72,7 +72,7 @@ for (const [label, size] of [['Desktop', { width: 1440, height: 900 }], ['Handy'
 
   // 1) Channels: one list, a slider line per channel, no gradient pill; dragging sets the channel.
   await mount(page, RIFF); await waitPopup(page);
-  const ch = await page.evaluate(() => { const s = window.casoraPopup.surface;
+  const ch = await page.evaluate(() => { const s = window.hestaraPopup.surface;
     const lines = window.__pierce('.aq-cr', s).filter((e) => e.getBoundingClientRect().width > 0);
     const fills = window.__pierce('.aq-cr .hui-sl-fill', s).map((f) => getComputedStyle(f).backgroundImage);
     const pills = window.__pierce('.hui-sl', s).filter((e) => e.getBoundingClientRect().width > 0).length;
@@ -80,7 +80,7 @@ for (const [label, size] of [['Desktop', { width: 1440, height: 900 }], ['Handy'
     return { n: lines.length, names: lines.map((l) => l.textContent.replace(/\s+/g, ' ').trim()), grad: fills.filter((b) => b && b !== 'none').length, pills, knob }; });
   await check(label + ': fünf Kanäle als Liste mit Spur (kein Verlauf, keine Pillen)', ch.n === 5 && ch.grad === 0 && ch.pills === 0 && ch.knob === '16px', ch);
   await check(label + ': Kanal bei 0 % steht da („UV 0 %“)', ch.names.some((t) => /UV|Violett/.test(t) && /0\s*%/.test(t)), ch.names);
-  const box = await page.evaluate(() => { const l = window.__pierce('.aq-cr', window.casoraPopup.surface).filter((e) => e.getBoundingClientRect().width > 0)[0];
+  const box = await page.evaluate(() => { const l = window.__pierce('.aq-cr', window.hestaraPopup.surface).filter((e) => e.getBoundingClientRect().width > 0)[0];
     l.scrollIntoView({ block: 'center' }); const r = l.getBoundingClientRect(); return { x: r.x, y: r.y + r.height - 12, w: r.width }; });
   await page.mouse.move(box.x + box.w * 0.9, box.y); await page.mouse.down();
   await page.mouse.move(box.x + box.w * 0.5, box.y, { steps: 6 }); await page.mouse.up();
@@ -97,7 +97,7 @@ for (const [label, size] of [['Desktop', { width: 1440, height: 900 }], ['Handy'
   await fakeStates(page, pump([420, 99, 400, 300], [61, 44, 3, 37]), { sticky: true });
   r = await rows(page);
   const warn = r.find((x) => /^Dosierung/.test(x.t));
-  const tone = await page.evaluate(() => { const row = window.__pierce('.hui-row', window.casoraPopup.surface).find((x) => /^\s*Dosierung/.test(x.textContent));
+  const tone = await page.evaluate(() => { const row = window.__pierce('.hui-row', window.hestaraPopup.surface).find((x) => /^\s*Dosierung/.test(x.textContent));
     const sub = row && [...row.querySelectorAll('div')].find((d) => /reicht noch/.test(d.textContent) && d.children.length === 0);
     return sub ? getComputedStyle(sub).color : null; });
   await check(label + ': Warnung nennt den dringendsten Kanal („Spurenelemente reicht noch 3 T.“) im Warnton', !!warn && /Spurenelemente reicht noch 3 T\./.test(warn.t) && !!tone && tone !== 'rgb(0, 0, 0)', { row: warn && warn.t, tone });
@@ -110,13 +110,13 @@ for (const [label, size] of [['Desktop', { width: 1440, height: 900 }], ['Handy'
   await check(label + ': Unterseite „Dosierung“ mit vier Kanälen und kurzer Zeile', chans.length === 4 && chans.some((x) => /Calcium.*heute 1,5 ml · noch 61 T\./.test(x.t)) && chans.every((x) => x.t.length < 60), chans.map((x) => x.t));
   await check(label + ': Kanal öffnet seine Seite', await tapRow(page, /Calcium/));
   await page.waitForTimeout(1800);
-  const chPage = await page.evaluate(() => { const s = window.casoraPopup.surface;
+  const chPage = await page.evaluate(() => { const s = window.hestaraPopup.surface;
     const text = window.__pierce('.hui-row, .hui-slbl', s).filter((e) => e.getBoundingClientRect().width > 0).map((e) => e.textContent).join(' | ').replace(/\s+/g, ' ');
     return { text, segs: window.__pierce('.hui-sg', s).map((e) => e.textContent.trim()) }; });
   await check(label + ': Kanalseite mit Behälter, Reicht noch, Dosiermenge ± und Schnellwahl', /Behälter/.test(chPage.text) && /noch 420,0 von 500,0 ml/.test(chPage.text)
     && /Reicht noch/.test(chPage.text) && /Dosiermenge · 1,0 ml/.test(chPage.text) && ['−0,1', '+0,1', '−0,5', '+0,5'].every((x) => chPage.segs.includes(x)) && chPage.segs.includes('2,0 ml'), chPage);
   await page.evaluate(() => { window.__qaCalls = []; });
-  const plus = await page.evaluate(() => { const b = window.__pierce('.hui-sg', window.casoraPopup.surface).find((e) => e.textContent.trim() === '+0,1'); if (!b) return false; b.click(); return true; });
+  const plus = await page.evaluate(() => { const b = window.__pierce('.hui-sg', window.hestaraPopup.surface).find((e) => e.textContent.trim() === '+0,1'); if (!b) return false; b.click(); return true; });
   await page.waitForTimeout(700);
   const vol = await page.evaluate(() => window.__qaCalls.find((c) => c.domain === 'number'));
   await check(label + ': +0,1 setzt die Dosiermenge (1,0 → 1,1 ml)', plus && !!vol && Math.abs(Number(vol.data.value) - 1.1) < 0.01 && vol.target.entity_id === 'number.testdosierpumpe_pumpe_1_dosiermenge', vol);
@@ -124,10 +124,10 @@ for (const [label, size] of [['Desktop', { width: 1440, height: 900 }], ['Handy'
   await page.evaluate(() => { window.__qaCalls = []; });
   await tapRow(page, /Jetzt dosieren/);
   await page.waitForTimeout(700);
-  const armed = await page.evaluate(() => { const r = window.__pierce('.hui-row', window.casoraPopup.surface).find((x) => /Jetzt dosieren/.test(x.textContent));
+  const armed = await page.evaluate(() => { const r = window.__pierce('.hui-row', window.hestaraPopup.surface).find((x) => /Jetzt dosieren/.test(x.textContent));
     const cf = r && r.querySelector('.hui-cf');
     return { armed: !!r && r.classList.contains('armed'), cf: cf ? cf.textContent.replace(/\s+/g, ' ').trim() : null, calls: window.__qaCalls.length }; });
-  await page.evaluate(() => { const r = window.__pierce('.hui-row', window.casoraPopup.surface).find((x) => /Jetzt dosieren/.test(x.textContent));
+  await page.evaluate(() => { const r = window.__pierce('.hui-row', window.hestaraPopup.surface).find((x) => /Jetzt dosieren/.test(x.textContent));
     const cf = r && r.querySelector('.hui-cf'); if (cf) cf.click(); });
   await page.waitForTimeout(900);
   const dosed = await page.evaluate(() => window.__qaCalls.filter((c) => c.domain === 'button'));
@@ -136,9 +136,9 @@ for (const [label, size] of [['Desktop', { width: 1440, height: 900 }], ['Handy'
 
   // 5) Water temperature chart: hourly means and at least 2 °C of scale – a 0.2 °C toggle with gaps draws calm.
   await mount(page, RIFF); await waitPopup(page);
-  for (let i = 0; i < 30; i++) { if (await page.evaluate(() => !!window.__pierce('casora-chart', window.casoraPopup.surface)[0])) break; await page.waitForTimeout(250); }
+  for (let i = 0; i < 30; i++) { if (await page.evaluate(() => !!window.__pierce('hestara-chart', window.hestaraPopup.surface)[0])) break; await page.waitForTimeout(250); }
   const chart = await page.evaluate(async (eid) => {
-    const el = window.__pierce('casora-chart', window.casoraPopup.surface)[0];
+    const el = window.__pierce('hestara-chart', window.hestaraPopup.surface)[0];
     if (!el) return null;
     const now = Date.now(), pts = [];
     for (let t = now - 24 * 36e5, k = 0; t < now; t += 12 * 6e4, k++) pts.push([t, k % 17 === 5 ? 'unavailable' : k % 23 === 9 ? 'unknown' : (k % 2 ? '25.3' : '25.1')]);

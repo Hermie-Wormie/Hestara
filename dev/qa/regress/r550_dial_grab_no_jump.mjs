@@ -1,6 +1,6 @@
 // @zustand: arbeit
 // @parallel: ui
-// @deckt: custom_components/casora/scripts/casora-core.js#sliderRelink,sliderWatch,dialTap,moreCheck,tdialGrab,tdialTarget,tdialDrop,tdialMove,tdialEnd,endDrag
+// @deckt: custom_components/hestara/scripts/hestara-core.js#sliderRelink,sliderWatch,dialTap,moreCheck,tdialGrab,tdialTarget,tdialDrop,tdialMove,tdialEnd,endDrag
 // Reported (owner, iPhone, 04.11.2026, light popup v3): "Wenn man den Ring bedient (Helligkeit), springt der Ring ab
 // und zu" – press and hold on the ring, then move: the value jumped by 5–7 % first and only then followed the finger,
 // "irgendwie im 62/63 bis 65 % Bereich". Causes found:
@@ -20,10 +20,10 @@
 // nothing changes. Real touch via CDP (Chromium) and iOS-style synthetic touches (every move delivered; with a drift of
 // the resting finger reported by the first move).
 // The lamp is faked in the browser, service calls are only recorded.
-import { open, casoraDashboard, dashboard, fakeStates, check, need, finish, usePage } from './lib.mjs';
+import { open, hestaraDashboard, dashboard, fakeStates, check, need, finish, usePage } from './lib.mjs';
 
-const dash = (await casoraDashboard((d) => d.url === 'qa-arbeit')) || (await casoraDashboard());
-await need('a Casora dashboard', dash);
+const dash = (await hestaraDashboard((d) => d.url === 'qa-arbeit')) || (await hestaraDashboard());
+await need('a Hestara dashboard', dash);
 const L = 'light.qa_dial_grab';
 const lamp = (pct, extra = {}) => ({ [L]: { state: 'on', attributes: { friendly_name: 'Grab lamp', brightness: Math.round(pct * 2.55),
   supported_color_modes: ['brightness'], color_mode: 'brightness', supported_features: 32, ...extra } } });
@@ -37,7 +37,7 @@ const spy = (page) => page.evaluate(() => {
     if (m && m.type === 'call_service' && m.domain === 'light') { window.__qaCalls.push(m.service + ':' + JSON.stringify(m.service_data || {})); return Promise.resolve({ context: { id: 'qa' } }); }
     return orig(m);
   };
-  const UI = window._casoraUI;
+  const UI = window._hestaraUI;
   window.__qaPaints = [];
   if (UI && !UI.__qaWrap) {
     UI.__qaWrap = true;
@@ -48,11 +48,11 @@ const spy = (page) => page.evaluate(() => {
 
 // soon: return as soon as the dial shows (no settling wait), for a touch right after the popup opened.
 async function popup(page, pct, { soon = false } = {}) {
-  await page.evaluate(() => { const p = window.casoraPopup; if (p && p.element && p.element.hasAttribute('open')) p.close(); });
+  await page.evaluate(() => { const p = window.hestaraPopup; if (p && p.element && p.element.hasAttribute('open')) p.close(); });
   await page.waitForTimeout(700);
   await fakeStates(page, lamp(pct), { sticky: true });
   await page.evaluate((L) => window.loadCardHelpers().then((h) => {
-    const el = h.createCardElement({ type: 'custom:button-card', template: 'casora_light', entity: L, name: 'Grab lamp' });
+    const el = h.createCardElement({ type: 'custom:button-card', template: 'hestara_light', entity: L, name: 'Grab lamp' });
     el.classList.add('qa-dial-tile'); el.hass = document.querySelector('home-assistant').hass;
     el.style.cssText = 'position:fixed;left:20px;top:120px;width:170px;height:100px;z-index:99999;';
     document.querySelector('home-assistant').shadowRoot.appendChild(el);
@@ -61,14 +61,14 @@ async function popup(page, pct, { soon = false } = {}) {
   const t = await page.evaluate(() => { const r = document.querySelector('home-assistant').shadowRoot.querySelector('.qa-dial-tile').getBoundingClientRect(); return { x: r.x + r.width - 30, y: r.y + r.height / 2 }; });
   await page.touchscreen.tap(t.x, t.y);
   const opened = Date.now();
-  await page.waitForFunction(() => { const p = window.casoraPopup && window.casoraPopup.element; return p && p.hasAttribute('open') && window.__pierce('.hui-dl', p.shadowRoot).some((e) => e.getBoundingClientRect().width > 0); }, null, { timeout: 15000 }).catch(() => {});
+  await page.waitForFunction(() => { const p = window.hestaraPopup && window.hestaraPopup.element; return p && p.hasAttribute('open') && window.__pierce('.hui-dl', p.shadowRoot).some((e) => e.getBoundingClientRect().width > 0); }, null, { timeout: 15000 }).catch(() => {});
   await page.evaluate(() => document.querySelector('home-assistant').shadowRoot.querySelectorAll('.qa-dial-tile').forEach((e) => e.remove()));
   if (!soon) await page.waitForTimeout(1200);
   await page.evaluate(() => { window.__qaCalls = []; window.__qaPaints = []; });
   return opened;
 }
 const state = (page) => page.evaluate(() => {
-  const pop = window.casoraPopup && window.casoraPopup.element;
+  const pop = window.hestaraPopup && window.hestaraPopup.element;
   if (!pop || !pop.hasAttribute('open') || pop.hasAttribute('closing')) return { open: false, calls: window.__qaCalls.slice() };
   const dl = window.__pierce('.hui-dl', pop.shadowRoot).find((e) => e.getBoundingClientRect().width > 0);
   const r = dl && dl.getBoundingClientRect();
@@ -82,7 +82,7 @@ const knobDeg = (pct) => 135 + pct / 100 * 270;
 // settling, reported with the first move; a removed target keeps the events, as in the browser). Returns the visible dial value after each move.
 async function finger(page, mode, start, moves, { hold = 400, mid = null, gap = 24, drift = null } = {}) {
   const seen = [];
-  const vis = () => page.evaluate(() => { const pop = window.casoraPopup.element; const dl = window.__pierce('.hui-dl', pop.shadowRoot).find((e) => e.getBoundingClientRect().width > 0); return dl ? parseFloat(dl.dataset.pct) : null; });
+  const vis = () => page.evaluate(() => { const pop = window.hestaraPopup.element; const dl = window.__pierce('.hui-dl', pop.shadowRoot).find((e) => e.getBoundingClientRect().width > 0); return dl ? parseFloat(dl.dataset.pct) : null; });
   if (mode === 'cdp') {
     const cdp = await page.context().newCDPSession(page);
     const tp = (p) => [{ x: p.x, y: p.y, id: 1, radiusX: 4, radiusY: 4, force: 1 }];
@@ -128,7 +128,7 @@ const reset = async (page, pct) => {
   await page.evaluate(() => { window.__qaCalls = []; window.__qaPaints = []; });
 };
 
-const { page } = await open({ width: 393, height: 852, mobile: true, theme: 'Casora' });
+const { page } = await open({ width: 393, height: 852, mobile: true, theme: 'Hestara' });
 usePage(page);
 await dashboard(page, dash.url, 3);
 await spy(page);
@@ -178,10 +178,10 @@ for (const mode of ['cdp', 'ios']) {
     seen = await finger(page, mode, pt(s.box, b0), Array.from({ length: 18 }, (_, i) => pt(s.box, b0 - 1.5 * (i + 1))), {
       mid: async (i) => {
         if (i !== 10) return;
-        const before = await page.evaluate(() => { const pop = window.casoraPopup.element; window.__qaDl = window.__pierce('.hui-dl', pop.shadowRoot).find((e) => e.getBoundingClientRect().width > 0); return parseFloat(window.__qaDl.dataset.pct); });
+        const before = await page.evaluate(() => { const pop = window.hestaraPopup.element; window.__qaDl = window.__pierce('.hui-dl', pop.shadowRoot).find((e) => e.getBoundingClientRect().width > 0); return parseFloat(window.__qaDl.dataset.pct); });
         await fakeStates(page, lamp(V, { qa_tick: Date.now() }), { sticky: true });
         await page.waitForTimeout(250);
-        redrawn = await page.evaluate(() => { const pop = window.casoraPopup.element; const dl = window.__pierce('.hui-dl', pop.shadowRoot).find((e) => e.getBoundingClientRect().width > 0); return { replaced: dl !== window.__qaDl, pct: parseFloat(dl.dataset.pct) }; });
+        redrawn = await page.evaluate(() => { const pop = window.hestaraPopup.element; const dl = window.__pierce('.hui-dl', pop.shadowRoot).find((e) => e.getBoundingClientRect().width > 0); return { replaced: dl !== window.__qaDl, pct: parseFloat(dl.dataset.pct) }; });
         redrawn.before = before;
       },
     });
@@ -216,12 +216,12 @@ for (const mode of ['cdp', 'ios']) {
     // (4) A tap that stops a scroll sets nothing: the sheet's content scrolls (a real scroll event, as momentum fires),
     // a tap on the ring within 400 ms changes nothing and sends nothing; a tap after that sets the value.
     await page.evaluate(() => {
-      const c = window.casoraPopup.element.shadowRoot.querySelector('.content');
+      const c = window.hestaraPopup.element.shadowRoot.querySelector('.content');
       window.__qaSpacer = document.createElement('div'); window.__qaSpacer.style.cssText = 'height:2000px;flex:none';
       c.appendChild(window.__qaSpacer);
     });
     const scrollBy = (top) => page.evaluate((top) => new Promise((done) => {
-      window.casoraPopup.element.shadowRoot.querySelector('.content').scrollTop = top;
+      window.hestaraPopup.element.shadowRoot.querySelector('.content').scrollTop = top;
       requestAnimationFrame(() => requestAnimationFrame(done));
     }), top);
     await scrollBy(5);
@@ -237,7 +237,7 @@ for (const mode of ['cdp', 'ios']) {
     s = await state(page);
     const sent2 = s.calls.length === 1 && /^turn_on:\{"brightness_pct":(\d+)\}$/.exec(s.calls[0]);
     await check(`${tag}: … the same tap after the scroll has stopped (> 400 ms) sends one call with the tapped value (~${want} %)`, sent2 && Math.abs(Number(sent2[1]) - want) <= 1, s);
-    await page.evaluate(() => { const c = window.casoraPopup.element.shadowRoot.querySelector('.content'); c.scrollTop = 0; window.__qaSpacer.remove(); });
+    await page.evaluate(() => { const c = window.hestaraPopup.element.shadowRoot.querySelector('.content'); c.scrollTop = 0; window.__qaSpacer.remove(); });
     await reset(page, V);
     // (5) A tap soon after the popup opened is no scroll: the popup's own re-measuring (on open, ~700 ms later, on a
     // resize) must not count as one. The tap lands ~780 ms after the open, within 400 ms of the 700 ms re-measure.

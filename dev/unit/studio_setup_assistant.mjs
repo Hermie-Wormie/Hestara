@@ -15,22 +15,22 @@ globalThis.document = stub();
 const store = new Map();
 Object.defineProperty(globalThis, 'localStorage', { value: { getItem: (k) => (store.has(k) ? store.get(k) : null),
   setItem: (k, v) => store.set(k, String(v)), removeItem: (k) => store.delete(k) }, configurable: true });
-const SRC = read('custom_components/casora/panel/casora-panel.js');
+const SRC = read('custom_components/hestara/panel/hestara-panel.js');
 
 // ── E04: waste tile on Home ──────────────────────────────────────────────────
 {
-  const B = window.casoraBasis;
+  const B = window.hestaraBasis;
   const st = (id, state, a) => ({ entity_id: id, state, attributes: { friendly_name: id, ...a } });
   const hass = { states: { 'sensor.bin_organic': st('sensor.bin_organic', '2', { daysTo: 2 }), 'light.k': st('light.k', 'off') },
     entities: { 'sensor.bin_organic': { platform: 'waste_collection_schedule' }, 'light.k': { device_id: 'd', area_id: 'k' } },
     devices: { d: { id: 'd', area_id: 'k' } }, areas: { k: { area_id: 'k', name: 'Kitchen' } }, language: 'en' };
   const p = B.plan(hass, ['Kitchen'], Object.assign({}, B.DEFAULTS));
-  const w = p.rooms[0].items.find((x) => x.type === 'casora_trash');
+  const w = p.rooms[0].items.find((x) => x.type === 'hestara_trash');
   assert.ok(w && w.on, 'waste tile suggested on Home');
-  assert.equal(w.tile.template, 'casora_trash');
+  assert.equal(w.tile.template, 'hestara_trash');
   assert.equal(w.tile.entity, '', 'finds its data itself');
   const none = B.plan({ ...hass, states: { 'light.k': hass.states['light.k'] } }, ['Kitchen'], Object.assign({}, B.DEFAULTS));
-  assert.ok(!none.rooms[0].items.some((x) => x.type === 'casora_trash'), 'no waste data: no waste tile');
+  assert.ok(!none.rooms[0].items.some((x) => x.type === 'hestara_trash'), 'no waste data: no waste tile');
   console.log('ok setup: waste tile on Home');
 }
 
@@ -46,12 +46,12 @@ const SRC = read('custom_components/casora/panel/casora-panel.js');
   p._createForm = () => calls.push('rooms');
   p._firstRun();
   assert.deepEqual(calls, ['look'], 'nothing saved: starts at the look');
-  store.set('casora.setup.progress', JSON.stringify({ ts: Date.now(), look: 'Casora Glas', step: 'font' }));
+  store.set('hestara.setup.progress', JSON.stringify({ ts: Date.now(), look: 'Hestara Glas', step: 'font' }));
   calls.length = 0;
   p._firstRun();
   assert.deepEqual(calls, ['font'], 'resumes at the font');
-  assert.equal(p._lookPick, 'Casora Glas', 'keeps the chosen look');
-  store.set('casora.setup.progress', JSON.stringify({ ts: Date.now() - 2 * 86400000, step: 'perf' }));
+  assert.equal(p._lookPick, 'Hestara Glas', 'keeps the chosen look');
+  store.set('hestara.setup.progress', JSON.stringify({ ts: Date.now() - 2 * 86400000, step: 'perf' }));
   calls.length = 0;
   p._firstRun();
   assert.deepEqual(calls, ['look'], 'old progress is ignored');
@@ -80,10 +80,10 @@ const SRC = read('custom_components/casora/panel/casora-panel.js');
   p._hass = { states: {}, themes: { darkMode: false, themes: {} }, language: 'en' };
   p._flowScreen = () => ({ box: { classList: { add: noop }, style: { setProperty: (k, v) => { props[k] = v; } } }, body: stub(), acts: stub() });
   p._flowButton = noop;
-  const savedTheme = window.casoraTheme;
-  window.casoraTheme = { names: () => [], active: () => '' };
+  const savedTheme = window.hestaraTheme;
+  window.hestaraTheme = { names: () => [], active: () => '' };
   p._themeStep();
-  window.casoraTheme = savedTheme;
+  window.hestaraTheme = savedTheme;
   const n = Number(props['--fcols']);
   assert.ok(n >= 1 && n <= 4, 'at most four columns, got ' + props['--fcols']);
   const i = SRC.indexOf('_themeStep() {');
@@ -100,8 +100,8 @@ const SRC = read('custom_components/casora/panel/casora-panel.js');
   const p = Object.create(P);
   p._hass = { states: {}, themes: { darkMode: false, themes: {} }, language: 'en', callWS: async () => [] };
   p._flowButton = noop;
-  const savedTheme = window.casoraTheme;
-  window.casoraTheme = { names: () => [], active: () => '' };
+  const savedTheme = window.hestaraTheme;
+  window.hestaraTheme = { names: () => [], active: () => '' };
   const run = async (k, f) => { p._flowScreen = grab(k); try { await f(); } catch (e) { if (e.message !== 'stop') throw e; } };
   await run('look', () => p._themeStep());
   await run('font', () => p._fontStep(noop));
@@ -112,7 +112,7 @@ const SRC = read('custom_components/casora/panel/casora-panel.js');
   await run('roomsAlone', () => p._createForm({}));
   await run('fillAlone', () => p._fillStep({}));
   await run('previewAlone', () => p._fillPreview({}));
-  window.casoraTheme = savedTheme;
+  window.hestaraTheme = savedTheme;
   assert.deepEqual([steps.look, steps.font, steps.perf, steps.rooms, steps.fill, steps.preview],
     [[1, 6], [2, 6], [3, 6], [4, 6], [5, 6], [6, 6]], 'one count through the whole assistant');
   assert.deepEqual([steps.roomsAlone, steps.fillAlone, steps.previewAlone], [[1, 3], [2, 3], [3, 3]], 'a new dashboard on its own: 1-3 of 3');
@@ -126,10 +126,10 @@ const SRC = read('custom_components/casora/panel/casora-panel.js');
 
 // ── V21: "Fill Your Rooms" keeps the MCP note behind "More", without the action's technical name ──
 {
-  const B = read('custom_components/casora/panel/casora-panel-basis.js');
+  const B = read('custom_components/hestara/panel/hestara-panel-basis.js');
   const i = B.indexOf('P._fillStep = async function (o) {');
   const body = B.slice(i, B.indexOf('P._fillPreview = async function', i));
-  assert.ok(!body.includes('casora.setup_overview'), 'no action name on the screen');
+  assert.ok(!body.includes('hestara.setup_overview'), 'no action name on the screen');
   assert.ok(/const mcp = el\("details", "bs-foot bs-mcp", s\.body\);\s*\n\s*el\("summary", "", mcp, "More"\);/.test(body), 'MCP note folded behind "More"');
   console.log('ok setup: MCP note behind More');
 }
@@ -144,13 +144,13 @@ const SRC = read('custom_components/casora/panel/casora-panel.js');
 
 // ── V21: "Your Rooms" names the kind only when it adds something ("Lock / Lock" read double) ──
 {
-  const k = window.casoraBasis.kindLine;
+  const k = window.hestaraBasis.kindLine;
   assert.equal(k('Schloss', 'Schloss', 0), '', 'name = kind: one line');
   assert.equal(k('Abfall', 'abfall ', 0), '', 'case and spaces do not matter');
   assert.equal(k('Wohnungstür', 'Schloss', 0), 'Schloss', 'a named lock keeps its kind');
   assert.equal(k('Jalousien', 'Jalousie-Gruppe', 6), '6 × Jalousie-Gruppe', 'groups keep their count');
   assert.equal(k('Beleuchtung', 'Licht', 14), '14 × Licht');
-  const B = read('custom_components/casora/panel/casora-panel-basis.js');
+  const B = read('custom_components/hestara/panel/hestara-panel-basis.js');
   assert.ok(/const kind = kindLine\(x\.label, tr\(\(t && t\.label\) \|\| x\.type\), x\.group \? x\.group\.length : 0\);\s*\n\s*if \(kind\) el\("small", "", tx, kind\);/.test(B), 'preview uses it');
   console.log('ok setup: no double name/kind lines');
 }
@@ -174,10 +174,10 @@ const SRC = read('custom_components/casora/panel/casora-panel.js');
   p._flowRow = () => ({ input: { value: 'X' } });
   p._flowCancel = noop;
   p._flowButton = (acts, label) => labels.push(label);
-  const saved = window.casoraLegacy;
-  window.casoraLegacy = null;
+  const saved = window.hestaraLegacy;
+  window.hestaraLegacy = null;
   p._importReview({ title: 'Old', url_path: 'old', cfg: { views: [] } }, [], [], {});
-  window.casoraLegacy = saved;
+  window.hestaraLegacy = saved;
   assert.deepEqual(moved, [['name-group', 'rooms']], 'name group above the room list');
   assert.deepEqual(labels, ['Import'], 'Import button there');
   console.log('ok import: name first, Import button');
@@ -194,19 +194,19 @@ const SRC = read('custom_components/casora/panel/casora-panel.js');
   p._flowRow = () => stub();
   p._flowButton = noop;
   const rooms = [{ path: 'home' }, { path: 'a' }, { path: 'b' }];
-  p._flowDone({ title: 'Casora', url_path: 'casora-x', rooms });
-  assert.equal(lede, '“Casora” is in the sidebar with Home and 2 rooms.', 'same count as "2 rooms selected"');
+  p._flowDone({ title: 'Hestara', url_path: 'hestara-x', rooms });
+  assert.equal(lede, '“Hestara” is in the sidebar with Home and 2 rooms.', 'same count as "2 rooms selected"');
   p._flowDone({ title: 'Old', url_path: 'old', rooms, fromYaml: true });
   assert.ok(/with 3 rooms\. /.test(lede), 'an import counts every room');
-  const de = JSON.parse(read('custom_components/casora/translations/panel/de.json'));
-  const pat = de.patterns.find((x) => new RegExp(x[0]).test('“Casora” is in the sidebar with Home and 2 rooms.'));
+  const de = JSON.parse(read('custom_components/hestara/translations/panel/de.json'));
+  const pat = de.patterns.find((x) => new RegExp(x[0]).test('“Hestara” is in the sidebar with Home and 2 rooms.'));
   assert.ok(pat && /Zuhause und \{2\} Räumen/.test(pat[1]), 'German text');
   console.log('ok setup: done page');
 }
 
 // ── T11: the done page's live preview looks for HA's error stand-ins and reloads once ──
 {
-  const has = window.__casoraPanelInternals.previewHasError;
+  const has = window.__hestaraPanelInternals.previewHasError;
   const el = (tag, kids, shadow, hidden) => ({ localName: tag, getClientRects: () => (hidden ? [] : [1]),
     shadowRoot: shadow ? { querySelectorAll: () => shadow } : null, kids });
   const doc = (list) => ({ querySelectorAll: () => list });
@@ -216,6 +216,6 @@ const SRC = read('custom_components/casora/panel/casora-panel.js');
   assert.equal(has(doc([el('hui-error-card', null, null, true)])), false, 'hidden error card does not count');
   const i = SRC.indexOf('_livePreview(box, url, w, h, top) {');
   const lp = SRC.slice(i, SRC.indexOf('_safeArea(f, top, bottom) {', i));
-  assert.ok(/previewHasError\(f\.contentDocument\)/.test(lp) && /f\._casoraReloaded = true;/.test(lp) && /location\.reload\(\)/.test(lp), 'reloads once');
+  assert.ok(/previewHasError\(f\.contentDocument\)/.test(lp) && /f\._hestaraReloaded = true;/.test(lp) && /location\.reload\(\)/.test(lp), 'reloads once');
   console.log('ok setup: done page preview reloads on a config error');
 }

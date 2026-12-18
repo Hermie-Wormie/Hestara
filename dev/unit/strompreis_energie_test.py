@@ -1,11 +1,11 @@
-"""Strompreis für Geräte-Popups: Casora-Option, sonst Netzbezug aus HAs Energie-Dashboard.
+"""Strompreis für Geräte-Popups: Hestara-Option, sonst Netzbezug aus HAs Energie-Dashboard.
 
   uv run --python 3.14 --with homeassistant python dev/unit/strompreis_energie_test.py
 
 Ohne laufendes HA: hass, Config-Eintrag und Energie-Manager sind Attrappen. Prüft die
 Reihenfolge (Option vor Energie, sonst nichts), das Format ab HA 2026.x (Preis direkt an der
 Netzquelle) und das ältere (flow_from je Tarif), den ersten Tarif bei mehreren, eine
-Preis-Entität (Zustand, €/MWh umgerechnet, ID für das Frontend) und casora/settings/get.
+Preis-Entität (Zustand, €/MWh umgerechnet, ID für das Frontend) und hestara/settings/get.
 """
 
 from __future__ import annotations
@@ -20,7 +20,7 @@ sys.path.insert(0, ROOT)
 
 import homeassistant.components.energy.data as energy_data  # noqa: E402
 
-from custom_components.casora import settings  # noqa: E402
+from custom_components.hestara import settings  # noqa: E402
 
 fails = []
 
@@ -51,7 +51,7 @@ def make_hass(options, prefs, states=None):
     return SimpleNamespace(
         data={},
         async_add_executor_job=executor,
-        config=SimpleNamespace(config_dir="/nonexistent-casora-config"),
+        config=SimpleNamespace(config_dir="/nonexistent-hestara-config"),
         states=States(states or {}),
         config_entries=SimpleNamespace(async_entries=lambda d: [entry]),
     ), prefs
@@ -120,7 +120,7 @@ check("Option True zählt nicht", info({"price_kwh": True}, NEW)["price_source"]
 check("grid_price ignoriert Müll", settings.grid_price({"energy_sources": [None, "x", {"type": "grid", "flow_from": ["y"]}]}) == (None, None))
 
 
-# 6) casora/settings/get liefert die Felder mit
+# 6) hestara/settings/get liefert die Felder mit
 class Conn:
     def __init__(self):
         self.results = []
@@ -136,7 +136,7 @@ settings.async_load_settings = no_settings
 hass, PREFS["current"] = make_hass({}, NEW)
 conn = Conn()
 handler = getattr(settings.ws_get, "__wrapped__", settings.ws_get)
-asyncio.run(handler(hass, conn, {"id": 1, "type": "casora/settings/get"}))
+asyncio.run(handler(hass, conn, {"id": 1, "type": "hestara/settings/get"}))
 got = conn.results[-1] if conn.results else None
 check("settings/get: price_kwh und price_source", bool(got) and got["price_kwh"] == 0.36 and got["price_source"] == "energy"
       and got["stored"] is False and got["settings"] == {} and got["file"] is None)

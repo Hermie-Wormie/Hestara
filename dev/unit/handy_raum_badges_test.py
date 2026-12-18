@@ -2,7 +2,7 @@
 
   python3 dev/unit/handy_raum_badges_test.py
 
-Das Handy fragt zur Laufzeit (WS casora/phone_room_badges) die Badge-Variablen der Desktop-Räume
+Das Handy fragt zur Laufzeit (WS hestara/phone_room_badges) die Badge-Variablen der Desktop-Räume
 ab, je Filter-Schlüssel der Raumseite. Geprüft: Zuordnung wie linkPair im Studio (Übersicht ↔
 Favoriten, Name, Pfad nach Umbenennen, gemeinsame Kacheln), Schlüssel wie phoneRoomKeys
 (filter_category übernommener Hemma-Overlays), nur Badge-Variablen, Desktop-URL des Paars.
@@ -16,7 +16,7 @@ import sys
 
 ROOT = os.path.dirname(os.path.dirname(os.path.dirname(os.path.abspath(__file__))))
 spec = importlib.util.spec_from_file_location(
-    "phone_badges", os.path.join(ROOT, "custom_components/casora/phone_badges.py"))
+    "phone_badges", os.path.join(ROOT, "custom_components/hestara/phone_badges.py"))
 pb = importlib.util.module_from_spec(spec)
 spec.loader.exec_module(pb)
 
@@ -31,13 +31,13 @@ def check(ok: bool, msg: str) -> None:
 
 def view(path, name, variables, tiles):
     return {"path": path, "cards": [
-        {"type": "custom:button-card", "template": "casora_room", "name": name, "variables": variables},
+        {"type": "custom:button-card", "template": "hestara_room", "name": name, "variables": variables},
         {"type": "vertical-stack", "cards": []},
-        {"type": "custom:casora-smart-row", "cards": tiles},
+        {"type": "custom:hestara-smart-row", "cards": tiles},
     ]}
 
 
-LIGHT = {"type": "custom:button-card", "template": "casora_light", "entity": "light.beispiel_buero"}
+LIGHT = {"type": "custom:button-card", "template": "hestara_light", "entity": "light.beispiel_buero"}
 desktop = {"views": [
     view("home", "Home", {"show_scenes": True, "temp_sensor_1": "sensor.beispiel_aussen"}, []),
     view("kueche", "Küche", {
@@ -54,24 +54,24 @@ desktop = {"views": [
 
 
 def header(name, **v):
-    c = {"type": "custom:button-card", "template": "casora_mobile_header", "name": name}
+    c = {"type": "custom:button-card", "template": "hestara_mobile_header", "name": name}
     if v:
         c["variables"] = v
     return c
 
 
 def row(*tiles):
-    return {"type": "custom:casora-smart-row", "cards": list(tiles)}
+    return {"type": "custom:hestara-smart-row", "cards": list(tiles)}
 
 
 mobile = {"views": [{"path": "home", "cards": [
-    {"type": "custom:button-card", "template": "casora_mobile_bg"},
-    {"type": "custom:casora-smart-row", "cards": [
-        {"type": "custom:button-card", "template": "casora_mobile_sensor_chips"},
-        {"type": "custom:casora-filter-overlay", "room": "Küche", "filter_category": "room_kueche"},
-        {"type": "custom:casora-filter-overlay", "room": "Wohnen"},
-        {"type": "custom:casora-filter-overlay", "room": "Arbeitszimmer"},
-        {"type": "custom:casora-filter-overlay", "room": "Scenes"},
+    {"type": "custom:button-card", "template": "hestara_mobile_bg"},
+    {"type": "custom:hestara-smart-row", "cards": [
+        {"type": "custom:button-card", "template": "hestara_mobile_sensor_chips"},
+        {"type": "custom:hestara-filter-overlay", "room": "Küche", "filter_category": "room_kueche"},
+        {"type": "custom:hestara-filter-overlay", "room": "Wohnen"},
+        {"type": "custom:hestara-filter-overlay", "room": "Arbeitszimmer"},
+        {"type": "custom:hestara-filter-overlay", "room": "Scenes"},
         header("Favoriten"), row(),
         header("Küche"), row(),
         header("Wohnen"), row(),
@@ -98,16 +98,16 @@ check(not any(v.get("name") == "Home" for v in got.values()), "Übersicht ist ke
 print("Overview room for the start page")
 home = pb.home_badges(desktop)
 check(home == {"show_scenes": True, "temp_sensor_1": "sensor.beispiel_aussen"}, f"home: {home}")
-hidden = {"views": [view("home", "Home", {"show_energy": False, "casora_badge_users": {"media": ["u1"]},
+hidden = {"views": [view("home", "Home", {"show_energy": False, "hestara_badge_users": {"media": ["u1"]},
                                           "image": "/x.webp"}, [])] + desktop["views"][1:]}
-check(pb.home_badges(hidden) == {"show_energy": False, "casora_badge_users": {"media": ["u1"]}},
+check(pb.home_badges(hidden) == {"show_energy": False, "hestara_badge_users": {"media": ["u1"]}},
       "hidden badge and 'Who sees this?' come along, pictures do not")
 first = {"views": desktop["views"][1:]}
 check((pb.home_badges(first) or {}).get("energy_power_entity") == "sensor.beispiel_kueche_leistung",
       "without a home view: the first room")
 check(pb.home_badges({"views": []}) is None, "no desktop rooms: None")
 plain = {"views": [{"path": "home", "cards": [{"type": "markdown"}, {}, {}]}]}
-check(pb.home_badges(plain) is None, "first view is no Casora room: None")
+check(pb.home_badges(plain) is None, "first view is no Hestara room: None")
 # #243: the phone's Home Scenes badge lists the scenes like the desktop's, so the overview room hands over its
 # hidden scenes and their order (and the switch); a room page still gets no scene_ keys.
 sc = {"show_scenes": True, "show_scenes_phone": True, "scene_exclude": ["scene.beispiel_aus"],

@@ -2,21 +2,21 @@
 # ============================================================================
 # Loaded by `template: !include sensors.yaml` in configuration.yaml.
 #
-# Nothing in Casora requires these. They exist as a no-integration fallback for
-# the clock on each room's hero card, which `casora_time` reads from
+# Nothing in Hestara requires these. They exist as a no-integration fallback for
+# the clock on each room's hero card, which `hestara_time` reads from
 # `sensor.time` by default. That sensor comes from Home Assistant's
 # Date & Time integration, which is NOT part of default_config. If you'd rather
-# not add that integration, point casora_time at the sensor below instead:
+# not add that integration, point hestara_time at the sensor below instead:
 #
-#   casora_time:
+#   hestara_time:
 #     variables:
 #       time_entity: sensor.current_time
 #
-# `Current Time` emits "%H:%M" (e.g. "14:30"), the same format casora_time
+# `Current Time` emits "%H:%M" (e.g. "14:30"), the same format hestara_time
 # expects from sensor.time, so it's a drop-in. Templates using now() are
 # re-evaluated by HA at the start of every minute, so it ticks like a clock.
 #
-# `Current Date` is unused by Casora and included purely as a convenience.
+# `Current Date` is unused by Hestara and included purely as a convenience.
 #
 # Safe to delete BOTH this file and the `template: !include sensors.yaml` line
 # in configuration.yaml if you don't want either sensor, but remove the line

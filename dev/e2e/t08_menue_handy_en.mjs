@@ -4,7 +4,7 @@ import { check, ende, echteFehler } from './ergebnis.mjs';
 const run = async (label, opts, lang) => {
   const { browser, context, page, errors } = await open(opts);
   if (lang) await context.addInitScript((l) => localStorage.setItem('selectedLanguage', JSON.stringify(l)), lang);
-  await ready(page, '/casora-studio', () => { const p = window.__panel && window.__panel(); return p && p._state && p._hass; });
+  await ready(page, '/hestara-studio', () => { const p = window.__panel && window.__panel(); return p && p._state && p._hass; });
   await page.evaluate(async () => { const p = window.__panel(); p._setDash('test-neu'); p._remember('test-neu'); await p._load(); });
   await page.waitForTimeout(2500);
   const lng = await page.evaluate(() => window.__panel()._hass.language);

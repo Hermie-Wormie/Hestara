@@ -1,4 +1,4 @@
-// @deckt: custom_components/casora/scripts/local/46-screensaver.js#use12,timeText,hm,html,vars
+// @deckt: custom_components/hestara/scripts/local/46-screensaver.js#use12,timeText,hm,html,vars
 // The screensaver's times follow the dashboard's „12-hour clock“ switch (use_12h) like the clock in the top bar
 // (Prüfrunde u03-01): before, it read only the HA profile's time format and showed „08:13“ next to „8:13 AM“.
 //   node dev/unit/screensaver_12h.mjs
@@ -14,8 +14,8 @@ loadSaverClock(win);
 const box = { window: win, console, Intl, Date, Math, parseFloat, isFinite, isNaN, parseInt, String, Number, JSON, Object, Array, Promise,
   setInterval: () => 0, clearInterval() {}, location: { search: '', pathname: '/' } };
 vm.createContext(box);
-vm.runInContext(read('custom_components/casora/scripts/local/46-screensaver.js'), box);
-const S = win._casoraSaver;
+vm.runInContext(read('custom_components/hestara/scripts/local/46-screensaver.js'), box);
+const S = win._hestaraSaver;
 const now = new Date(2026, 10, 26, 8, 13);
 const sun = { rise: +new Date(2026, 10, 26, 6, 44), set: +new Date(2026, 10, 26, 18, 50) };
 const hass = { states: {}, locale: { language: 'de', time_format: '24' }, language: 'de' };

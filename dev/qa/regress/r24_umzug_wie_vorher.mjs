@@ -1,6 +1,6 @@
 // @zustand: frisch
-// @parallel: allein   (legt über den echten Umzug ein Casora-Dashboard an und löscht es am Ende)
-// @deckt: custom_components/casora/panel/casora-panel-umzug.js custom_components/casora/panel/casora-panel-import.js custom_components/casora/hemma_package.py custom_components/casora/hemma_cleanup.py custom_components/casora/umstellen.py
+// @parallel: allein   (legt über den echten Umzug ein Hestara-Dashboard an und löscht es am Ende)
+// @deckt: custom_components/hestara/panel/hestara-panel-umzug.js custom_components/hestara/panel/hestara-panel-import.js custom_components/hestara/hemma_package.py custom_components/hestara/hemma_cleanup.py custom_components/hestara/umstellen.py
 // Umzugstest („wie ein iOS-Update“): Nach dem Umzug von Hemma 2 (Mein Zuhause (Hemma 2)) und
 // Hemma 1 (Hemma 1 (Test)) hat jeder Raum dieselben Kacheln (Art, Entität, Reihenfolge) wie
 // vorher, sein Foto, das Wetter (Hemma zeigte das Wetter der Übersicht in jedem Raum) und die
@@ -13,13 +13,13 @@ import { open, ready, dashboard, check, need, finish } from './lib.mjs';
 import { ws } from '../ws.mjs';
 
 const { page } = await open({ width: 1440, height: 900, umzug: true });
-const toStudio = () => ready(page, '/casora-studio', () => { const p = window.__panel && window.__panel(); return p && p._hass && p._casoraUmzugRun && window.casoraUmzug; });
+const toStudio = () => ready(page, '/hestara-studio', () => { const p = window.__panel && window.__panel(); return p && p._hass && p._hestaraUmzugRun && window.hestaraUmzug; });
 const c = await ws();
 // Reste eines abgebrochenen Laufs zuerst weg.
 for (const d of await c.cmd({ type: 'lovelace/dashboards/list' }))
   if (d.mode === 'storage' && /^qa-umzug-/.test(d.url_path)) await c.cmd({ type: 'lovelace/dashboards/delete', dashboard_id: d.id });
 const before = (await c.cmd({ type: 'lovelace/dashboards/list' })).map((d) => d.url_path);
-const settings0 = (await c.cmd({ type: 'casora/settings/get' })).settings || {};
+const settings0 = (await c.cmd({ type: 'hestara/settings/get' })).settings || {};
 const made = [];
 
 for (const src of ['hemma-zuhause', 'hemma-eins']) {
@@ -27,7 +27,7 @@ for (const src of ['hemma-zuhause', 'hemma-eins']) {
   const orig = JSON.stringify(await c.cmd({ type: 'lovelace/config', url_path: src }));
   await toStudio();
   const r = await page.evaluate(async (src) => {
-    const p = window.__panel(); const U = window.casoraUmzug; const I = window.__casoraPanelInternals;
+    const p = window.__panel(); const U = window.hestaraUmzug; const I = window.__hestaraPanelInternals;
     const list = await U.candidates(p, { includeDone: true });
     const cand = list.find((x) => x.url_path === src);
     if (!cand) return { err: 'nicht gefunden' };
@@ -37,18 +37,18 @@ for (const src of ['hemma-zuhause', 'hemma-eins']) {
     a.newTitle = 'QA Umzug ' + src;
     p._flowOpen('full');
     const done = new Promise((resolve) => { const o = p._flowDone; p._flowDone = function (x) { p._flowDone = o; const res = o.call(this, x); resolve(x && x.url_path); return res; }; });
-    p._casoraUmzugRun(a, {});
+    p._hestaraUmzugRun(a, {});
     const url = await Promise.race([done, new Promise((res) => setTimeout(() => res(null), 90000))]);
     if (!url) return { err: 'Umzug nicht fertig' };
-    const sig = (t) => [[].concat(t.template || []).filter((x) => typeof x === 'string').join('+').replace(/^(hemma|casora)_/, ''), t.entity || ''].join('|');
+    const sig = (t) => [[].concat(t.template || []).filter((x) => typeof x === 'string').join('+').replace(/^(hemma|hestara)_/, ''), t.entity || ''].join('|');
     const cfg = await p._hass.callWS({ type: 'lovelace/config', url_path: url });
     const after = ((I.extractAny(cfg).compact || {}).rooms || []);
-    const tilesA = (t) => (t.card && t.card.template === 'casora_custom' ? null : sig(t));
+    const tilesA = (t) => (t.card && t.card.template === 'hestara_custom' ? null : sig(t));
     return { url, legacy: a.legacy, proposed, own: a.own.map((x) => [].concat(x.tile.template || [])[0]),
       before: a.rooms.map((r) => ({ name: r.name, image: !!r.image, tiles: r.tiles.map((t) => sig(t.card || t)) })),
       after: after.map((r) => ({ name: r.name, image: !!(r.variables || {}).image, weather: !!((r.variables || {}).weather_entity || (r.variables || {}).weather_temp_sensor),
         lights: (r.variables || {}).show_lights !== false && !!((r.variables || {}).light_group_entity || (r.variables || {}).light_entity_1),
-        tiles: (r.tiles || []).map((t) => (t.template === 'casora_custom' ? 'custom' : sig(t))) })) };
+        tiles: (r.tiles || []).map((t) => (t.template === 'hestara_custom' ? 'custom' : sig(t))) })) };
   }, src);
   if (r.err) { await check(src + ': Umzug läuft durch', false, r.err); continue; }
   made.push(r.url, r.url + '-mobile');
@@ -73,12 +73,12 @@ for (const src of ['hemma-zuhause', 'hemma-eins']) {
   // Handy-Titel (Kopf + Leiste) bekam die Übersicht nicht mit. Wie am Desktop: Standardname übersetzt.
   {
     const dcfg = await c.cmd({ type: 'lovelace/config', url_path: r.url });
-    const homeAuto = /"casora_auto_name":"home"/.test(JSON.stringify(dcfg.views[0] || {}));
+    const homeAuto = /"hestara_auto_name":"home"/.test(JSON.stringify(dcfg.views[0] || {}));
     const mcfg = await c.cmd({ type: 'lovelace/config', url_path: r.url + '-mobile' }).catch(() => null);
     const find = (x, f, d = 0) => { if (!x || typeof x !== 'object' || d > 12) return null; if (f(x)) return x;
       for (const y of Object.values(x)) { const h = find(y, f, d + 1); if (h) return h; } return null; };
-    const nav = find(mcfg, (o) => o.type === 'custom:casora-mobile-nav');
-    const head = find(mcfg, (o) => o.template === 'casora_mobile_weather');
+    const nav = find(mcfg, (o) => o.type === 'custom:hestara-mobile-nav');
+    const head = find(mcfg, (o) => o.template === 'hestara_mobile_weather');
     if (homeAuto) await check(src + ': Handy-Titel der Übersicht folgt der Sprache (Kopf + Leiste)',
       !!nav && nav.home_auto === true && !nav.home_label && !!head && (head.variables || {}).home_auto === true && !(head.variables || {}).home_name,
       { nav: nav && { home_auto: nav.home_auto, home_label: nav.home_label }, head: head && head.variables });
@@ -96,7 +96,7 @@ for (const src of ['hemma-zuhause', 'hemma-eins']) {
   const seen = await page.evaluate(() => {
     const vis = (e) => { const b = e.getBoundingClientRect(); return b.width > 0 && b.height > 0; };
     return { errs: window.__pierce('hui-error-card').filter(vis).length,
-      lights: window.__pierce('button-card').filter((b) => vis(b) && [].concat((b._config || {}).template || []).includes('casora_badge_light_group')).length };
+      lights: window.__pierce('button-card').filter((b) => vis(b) && [].concat((b._config || {}).template || []).includes('hestara_badge_light_group')).length };
   });
   await check(src + ': keine Fehlerkarten', seen.errs === 0, seen.errs);
   if (homeA.lights) await check(src + ': Beleuchtungs-Badge in der Übersicht sichtbar', seen.lights > 0);
@@ -111,11 +111,11 @@ for (const src of ['hemma-zuhause', 'hemma-eins']) {
   await need('Hemma-2-Dashboard für das Hemma-Paar', !!base);
   await toStudio();
   const r = await page.evaluate(async (base) => {
-    const p = window.__panel(); const h = p._hass; const U = window.casoraUmzug; const I = window.__casoraPanelInternals;
+    const p = window.__panel(); const h = p._hass; const U = window.hestaraUmzug; const I = window.__hestaraPanelInternals;
     const SRC = 'qa-umzug-hemma-paar';
     const raw = await h.callWS({ type: 'lovelace/config', url_path: base });
     const bundle = await p._bundleOnce();
-    const desk = I.extractAny(window.casoraRename(JSON.parse(JSON.stringify(raw)), 'hemma'));
+    const desk = I.extractAny(window.hestaraRename(JSON.parse(JSON.stringify(raw)), 'hemma'));
     const st = I.mobileFromRooms(bundle.mobile, bundle.templates, desk.compact.rooms);
     // Jede zweite Kachel mit Entität groß, die übrigen ausdrücklich klein.
     st.compact.rooms.forEach((sec) => (sec.tiles || []).forEach((t, k) => {
@@ -123,8 +123,8 @@ for (const src of ['hemma-zuhause', 'hemma-eins']) {
     }));
     const mcfg = I.expandAny(st, { extras: {}, templates: bundle.templates });
     (function walk(cards) { (cards || []).forEach((c) => { if (!c) return;
-      if (c.template === 'casora_mobile_header' && c.name === 'Favorites') c.name = 'Favoriten'; walk(c.cards); }); })(mcfg.views[0].cards);
-    const hemma = (o) => JSON.parse(JSON.stringify(o).replace(/casora_/g, 'hemma_').replace(/custom:casora-/g, 'custom:hemma-'));
+      if (c.template === 'hestara_mobile_header' && c.name === 'Favorites') c.name = 'Favoriten'; walk(c.cards); }); })(mcfg.views[0].cards);
+    const hemma = (o) => JSON.parse(JSON.stringify(o).replace(/hestara_/g, 'hemma_').replace(/custom:hestara-/g, 'custom:hemma-'));
     for (const [u, cfg] of [[SRC, raw], [SRC + '-mobile', hemma(mcfg)]]) {
       await h.callWS({ type: 'lovelace/dashboards/create', url_path: u, title: 'QA Hemma Paar', show_in_sidebar: false, require_admin: false });
       await h.callWS({ type: 'lovelace/config/save', url_path: u, config: cfg });
@@ -136,7 +136,7 @@ for (const src of ['hemma-zuhause', 'hemma-eins']) {
     a.newTitle = 'QA Umzug Paar neu';
     p._flowOpen('full');
     const done = new Promise((resolve) => { const o = p._flowDone; p._flowDone = function (x) { p._flowDone = o; const res = o.call(this, x); resolve(x && x.url_path); return res; }; });
-    p._casoraUmzugRun(a, {});
+    p._hestaraUmzugRun(a, {});
     const url = await Promise.race([done, new Promise((res) => setTimeout(() => res(null), 90000))]);
     if (!url) return { err: 'Umzug nicht fertig' };
     const inner = (t) => { let c = t; while (c && c.type === 'conditional' && c.card) c = c.card; return c || {}; };
@@ -163,10 +163,10 @@ for (const src of ['hemma-zuhause', 'hemma-eins']) {
     await check('Hemma-Paar: große Kacheln auch an der Raum-Kachel (Studio „Größe am Handy“)', !lost.length, lost.slice(0, 4));
 
     // Reparatur (gemeldet 04.10.2026): Umzüge vor 1.0.3 verloren die Größen beim ersten Speichern.
-    // Nachstellen: alle Größen aus dem neuen Paar entfernen. Beim Öffnen im Studio holt Casora sie
-    // einmalig aus der Umzugs-Sicherung (casora_sicherungen) zurück, mit Hinweis; danach nicht wieder.
+    // Nachstellen: alle Größen aus dem neuen Paar entfernen. Beim Öffnen im Studio holt Hestara sie
+    // einmalig aus der Umzugs-Sicherung (hestara_sicherungen) zurück, mit Hinweis; danach nicht wieder.
     const rep = await page.evaluate(async ({ url }) => {
-      const p = window.__panel(); const h = p._hass; const I = window.__casoraPanelInternals;
+      const p = window.__panel(); const h = p._hass; const I = window.__hestaraPanelInternals;
       const strip = (o) => { if (Array.isArray(o)) return o.forEach(strip); if (!o || typeof o !== 'object') return;
         if (o.variables && typeof o.variables === 'object' && 'size' in o.variables) delete o.variables.size;
         Object.keys(o).forEach((k) => { if (k !== 'button_card_templates') strip(o[k]); }); };
@@ -177,7 +177,7 @@ for (const src of ['hemma-zuhause', 'hemma-eins']) {
       }
       // Der Umzugs-Merker wird nach dem Fertig-Bildschirm geschrieben – kurz warten.
       for (let i = 0; i < 20; i++) {
-        const um = ((await h.callWS({ type: 'casora/settings/get' })).settings || {}).umzug || {};
+        const um = ((await h.callWS({ type: 'hestara/settings/get' })).settings || {}).umzug || {};
         if ((um.done || []).some((x) => x && x.target === url)) break;
         await new Promise((r) => setTimeout(r, 250));
       }
@@ -217,7 +217,7 @@ for (const src of ['hemma-zuhause', 'hemma-eins']) {
 // window._hemmaBeispiel), (c) Automation, die nach www/hemma/snapshots schreibt. Erwartet: Der
 // Frage-Schritt zeigt die Kamera (mit Popup, „Meine“ vorgewählt), „Meine“ ergibt eine eigene
 // Kachelart own_*, das Modul bleibt geladen und die Kachel nutzt es, der Pfad bleibt.
-// Mit CASORA_CONFIG_DIR (Konfigurationsordner des Test-HA) liegen Modul und Standbild als echte
+// Mit HESTARA_CONFIG_DIR (Konfigurationsordner des Test-HA) liegen Modul und Standbild als echte
 // Dateien dort; ohne wird das Modul im Browser vorgeladen (wie eine geladene Ressource).
 {
   const base = ['hemma-zuhause', 'hemma-zwei'].find((u) => before.includes(u));
@@ -225,7 +225,7 @@ for (const src of ['hemma-zuhause', 'hemma-eins']) {
   const SRC = 'qa-umzug-eigen';
   const MOD = '/local/hemma-local/beispiel.js';
   const SNAP = '/local/hemma/snapshots/beispiel_garten.jpg';
-  const CFG = process.env.CASORA_CONFIG_DIR || '';
+  const CFG = process.env.HESTARA_CONFIG_DIR || '';
   const fs = await import('node:fs');
   const pth = await import('node:path');
   const MODJS = "window._hemmaBeispiel = { label: function (p) { return p ? 'Beispiel mit Standbild' : 'Beispiel ohne'; } };\n";
@@ -241,7 +241,7 @@ for (const src of ['hemma-zuhause', 'hemma-eins']) {
   // Automation, die Standbilder nach www/hemma/snapshots schreibt (landet in automations.yaml).
   const { tokens } = await import('../ws.mjs');
   const { access_token } = await tokens();
-  const BASEURL = process.env.CASORA_URL || 'http://localhost:8124';
+  const BASEURL = process.env.HESTARA_URL || 'http://localhost:8124';
   const AUTO = 'qa_umzug_standbild';
   const autoRes = await fetch(BASEURL + '/api/config/automation/config/' + AUTO, {
     method: 'POST', headers: { Authorization: 'Bearer ' + access_token, 'Content-Type': 'application/json' },
@@ -255,9 +255,9 @@ for (const src of ['hemma-zuhause', 'hemma-eins']) {
   const o2 = await open({ width: 1440, height: 900, umzug: true });
   if (!CFG) await o2.context.addInitScript((js) => { try { (0, eval)(js); } catch (e) { /* egal */ } }, MODJS);
   const pg = o2.page;
-  await ready(pg, '/casora-studio', () => { const p = window.__panel && window.__panel(); return p && p._hass && p._casoraUmzugRun && window.casoraUmzug; });
+  await ready(pg, '/hestara-studio', () => { const p = window.__panel && window.__panel(); return p && p._hass && p._hestaraUmzugRun && window.hestaraUmzug; });
   const r = await pg.evaluate(async ({ base, SRC, SNAP }) => {
-    const p = window.__panel(); const h = p._hass; const U = window.casoraUmzug; const I = window.__casoraPanelInternals;
+    const p = window.__panel(); const h = p._hass; const U = window.hestaraUmzug; const I = window.__hestaraPanelInternals;
     const raw = await h.callWS({ type: 'lovelace/config', url_path: base });
     const T = raw.button_card_templates;
     // (a) Kamera: eigene Variable snapshot_path, Anzeige über das eigene Modul; Popup mit eigenem snapshot_dir.
@@ -279,11 +279,11 @@ for (const src of ['hemma-zuhause', 'hemma-eins']) {
     const cand = list.find((x) => x.url_path === SRC);
     if (!cand) return { err: 'eigenes Hemma-Dashboard nicht als Kandidat erkannt' };
     const a = await U.analyze(cand, await p._bundleOnce(), h);
-    const g = a.groups.find((x) => x.key === 'casora_camera');
+    const g = a.groups.find((x) => x.key === 'hestara_camera');
     // Frage-Schritt wie im Assistenten (Bild für die Ablage), Auswahl wie der Knopf sie weitergibt.
     a.newTitle = 'QA Umzug Eigen neu';
     p._flowOpen('full');
-    p._casoraUmzugChoose(a, {});
+    p._hestaraUmzugChoose(a, {});
     await new Promise((res) => setTimeout(res, 1200));
     const card = [...p.shadowRoot.querySelectorAll('.cc-card')].find((c) => /Kamera|Camera/.test(c.textContent));
     const shown = card ? { text: card.textContent, mine: !!(card.querySelector('.cc-seg button.on') || {}).textContent
@@ -295,25 +295,25 @@ for (const src of ['hemma-zuhause', 'hemma-eins']) {
   if (r.err) await check('eigener Umbau: Vorbereitung', false, r.err);
   else {
     await check('Frage-Schritt: Kamera als angepasste Kachel', !!r.g && !!r.shown, r.g);
-    await check('Frage-Schritt: Kamera-Popup gehört dazu', !!r.g && r.g.names.includes('casora_popup_camera'), r.g && r.g.names);
+    await check('Frage-Schritt: Kamera-Popup gehört dazu', !!r.g && r.g.names.includes('hestara_popup_camera'), r.g && r.g.names);
     await check('Frage-Schritt: eigene Variable snapshot_path erkannt', !!r.g && r.g.vars.includes('snapshot_path'), r.g && r.g.vars);
-    await check('Frage-Schritt: „Meine“ vorgewählt (eigene Logik)', !!r.shown && r.shown.mine && r.keep.casora_camera === true, r.keep);
+    await check('Frage-Schritt: „Meine“ vorgewählt (eigene Logik)', !!r.shown && r.shown.mine && r.keep.hestara_camera === true, r.keep);
     await check('Übersicht: eigenes Modul erkannt', (r.ownModules || []).some((u) => u.indexOf('/local/hemma-local/beispiel.js') === 0), r.ownModules);
     await check('Übersicht: Pfad mit Schreib-Automation erkannt', (r.writeKept || []).includes('www/hemma/snapshots/'), r.writeKept);
-    try { await pg.screenshot({ path: (process.env.CASORA_OUT || '/tmp/casora-qa') + '/r24_frage_schritt.png' }); } catch (e) { /* nur Ablage */ }
+    try { await pg.screenshot({ path: (process.env.HESTARA_OUT || '/tmp/hestara-qa') + '/r24_frage_schritt.png' }); } catch (e) { /* nur Ablage */ }
 
     // Umziehen mit „Meine“ für die Kamera.
     const m = await pg.evaluate(async () => {
-      const p = window.__panel(); const I = window.__casoraPanelInternals;
-      const U = window.casoraUmzug;
+      const p = window.__panel(); const I = window.__hestaraPanelInternals;
+      const U = window.hestaraUmzug;
       const list = await U.candidates(p, { includeDone: true });
       const a = await U.analyze(list.find((x) => x.url_path === 'qa-umzug-eigen'), await p._bundleOnce(), p._hass);
       a.newTitle = 'QA Umzug Eigen neu';
       const byName = {};
-      a.groups.forEach((g) => g.names.forEach((n) => { byName[n] = g.key === 'casora_camera' ? true : false; }));
+      a.groups.forEach((g) => g.names.forEach((n) => { byName[n] = g.key === 'hestara_camera' ? true : false; }));
       p._flowOpen('full');
       const done = new Promise((resolve) => { const o = p._flowDone; p._flowDone = function (x) { p._flowDone = o; const res = o.call(this, x); resolve(x && x.url_path); return res; }; });
-      p._casoraUmzugRun(a, byName);
+      p._hestaraUmzugRun(a, byName);
       const url = await Promise.race([done, new Promise((res) => setTimeout(() => res(null), 90000))]);
       if (!url) return { err: 'Umzug nicht fertig' };
       // Dateien übernehmen (carryFiles) läuft nach und schreibt danach den Fertig-Hinweis („… bleibt“):
@@ -331,44 +331,44 @@ for (const src of ['hemma-zuhause', 'hemma-eins']) {
       I.syncUserTileTypes(T, rooms, null, cfg[I.FINGERPRINT_KEY]);
       const own = (I.USER_TILE_TYPES || []).find((t) => t.template === 'own_camera');
       const fin = [...p.shadowRoot.querySelectorAll('.frow')].map((r) => r.textContent).join(' | ');
-      return { url, own: !!T.own_camera, ownPopup: !!T.own_popup_camera, meta: ((T.own_camera || {}).variables || {}).casora_tile,
+      return { url, own: !!T.own_camera, ownPopup: !!T.own_popup_camera, meta: ((T.own_camera || {}).variables || {}).hestara_tile,
         chain: (T.own_camera || {}).template, popupVar: ((T.own_popup_camera || {}).variables || {}).snapshot_dir,
-        casoraIsShipped: JSON.stringify(T.casora_camera) === JSON.stringify(bundle.templates.casora_camera),
-        fp: (cfg[I.FINGERPRINT_KEY] || {}).casora_camera, deskUses: uses(cfg, 'own_camera'), deskOld: uses(cfg, 'casora_camera'),
-        mobUses: uses(mob, 'own_camera'), mobOld: uses(mob, 'casora_camera'),
+        hestaraIsShipped: JSON.stringify(T.hestara_camera) === JSON.stringify(bundle.templates.hestara_camera),
+        fp: (cfg[I.FINGERPRINT_KEY] || {}).hestara_camera, deskUses: uses(cfg, 'own_camera'), deskOld: uses(cfg, 'hestara_camera'),
+        mobUses: uses(mob, 'own_camera'), mobOld: uses(mob, 'hestara_camera'),
         picker: own ? { id: own.id, label: own.label, own: own.own } : null,
-        snapKept: JSON.stringify(cfg).indexOf('/local/hemma/snapshots/beispiel_garten.jpg') >= 0 && JSON.stringify(cfg).indexOf('/local/casora/snapshots/') < 0,
+        snapKept: JSON.stringify(cfg).indexOf('/local/hemma/snapshots/beispiel_garten.jpg') >= 0 && JSON.stringify(cfg).indexOf('/local/hestara/snapshots/') < 0,
         finish: fin };
     });
     if (m.err) await check('eigener Umbau: Umzug läuft durch', false, m.err);
     else {
       made.push(m.url, m.url + '-mobile');
-      try { await pg.screenshot({ path: (process.env.CASORA_OUT || '/tmp/casora-qa') + '/r24_fertig.png' }); } catch (e) { /* nur Ablage */ }
+      try { await pg.screenshot({ path: (process.env.HESTARA_OUT || '/tmp/hestara-qa') + '/r24_fertig.png' }); } catch (e) { /* nur Ablage */ }
       await check('„Meine“: eigene Kachelart own_camera mit eigenem Popup', m.own && m.ownPopup, m);
-      await check('„Meine“: Kachelart-Merkmal (casora_tile, Grundlage Kamera)', !!m.meta && m.meta.base === 'casora_camera' && m.meta.kept === true, m.meta);
+      await check('„Meine“: Kachelart-Merkmal (hestara_tile, Grundlage Kamera)', !!m.meta && m.meta.base === 'hestara_camera' && m.meta.kept === true, m.meta);
       await check('„Meine“: Kachel bindet das eigene Popup ein', [].concat(m.chain || []).includes('own_popup_camera'), m.chain);
       await check('„Meine“: eigenes Popup behält snapshot_dir', m.popupVar === '/local/hemma/snapshots/', m.popupVar);
-      await check('„Meine“: casora_camera ist wieder Casoras (bekommt Updates)', m.casoraIsShipped && m.fp !== 'eigene', m.fp);
+      await check('„Meine“: hestara_camera ist wieder Hestaras (bekommt Updates)', m.hestaraIsShipped && m.fp !== 'eigene', m.fp);
       await check('„Meine“: Kacheln zeigen auf own_camera (Desktop)', m.deskUses > 0 && m.deskOld === 0, [m.deskUses, m.deskOld]);
       await check('„Meine“: Kacheln zeigen auf own_camera (Handy)', m.mobUses > 0 && m.mobOld === 0, [m.mobUses, m.mobOld]);
       await check('„Meine“: im Studio als eigene Kachelart', !!m.picker && m.picker.own === true, m.picker);
       await check('Pfad mit Schreib-Automation bleibt (/local/hemma/snapshots)', m.snapKept);
       await check('Fertig: Hinweis „Pfad bleibt“', /snapshots/.test(m.finish) && /Automation/.test(m.finish), m.finish.slice(0, 300));
-      if (CFG) await check('Standbild nicht nach www/casora kopiert', !fs.existsSync(pth.join(CFG, 'www/casora/snapshots/beispiel_garten.jpg')));
+      if (CFG) await check('Standbild nicht nach www/hestara kopiert', !fs.existsSync(pth.join(CFG, 'www/hestara/snapshots/beispiel_garten.jpg')));
       const resNow = await c.cmd({ type: 'lovelace/resources' });
       await check('Modul bleibt als Ressource registriert', resNow.some((x) => x.url === MOD));
-      // Dashboard: Kachel nutzt das Modul (Vorlage ruft _casoraBeispiel, Modul setzt _hemmaBeispiel).
+      // Dashboard: Kachel nutzt das Modul (Vorlage ruft _hestaraBeispiel, Modul setzt _hemmaBeispiel).
       await dashboard(pg, m.url + '/home');
       await pg.waitForTimeout(2500);
       const seen = await pg.evaluate(() => {
         const vis = (e) => { const b = e.getBoundingClientRect(); return b.width > 0 && b.height > 0; };
         const cams = window.__pierce('button-card').filter((b) => [].concat((b._config || {}).template || []).includes('own_camera'));
         const txt = cams.map((b) => { const f = b.shadowRoot && b.shadowRoot.querySelector('#beispiel'); return f ? f.textContent.trim() : ''; });
-        return { n: cams.length, txt, errs: window.__pierce('hui-error-card').filter(vis).length, twin: typeof window._casoraBeispiel };
+        return { n: cams.length, txt, errs: window.__pierce('hui-error-card').filter(vis).length, twin: typeof window._hestaraBeispiel };
       });
       await check('Dashboard: Kamera-Kachel nutzt das eigene Modul', seen.n > 0 && seen.txt.some((x) => x === 'Beispiel mit Standbild'), seen);
       await check('Dashboard: keine Fehlerkarten', seen.errs === 0, seen.errs);
-      try { await pg.screenshot({ path: (process.env.CASORA_OUT || '/tmp/casora-qa') + '/r24_dashboard.png' }); } catch (e) { /* nur Ablage */ }
+      try { await pg.screenshot({ path: (process.env.HESTARA_OUT || '/tmp/hestara-qa') + '/r24_dashboard.png' }); } catch (e) { /* nur Ablage */ }
     }
   }
   // Aufräumen: Ressource, Automation, Dateien.
@@ -383,8 +383,8 @@ for (const src of ['hemma-zuhause', 'hemma-eins']) {
 // Aufräumen: nur, was dieser Test angelegt hat, und den Umzugs-Merker wie vorher.
 for (const d of await c.cmd({ type: 'lovelace/dashboards/list' }))
   if (made.includes(d.url_path) && !before.includes(d.url_path)) await c.cmd({ type: 'lovelace/dashboards/delete', dashboard_id: d.id });
-const s1 = (await c.cmd({ type: 'casora/settings/get' })).settings || {};
+const s1 = (await c.cmd({ type: 'hestara/settings/get' })).settings || {};
 if (settings0.umzug) s1.umzug = settings0.umzug; else delete s1.umzug;
-await c.cmd({ type: 'casora/settings/set', settings: s1 });
+await c.cmd({ type: 'hestara/settings/set', settings: s1 });
 c.close();
 await finish();

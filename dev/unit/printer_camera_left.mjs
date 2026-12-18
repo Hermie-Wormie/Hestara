@@ -13,17 +13,17 @@ globalThis.document = { querySelector: () => null, querySelectorAll: () => [], a
   getElementById: () => null, createElement: () => ({ style: {}, setAttribute: () => {}, appendChild: () => {} }), documentElement: { style: {} } };
 globalThis.customElements = { get: () => null, define: () => {}, whenDefined: () => Promise.resolve() };
 globalThis.addEventListener = () => {};
-const src = (p) => fs.readFileSync(new URL('../../custom_components/casora/scripts/local/' + p, import.meta.url), 'utf8');
+const src = (p) => fs.readFileSync(new URL('../../custom_components/hestara/scripts/local/' + p, import.meta.url), 'utf8');
 try { new Function(src('02-devices.js'))(); } catch (e) { /* the rest needs a DOM – H and the printer exist before */ }
-const H = window._casoraHH, P = window._casoraPrint;
+const H = window._hestaraHH, P = window._hestaraPrint;
 assert.ok(H && H.layout && P && P.popup, 'layout helper and printer popup loaded');
 
 // Stubs for the parts that need a browser: Soft + v3 on, the shared UI blocks, the camera AI module.
 H.on = () => true;
-window._casoraDish = Object.assign(window._casoraDish || {}, { v3: () => true });
-window._casoraUI = Object.assign(window._casoraUI || {}, { settings: () => '<div>set</div>', empty: () => '<div>off</div>' });
-window._casoraCamAi = { inline: () => '<div>ai</div>' };
-window._casoraLaundry.fetch = () => {};
+window._hestaraDish = Object.assign(window._hestaraDish || {}, { v3: () => true });
+window._hestaraUI = Object.assign(window._hestaraUI || {}, { settings: () => '<div>set</div>', empty: () => '<div>off</div>' });
+window._hestaraCamAi = { inline: () => '<div>ai</div>' };
+window._hestaraLaundry.fetch = () => {};
 
 const keysOf = (card) => {
   const g = ((card.styles || {}).grid || []).find((x) => x['grid-template-areas']);

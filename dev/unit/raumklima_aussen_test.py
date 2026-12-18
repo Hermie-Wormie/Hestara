@@ -14,8 +14,8 @@ import sys
 ROOT = os.path.dirname(os.path.dirname(os.path.dirname(os.path.abspath(__file__))))
 sys.path.insert(0, ROOT)
 
-from custom_components.casora import raumklima  # noqa: E402,F401  (imports OUTDOOR_AREA)
-from custom_components.casora.ki import OUTDOOR, OUTDOOR_AREA  # noqa: E402
+from custom_components.hestara import raumklima  # noqa: E402,F401  (imports OUTDOOR_AREA)
+from custom_components.hestara.ki import OUTDOOR, OUTDOOR_AREA  # noqa: E402
 
 for name in ("Garten", "Terrasse", "Balkon", "Hof", "Außen", "Backyard", "Carport", "Einfahrt"):
     assert OUTDOOR_AREA.search(name), name

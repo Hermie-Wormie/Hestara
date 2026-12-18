@@ -1,19 +1,19 @@
 // @zustand: arbeit
 // @parallel: ui
-// @deckt: custom_components/casora/scripts/local/42-co.js#_casoraCo
-// CO detector (community card #124, follow-up): the popup v3 on the made-up "Testmelder" (casora_mock/co.py).
+// @deckt: custom_components/hestara/scripts/local/42-co.js#_hestaraCo
+// CO detector (community card #124, follow-up): the popup v3 on the made-up "Testmelder" (hestara_mock/co.py).
 // At 60 ppm the head says the level („Warnung“), the stage is a dial whose ring carries the level's colour
 // (orange) and the reading, under it the Verlauf with the 24 Std. · 7 Tage switch; pointing at the chart reads
 // value and time into the dial's number. And the fault of r303/r488 for this popup: the stage drew the ppm into
 // its HTML, so every whole-ppm change meant new HTML, a fresh slot and the chart mounted anew (12 remounts for
 // 12 ppm steps). Fixed: frozen stage HTML, the number follows live (data-hp-live), the ring is painted in place.
 // Nothing is saved: the tile only exists in the browser, states are pushed only in the browser (fakeStates).
-import { open, casoraDashboard, dashboard, check, need, finish, stable, fakeStates } from './lib.mjs';
+import { open, hestaraDashboard, dashboard, check, need, finish, stable, fakeStates } from './lib.mjs';
 
 const ID = 'sensor.testmelder_kohlenmonoxid';
 const num = (v) => parseFloat(String(v || '').replace(',', '.'));
-const dash = await casoraDashboard();
-await need('a Casora dashboard', dash);
+const dash = await hestaraDashboard();
+await need('a Hestara dashboard', dash);
 const { page } = await open({ width: 1440, height: 1000 });
 await dashboard(page, dash.url, 3);
 await need('Testmelder in the test house (mock)', await page.evaluate((id) => !!document.querySelector('home-assistant').hass.states[id], ID));
@@ -25,7 +25,7 @@ await fakeStates(page, { [ID]: { state: '60' } }, { sticky: true });
 await page.evaluate(async (entity) => {
   const ha = document.querySelector('home-assistant');
   const h = await window.loadCardHelpers();
-  const el = h.createCardElement({ type: 'custom:button-card', template: 'casora_co', entity, name: 'CO-Melder' });
+  const el = h.createCardElement({ type: 'custom:button-card', template: 'hestara_co', entity, name: 'CO-Melder' });
   el.classList.add('qa-r590');
   el.hass = ha.hass;
   el.style.cssText = 'position:fixed;left:400px;top:300px;width:220px;height:140px;z-index:99990;';
@@ -36,12 +36,12 @@ await page.waitForFunction(() => { const el = document.querySelector('home-assis
   return el && el.shadowRoot && el.shadowRoot.querySelector('ha-card'); }, null, { timeout: 10000 });
 
 const info = () => {
-  const pop = window.__pierce('casora-popup').find((p) => p.hasAttribute('open'));
+  const pop = window.__pierce('hestara-popup').find((p) => p.hasAttribute('open'));
   if (!pop) return null;
-  const ch = window.__pierce('casora-chart', pop.shadowRoot).filter((c) => c.getBoundingClientRect().width > 0);
+  const ch = window.__pierce('hestara-chart', pop.shadowRoot).filter((c) => c.getBoundingClientRect().width > 0);
   const dl = window.__pierce('.hui-stage.dial .hui-dl', pop.shadowRoot).find((x) => x.getBoundingClientRect().width > 0);
   const n = window.__pierce('.hui-stage .hui-st-n', pop.shadowRoot).find((x) => x.getBoundingClientRect().height > 0);
-  const when = window.__pierce('[data-casora-read-when]', pop.shadowRoot)[0];
+  const when = window.__pierce('[data-hestara-read-when]', pop.shadowRoot)[0];
   const fl = dl && dl.querySelector('.fl.ln');
   const segs = window.__pierce('[data-hp-metric]', pop.shadowRoot).map((s) => s.textContent.trim());
   const txt = pop.shadowRoot.textContent.replace(/\s+/g, ' ');
@@ -60,7 +60,7 @@ await need('popup open with the dial and a drawn chart', p && p.charts === 1 && 
 
 await check('60 ppm: the dial reads 60', num(p.value) === 60, p && p.value);
 await check('60 ppm: the head says the level „Warnung“', p && p.warn, p);
-await check('60 ppm: the ring carries the level colour (orange)', /casora-color-orange/.test(p.ring), p && p.ring);
+await check('60 ppm: the ring carries the level colour (orange)', /hestara-color-orange/.test(p.ring), p && p.ring);
 await check('Verlauf with the 24 Std. · 7 Tage switch', p.segs.includes('24 Std.') && p.segs.includes('7 Tage'), p && p.segs);
 
 // Pointing at the chart reads value and time into the dial's number (readout: 'hero').
@@ -74,16 +74,16 @@ await page.waitForTimeout(800);
 // Twelve whole-ppm changes inside „Warnung“: the content must not rebuild – no new chart, no new stage,
 // the number follows live, the ring moves in place (r303/r488 for this popup).
 await page.evaluate(() => {
-  const pop = window.__pierce('casora-popup').find((x) => x.hasAttribute('open'));
+  const pop = window.__pierce('hestara-popup').find((x) => x.hasAttribute('open'));
   window.__r590 = { neu: [] };
-  const tag = (r) => r.querySelectorAll('*').forEach((e) => { if (/^(BUTTON-CARD|CASORA-CHART)$/.test(e.nodeName)) e.__r590 = 1; if (e.shadowRoot) tag(e.shadowRoot); });
+  const tag = (r) => r.querySelectorAll('*').forEach((e) => { if (/^(BUTTON-CARD|HESTARA-CHART)$/.test(e.nodeName)) e.__r590 = 1; if (e.shadowRoot) tag(e.shadowRoot); });
   tag(pop.shadowRoot);
   const seen = new WeakSet();
   const obs = (root) => {
     if (seen.has(root)) return; seen.add(root);
     new MutationObserver((ms) => ms.forEach((m) => m.addedNodes.forEach((nd) => {
       if (nd.nodeType !== 1 || nd.__r590) return;
-      if (/^(BUTTON-CARD|CASORA-CHART)$/.test(nd.nodeName)) window.__r590.neu.push(nd.nodeName);
+      if (/^(BUTTON-CARD|HESTARA-CHART)$/.test(nd.nodeName)) window.__r590.neu.push(nd.nodeName);
       else if ((nd.classList && nd.classList.contains('hui-stage')) || (nd.querySelector && nd.querySelector('.hui-stage'))) window.__r590.neu.push('STAGE');
     }))).observe(root, { childList: true, subtree: true });
   };

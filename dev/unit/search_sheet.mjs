@@ -1,4 +1,4 @@
-// @deckt: custom_components/casora/panel/casora-panel.js#_searchSheet
+// @deckt: custom_components/hestara/panel/hestara-panel.js#_searchSheet
 // The Studio's three modal search pickers (add tile, Studio search, the bell's ignore list) were three copies of
 // one sheet, each with its own markup, arrow keys, Enter, Esc, backdrop close, refocus and sidebar offset.
 // Expected: _searchSheet owns all of that once; a caller passes its texts, its rows(q) and onPick.

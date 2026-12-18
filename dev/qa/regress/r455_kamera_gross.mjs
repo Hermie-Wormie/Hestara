@@ -3,14 +3,14 @@
 // Owner wish 01.11.2026 (popup v3, image stage S5): the camera picture stands free on the stage (no stage plate
 // around it), and tapping it makes it big over the popup (top layer, dark backdrop, live view keeps running); the
 // minimize key (× top right), Esc and the back gesture return to the preview in the popup, which stays open.
-// Expected (desktop and phone, Theme Casora, light and dark): stage s5 without background/padding; picture → .big
+// Expected (desktop and phone, Theme Hestara, light and dark): stage s5 without background/padding; picture → .big
 // with a visible „Verkleinern“ key; key / Esc / history back → preview again, popup still open.
-// CASORA_SHOTS=<dir>: also writes one picture of the popup per view (before/after comparisons).
+// HESTARA_SHOTS=<dir>: also writes one picture of the popup per view (before/after comparisons).
 // Builds the dashboard qa-kamera-gross with the test camera and removes it again.
 // The mock's test cameras only deliver a one-colour placeholder, which the popup shows as „Kein Bild“ since u07-04
 // (nothing to enlarge); so the test camera's stills come from page.route as a real picture (colour gradient, as r95).
 import zlib from 'node:zlib';
-import { open, usePage, casoraDashboard, dashboard, cards, check, need, finish, atFinish } from './lib.mjs';
+import { open, usePage, hestaraDashboard, dashboard, cards, check, need, finish, atFinish } from './lib.mjs';
 import fs from 'node:fs';
 import { ws } from '../ws.mjs';
 
@@ -30,24 +30,24 @@ function png(w = 160, h = 90) {
     chunk('IDAT', zlib.deflateSync(raw)), chunk('IEND', Buffer.alloc(0))]);
 }
 const STILL = png();
-const SHOTS = process.env.CASORA_SHOTS || '';
+const SHOTS = process.env.HESTARA_SHOTS || '';
 const c0 = await ws();
 const st = await c0.cmd({ type: 'get_states' });
 const CAM = ['camera.testkamera', 'camera.testkamera_garten', 'camera.testdrucker_kamera']
   .find((id) => st.some((s) => s.entity_id === id && s.state !== 'unavailable'));
 await need('Testkamera', CAM);
-const src = await casoraDashboard();
-await need('Casora-Dashboard als Vorlage', src);
-const roomView = src.config.views.find((v, i) => i > 0 && ((v.cards || [])[0] || {}).template === 'casora_room');
+const src = await hestaraDashboard();
+await need('Hestara-Dashboard als Vorlage', src);
+const roomView = src.config.views.find((v, i) => i > 0 && ((v.cards || [])[0] || {}).template === 'hestara_room');
 await need('Raumansicht', roomView);
 const cfg = JSON.parse(JSON.stringify(src.config));
 const view = JSON.parse(JSON.stringify(roomView));
-view.cards[2].cards = [{ type: 'custom:button-card', template: 'casora_camera', entity: CAM, name: 'QA Kamera' }];
+view.cards[2].cards = [{ type: 'custom:button-card', template: 'hestara_camera', entity: CAM, name: 'QA Kamera' }];
 view.path = 'raum';
 cfg.views = [view];
 // The templates of this checkout (the stored dashboard may still carry older ones).
 Object.assign(cfg.button_card_templates || (cfg.button_card_templates = {}),
-  JSON.parse(fs.readFileSync(new URL('../../../custom_components/casora/panel/casora-templates.json', import.meta.url), 'utf8')).templates);
+  JSON.parse(fs.readFileSync(new URL('../../../custom_components/hestara/panel/hestara-templates.json', import.meta.url), 'utf8')).templates);
 const dl = await c0.cmd({ type: 'lovelace/dashboards/list' });
 for (const d of dl) if (d.url_path === URL_PATH) await c0.cmd({ type: 'lovelace/dashboards/delete', dashboard_id: d.id });
 await c0.cmd({ type: 'lovelace/dashboards/create', url_path: URL_PATH, title: 'QA Kamera groß', mode: 'storage', require_admin: false, show_in_sidebar: false });
@@ -57,18 +57,18 @@ atFinish(async () => {
   c0.close();
 });
 
-const zoomEl = `(() => (window.__pierce('.hui-st-img[data-casora-zoom]') || []).find((e) => e.getBoundingClientRect().width > 0) || null)()`;
+const zoomEl = `(() => (window.__pierce('.hui-st-img[data-hestara-zoom]') || []).find((e) => e.getBoundingClientRect().width > 0) || null)()`;
 const zxEl = `(() => { const z = ${zoomEl}; return z && z.querySelector('.hui-st-zx'); })()`;
 const info = (page) => page.evaluate((z) => {
   const el = eval(z);
   const stg = el && el.closest('.hui-stage');
   const cs = stg && getComputedStyle(stg);
   const zx = el && el.querySelector('.hui-st-zx');
-  const pop = window.__pierce('casora-popup').find((p) => p.hasAttribute('open'));
+  const pop = window.__pierce('hestara-popup').find((p) => p.hasAttribute('open'));
   const r = el && el.getBoundingClientRect();
   return { found: !!el, bg: cs && cs.backgroundColor, pad: cs && cs.paddingTop, big: !!(el && el.classList.contains('big')),
     zx: !!(zx && zx.getBoundingClientRect().width > 0), w: r && Math.round(r.width), vw: innerWidth, popup: !!pop,
-    pic: !!(el && el.querySelector('video, img, canvas, ha-camera-stream, ha-hls-player, ha-web-rtc-player, hui-image, hui-picture-entity-card, hui-picture-glance-card')) && !(el && el.querySelector('.casora-cam-offline')),
+    pic: !!(el && el.querySelector('video, img, canvas, ha-camera-stream, ha-hls-player, ha-web-rtc-player, hui-image, hui-picture-entity-card, hui-picture-glance-card')) && !(el && el.querySelector('.hestara-cam-offline')),
     label: el && el.getAttribute('aria-label'), role: el && el.getAttribute('role') };
 }, zoomEl);
 let touch = false;
@@ -87,7 +87,7 @@ for (const [vn, o] of [['desktop-hell', { dark: false }], ['desktop-dunkel', { d
   await page.route('**/api/camera_proxy/**', (r) => (new URL(r.request().url()).pathname.endsWith('/' + CAM)
     ? r.fulfill({ status: 200, contentType: 'image/png', body: STILL }) : r.continue()));
   await dashboard(page, URL_PATH + '/raum', 2);
-  const tile = (await cards(page, 'casora_camera'))[0];
+  const tile = (await cards(page, 'hestara_camera'))[0];
   await need(vn + ': Kamera-Kachel', tile);
   await page.mouse.click(tile.x + tile.w / 2, tile.y + tile.h / 2);
   await page.waitForFunction((z) => !!eval(z), zoomEl, { timeout: 15000 }).catch(() => {});

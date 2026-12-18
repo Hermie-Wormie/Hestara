@@ -1,11 +1,11 @@
-// Checkup 10/2026: casora-popup – ein Popup, das bis 400 ms nach dem Schließen des vorigen geöffnet
+// Checkup 10/2026: hestara-popup – ein Popup, das bis 400 ms nach dem Schließen des vorigen geöffnet
 // wurde, ging verloren: open() hielt das schließende Popup für offen, das späte finish() räumte
 // danach den neuen Inhalt ab. Erwartet: open() schließt ein laufendes Schließen erst fertig ab.
 //   node dev/unit/checkup_popup_schnell_wieder.mjs
 import fs from 'node:fs';
 import assert from 'node:assert/strict';
 
-const core = fs.readFileSync(new URL('../../custom_components/casora/scripts/casora-core.js', import.meta.url), 'utf8');
+const core = fs.readFileSync(new URL('../../custom_components/hestara/scripts/hestara-core.js', import.meta.url), 'utf8');
 const c0 = core.indexOf('    close() {');
 const c1 = core.indexOf('\n    _dynamicCss(cfg) {', c0);
 assert.ok(c0 > 0 && c1 > c0, 'close() gefunden');
@@ -22,7 +22,7 @@ const env = {
   setTimeout: (fn) => { timers.push(fn); },
   CustomEvent: class { constructor(t) { this.type = t; } },
 };
-// deepFocus/focusBack: the focus helpers close() uses (module scope in casora-core.js), nothing focused here.
+// deepFocus/focusBack: the focus helpers close() uses (module scope in hestara-core.js), nothing focused here.
 const Popup = new Function('document', 'window', 'setTimeout', 'CustomEvent', 'deepFocus', 'focusBack',
   'return class {' + core.slice(c0, c1) + '\n}')(env.document, env.window, env.setTimeout, env.CustomEvent, () => null, () => {});
 const p = new Popup();

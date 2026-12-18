@@ -7,7 +7,7 @@
 // „Offline“, Sicherheits-Badge „Kamera offline“ (Dashboard und Studio-Vorschau); Status wieder da →
 // beides wie vorher; ohne Einstellung bleibt die Kamera trotz totem Sensor online.
 // Legt neutrale Beispiel-Entitäten (REST-Zustand) und das Dashboard qa-kamera-status an und räumt ab.
-import { open, usePage, studio, casoraDashboard, dashboard, cards, check, need, finish, atFinish } from './lib.mjs';
+import { open, usePage, studio, hestaraDashboard, dashboard, cards, check, need, finish, atFinish } from './lib.mjs';
 
 const URL_PATH = 'qa-kamera-status';
 const CAM = 'camera.qa_proxy_kamera', REAL = 'camera.qa_echte_kamera', CONN = 'binary_sensor.qa_kamera_verbunden';
@@ -17,9 +17,9 @@ const ENT = {
   [CONN]: { state: 'on', attributes: { device_class: 'connectivity', friendly_name: 'QA Verbunden' } },
 };
 
-const src = await casoraDashboard();
-await need('Casora-Dashboard als Vorlage', src);
-const roomView = src.config.views.find((v, i) => i > 0 && ((v.cards || [])[0] || {}).template === 'casora_room');
+const src = await hestaraDashboard();
+await need('Hestara-Dashboard als Vorlage', src);
+const roomView = src.config.views.find((v, i) => i > 0 && ((v.cards || [])[0] || {}).template === 'hestara_room');
 await need('Raumansicht', roomView);
 
 const { page } = await open({ width: 1440, height: 900, dark: false });
@@ -47,7 +47,7 @@ const build = (status) => {
   const V = view.cards[0].variables = Object.fromEntries(Object.entries(view.cards[0].variables || {})
     .filter(([k]) => !SEC.test(k)));
   V.security_cameras = [CAM];
-  view.cards[2].cards = [{ type: 'custom:button-card', template: 'casora_camera', entity: CAM, name: 'QA Kamera',
+  view.cards[2].cards = [{ type: 'custom:button-card', template: 'hestara_camera', entity: CAM, name: 'QA Kamera',
     ...(status ? { variables: { status_entity: status } } : {}) }];
   view.path = 'raum';
   cfg.views = [view];
@@ -63,10 +63,10 @@ const save = (cfg) => H(async ([u, c]) => {
 
 const look = async () => {
   const all = await cards(page);
-  const tile = all.find((c) => c.t.includes('casora_camera'));
-  const sec = all.find((c) => c.t.includes('casora_badge_security_group'));
-  // Casora-Design zeigt Symbole mit Zahl statt Sätzen – deren Beschreibung (title) zählt mit.
-  const tips = await page.evaluate(() => { const b = window.__pierce('button-card').find((x) => [].concat((x._config || {}).template || []).includes('casora_badge_security_group'));
+  const tile = all.find((c) => c.t.includes('hestara_camera'));
+  const sec = all.find((c) => c.t.includes('hestara_badge_security_group'));
+  // Hestara-Design zeigt Symbole mit Zahl statt Sätzen – deren Beschreibung (title) zählt mit.
+  const tips = await page.evaluate(() => { const b = window.__pierce('button-card').find((x) => [].concat((x._config || {}).template || []).includes('hestara_badge_security_group'));
     return b ? [...b.shadowRoot.querySelectorAll('[title]')].map((e) => e.getAttribute('title')).join(' · ') : ''; });
   return { tile: tile && tile.text, sec: sec && [sec.text, tips].filter(Boolean).join(' | ') };
 };

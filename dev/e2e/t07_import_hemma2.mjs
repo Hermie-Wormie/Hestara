@@ -1,9 +1,9 @@
-// @deckt: custom_components/casora/panel/casora-panel-import.js custom_components/casora/hemma_package.py custom_components/casora/umstellen.py
-// Zwei YAML-Dashboards: Auswahl-Schritt, dann Hemma-2-Import (Casoras eigener Ablauf).
+// @deckt: custom_components/hestara/panel/hestara-panel-import.js custom_components/hestara/hemma_package.py custom_components/hestara/umstellen.py
+// Zwei YAML-Dashboards: Auswahl-Schritt, dann Hemma-2-Import (Hestaras eigener Ablauf).
 import { open, ready, shot, PIERCE, BASE } from './harness.mjs';
 import { check, ende, echteFehler } from './ergebnis.mjs';
 const { browser, page, errors } = await open();
-await ready(page, '/casora-studio', () => { const p = window.__panel && window.__panel(); return p && p._state && p._hass; });
+await ready(page, '/hestara-studio', () => { const p = window.__panel && window.__panel(); return p && p._state && p._hass; });
 const H = (fn, arg) => page.evaluate(fn, arg);
 const step = async (name) => { await page.waitForTimeout(900); console.log('  📸', await shot(page, name)); };
 await H(async () => {

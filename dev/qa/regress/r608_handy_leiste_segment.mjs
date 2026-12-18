@@ -1,16 +1,16 @@
 // @zustand: arbeit
 // @parallel: ui
-// @deckt: custom_components/casora/scripts/local/04-navigation.js
+// @deckt: custom_components/hestara/scripts/local/04-navigation.js
 // Phone bar A: Home, Rooms and Scenes are one segment with a sliding marker, the tools behind it are flat symbols, the
 // active button stays nameless, and the bar stays inside a narrow phone's screen.
-process.env.CASORA_THEME = process.env.CASORA_THEME || 'Casora';
-import { open, usePage, casoraDashboard, dashboard, check, need, finish } from './lib.mjs';
+process.env.HESTARA_THEME = process.env.HESTARA_THEME || 'Hestara';
+import { open, usePage, hestaraDashboard, dashboard, check, need, finish } from './lib.mjs';
 
-const d = (await casoraDashboard((x) => x.url === 'qa-arbeit')) || (await casoraDashboard());
-await need('Casora dashboard with a phone twin', d && d.phone, d && d.url);
+const d = (await hestaraDashboard((x) => x.url === 'qa-arbeit')) || (await hestaraDashboard());
+await need('Hestara dashboard with a phone twin', d && d.phone, d && d.url);
 for (const [w, dark] of [[393, false], [393, true], [360, false], [344, false]]) {
   const tag = w + (dark ? ' dark' : ' light');
-  const { page } = await open({ width: w, height: 800, mobile: true, touch: true, safari: true, scale: 2, dark, theme: 'Casora' });
+  const { page } = await open({ width: w, height: 800, mobile: true, touch: true, safari: true, scale: 2, dark, theme: 'Hestara' });
   usePage(page);
   await dashboard(page, d.phone.url, 3);
   await page.waitForFunction(() => !!document.querySelector('.hmn-bar.hmn-act .hmn-dock button-card'), null, { timeout: 30000 }).catch(() => {});

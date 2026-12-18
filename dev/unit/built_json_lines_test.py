@@ -1,6 +1,6 @@
 """Built JSON files carry one entry per line, so branches that change different entries merge cleanly (#263, #265).
 
-casora-templates.json was one 2.3 MB line and every panel/i18n/<lang>.json one line too: two branches touching
+hestara-templates.json was one 2.3 MB line and every panel/i18n/<lang>.json one line too: two branches touching
 different templates or texts always conflicted on that line. Checks one template (and scaffold/mobile entry) per
 line, one "exact" entry or "patterns" item per line, and that the layout writer keeps the JSON equal.
 
@@ -14,7 +14,7 @@ ROOT = os.path.join(os.path.dirname(os.path.abspath(__file__)), "..", "..")
 sys.path.insert(0, os.path.join(ROOT, "tools"))
 import json_lines  # noqa: E402
 
-PANEL = os.path.join(ROOT, "custom_components", "casora", "panel")
+PANEL = os.path.join(ROOT, "custom_components", "hestara", "panel")
 fails = []
 
 
@@ -30,7 +30,7 @@ def check(rel, sections):
         fails.append(f"{rel}: json_lines.dumps changes the content")
 
 
-check("casora-templates.json", ["templates", "scaffold", "mobile"])
+check("hestara-templates.json", ["templates", "scaffold", "mobile"])
 for name in sorted(os.listdir(os.path.join(PANEL, "i18n"))):
     if name.endswith(".json"):
         check(os.path.join("i18n", name), ["exact", "patterns"])

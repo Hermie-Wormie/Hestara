@@ -1,37 +1,37 @@
 // @zustand: arbeit
 // @parallel: allein
-// @deckt: custom_components/casora/scripts/local/02-devices.js
+// @deckt: custom_components/hestara/scripts/local/02-devices.js
 // Wish 02.11.2026 (26.11.5, iPhone + desktop): in the robot vacuum popup the map is small (16:10 plate) and its rooms
 // and paths are hard to read; tapping it should make it big like the camera picture (S5 big view of the core).
-// Expected (desktop and phone, Theme Casora, light and dark): the map is a „Vergrößern“ key; tap → the map box goes big
+// Expected (desktop and phone, Theme Hestara, light and dark): the map is a „Vergrößern“ key; tap → the map box goes big
 // (top layer, full window) with the map image inside, fitted without distortion, and a visible „Verkleinern“ key; a new
 // map picture (entity_picture changes) is swapped in while big and the big view stays open; the minimize key and Esc
 // each return to the map in the popup, which stays open.
-// CASORA_SHOTS=<dir>: also writes one picture per view (popup and big view).
+// HESTARA_SHOTS=<dir>: also writes one picture per view (popup and big view).
 // Builds the dashboard qa-karte-gross with the test vacuum and removes it again.
-import { open, usePage, casoraDashboard, dashboard, cards, check, need, finish, atFinish } from './lib.mjs';
+import { open, usePage, hestaraDashboard, dashboard, cards, check, need, finish, atFinish } from './lib.mjs';
 import fs from 'node:fs';
 import { ws } from '../ws.mjs';
 
 const URL_PATH = 'qa-karte-gross';
-const SHOTS = process.env.CASORA_SHOTS || '';
+const SHOTS = process.env.HESTARA_SHOTS || '';
 const c0 = await ws();
 const st = await c0.cmd({ type: 'get_states' });
 const VAC = st.map((s) => s.entity_id).find((id) => id === 'vacuum.testsauger');
 const MAP = st.find((s) => s.entity_id === 'image.testsauger_map');
 await need('Testsauger mit Kartenbild', VAC && MAP && MAP.attributes.entity_picture);
-const src = await casoraDashboard();
-await need('Casora-Dashboard als Vorlage', src);
-const roomView = src.config.views.find((v, i) => i > 0 && ((v.cards || [])[0] || {}).template === 'casora_room');
+const src = await hestaraDashboard();
+await need('Hestara-Dashboard als Vorlage', src);
+const roomView = src.config.views.find((v, i) => i > 0 && ((v.cards || [])[0] || {}).template === 'hestara_room');
 await need('Raumansicht', roomView);
 const cfg = JSON.parse(JSON.stringify(src.config));
 const view = JSON.parse(JSON.stringify(roomView));
-view.cards[2].cards = [{ type: 'custom:button-card', template: 'casora_vacuum', entity: VAC, name: 'QA Sauger', variables: { entity_map: MAP.entity_id } }];
+view.cards[2].cards = [{ type: 'custom:button-card', template: 'hestara_vacuum', entity: VAC, name: 'QA Sauger', variables: { entity_map: MAP.entity_id } }];
 view.path = 'raum';
 cfg.views = [view];
 // The templates of this checkout (the stored dashboard may still carry older ones).
 Object.assign(cfg.button_card_templates || (cfg.button_card_templates = {}),
-  JSON.parse(fs.readFileSync(new URL('../../../custom_components/casora/panel/casora-templates.json', import.meta.url), 'utf8')).templates);
+  JSON.parse(fs.readFileSync(new URL('../../../custom_components/hestara/panel/hestara-templates.json', import.meta.url), 'utf8')).templates);
 const dl = await c0.cmd({ type: 'lovelace/dashboards/list' });
 for (const d of dl) if (d.url_path === URL_PATH) await c0.cmd({ type: 'lovelace/dashboards/delete', dashboard_id: d.id });
 await c0.cmd({ type: 'lovelace/dashboards/create', url_path: URL_PATH, title: 'QA Karte groß', mode: 'storage', require_admin: false, show_in_sidebar: false });
@@ -41,12 +41,12 @@ atFinish(async () => {
   c0.close();
 });
 
-const zoomEl = `(() => (window.__pierce('.cv-map[data-casora-zoom]') || []).find((e) => e.getBoundingClientRect().width > 0) || null)()`;
+const zoomEl = `(() => (window.__pierce('.cv-map[data-hestara-zoom]') || []).find((e) => e.getBoundingClientRect().width > 0) || null)()`;
 const zxEl = `(() => { const z = ${zoomEl}; return z && z.querySelector('.hui-st-zx'); })()`;
 const info = (page) => page.evaluate((z) => {
   const el = eval(z);
   const zx = el && el.querySelector('.hui-st-zx');
-  const pop = window.__pierce('casora-popup').find((p) => p.hasAttribute('open'));
+  const pop = window.__pierce('hestara-popup').find((p) => p.hasAttribute('open'));
   const r = el && el.getBoundingClientRect();
   const imgs = el ? [...el.querySelectorAll('img[data-map]:not([data-old])')] : [];
   const i = imgs[imgs.length - 1];
@@ -81,7 +81,7 @@ for (const [vn, o] of [['desktop-hell', { dark: false }], ['desktop-dunkel', { d
   touch = !!o.mobile;
   usePage(page);
   await dashboard(page, URL_PATH + '/raum', 2);
-  const tile = (await cards(page, 'casora_vacuum'))[0];
+  const tile = (await cards(page, 'hestara_vacuum'))[0];
   await need(vn + ': Saugroboter-Kachel', tile);
   await page.mouse.click(tile.x + tile.w / 2, tile.y + tile.h / 2);
   await page.waitForFunction((z) => { const e = eval(z); const i = e && e.querySelector('img[data-map]'); return i && i.complete && i.naturalWidth > 0; }, zoomEl, { timeout: 30000 }).catch(() => {});

@@ -5,34 +5,34 @@
 // × nimmt es wieder heraus. Eine Ausnahme (notify.exclude) nimmt den Eintrag aus der Glocke am
 // Desktop und am Handy, entfernt kommt er wieder. Nichts wird in HA gespeichert – im Studio bleibt der
 // Entwurf ungespeichert, im Dashboard wird die Einstellung nur im Browser gesetzt.
-import { open, usePage, studio, casoraDashboard, ready, check, need, finish } from './lib.mjs';
+import { open, usePage, studio, hestaraDashboard, ready, check, need, finish } from './lib.mjs';
 
-const dash = await casoraDashboard((d) => !d.mobile);
-await need('Casora-Dashboard mit Handy-Gegenstück', dash && dash.phone);
+const dash = await hestaraDashboard((d) => !d.mobile);
+await need('Hestara-Dashboard mit Handy-Gegenstück', dash && dash.phone);
 
 // ── Dashboard: welches offene Fenster meldet die Glocke gerade? ─────────────────────────────
 const bell = async (page, url) => {
-  await ready(page, '/' + url, () => !!window._casoraNotify && !!window._casoraLocalLoaded, 60000);
-  await page.waitForFunction(() => window._casoraNotify.rows.length > 0, null, { timeout: 20000 }).catch(() => {});
+  await ready(page, '/' + url, () => !!window._hestaraNotify && !!window._hestaraLocalLoaded, 60000);
+  await page.waitForFunction(() => window._hestaraNotify.rows.length > 0, null, { timeout: 20000 }).catch(() => {});
 };
 // Glocke noch nicht (wieder) geladen → leere Liste statt Abbruch; rowsUntil wartet dann weiter.
-const rowsOf = (page) => page.evaluate(() => (window._casoraNotify ? window._casoraNotify.rows : []).map((r) => ({ id: r.id, entity: r.entity || null, label: r.label }))).catch(() => []);
+const rowsOf = (page) => page.evaluate(() => (window._hestaraNotify ? window._hestaraNotify.rows : []).map((r) => ({ id: r.id, entity: r.entity || null, label: r.label }))).catch(() => []);
 // Nach dem Umstellen bis zu 8 s auf den erwarteten Stand warten (want(rows)); die Glocke baut ihre
 // Liste teils nachgelagert neu (09.10.2026: „entfernt → Eintrag wieder da“ im Gate rot, einzeln grün).
 const rowsUntil = async (page, want) => { let r = await rowsOf(page);
   for (const t0 = Date.now(); !want(r) && Date.now() - t0 < 8000;) { await page.waitForTimeout(300); r = await rowsOf(page); }
   return r; };
 const setEx = (page, list) => page.evaluate(async (l) => {
-  const S = window.CASORA_SETTINGS = window.CASORA_SETTINGS || {};
+  const S = window.HESTARA_SETTINGS = window.HESTARA_SETTINGS || {};
   S.notify = Object.assign({}, S.notify || {}, { exclude: l });
-  await window._casoraNotify.refresh();
+  await window._hestaraNotify.refresh();
 }, list);
 
 const desk = await open({ width: 1440, height: 900 });
 usePage(desk.page);
 await bell(desk.page, dash.url + '/' + (dash.config.views[0].path || '0'));
 const rows0 = await rowsOf(desk.page);
-const win = rows0.find((r) => /^casora:open:/.test(r.id) && r.entity);
+const win = rows0.find((r) => /^hestara:open:/.test(r.id) && r.entity);
 await need('Testhaus: offenes Fenster/Tür in der Glocke', win, rows0);
 const E = win.entity;
 
@@ -74,7 +74,7 @@ const after = await st.page.evaluate((id) => {
 }, E);
 await check('gewählt: steht in der Liste, Auswahl zu, Entwurf ungespeichert', after.listed && !after.picker && after.draft.includes(E) && after.dirty, after);
 await st.page.evaluate(() => window.__panel()._csBar && window.__panel()._csBar());
-await st.page.evaluate((id) => window.__panel().shadowRoot.querySelector('[data-pkey="notify_exclude"] .gx-row[data-entity="' + id + '"] .casora-x').click(), E);
+await st.page.evaluate((id) => window.__panel().shadowRoot.querySelector('[data-pkey="notify_exclude"] .gx-row[data-entity="' + id + '"] .hestara-x').click(), E);
 await st.page.waitForTimeout(400);
 const gone = await st.page.evaluate((id) => ({ listed: !!window.__panel().shadowRoot.querySelector('.gx-row[data-entity="' + id + '"]'),
   draft: ((window.__panel()._cs.S.notify || {}).exclude || []).slice() }), E);

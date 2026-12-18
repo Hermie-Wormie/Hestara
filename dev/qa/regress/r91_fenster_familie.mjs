@@ -1,6 +1,6 @@
 // @zustand: arbeit
 // @parallel: ui
-// Design-Durchsicht 1.2, Teil D (Entscheidungen 08.10.2026). Erwartet im Casora-Design (hell und dunkel):
+// Design-Durchsicht 1.2, Teil D (Entscheidungen 08.10.2026). Erwartet im Hestara-Design (hell und dunkel):
 // D1 Schwebende Fenster als eine Familie: Glocke (Desktop + Handy), Welle (Desktop), ⋯-Menü (Desktop + Handy)
 //    und Handy-Räume-Fenster mit Radius 28 (seit 1.3 Tokens: 34), deckender Fläche und demselben Schatten. Glocke und Welle ohne Kopf
 //    und ohne Platten, Zeilen 52, Kreis 36, Name 15/600, Unterzeile 13; „Alles gelesen“ als Sand-Pille unter
@@ -11,11 +11,11 @@
 // D12 Desktop-Raumleiste: weiße Pille ringsum 4 eingerückt.
 // D5 Handy-Raumseite: Szenen-Kachel 62 hoch, Kreis 42, Text bei 80 wie die Geräte-Kacheln.
 // 1.2.1 Glocke: Symbole auf ganzen Pixeln mittig im Kreis, Warndreieck („Neustart ausstehend“) optisch mittig.
-import { open, casoraDashboards, casoraDashboard, dashboard, fakeStates, check, need, finish, usePage } from './lib.mjs';
+import { open, hestaraDashboards, hestaraDashboard, dashboard, fakeStates, check, need, finish, usePage } from './lib.mjs';
 
-const all = await casoraDashboards();
-const desk = await casoraDashboard((d) => all.some((x) => x.url === d.url + '-mobile'));
-await need('Casora-Dashboard mit Handy-Gegenstück', desk && desk.phone);
+const all = await hestaraDashboards();
+const desk = await hestaraDashboard((d) => all.some((x) => x.url === d.url + '-mobile'));
+await need('Hestara-Dashboard mit Handy-Gegenstück', desk && desk.phone);
 const near = (a, b, t = 1) => a != null && b != null && Math.abs(a - b) <= t;
 const clear = (c) => /rgba\(0, 0, 0, 0\)|transparent/.test(c || '');
 // Farben vergleichen, auch wenn eine als color(srgb …) aus color-mix kommt.
@@ -34,8 +34,8 @@ const frame = (page, [sel, row, ic, name]) => page.evaluate(([sel, row, ic, name
     // Zeilenhöhe der einzeiligen Zeilen (1.4.1: Glocke fest 360 breit – eine sehr lange Meldung darf umbrechen).
     w: mr.width, n: rows.length, rowH: rows.length ? Math.min(...rows.map((r) => r.getBoundingClientRect().height)) : null, rowBg: r0 ? getComputedStyle(r0).backgroundColor : null,
     icW: i0 ? i0.getBoundingClientRect().width : null, fs: n0 ? parseFloat(getComputedStyle(n0).fontSize) : null, fw: n0 ? +getComputedStyle(n0).fontWeight : null,
-    head: !!m.querySelector('.casora-welle-head') || [...m.querySelectorAll('div')].some((d) => /^(Benachrichtigungen|Notifications)$/.test(d.textContent.trim())),
-    read: (() => { const b = m.querySelector('.casora-notify-read'); if (!b) return null; const r = b.getBoundingClientRect(), c = getComputedStyle(b);
+    head: !!m.querySelector('.hestara-welle-head') || [...m.querySelectorAll('div')].some((d) => /^(Benachrichtigungen|Notifications)$/.test(d.textContent.trim())),
+    read: (() => { const b = m.querySelector('.hestara-notify-read'); if (!b) return null; const r = b.getBoundingClientRect(), c = getComputedStyle(b);
       // The list may scroll (more messages than fit): then the last visible row ends at the scroll box.
       const last = rows.length ? rows[rows.length - 1] : null;
       let sc = last && last.parentElement, end = last ? last.getBoundingClientRect().bottom : 0;
@@ -54,7 +54,7 @@ const probe = (page, v) => page.evaluate((v) => { const d = document.createEleme
 // Chrome auf 9 – alles ½ px rechts unten), und beim Warndreieck („Neustart ausstehend“) die gezeichnete Form
 // per Bildauswertung: waagrecht mittig, Schwerpunkt höchstens 1,3 px unter der Kreismitte (vorher 2,2 px).
 async function glyphs(page, tag) {
-  const list = await page.evaluate(() => { const m = window.__pierce('.casora-notify-menu').find((e) => e.getBoundingClientRect().width > 0); if (!m) return [];
+  const list = await page.evaluate(() => { const m = window.__pierce('.hestara-notify-menu').find((e) => e.getBoundingClientRect().width > 0); if (!m) return [];
     return [...m.querySelectorAll('.hui-srow')].map((r) => { const c = r.querySelector('.hui-inner > :first-child'), g = c && c.firstElementChild; if (!g) return null;
       const q = c.getBoundingClientRect(), k = g.getBoundingClientRect();
       return { label: r.textContent.trim().slice(0, 32), c: { x: q.x, y: q.y, w: q.width, h: q.height }, left: k.left - q.left, top: k.top - q.top,
@@ -87,32 +87,32 @@ async function glyphs(page, tag) {
 
 const IDS = ['media_player.qa_welle_1', 'media_player.qa_welle_2'];
 for (const dark of [false, true]) {
-  const tag = 'Casora ' + (dark ? 'dunkel' : 'hell');
+  const tag = 'Hestara ' + (dark ? 'dunkel' : 'hell');
   // ── Desktop ──
-  const { page, context, browser } = await open({ width: 1440, height: 900, dark, theme: 'Casora', scale: 1 });
+  const { page, context, browser } = await open({ width: 1440, height: 900, dark, theme: 'Hestara', scale: 1 });
   usePage(page);
   // Welle im Kopf: zwei Wiedergaben (nur im Browser).
   await context.addInitScript((ids) => { const fix = (o) => { if (!o || typeof o !== 'object') return; if (Array.isArray(o)) { o.forEach(fix); return; }
-    if (o.variables && [].concat(o.template || []).includes('casora_room')) { o.variables.show_now_playing = true; ids.forEach((id, i) => { o.variables['media_player_' + (i + 1)] = id; }); } for (const k in o) fix(o[k]); };
+    if (o.variables && [].concat(o.template || []).includes('hestara_room')) { o.variables.show_now_playing = true; ids.forEach((id, i) => { o.variables['media_player_' + (i + 1)] = id; }); } for (const k in o) fix(o[k]); };
     const add = WebSocket.prototype.addEventListener; WebSocket.prototype.addEventListener = function (t, fn, opt) { if (t !== 'message') return add.call(this, t, fn, opt);
-      return add.call(this, t, function (ev) { if (typeof ev.data === 'string' && ev.data.includes('"casora_room"') && ev.data.includes('"views"')) { try { const d = JSON.parse(ev.data); fix(d); ev = new MessageEvent('message', { data: JSON.stringify(d) }); } catch (e) {} } return fn.call(this, ev); }, opt); }; }, IDS);
+      return add.call(this, t, function (ev) { if (typeof ev.data === 'string' && ev.data.includes('"hestara_room"') && ev.data.includes('"views"')) { try { const d = JSON.parse(ev.data); fix(d); ev = new MessageEvent('message', { data: JSON.stringify(d) }); } catch (e) {} } return fn.call(this, ev); }, opt); }; }, IDS);
   await dashboard(page, desk.url, 3);
-  const tabFill = await probe(page, 'var(--casora-nav-tab-active-fill)');
-  const rim = await page.evaluate(() => { const d = document.createElement('div'); d.style.boxShadow = 'var(--casora-pill-rim)'; document.body.appendChild(d); const s = getComputedStyle(d).boxShadow; d.remove(); return s; });
+  const tabFill = await probe(page, 'var(--hestara-nav-tab-active-fill)');
+  const rim = await page.evaluate(() => { const d = document.createElement('div'); d.style.boxShadow = 'var(--hestara-pill-rim)'; document.body.appendChild(d); const s = getComputedStyle(d).boxShadow; d.remove(); return s; });
 
   // D10: Kopfknöpfe mit dem Leisten-Schatten.
   // 1.3 (Kopfknöpfe A): die Knöpfe liegen in einer Kapsel (::before des ⋯-Felds) – die Kapsel trägt den
   // Leisten-Schatten, die Kreise darin sind durchsichtig und ohne eigenen Schatten.
-  const cap = await page.evaluate(() => { const c = window.__pierce('button-card').find((b) => [].concat(b._config?.template || []).includes('casora_room') && b.getBoundingClientRect().width > 0);
+  const cap = await page.evaluate(() => { const c = window.__pierce('button-card').find((b) => [].concat(b._config?.template || []).includes('hestara_room') && b.getBoundingClientRect().width > 0);
     const s = c && c.shadowRoot.getElementById('settings'); if (!s) return null; const st = getComputedStyle(s, '::before');
     return { shadow: st.boxShadow, bg: st.backgroundColor, w: parseFloat(st.width), h: parseFloat(st.height) }; });
   await check(`${tag}: Kopfknöpfe in einer Kapsel mit Leisten-Schatten (1.3, vorher D10 je Kreis)`, cap && cap.shadow === rim && cap.bg !== 'rgba(0, 0, 0, 0)' && near(cap.h, 46), [cap, rim]);
-  for (const t of ['casora_notifications_button', 'casora_settings_button']) {
+  for (const t of ['hestara_notifications_button', 'hestara_settings_button']) {
     const b = await headBtn(page, t);
     await check(`${tag}: ${t} in der Kapsel ohne eigene Fläche/Schatten`, b && b.shadow === 'none' && b.bg === 'rgba(0, 0, 0, 0)', b);
   }
   // D12: Raumleiste, weiße Pille ringsum 4.
-  const nb = await page.evaluate(() => { const nb = window.__pierce('casora-nav-bar').find((e) => e.getBoundingClientRect().width > 0); if (!nb) return null;
+  const nb = await page.evaluate(() => { const nb = window.__pierce('hestara-nav-bar').find((e) => e.getBoundingClientRect().width > 0); if (!nb) return null;
     const b = nb.shadowRoot.querySelector('.bar').getBoundingClientRect(), f = nb.shadowRoot.querySelector('.indicator .fill').getBoundingClientRect(),
       r = nb.shadowRoot.querySelector('.route.active, .route'), rr = r.getBoundingClientRect(), first = nb.shadowRoot.querySelector('.route').getBoundingClientRect();
     return { left: first.left - b.left, top: f.top - b.top, bottom: b.bottom - f.bottom, firstActive: r === nb.shadowRoot.querySelector('.route') };
@@ -123,15 +123,15 @@ for (const dark of [false, true]) {
   // nur im Browser herstellen, dann Lage der Symbole in ihren Kreisen messen (nach dem Öffnen).
   await fakeStates(page, { 'update.qa_neustart': { state: 'off', attributes: { friendly_name: 'QA Update', installed_version: '1.2.0',
     latest_version: '1.2.0', release_summary: 'Restart Home Assistant to finish', in_progress: false } } }, { sticky: true });
-  await page.evaluate(() => window._casoraNotify && window._casoraNotify.refresh());
+  await page.evaluate(() => window._hestaraNotify && window._hestaraNotify.refresh());
   await page.waitForTimeout(600);
   // Glocke.
-  await tap(page, () => { const r = window.__pierce('.casora-bell').map((e) => e.getBoundingClientRect()).find((r) => r.width > 0); return r && { x: r.x + r.width / 2, y: r.y + r.height / 2 }; });
-  const g = await frame(page, ['.casora-notify-menu', '.hui-srow', '.hui-inner > :first-child', '.hui-inner > :nth-child(2) > :first-child']);
+  await tap(page, () => { const r = window.__pierce('.hestara-bell').map((e) => e.getBoundingClientRect()).find((r) => r.width > 0); return r && { x: r.x + r.width / 2, y: r.y + r.height / 2 }; });
+  const g = await frame(page, ['.hestara-notify-menu', '.hui-srow', '.hui-inner > :first-child', '.hui-inner > :nth-child(2) > :first-child']);
   await need(`${tag}: Glocke offen`, g && g.n > 0, g);
   console.log(tag, 'Glocke', JSON.stringify(g));
   await glyphs(page, tag);
-  const bellOpen = await headBtn(page, 'casora_notifications_button');
+  const bellOpen = await headBtn(page, 'hestara_notifications_button');
   await check(`${tag}: offene Glocke in der Fläche der aktiven Raum-Pille (D8)`, bellOpen && same(bellOpen.bg, tabFill), [bellOpen, tabFill]);
   await page.keyboard.press('Escape'); await page.waitForTimeout(600);
 
@@ -141,7 +141,7 @@ for (const dark of [false, true]) {
   await fakeStates(page, { [IDS[0]]: pl('Erster Titel', 1), [IDS[1]]: pl('Zweiter Titel', 2) }, { sticky: true });
   await page.waitForTimeout(2500);
   const wv = await tap(page, () => { const r = window.__pierce('.np-head-wave').map((e) => e.getBoundingClientRect()).filter((b) => b.width > 0)[0]; return r && { x: r.x + r.width / 2, y: r.y + r.height / 2 }; });
-  const w = wv ? await frame(page, ['.casora-welle-menu', '.r', '.cv', '.t']) : null;
+  const w = wv ? await frame(page, ['.hestara-welle-menu', '.r', '.cv', '.t']) : null;
   await need(`${tag}: Welle offen`, w && w.n > 0, w);
   console.log(tag, 'Welle', JSON.stringify(w));
   const waveOpen = await page.evaluate(() => { const e = window.__pierce('.np-head-wave').find((x) => x.getBoundingClientRect().width > 0); return e ? getComputedStyle(e).backgroundColor : null; });
@@ -152,15 +152,15 @@ for (const dark of [false, true]) {
   await page.waitForTimeout(500);
 
   // ⋯-Menü.
-  await tap(page, new Function('return ' + btn('casora_settings_button')));
-  const p = await frame(page, ['.casora-settings-menu', 'button', '.casora-mi', 'span:not(.casora-mi)']);
+  await tap(page, new Function('return ' + btn('hestara_settings_button')));
+  const p = await frame(page, ['.hestara-settings-menu', 'button', '.hestara-mi', 'span:not(.hestara-mi)']);
   await need(`${tag}: ⋯-Menü offen`, p && p.n > 0, p);
   console.log(tag, '⋯', JSON.stringify(p));
   await page.keyboard.press('Escape'); await page.waitForTimeout(400);
 
   // D1: eine Familie.
   for (const [n, f] of [['Glocke', g], ['Welle', w], ['⋯-Menü', p]]) {
-    // 1.3 Tokens: Menüfenster 34 (Zeile 26 + Rand 8, --casora-menu-radius) statt 28.
+    // 1.3 Tokens: Menüfenster 34 (Zeile 26 + Rand 8, --hestara-menu-radius) statt 28.
     await check(`${tag}: ${n} Desktop – Radius 34, deckend, kein Glas (D1)`, near(f.radius, 34, 0) && /^rgb\(/.test(f.bg) && !/blur/.test(f.blur), f);
     await check(`${tag}: ${n} Desktop – Schatten wie die Glocke`, f.shadow === g.shadow && f.shadow !== 'none', [f.shadow, g.shadow]);
     await check(`${tag}: ${n} Desktop – Bg wie die Glocke`, f.bg === g.bg, [f.bg, g.bg]);
@@ -174,19 +174,19 @@ for (const dark of [false, true]) {
   await browser.close();
 
   // ── Handy ──
-  const ph = await open({ width: 393, height: 852, mobile: true, safari: true, scale: 2, dark, theme: 'Casora' });
+  const ph = await open({ width: 393, height: 852, mobile: true, safari: true, scale: 2, dark, theme: 'Hestara' });
   usePage(ph.page);
   await dashboard(ph.page, desk.phone.url, 3);
-  await ph.page.waitForFunction(() => { const n = window.__pierce('casora-mobile-nav')[0]; return !!(n && n._hass && n._bRooms); }, null, { timeout: 15000 }).catch(() => {});
-  const hg = await tap(ph.page, () => { const r = window.__pierce('.casora-bell').map((e) => e.getBoundingClientRect()).find((r) => r.width > 0); return r && { x: r.x + r.width / 2, y: r.y + r.height / 2 }; })
-    ? await frame(ph.page, ['.casora-notify-menu', '.hui-srow', '.hui-inner > :first-child', '.hui-inner > :nth-child(2) > :first-child']) : null;
+  await ph.page.waitForFunction(() => { const n = window.__pierce('hestara-mobile-nav')[0]; return !!(n && n._hass && n._bRooms); }, null, { timeout: 15000 }).catch(() => {});
+  const hg = await tap(ph.page, () => { const r = window.__pierce('.hestara-bell').map((e) => e.getBoundingClientRect()).find((r) => r.width > 0); return r && { x: r.x + r.width / 2, y: r.y + r.height / 2 }; })
+    ? await frame(ph.page, ['.hestara-notify-menu', '.hui-srow', '.hui-inner > :first-child', '.hui-inner > :nth-child(2) > :first-child']) : null;
   // 1.3: Glocke unten → ihr Fenster öffnet nach oben und liegt um y 600; zum Schließen oben ins Leere tippen.
   await ph.page.keyboard.press('Escape'); await ph.page.mouse.click(200, 135); await ph.page.waitForTimeout(800);
-  const hp = await tap(ph.page, new Function('return ' + btn('casora_settings_button', 9999))) ? await frame(ph.page, ['.casora-settings-menu', 'button', '.casora-mi', null]) : null;
+  const hp = await tap(ph.page, new Function('return ' + btn('hestara_settings_button', 9999))) ? await frame(ph.page, ['.hestara-settings-menu', 'button', '.hestara-mi', null]) : null;
   await ph.page.keyboard.press('Escape'); await ph.page.mouse.click(200, 600); await ph.page.waitForTimeout(800);
-  await ph.page.evaluate(() => window.__pierce('casora-mobile-nav')[0]._bRooms.click()); await ph.page.waitForTimeout(1300);
+  await ph.page.evaluate(() => window.__pierce('hestara-mobile-nav')[0]._bRooms.click()); await ph.page.waitForTimeout(1300);
   const hr = await frame(ph.page, ['.hmn-menu.open', '.hmn-row', '.hmn-sic', '.hmn-name']);
-  await ph.page.evaluate(() => window.__pierce('casora-mobile-nav')[0]._closeMenu()); await ph.page.waitForTimeout(600);
+  await ph.page.evaluate(() => window.__pierce('hestara-mobile-nav')[0]._closeMenu()); await ph.page.waitForTimeout(600);
   console.log(tag, 'Handy', JSON.stringify({ hg, hp, hr }));
   await need(`${tag}: Handy-Fenster offen`, hg && hp && hr, { hg, hp, hr });
   for (const [n, f] of [['Glocke', hg], ['⋯-Menü', hp]]) {
@@ -196,14 +196,14 @@ for (const dark of [false, true]) {
   await check(`${tag}: Handy ⋯-Menü Zeilen 52, Kreis 36`, near(hp.rowH, 52) && near(hp.icW, 36), hp);
 
   // D7 + D5: Raumseite.
-  await ph.page.evaluate(() => { const nav = window.__pierce('casora-mobile-nav')[0]; const k = nav._items('rooms').filter((x) => x.label); k[0].run(); });
+  await ph.page.evaluate(() => { const nav = window.__pierce('hestara-mobile-nav')[0]; const k = nav._items('rooms').filter((x) => x.label); k[0].run(); });
   await ph.page.waitForTimeout(4000);
   const rs = await ph.page.evaluate(() => {
     const R = (e) => e && e.getBoundingClientRect();
-    const ov = window.__pierce('casora-filter-overlay').find((o) => o._showing), b = R(ov && ov._backBtn);
-    const ch = window.__pierce('button-card').filter((x) => [].concat(x._config?.template || []).includes('casora_mobile_chrome') && x.getBoundingClientRect().width > 0).map((x) => R(x.shadowRoot.querySelector('ha-card')))[0];
+    const ov = window.__pierce('hestara-filter-overlay').find((o) => o._showing), b = R(ov && ov._backBtn);
+    const ch = window.__pierce('button-card').filter((x) => [].concat(x._config?.template || []).includes('hestara_mobile_chrome') && x.getBoundingClientRect().width > 0).map((x) => R(x.shadowRoot.querySelector('ha-card')))[0];
     const chip = window.__pierce('[data-scene]').find((e) => e.getBoundingClientRect().width > 0 && e.getBoundingClientRect().top > 100);
-    const dev = window.__pierce('button-card').filter((x) => [].concat(x._config?.template || []).some((t) => /^casora_(light|cover|switch|media)/.test(t)) && x.getBoundingClientRect().width > 0 && x.getBoundingClientRect().top > 100)[0];
+    const dev = window.__pierce('button-card').filter((x) => [].concat(x._config?.template || []).some((t) => /^hestara_(light|cover|switch|media)/.test(t)) && x.getBoundingClientRect().width > 0 && x.getBoundingClientRect().top > 100)[0];
     const dh = dev && R(dev.shadowRoot.querySelector('ha-card')), dn = dev && R(dev.shadowRoot.querySelector('#name'));
     return { back: b && { top: b.top, h: b.height, mid: b.top + b.height / 2 }, pill: ch && { top: ch.top, h: ch.height, mid: ch.top + ch.height / 2 },
       chip: chip && { h: R(chip).height, ic: R(chip.firstElementChild).width, tx: R(chip.children[1]).left - R(chip).left },

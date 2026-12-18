@@ -1,9 +1,9 @@
-// Neues Dashboard anlegen, Casora-Kacheltypen im Editor auswählen, speichern, prüfen.
+// Neues Dashboard anlegen, Hestara-Kacheltypen im Editor auswählen, speichern, prüfen.
 import { open, ready, shot, HAUS, BASE } from './harness.mjs';
 import fs from 'node:fs';
 
 const { browser, page, errors } = await open();
-await ready(page, '/casora-studio', () => { const p = window.__panel && window.__panel(); return p && p._state && p._hass; });
+await ready(page, '/hestara-studio', () => { const p = window.__panel && window.__panel(); return p && p._state && p._hass; });
 const step = async (name) => { await page.waitForTimeout(900); console.log('  📸', await shot(page, name)); };
 const H = (fn, arg) => page.evaluate(fn, arg);
 
@@ -11,7 +11,7 @@ const H = (fn, arg) => page.evaluate(fn, arg);
 await H(async () => {
   const h = document.querySelector('home-assistant').hass;
   for (const d of await h.callWS({ type: 'lovelace/dashboards/list' }))
-    if (d.mode === 'storage' && /^(test-neu|casora-dashboard)/.test(d.url_path)) await h.callWS({ type: 'lovelace/dashboards/delete', dashboard_id: d.id });
+    if (d.mode === 'storage' && /^(test-neu|hestara-dashboard)/.test(d.url_path)) await h.callWS({ type: 'lovelace/dashboards/delete', dashboard_id: d.id });
 });
 // Reload and open the create form. Under gate load the page was once navigated again right after the
 // reload ("Execution context was destroyed"); t03 has no re-check and t04–t14 build on test-neu, so wait
@@ -70,19 +70,19 @@ console.log('Editor:', st);
 
 // Kacheltypen, die „Kachel hinzufügen“ anbietet
 const types = await H(() => {
-  const I = window.__casoraPanelInternals;
-  return { casora: I.TILE_TYPES.filter((t) => !t.hidden).map((t) => t.label + (t.casora ? '*' : '')), user: I.USER_TILE_TYPES.map((t) => t.label + ' [' + [].concat(t.template).join('+') + ']') };
+  const I = window.__hestaraPanelInternals;
+  return { hestara: I.TILE_TYPES.filter((t) => !t.hidden).map((t) => t.label + (t.hestara ? '*' : '')), user: I.USER_TILE_TYPES.map((t) => t.label + ' [' + [].concat(t.template).join('+') + ']') };
 });
-console.log('Kacheltypen:', types.casora.length, types.casora.join(', '));
+console.log('Kacheltypen:', types.hestara.length, types.hestara.join(', '));
 console.log('Eigene (yours):', types.user.length, types.user.join(', '));
 
-// Casora-Kacheln per Panel-Modell hinzufügen (wie „+“ nach Typwahl) und speichern
+// Hestara-Kacheln per Panel-Modell hinzufügen (wie „+“ nach Typwahl) und speichern
 const add = await H((D) => {
-  const p = window.__panel(); const I = window.__casoraPanelInternals;
+  const p = window.__panel(); const I = window.__hestaraPanelInternals;
   const want = { '3D-Drucker': D, 'Waschmaschine': null, 'Geschirrspüler': null, 'Aquarium': null, 'Auto': null, 'Kalender': null };
   const room = p._state.compact.rooms[0];
   const out = [];
-  for (const t of I.TILE_TYPES.filter((x) => (window.CASORA_TILE_TYPES || []).includes(x))) {
+  for (const t of I.TILE_TYPES.filter((x) => (window.HESTARA_TILE_TYPES || []).includes(x))) {
     const before = room.tiles.length;
     p._state.compact.rooms[0].tiles.push({ type: 'custom:button-card', template: I.clone(t.template), variables: {} });
     out.push(t.id + ' → ' + [].concat(t.template).join('+'));
@@ -99,7 +99,7 @@ await step('n3_editor');
 const cfg = await H(async () => {
   const h = document.querySelector('home-assistant').hass;
   window.__u = window.__panel()._dashUrl; const c = await h.callWS({ type: 'lovelace/config', url_path: window.__panel()._dashUrl });
-  const row = (c.views[0].cards || []).find((x) => x.type === 'custom:casora-smart-row');
+  const row = (c.views[0].cards || []).find((x) => x.type === 'custom:hestara-smart-row');
   const tpl = c.button_card_templates || {};
   const missing = new Set();
   JSON.stringify(c.views, (k, v) => { if (k === 'template') [].concat(v).forEach((n) => { if (typeof n === 'string' && !tpl[n]) missing.add(n); }); return v; });
@@ -107,8 +107,8 @@ const cfg = await H(async () => {
 });
 console.log('Gespeichert:', JSON.stringify(cfg));
 
-const missingI18n = await H(() => window.casoraI18nMissing());
-fs.writeFileSync('/tmp/casora-e2e/i18n_missing_t03.json', JSON.stringify(missingI18n, null, 1));
+const missingI18n = await H(() => window.hestaraI18nMissing());
+fs.writeFileSync('/tmp/hestara-e2e/i18n_missing_t03.json', JSON.stringify(missingI18n, null, 1));
 console.log('Unübersetzt:', missingI18n.length, missingI18n.slice(0, 30));
 
 await page.goto(BASE + '/' + JSON.parse(JSON.stringify(cfg)).url + '/home', { waitUntil: 'domcontentloaded' });

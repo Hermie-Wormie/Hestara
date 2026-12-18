@@ -1,4 +1,4 @@
-// @deckt: custom_components/casora/scripts/local/31-velair.js#casoraClimateExtras
+// @deckt: custom_components/hestara/scripts/local/31-velair.js#hestaraClimateExtras
 // Issue #219: a heating thermostat reports preset_modes [none, home, sleep], the thermostat popup offered presets only on a
 // device that cools. Now a heating-only thermostat gets the same „Voreinstellung“ choice; fan and swing stay with cooling.
 //   node dev/unit/thermostat_presets_heating.mjs
@@ -7,8 +7,8 @@ import assert from 'node:assert/strict';
 
 globalThis.window = globalThis;
 globalThis.document = { querySelector: () => null, addEventListener: () => {} };
-new Function(fs.readFileSync(new URL('../../custom_components/casora/scripts/local/31-velair.js', import.meta.url), 'utf8'))();
-const X = window.casoraClimateExtras;
+new Function(fs.readFileSync(new URL('../../custom_components/hestara/scripts/local/31-velair.js', import.meta.url), 'utf8'))();
+const X = window.hestaraClimateExtras;
 const calls = [];
 const UI = { segments: (items, label) => { calls.push({ label, items }); return `<seg ${label}>`; } };
 const run = (attrs, variables) => { calls.length = 0; return X(UI, attrs, variables || {}, { entity_id: 'climate.trv' }); };
@@ -25,7 +25,7 @@ assert.deepEqual(calls[0].items[1].svc, { domain: 'climate', service: 'set_prese
 // Every known preset has a German word (translated by the phrase files); an unknown one shows its own name.
 run({ hvac_modes: ['heat', 'off'], preset_modes: ['none', 'home', 'away', 'sleep', 'eco', 'comfort', 'boost', 'activity', 'Frostschutz 2'], preset_mode: 'none' });
 assert.deepEqual(calls[0].items.map((i) => i.label), ['Keine', 'Zuhause', 'Abwesend', 'Schlafen', 'Eco', 'Komfort', 'Boost', 'Aktiv', 'Frostschutz 2']);
-const en = JSON.parse(fs.readFileSync(new URL('../../custom_components/casora/translations/dashboard/phrases/en.json', import.meta.url), 'utf8'));
+const en = JSON.parse(fs.readFileSync(new URL('../../custom_components/hestara/translations/dashboard/phrases/en.json', import.meta.url), 'utf8'));
 const flat = JSON.stringify(en);
 for (const w of ['Voreinstellung', 'Keine', 'Zuhause', 'Abwesend', 'Schlafen', 'Eco', 'Komfort', 'Boost', 'Aktiv']) assert.ok(flat.includes(JSON.stringify(w) + ':'), w + ' has a translation');
 

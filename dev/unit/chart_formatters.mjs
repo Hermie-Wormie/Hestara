@@ -1,18 +1,18 @@
-// casora-chart formats numbers and times with one cached Intl formatter per language and options (the reading formats
+// hestara-chart formats numbers and times with one cached Intl formatter per language and options (the reading formats
 // a number and a time on every pointer move; toLocaleString with options built a new formatter each call, 10–80 µs).
 // The text must stay exactly what toLocaleString / toLocale(Date|Time)String gave, in every language.
 //   TZ=Europe/Berlin node dev/unit/chart_formatters.mjs
-// @deckt: custom_components/casora/scripts/casora-chart.js#C.nf,C.hm,C.wd,C.dm,C.dayLong,C.mon,C.monLong
+// @deckt: custom_components/hestara/scripts/hestara-chart.js#C.nf,C.hm,C.wd,C.dm,C.dayLong,C.mon,C.monLong
 import fs from 'node:fs';
 import assert from 'node:assert/strict';
 import { loadSaverClock } from './lib/core_clock.mjs';
 process.env.TZ = process.env.TZ || 'Europe/Berlin';
-const src = fs.readFileSync(new URL('../../custom_components/casora/scripts/casora-chart.js', import.meta.url), 'utf8');
+const src = fs.readFileSync(new URL('../../custom_components/hestara/scripts/hestara-chart.js', import.meta.url), 'utf8');
 let lang = 'de';
-const win = { casoraLocale: () => lang, casoraTr: (s) => s };
-loadSaverClock(win);   // C.hm without a 12/24 choice asks casoraUse12
+const win = { hestaraLocale: () => lang, hestaraTr: (s) => s };
+loadSaverClock(win);   // C.hm without a 12/24 choice asks hestaraUse12
 new Function('window', 'customElements', src)(win, undefined);
-const C = win.casoraChart;
+const C = win.hestaraChart;
 
 // The reference: the formatting before the cache.
 const ref = {

@@ -2,8 +2,8 @@
 
   uv run --python 3.14 --with homeassistant python dev/unit/actions_test.py
 
-HACS review (hacs/default#12143): Casora appended four scripts to scripts.yaml on every start. They are
-casora.* services now. Same behaviour as the scripts: smart light toggle (remember the lamps that were on,
+HACS review (hacs/default#12143): Hestara appended four scripts to scripts.yaml on every start. They are
+hestara.* services now. Same behaviour as the scripts: smart light toggle (remember the lamps that were on,
 group members one by one, restore or plain on), the two overlay toggles (open, close on the same card,
 switch to another card, taps dropped for 400 ms), the restart toggle (confirm, press, done, dismiss).
 The caller's context is passed on; schemas refuse entities of the wrong domain.
@@ -19,7 +19,7 @@ from types import SimpleNamespace
 ROOT = os.path.dirname(os.path.dirname(os.path.dirname(os.path.abspath(__file__))))
 sys.path.insert(0, ROOT)
 
-from custom_components.casora import actions  # noqa: E402
+from custom_components.hestara import actions  # noqa: E402
 
 FAILS: list[str] = []
 
@@ -82,8 +82,8 @@ def short(calls):
 h = Hass({})
 actions.async_setup_actions(h)
 check({s for _, s in h.registered} == set(actions.SERVICES), f"services: {h.registered}")
-check(actions.FORMER_SCRIPTS == ("script.casora_light_smart_toggle", "script.casora_thermostat_overlay_toggle",
-                                 "script.casora_actions_overlay_toggle", "script.casora_restart_toggle"),
+check(actions.FORMER_SCRIPTS == ("script.hestara_light_smart_toggle", "script.hestara_thermostat_overlay_toggle",
+                                 "script.hestara_actions_overlay_toggle", "script.hestara_restart_toggle"),
       "former script names")
 
 
@@ -108,12 +108,12 @@ check(refused(actions.THERMOSTAT_SCHEMA, {"thermostat_entity_id": "x" * 300}), "
 h = Hass({"light.kitchen": st("on")})
 a = actions.Actions(h)
 asyncio.run(a.light_toggle(call(light_entity="light.kitchen")))
-check(short(h.calls) == [("scene", "create", {"scene_id": "casora_restore_light_kitchen", "snapshot_entities": ["light.kitchen"]}),
+check(short(h.calls) == [("scene", "create", {"scene_id": "hestara_restore_light_kitchen", "snapshot_entities": ["light.kitchen"]}),
                          ("light", "turn_off", {"entity_id": "light.kitchen"})], f"off: {short(h.calls)}")
 check(all(c[3] is CTX for c in h.calls), "caller's context passed on")
 h.calls.clear()
 asyncio.run(a.light_toggle(call(light_entity="light.kitchen")))
-check(short(h.calls) == [("scene", "turn_on", {"entity_id": "scene.casora_restore_light_kitchen"})], f"restore: {short(h.calls)}")
+check(short(h.calls) == [("scene", "turn_on", {"entity_id": "scene.hestara_restore_light_kitchen"})], f"restore: {short(h.calls)}")
 
 # Group: each member is remembered on its own
 h = Hass({"light.room": st("on", entity_id=["light.a", "light.b"])})

@@ -5,8 +5,8 @@
 import fs from 'node:fs';
 import assert from 'node:assert/strict';
 
-const core = fs.readFileSync(new URL('../../custom_components/casora/scripts/casora-core.js', import.meta.url), 'utf8');
-const s0 = core.indexOf('(function () {\n  if (window._casoraNotify) return;');
+const core = fs.readFileSync(new URL('../../custom_components/hestara/scripts/hestara-core.js', import.meta.url), 'utf8');
+const s0 = core.indexOf('(function () {\n  if (window._hestaraNotify) return;');
 assert.ok(s0 > 0, 'Mitteilungs-Modul gefunden');
 const mod = core.slice(s0, core.indexOf('\n})();', s0) + 6);
 
@@ -23,7 +23,7 @@ globalThis.document = {
   readyState: 'complete', hidden: false, documentElement: {},
   querySelector: (q) => (q === 'home-assistant' ? { hass } : null),
   querySelectorAll: (q) => {
-    if (q === '.casora-bell') { searches++; return bellRoot ? [bellRoot.glyph] : []; }
+    if (q === '.hestara-bell') { searches++; return bellRoot ? [bellRoot.glyph] : []; }
     return [];
   },
   addEventListener: () => {}, getElementById: () => null,
@@ -37,8 +37,8 @@ globalThis.clearInterval = () => {};
 globalThis.setTimeout = (fn) => { fn(); return 0; };
 globalThis.customElements = { whenDefined: () => new Promise(() => {}), get: () => null };
 globalThis.CustomEvent = class { constructor(n, o) { this.type = n; this.detail = o && o.detail; } };
-window.CASORA_SETTINGS = { notify: {} };
-window._casoraLocalLoaded = [];
+window.HESTARA_SETTINGS = { notify: {} };
+window._hestaraLocalLoaded = [];
 
 new Function(mod)();
 // boot: Warte-Intervall (400 ms) einmal laufen lassen → Takt, location-changed, announce alle 2 s.
@@ -67,7 +67,7 @@ assert.ok(searches >= 1, 'nach Navigation sofort gesucht');
 const parent = { querySelector: () => null };
 const count = { style: {}, textContent: '', isConnected: true, parentNode: parent };
 const glyph = {
-  getRootNode: () => ({ querySelector: (q) => (q === '.casora-bell-count' ? count : null), appendChild() {} }),
+  getRootNode: () => ({ querySelector: (q) => (q === '.hestara-bell-count' ? count : null), appendChild() {} }),
 };
 tickFor(20000);                      // Pause wieder groß
 bellRoot = { glyph };

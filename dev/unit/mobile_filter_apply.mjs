@@ -1,6 +1,6 @@
-// Phone room filter (casora-core.js window._casoraFilter.apply), without HA. Each device keeps its own room and
-// rewrites input_select.casora_mobile_filter on the way to the cards. The filter overlay rewrites the hass, the smart
-// row inside it gets that rewritten hass and rewrites it again: with a badge row token (casora_tok, set when the
+// Phone room filter (hestara-core.js window._hestaraFilter.apply), without HA. Each device keeps its own room and
+// rewrites input_select.hestara_mobile_filter on the way to the cards. The filter overlay rewrites the hass, the smart
+// row inside it gets that rewritten hass and rewrites it again: with a badge row token (hestara_tok, set when the
 // server's room badges arrive) that made a new entity object on each pass, so on every change in the house all
 // phone cards at the helper redrew (lag report after 26.10.60b2, ~27 redraws per change of an unrelated entity).
 // Expected: one entity object per value, a rewritten hass passes unchanged, and the value still follows set().
@@ -8,8 +8,8 @@
 import fs from 'node:fs';
 import assert from 'node:assert/strict';
 
-const core = fs.readFileSync(new URL('../../custom_components/casora/scripts/casora-core.js', import.meta.url), 'utf8');
-const a = core.indexOf('(function () {\n  if (window._casoraFilter) return;');
+const core = fs.readFileSync(new URL('../../custom_components/hestara/scripts/hestara-core.js', import.meta.url), 'utf8');
+const a = core.indexOf('(function () {\n  if (window._hestaraFilter) return;');
 const b = core.indexOf('\n})();', a);
 assert.ok(a > 0 && b > a, 'filter block found');
 const store = new Map();
@@ -19,8 +19,8 @@ globalThis.addEventListener = () => {};
 globalThis.dispatchEvent = () => true;
 globalThis.document = { querySelector: () => null };
 new Function(core.slice(a, b + 6))();
-const F = window._casoraFilter;
-const ID = 'input_select.casora_mobile_filter';
+const F = window._hestaraFilter;
+const ID = 'input_select.hestara_mobile_filter';
 
 const helper = { entity_id: ID, state: 'all', attributes: { options: ['all', 'room_a'] } };
 let hass = { states: { [ID]: helper, 'sensor.x': { state: '1' } } };
@@ -37,7 +37,7 @@ for (let i = 0; i < 6; i++) {
   const inner = F.apply(outer);           // smart row inside the filter overlay
   assert.equal(inner, outer, 'a rewritten hass passes unchanged');
   seen.add(outer.states[ID]);
-  assert.equal(outer.states[ID].attributes.casora_tok, 1);
+  assert.equal(outer.states[ID].attributes.hestara_tok, 1);
   assert.equal(outer.states['sensor.x'], hass.states['sensor.x'], 'the other states are HA\'s');
 }
 assert.equal(seen.size, 1, 'one helper object across updates (cards at it do not redraw): ' + seen.size);

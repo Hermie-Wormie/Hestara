@@ -1,8 +1,8 @@
-// @deckt: custom_components/casora/scripts/local/17-update-detail.js#D.notes
+// @deckt: custom_components/hestara/scripts/local/17-update-detail.js#D.notes
 // The update popup's "What's new" reads the full release notes via the WebSocket command update/release_notes.
 // Up to HA 2026.11 the answer was the plain markdown string; since HA 2026.12 it is an object
-// { release_notes, messages }. Casora only took a string, so with HA 2026.12 every update showed
-// "Keine Versionshinweise" (Prod 05.12.2026, Casora update v26.12.4). Both shapes must give the text.
+// { release_notes, messages }. Hestara only took a string, so with HA 2026.12 every update showed
+// "Keine Versionshinweise" (Prod 05.12.2026, Hestara update v26.12.4). Both shapes must give the text.
 //   node dev/unit/update_release_notes.mjs
 import fs from 'node:fs';
 import assert from 'node:assert/strict';
@@ -10,8 +10,8 @@ import assert from 'node:assert/strict';
 const read = (p) => fs.readFileSync(new URL('../../' + p, import.meta.url), 'utf8');
 globalThis.window = globalThis;
 globalThis.document = { addEventListener: () => {}, querySelector: () => null };
-new Function(read('custom_components/casora/scripts/local/17-update-detail.js'))();
-const D = window._casoraUpdDetail;
+new Function(read('custom_components/hestara/scripts/local/17-update-detail.js'))();
+const D = window._hestaraUpdDetail;
 
 const tick = () => new Promise((r) => setTimeout(r, 0));
 const NOTES = '# v26.12.4\n\n### New\n- Moon phase';

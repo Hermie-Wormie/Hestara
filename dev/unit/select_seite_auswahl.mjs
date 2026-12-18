@@ -2,7 +2,7 @@
 // the select's page (18-ziele.js). It said the raw option („auto · Modus“, „default“) and offered no way to choose – a
 // dead end behind ›. Now the page says the row's word and shows the options as moons; a tap calls select_option.
 //   node dev/unit/select_seite_auswahl.mjs
-// @deckt: custom_components/casora/scripts/local/18-ziele.js#optionWord,optionMoons,stateWord custom_components/casora/scripts/local/51-smart-heating.js
+// @deckt: custom_components/hestara/scripts/local/18-ziele.js#optionWord,optionMoons,stateWord custom_components/hestara/scripts/local/51-smart-heating.js
 import fs from 'node:fs';
 import assert from 'node:assert/strict';
 import { loadSaverClock } from './lib/core_clock.mjs';
@@ -24,19 +24,19 @@ globalThis.window = globalThis;
 globalThis.document = { querySelector: (q) => (q === 'home-assistant' ? { hass } : null), addEventListener: () => {} };
 globalThis.addEventListener = () => {};
 globalThis.setTimeout = () => 0;
-window._casoraUI = {
+window._hestaraUI = {
   stage: (kind, o) => { stages.push({ kind, o }); return ''; }, line: () => '', segments: () => '', label: (t) => t,
   group: () => '', quick: () => '', esc: String, tokens: {}, soft: () => true,
 };
-// Casora's word for raw codes, as casora-core.js has it.
-const core = fs.readFileSync(new URL('../../custom_components/casora/scripts/casora-core.js', import.meta.url), 'utf8');
-const a = core.indexOf('  var RAW = { ready:'), b = core.indexOf('\n  };', core.indexOf('  window._casoraReadableRaw = function')) + 5;
+// Hestara's word for raw codes, as hestara-core.js has it.
+const core = fs.readFileSync(new URL('../../custom_components/hestara/scripts/hestara-core.js', import.meta.url), 'utf8');
+const a = core.indexOf('  var RAW = { ready:'), b = core.indexOf('\n  };', core.indexOf('  window._hestaraReadableRaw = function')) + 5;
 new Function(core.slice(a, b))();
-const read = (p) => fs.readFileSync(new URL('../../custom_components/casora/scripts/local/' + p, import.meta.url), 'utf8');
+const read = (p) => fs.readFileSync(new URL('../../custom_components/hestara/scripts/local/' + p, import.meta.url), 'utf8');
 loadSaverClock(globalThis);
 new Function(read('18-ziele.js'))();
 new Function(read('51-smart-heating.js'))();
-const Z = window._casoraZiele;
+const Z = window._hestaraZiele;
 
 const stageOf = (id) => { stages = []; Z.sec('m_stage', id, '24h', states, hass, null); return stages[0] && stages[0].o; };
 
@@ -49,7 +49,7 @@ assert.deepEqual(o.moons.map((m) => m.text), ['Automatik', 'Abwesend', 'Urlaub',
 assert.deepEqual(o.moons.map((m) => m.active), [true, false, false, false, false]);
 assert.deepEqual(o.moons[1].svc, { domain: 'select', service: 'select_option', data: { option: 'away' }, target: { entity_id: MODE } });
 
-// Velair's mode: Casora's word for the raw code („Standard“, as the row says).
+// Velair's mode: Hestara's word for the raw code („Standard“, as the row says).
 o = stageOf(VEL);
 assert.equal(o.text, 'Standard');
 assert.deepEqual(o.moons.map((m) => m.text), ['Standard', 'Manuell']);

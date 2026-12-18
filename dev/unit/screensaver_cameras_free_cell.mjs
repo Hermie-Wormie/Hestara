@@ -1,4 +1,4 @@
-// @deckt: custom_components/casora/scripts/local/46-screensaver.js#html,context,kameras
+// @deckt: custom_components/hestara/scripts/local/46-screensaver.js#html,context,kameras
 // Cameras screensaver: every free cell of the grid gets a quiet plate (house icon + „Dashboard“). Landscape and portrait have
 // different column counts, so the markup holds the plates for the larger free count and marks the surplus per
 // orientation (cs-nl: hidden in landscape, cs-np: hidden in portrait); CSS does the hiding. The plate is no
@@ -14,9 +14,9 @@ const win = { matchMedia: () => ({ matches: false }) };
 loadSaverClock(win);
 const box = { window: win, console, Intl, Date, Math, parseFloat, isFinite, isNaN, parseInt, String, Number, JSON, setInterval: () => 0, clearInterval() {}, location: { search: '', pathname: '/' } };
 vm.createContext(box);
-const src = read('custom_components/casora/scripts/local/46-screensaver.js');
+const src = read('custom_components/hestara/scripts/local/46-screensaver.js');
 vm.runInContext(src, box);
-const S = win._casoraSaver;
+const S = win._hestaraSaver;
 
 const now = new Date(2026, 11, 6, 20, 0);
 const draw = (n) => S.html('kameras', S.context({ hass: { states: {} }, now, vars: {}, sun: null, rooms: [],

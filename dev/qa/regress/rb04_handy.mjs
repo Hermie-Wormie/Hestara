@@ -5,10 +5,10 @@
 // Antippen einer Kachel öffnet ihren Editor als Blatt von unten, Abdunkelung und Schließen
 // machen es zu; „Inhalt“ zeigt die Raumansicht im Blatt; „Zuhause“ öffnet Haus & Geräte.
 // Es wird nichts gespeichert.
-import { open, studio, casoraDashboard, check, need, finish, usePage } from './lib.mjs';
+import { open, studio, hestaraDashboard, check, need, finish, usePage } from './lib.mjs';
 
-const dash = await casoraDashboard();
-await need('Casora-Dashboard', dash);
+const dash = await hestaraDashboard();
+await need('Hestara-Dashboard', dash);
 
 for (const safari of [false, true]) {
   const tag = safari ? 'WebKit' : 'Chromium';

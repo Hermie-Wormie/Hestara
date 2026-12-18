@@ -1,8 +1,8 @@
-"""Settings file www/casora/einstellungen.js (Ladezeit stage 1.3), without a running HA.
+"""Settings file www/hestara/einstellungen.js (Ladezeit stage 1.3), without a running HA.
 
   uv run --python 3.14 --with homeassistant python dev/unit/einstellungen_datei_test.py
 
-The dashboard loader fetched the file with no-store and ?t= on every open. Now casora/settings/get names its
+The dashboard loader fetched the file with no-store and ?t= on every open. Now hestara/settings/get names its
 version key ("file", None without a file) and the loader asks for it only then, with ?v=<key>; such a request
 may be cached for good (a changed file gets a new key). Covers the key (user folder before the former place,
 changes with the file), the cache headers of the versioned and the plain request and the empty module.
@@ -19,7 +19,7 @@ from types import SimpleNamespace
 ROOT = os.path.dirname(os.path.dirname(os.path.dirname(os.path.abspath(__file__))))
 sys.path.insert(0, ROOT)
 
-from custom_components.casora import assets  # noqa: E402
+from custom_components.hestara import assets  # noqa: E402
 
 FAILS: list[str] = []
 
@@ -35,19 +35,19 @@ with tempfile.TemporaryDirectory() as cfg:
     legacy = os.path.join(cfg, "www", "hemma")
     os.makedirs(legacy)
     with open(os.path.join(legacy, "einstellungen.js"), "w") as fh:
-        fh.write("window.CASORA_SETTINGS = {};\n")
+        fh.write("window.HESTARA_SETTINGS = {};\n")
     k_legacy = assets.settings_file_stamp(cfg)
     check(bool(k_legacy), "file in the former place has a key")
-    user = os.path.join(cfg, "www", "casora")
+    user = os.path.join(cfg, "www", "hestara")
     os.makedirs(user)
     path = os.path.join(user, "einstellungen.js")
     with open(path, "w") as fh:
-        fh.write("window.CASORA_SETTINGS = { waste: {} };\n")
+        fh.write("window.HESTARA_SETTINGS = { waste: {} };\n")
     k1 = assets.settings_file_stamp(cfg)
-    check(bool(k1) and k1 != k_legacy, "www/casora wins over the former place")
+    check(bool(k1) and k1 != k_legacy, "www/hestara wins over the former place")
     st = os.stat(path)
     with open(path, "w") as fh:
-        fh.write("window.CASORA_SETTINGS = { waste: { b: 1 } };\n")
+        fh.write("window.HESTARA_SETTINGS = { waste: { b: 1 } };\n")
     os.utime(path, ns=(st.st_atime_ns, st.st_mtime_ns))
     k2 = assets.settings_file_stamp(cfg)
     check(k2 != k1, "changed file, same size and mtime: new key")
@@ -60,7 +60,7 @@ with tempfile.TemporaryDirectory() as cfg:
                            async_add_executor_job=executor)
     shipped = os.path.join(cfg, "shipped")
     os.makedirs(shipped)
-    view = assets.CasoraAssetsView(shipped)
+    view = assets.HestaraAssetsView(shipped)
 
     def req(query):
         return SimpleNamespace(app={"hass": hass}, query=query, headers={})

@@ -5,27 +5,27 @@
 import fs from 'node:fs';
 import assert from 'node:assert/strict';
 
-const core = fs.readFileSync(new URL('../../custom_components/casora/scripts/casora-core.js', import.meta.url), 'utf8');
+const core = fs.readFileSync(new URL('../../custom_components/hestara/scripts/hestara-core.js', import.meta.url), 'utf8');
 const a = core.indexOf('  var TEMP_STOPS = ');
-const b = core.indexOf('  window._casoraTempColor = tempColor;');
-assert.ok(a > 0 && b > a, 'tempColor in casora-core.js');
+const b = core.indexOf('  window._hestaraTempColor = tempColor;');
+assert.ok(a > 0 && b > a, 'tempColor in hestara-core.js');
 const tempColor = new Function(core.slice(a, b) + '\nreturn tempColor;')();
 const has = (c, tok) => String(c).includes(tok);
 // Cold is blue, mild green, warm orange, hot red – by the temperature itself.
-assert.ok(has(tempColor(-15), '--casora-color-blue'), 'below the scale: the coldest blue');
-assert.ok(has(tempColor(0), '--casora-color-blue') && !has(tempColor(0), 'orange'), '0 °C blue');
+assert.ok(has(tempColor(-15), '--hestara-color-blue'), 'below the scale: the coldest blue');
+assert.ok(has(tempColor(0), '--hestara-color-blue') && !has(tempColor(0), 'orange'), '0 °C blue');
 const t10 = tempColor(10);
-assert.ok(has(t10, '--casora-color-teal') && !has(t10, 'orange') && !has(t10, 'red'), '10 °C is cool, never orange/red: ' + t10);
-assert.ok(has(tempColor(17), '--casora-color-green'), '17 °C green (neutral)');
+assert.ok(has(t10, '--hestara-color-teal') && !has(t10, 'orange') && !has(t10, 'red'), '10 °C is cool, never orange/red: ' + t10);
+assert.ok(has(tempColor(17), '--hestara-color-green'), '17 °C green (neutral)');
 assert.ok(!has(tempColor(20), 'orange') && !has(tempColor(20), 'red'), '20 °C not warm yet');
-assert.ok(has(tempColor(26), '--casora-color-orange'), '26 °C orange');
+assert.ok(has(tempColor(26), '--hestara-color-orange'), '26 °C orange');
 assert.ok(has(tempColor(28), 'orange') && has(tempColor(28), 'red'), '28 °C between orange and red');
-assert.ok(has(tempColor(32), '--casora-color-red') && has(tempColor(32), 'black'), '≥ 30 °C towards dark red');
+assert.ok(has(tempColor(32), '--hestara-color-red') && has(tempColor(32), 'black'), '≥ 30 °C towards dark red');
 assert.ok(has(tempColor(40), 'black'), 'above the scale: the hottest');
-// The range: tempRange(low, high, now, fahrenheit) in casora-core.js.
+// The range: tempRange(low, high, now, fahrenheit) in hestara-core.js.
 const c = core.indexOf('  function tempRange(');
-const d = core.indexOf('  window._casoraTempRange = tempRange;');
-assert.ok(c > 0 && d > c, 'tempRange in casora-core.js');
+const d = core.indexOf('  window._hestaraTempRange = tempRange;');
+assert.ok(c > 0 && d > c, 'tempRange in hestara-core.js');
 const tempRange = new Function(core.slice(c, d) + '\nreturn tempRange;')();
 const pct = (r, v) => (v - r.min) / (r.max - r.min) * 100;
 let r = tempRange(5, 15, 10, false);
@@ -56,9 +56,9 @@ r = tempRange(undefined, 60, 50, true);
 assert.deepEqual([r.min, r.max, r.band], [14, 95, null], 'no forecast (°F): 14 … 95');
 // The dial draws the temperature ring; the weather passes the day's range and T/H as the ring's ends.
 assert.match(core, /if \(ring\.temp\) \{/, 'dialSvg draws the temperature ring');
-const tpl = JSON.parse(fs.readFileSync(new URL('../../dashboards/casora/button_card_templates.json', import.meta.url), 'utf8'));
-const w = tpl.casora_weather.tap_action.casora_popup.content;
-assert.match(w, /window\._casoraTempRange\(d0 \? d0\.templow : null, d0 \? d0\.temperature : null, curT, _fU\)/, 'weather: the day\'s range');
+const tpl = JSON.parse(fs.readFileSync(new URL('../../dashboards/hestara/button_card_templates.json', import.meta.url), 'utf8'));
+const w = tpl.hestara_weather.tap_action.hestara_popup.content;
+assert.match(w, /window\._hestaraTempRange\(d0 \? d0\.templow : null, d0 \? d0\.temperature : null, curT, _fU\)/, 'weather: the day\'s range');
 assert.match(w, /\{ min: _rg3\.min, max: _rg3\.max, temp: _fU \? 'F' : 'C'/, 'weather: the ring spans the day');
 assert.match(w, /ends: ends3 \}/, 'weather: T/H at the ring\'s ends');
 assert.ok(!/\[14, 95\] : \[-10, 35\]/.test(w), 'weather: no longer the fixed scale with forecast');

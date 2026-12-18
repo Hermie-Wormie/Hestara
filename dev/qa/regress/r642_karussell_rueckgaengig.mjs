@@ -1,6 +1,6 @@
 // @zustand: arbeit
 // @parallel: allein   (öffnet das Studio)
-// @deckt: casora-panel.js#_phoneState
+// @deckt: hestara-panel.js#_phoneState
 // #149: Split a carousel in the Studio with the phone preview showing, then Ctrl+Z: the carousel did not
 // come back, the tiles stayed separate. Expected: Ctrl+Z restores the carousel, a second one undoes
 // "Combine into carousel". Nothing is saved.
@@ -8,11 +8,11 @@ import { open, studioDashboard, studio, check, need, finish } from './lib.mjs';
 
 const dash = await studioDashboard();
 await need('ein Dashboard fürs Studio', dash);
-const { page } = await open({ width: 1440, height: 900, theme: 'Casora', dark: false });
+const { page } = await open({ width: 1440, height: 900, theme: 'Hestara', dark: false });
 const errs = []; page.on('pageerror', (e) => errs.push(String(e.message)));
 await studio(page, dash);
 await page.waitForTimeout(1200);
-const room = await page.evaluate(() => { const p = window.__panel(), I = window.__casoraPanelInternals, rooms = p._state.compact.rooms;
+const room = await page.evaluate(() => { const p = window.__panel(), I = window.__hestaraPanelInternals, rooms = p._state.compact.rooms;
   const i = rooms.findIndex((r, k) => k > 0 && (r.tiles || []).filter(I.isPageTile).length >= 3); if (i < 0) return null;
   p._room = i; p._renderForm(); const t = rooms[i].tiles.find(I.isPageTile); p._select({ group: 'tiles', key: p._tileKey(t) });
   return { i, n: rooms[i].tiles.length }; });
@@ -28,7 +28,7 @@ const menuItem = async (re) => {
   if (it) await page.mouse.click(it.x, it.y);
   return it;
 };
-const now = () => page.evaluate(() => { const p = window.__panel(), I = window.__casoraPanelInternals, r = p._state.compact.rooms[p._room];
+const now = () => page.evaluate(() => { const p = window.__panel(), I = window.__hestaraPanelInternals, r = p._state.compact.rooms[p._room];
   const c = r.tiles.find(I.isCarouselCard);
   return { n: r.tiles.length, carousels: r.tiles.filter(I.isCarouselCard).length, pages: c ? c.cards.length : 0,
     preview: window.__pierce('.card.map [data-mk]').length }; });

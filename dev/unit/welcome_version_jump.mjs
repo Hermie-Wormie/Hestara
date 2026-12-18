@@ -2,21 +2,21 @@
 // word about the skipped ones, and after a downgrade it came up for the older version. Expected: a downgrade shows
 // nothing; a jump over at least one release links "Everything new since <seen>"; the next release says "All changes".
 //   node dev/unit/welcome_version_jump.mjs
-// @deckt: custom_components/casora/panel/casora-panel-welcome.js#startMode,sinceText,verCmp
+// @deckt: custom_components/hestara/panel/hestara-panel-welcome.js#startMode,sinceText,verCmp
 import fs from 'node:fs';
 import assert from 'node:assert/strict';
 
-const src = fs.readFileSync(new URL('../../custom_components/casora/panel/casora-panel-welcome.js', import.meta.url), 'utf8');
+const src = fs.readFileSync(new URL('../../custom_components/hestara/panel/hestara-panel-welcome.js', import.meta.url), 'utf8');
 
 function run(dashList, seen) {
-  const store = new Map([['casora.studio.intro', '1']].concat(seen ? [['casora.seenVersion', seen]] : []));
+  const store = new Map([['hestara.studio.intro', '1']].concat(seen ? [['hestara.seenVersion', seen]] : []));
   const storage = { getItem: (k) => (store.has(k) ? store.get(k) : null), setItem: (k, v) => store.set(k, v) };
   const timers = [];
   let shown = 0;
   const html = [];
   const panel = { _hass: { language: 'en' }, _dashList: dashList, isConnected: true };
   const doc = {
-    querySelector: (q) => (q === 'casora-panel' ? panel : null), querySelectorAll: () => [],
+    querySelector: (q) => (q === 'hestara-panel' ? panel : null), querySelectorAll: () => [],
     addEventListener() {}, removeEventListener() {},
     createElement: () => { shown++; return { setAttribute() {}, attachShadow: () => { const r = { querySelector: () => ({ addEventListener() {} }) };
       Object.defineProperty(r, 'innerHTML', { set: (v) => html.push(v) }); return r; }, remove() {} }; },
@@ -25,14 +25,14 @@ function run(dashList, seen) {
   // Object.keys(localStorage) reads the stored keys.
   const ls = new Proxy(storage, { ownKeys: () => [...store.keys()], getOwnPropertyDescriptor: () => ({ enumerable: true, configurable: true }) });
   new Function('window', 'document', 'localStorage', 'setTimeout',
-    src.replace(/import\.meta\.url/g, JSON.stringify('http://x/casora-panel-welcome.js?v=26.11.30.1')))({}, doc, ls, (f) => timers.push(f));
+    src.replace(/import\.meta\.url/g, JSON.stringify('http://x/hestara-panel-welcome.js?v=26.11.30.1')))({}, doc, ls, (f) => timers.push(f));
   while (timers.length) timers.shift()();
-  const welcome = html.some((h) => h.includes('Welcome to Casora'));
-  return { shown, html: html.join(''), seen: store.get('casora.seenVersion') };
+  const welcome = html.some((h) => h.includes('Welcome to Hestara'));
+  return { shown, html: html.join(''), seen: store.get('hestara.seenVersion') };
 }
 
 
-const dash = [{ url_path: 'casora' }];
+const dash = [{ url_path: 'hestara' }];
 assert.equal(run(dash, '26.11.31').shown, 0, 'downgrade (seen a newer version): no sheet');
 assert.equal(run(dash, '26.12.1').shown, 0, 'downgrade across months: no sheet');
 const jump = run(dash, '26.11.10');

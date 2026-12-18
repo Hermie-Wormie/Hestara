@@ -1,4 +1,4 @@
-// Farbsystem Sicherheit (03.10.2026): window.casoraSecurityLevel (00-finder.js) liefert je
+// Farbsystem Sicherheit (03.10.2026): window.hestaraSecurityLevel (00-finder.js) liefert je
 // Gerät/Gruppe die Stufe ok (Weich: Grün) / warn (Orange) / alarm (Rot); die große
 // Sicherheit-Badge nimmt den schlimmsten Zustand. Gemeldet: alle Symbolkreise rot, auch sichere.
 //   node dev/unit/sicherheit_stufe.mjs
@@ -9,9 +9,9 @@ globalThis.window = globalThis;
 globalThis.document = { querySelector: () => null };
 globalThis.customElements = { whenDefined: () => new Promise(() => {}), get: () => null };
 const src = (p) => fs.readFileSync(new URL('../../' + p, import.meta.url), 'utf8');
-new Function(src('custom_components/casora/scripts/local/00-finder.js'))();
+new Function(src('custom_components/hestara/scripts/local/00-finder.js'))();
 
-const lvl = window.casoraSecurityLevel;
+const lvl = window.hestaraSecurityLevel;
 function house(over = {}) {
   const st = {
     'lock.haustuer': ['locked'],
@@ -55,9 +55,9 @@ assert.equal(lvl(house({ 'binary_sensor.bewegung': ['on', { device_class: 'motio
 assert.equal(lvl(house({ 'alarm_control_panel.alarm': ['triggered'] }), ALL), 'alarm');
 assert.equal(lvl(house({ 'lock.keller': ['jammed'] }), ['lock.keller']), 'alarm');
 const away = { 'person.a': ['not_home'] };
-assert.equal(window.casoraSecurityAway(house(away)), true);
-assert.equal(window.casoraSecurityAway(house({ 'person.a': ['unknown'] })), false, 'unbekannt zählt nicht als weg');
-assert.equal(window.casoraSecurityAway(house({ 'alarm_control_panel.alarm': ['armed_away'] })), true);
+assert.equal(window.hestaraSecurityAway(house(away)), true);
+assert.equal(window.hestaraSecurityAway(house({ 'person.a': ['unknown'] })), false, 'unbekannt zählt nicht als weg');
+assert.equal(window.hestaraSecurityAway(house({ 'alarm_control_panel.alarm': ['armed_away'] })), true);
 assert.equal(lvl(house({ ...away, 'binary_sensor.haustuer': ['on', { device_class: 'door' }] }), ['binary_sensor.haustuer']), 'alarm');
 assert.equal(lvl(house({ ...away, 'lock.keller': ['unlocked'] }), ['lock.keller']), 'alarm');
 // Gekippt bleibt auch bei Abwesenheit ein Hinweis

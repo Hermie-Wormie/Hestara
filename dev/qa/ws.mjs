@@ -5,11 +5,11 @@ import path from 'node:path';
 import { fileURLToPath } from 'node:url';
 import { login } from './token.mjs';
 
-const BASE = process.env.CASORA_URL || 'http://localhost:8124';
+const BASE = process.env.HESTARA_URL || 'http://localhost:8124';
 
 export async function tokens() {
-  if (process.env.CASORA_TOKENS) {
-    const t = JSON.parse(process.env.CASORA_TOKENS);
+  if (process.env.HESTARA_TOKENS) {
+    const t = JSON.parse(process.env.HESTARA_TOKENS);
     const r = await fetch(BASE + '/auth/token', {
       method: 'POST', headers: { 'Content-Type': 'application/x-www-form-urlencoded' },
       body: new URLSearchParams({ grant_type: 'refresh_token', refresh_token: t.refresh_token, client_id: BASE + '/' }),
@@ -17,7 +17,7 @@ export async function tokens() {
     if (r.ok) return { ...(await r.json()), refresh_token: t.refresh_token };
   }
   const t = await login();
-  process.env.CASORA_TOKENS = JSON.stringify(t);
+  process.env.HESTARA_TOKENS = JSON.stringify(t);
   return t;
 }
 

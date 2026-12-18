@@ -2,11 +2,11 @@
 // about 47 px and read "All…" / "Nu…" even at 1920 px, so nobody could tell whether a tile was restricted. The
 // summary of that group now stands on a line of its own below the title, in full (no ellipsis).
 //   node dev/unit/studio_sichtbarkeit_zusammenfassung.mjs
-// @deckt: custom_components/casora/panel/casora-panel-b-ux.js#uxvis,uxsum
+// @deckt: custom_components/hestara/panel/hestara-panel-b-ux.js#uxvis,uxsum
 import fs from 'node:fs';
 import assert from 'node:assert/strict';
 
-const src = fs.readFileSync(new URL('../../custom_components/casora/panel/casora-panel-b-ux.js', import.meta.url), 'utf8');
+const src = fs.readFileSync(new URL('../../custom_components/hestara/panel/hestara-panel-b-ux.js', import.meta.url), 'utf8');
 const css = (sel) => {
   const i = src.indexOf('\n    ' + sel + ' {');
   assert.ok(i > 0, sel);

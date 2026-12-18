@@ -1,6 +1,6 @@
 // @zustand: arbeit
 // @parallel: ui
-// @deckt: custom_components/casora/scripts/local/55-alerts.js custom_components/casora/scripts/local/46-screensaver.js#context,html dashboards/casora/button_card_templates.json#casora_room,casora_mobile_weather,casora_popup_weather_warning
+// @deckt: custom_components/hestara/scripts/local/55-alerts.js custom_components/hestara/scripts/local/46-screensaver.js#context,html dashboards/hestara/button_card_templates.json#hestara_room,hestara_mobile_weather,hestara_popup_weather_warning
 // Warnings and pollen banner (owner, 08.12.2026). A DWD warning (Sturmböen), NINA's copy of it and a NINA fire warning
 // (HA 2026.11+ shape: the slot carries only `id`, the texts sit in diagnostic sensors of the region's device), plus DWD
 // Pollenflug with Birke 3 and Gräser 2, Birke and Gräser picked in the settings. Expected (desktop and phone 393): one
@@ -9,14 +9,14 @@
 // Nothing due (all off, pollen low): no banner. Made up entities live only in the browser.
 // Pictures: WARN_BANNER_BILDER=<folder>.
 import fs from 'node:fs';
-import { open, usePage, casoraDashboards, dashboard, check, need, finish, stable } from './lib.mjs';
+import { open, usePage, hestaraDashboards, dashboard, check, need, finish, stable } from './lib.mjs';
 
 const BILDER = process.env.WARN_BANNER_BILDER || '';
 if (BILDER) fs.mkdirSync(BILDER, { recursive: true });
 
-const all = await casoraDashboards();
-const desk = all.find((d) => !d.mobile && JSON.stringify(d.config).includes('"casora_room"'));
-const phone = all.find((d) => d.mobile && JSON.stringify(d.config).includes('casora_mobile_weather'));
+const all = await hestaraDashboards();
+const desk = all.find((d) => !d.mobile && JSON.stringify(d.config).includes('"hestara_room"'));
+const phone = all.find((d) => d.mobile && JSON.stringify(d.config).includes('hestara_mobile_weather'));
 await need('Desktop- und Handy-Dashboard', desk && phone, all.map((d) => d.url));
 const homeOf = (d) => { const v = (d.config.views || []); const i = v.findIndex((x) => x && x.path === 'home'); return i >= 0 ? 'home' : (v[0] && v[0].path) || 0; };
 
@@ -69,9 +69,9 @@ const inject = (pg, due) => pg.evaluate(([sc, due]) => {
   const orig = ha.__qaWarnOrig || ha._updateHass;
   ha.__qaWarnOrig = orig;
   ha._updateHass = function (obj) { return orig.call(this, merge(obj)); };
-  window.CASORA_SETTINGS = { ...(window.CASORA_SETTINGS || {}), alerts: { pollen: ['birch', 'grasses'] } };
+  window.HESTARA_SETTINGS = { ...(window.HESTARA_SETTINGS || {}), alerts: { pollen: ['birch', 'grasses'] } };
   // nina.get_details does not exist for made up slots: its answer for the fire warning, as HA 2026.12 gives it.
-  if (due && window.casoraAlerts) window.casoraAlerts._details['binary_sensor.qa_teststadt_warnung_2|qa.2'] = {
+  if (due && window.hestaraAlerts) window.hestaraAlerts._details['binary_sensor.qa_teststadt_warnung_2|qa.2'] = {
     headline: 'Gefahreninformation: Großbrand in Teststadt-Nord', description: 'Bei einem Großbrand im Gewerbegebiet Nord kommt es zu starker Rauchentwicklung.',
     recommended_actions: 'Halte Fenster und Türen geschlossen und schalte Lüftungen aus.', severity: 'Minor', sender: 'Leitstelle Teststadt',
     affected_areas: 'Teststadt', web: '', id: 'qa.2', sent: new Date().toISOString(), start: new Date(Date.now() - 3600000).toISOString(),
@@ -82,13 +82,13 @@ const inject = (pg, due) => pg.evaluate(([sc, due]) => {
 
 // The banner as the page shows it: its visible text and where to tap.
 const BANNER = () => {
-  const b = window.__pierce('[data-casora-alerts]').find((x) => { const r = x.getBoundingClientRect(); return r.width > 0 && r.height > 0 && r.top >= 0; });
+  const b = window.__pierce('[data-hestara-alerts]').find((x) => { const r = x.getBoundingClientRect(); return r.width > 0 && r.height > 0 && r.top >= 0; });
   if (!b) return null;
   const r = b.getBoundingClientRect();
   return { text: b.textContent.replace(/\s+/g, ' ').trim(), x: r.x + Math.min(60, r.width / 2), y: r.y + r.height / 2, top: Math.round(r.top) };
 };
 const POPUP = () => {
-  const p = window.__pierce('casora-popup').find((x) => x.hasAttribute('open'));
+  const p = window.__pierce('hestara-popup').find((x) => x.hasAttribute('open'));
   if (!p) return null;
   const parts = [];
   const walk = (n) => n.childNodes.forEach((c) => {
@@ -101,7 +101,7 @@ const POPUP = () => {
   return parts.join(' ').replace(/\s+/g, ' ').slice(0, 6000);
 };
 const closePopup = async (pg) => {
-  await pg.evaluate(() => window.__pierce('casora-popup').forEach((p) => p.hasAttribute('open') && p.close()));
+  await pg.evaluate(() => window.__pierce('hestara-popup').forEach((p) => p.hasAttribute('open') && p.close()));
   await pg.waitForTimeout(700);
 };
 
@@ -113,7 +113,7 @@ const VIEWS = [
 ];
 for (const [tag, o, d, mobile] of VIEWS) {
   const first = tag.endsWith('hell');
-  const { page } = await open({ ...o, theme: 'Casora' });
+  const { page } = await open({ ...o, theme: 'Hestara' });
   usePage(page);
   await dashboard(page, d.url + '/' + homeOf(d), 3);
   const file = (n) => BILDER + '/' + tag + '-' + n + '.png';
@@ -136,7 +136,7 @@ for (const [tag, o, d, mobile] of VIEWS) {
   // The head's status line is the popup's own line (region, updated), not the NINA slot's state word „Unsicher“
   // (desktop: the line stood in a column at the bottom and was not lifted into the head).
   const head = await stable(page, () => {
-    const p = window.__pierce('casora-popup').find((x) => x.hasAttribute('open'));
+    const p = window.__pierce('hestara-popup').find((x) => x.hasAttribute('open'));
     const hs = p && p.shadowRoot.querySelector('.header-status');
     return hs && !hs.hidden ? hs.textContent.replace(/\s+/g, ' ').trim() : '';
   }, null, { max: 6000, quiet: 1500 });
@@ -145,7 +145,7 @@ for (const [tag, o, d, mobile] of VIEWS) {
   if (BILDER) await page.screenshot({ path: file('popup') });
   if (BILDER && !mobile) {
     // The rest of the popup (pollen section) scrolled into view.
-    await page.evaluate(() => { const p = window.__pierce('casora-popup').find((x) => x.hasAttribute('open'));
+    await page.evaluate(() => { const p = window.__pierce('hestara-popup').find((x) => x.hasAttribute('open'));
       const s = p && window.__pierce('*', p.shadowRoot).find((e) => e.scrollHeight > e.clientHeight + 40 && /auto|scroll/.test(getComputedStyle(e).overflowY));
       if (s) s.scrollTop = s.scrollHeight; });
     await page.waitForTimeout(700);
@@ -161,7 +161,7 @@ for (const [tag, o, d, mobile] of VIEWS) {
         host.id = 'qa-saver';
         host.style.cssText = 'position:fixed;inset:0;z-index:2147483000;';
         document.body.appendChild(host);
-        window.__qaSaver = window._casoraSaver.mount(host, k, { context: () => ({ hass: document.querySelector('home-assistant').hass, vars: {} }) });
+        window.__qaSaver = window._hestaraSaver.mount(host, k, { context: () => ({ hass: document.querySelector('home-assistant').hass, vars: {} }) });
         const el = host.querySelector('.cs-alert');
         return el ? el.textContent.replace(/\s+/g, ' ').trim() : null;
       }, kind);
@@ -185,10 +185,10 @@ for (const [tag, o, d, mobile] of VIEWS) {
 // the bottom (owner, 08.12.2026: it sat right on the big clock). Wall tablet sizes, landscape and portrait.
 const GAP = 12;
 for (const [w, h] of [[1280, 800], [1920, 1080], [800, 1280]]) {
-  const { page } = await open({ width: w, height: h, scale: 1, dark: false, theme: 'Casora' });
+  const { page } = await open({ width: w, height: h, scale: 1, dark: false, theme: 'Hestara' });
   usePage(page);
   await dashboard(page, desk.url + '/' + homeOf(desk), 3);
-  const kinds = await page.evaluate(() => window._casoraSaver.KINDS.map((k) => k.id));
+  const kinds = await page.evaluate(() => window._hestaraSaver.KINDS.map((k) => k.id));
   for (const k of kinds) {
     const m = await page.evaluate(async (k) => {
       const host = document.createElement('div');
@@ -196,7 +196,7 @@ for (const [w, h] of [[1280, 800], [1920, 1080], [800, 1280]]) {
       host.style.cssText = 'position:fixed;inset:0;z-index:2147483000;';
       document.body.appendChild(host);
       const hass = document.querySelector('home-assistant').hass;
-      const sv = window._casoraSaver.mount(host, k, { context: () => ({ hass, vars: {},
+      const sv = window._hestaraSaver.mount(host, k, { context: () => ({ hass, vars: {},
         alert: { text: 'Sturmböen · bis 17:00 · +1 weitere · Birke stark · Gräser mittel', hue: '#E08A5C' } }) });
       window.__qaSaver = sv;
       await new Promise((r) => setTimeout(r, 600));

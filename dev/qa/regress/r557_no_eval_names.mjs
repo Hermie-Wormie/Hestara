@@ -1,5 +1,5 @@
 // @zustand: arbeit
-// @deckt: custom_components/casora/scripts/casora-core.js#casoraNoEval,_casoraNPRef,_casoraNPRec custom_components/casora/scripts/local/01-basis.js#openViaCard,casoraPopupTitle custom_components/casora/scripts/local/09-weich-wiedergabe.js#open custom_components/casora/scripts/local/05-weich-mehr.js#own tools/noeval-check.mjs
+// @deckt: custom_components/hestara/scripts/hestara-core.js#hestaraNoEval,_hestaraNPRef,_hestaraNPRec custom_components/hestara/scripts/local/01-basis.js#openViaCard,hestaraPopupTitle custom_components/hestara/scripts/local/09-weich-wiedergabe.js#open custom_components/hestara/scripts/local/05-weich-mehr.js#own tools/noeval-check.mjs
 // HACS review 5, point 2: button-card runs every config string shaped "[[[ … ]]]" as JavaScript. A media title
 // (anyone who casts sets it), a friendly_name or a scene name of that shape ran in the viewer's session: the
 // now-playing cards carried the media record in their variables, the hidden card that opens a popup (bell, light
@@ -9,12 +9,12 @@
 // desktop room page, the light popup, a single lamp opened from it, a popup opened through the hidden card, Home with
 // now playing, the phone's now-playing row and its tap, and the phone's scene menu: window.__pwned never set, no page
 // error.
-import { open, usePage, casoraDashboard, dashboard, cards, check, need, finish, atFinish, fakeStates } from './lib.mjs';
+import { open, usePage, hestaraDashboard, dashboard, cards, check, need, finish, atFinish, fakeStates } from './lib.mjs';
 import { ws } from '../ws.mjs';
 
 const PWN = '[[[ window.__pwned = 1 ]]]';
-const dash = await casoraDashboard((d) => (d.config.views || []).length > 1);
-await need('Casora dashboard', dash);
+const dash = await hestaraDashboard((d) => (d.config.views || []).length > 1);
+await need('Hestara dashboard', dash);
 const c = await ws();
 const reg = await c.cmd({ type: 'config/entity_registry/list' });
 const areas = await c.cmd({ type: 'config/area_registry/list' });
@@ -68,8 +68,8 @@ const errors = [];
 const watchErrors = (pg) => {
   pg.on('pageerror', (e) => errors.push(String(e && e.message || e)));
 };
-const popupOpen = (pg) => pg.evaluate(() => window.__pierce('casora-popup').some((x) => { const b = x.getBoundingClientRect(); return b.width > 0 && b.height > 0; }));
-const closePopup = async (pg) => { await pg.evaluate(() => window.casoraPopup && window.casoraPopup.close()); await pg.waitForTimeout(700); };
+const popupOpen = (pg) => pg.evaluate(() => window.__pierce('hestara-popup').some((x) => { const b = x.getBoundingClientRect(); return b.width > 0 && b.height > 0; }));
+const closePopup = async (pg) => { await pg.evaluate(() => window.hestaraPopup && window.hestaraPopup.close()); await pg.waitForTimeout(700); };
 const tap = (pg, i) => pg.evaluate((n) => {
   const b = window.__pierce('button-card')[n];
   const card = b && b.shadowRoot && b.shadowRoot.querySelector('ha-card');
@@ -85,14 +85,14 @@ await page.addInitScript(() => {
   const fix = (o) => {
     if (!o || typeof o !== 'object') return;
     if (Array.isArray(o)) { o.forEach(fix); return; }
-    if (o.variables && [].concat(o.template || []).includes('casora_room')) o.variables.show_now_playing = true;
+    if (o.variables && [].concat(o.template || []).includes('hestara_room')) o.variables.show_now_playing = true;
     for (const k in o) fix(o[k]);
   };
   const add = WebSocket.prototype.addEventListener;
   WebSocket.prototype.addEventListener = function (t, fn, opt) {
     if (t !== 'message') return add.call(this, t, fn, opt);
     return add.call(this, t, function (ev) {
-      if (typeof ev.data === 'string' && ev.data.includes('"views"') && ev.data.includes('"casora_room"')) {
+      if (typeof ev.data === 'string' && ev.data.includes('"views"') && ev.data.includes('"hestara_room"')) {
         try { const d = JSON.parse(ev.data); fix(d); ev = new MessageEvent('message', { data: JSON.stringify(d) }); } catch (e) { /* unchanged */ }
       }
       return fn.call(this, ev);
@@ -106,7 +106,7 @@ await fakeStates(page, patch, { sticky: true });
 await page.waitForTimeout(1500);
 await check('Room page: nothing ran', !(await pwned(page)));
 // Light popup from the room's light badge or tile.
-const lc = (await cards(page, 'casora_badge_light'))[0] || (await cards(page, 'casora_light'))[0];
+const lc = (await cards(page, 'hestara_badge_light'))[0] || (await cards(page, 'hestara_light'))[0];
 await check('Light card on the room page', !!lc);
 if (lc) {
   await tap(page, lc.i);
@@ -114,7 +114,7 @@ if (lc) {
   await check('Light popup open', await popupOpen(page));
   await check('Light popup: nothing ran', !(await pwned(page)));
   // A lamp row of the group popup: opens the lamp through the hidden card (01-basis.js openViaCard).
-  await page.evaluate((id) => window.dispatchEvent(new CustomEvent('ll-custom', { detail: { casora_light_more_info: id } })), lamp);
+  await page.evaluate((id) => window.dispatchEvent(new CustomEvent('ll-custom', { detail: { hestara_light_more_info: id } })), lamp);
   await page.waitForTimeout(2500);
   await check('Lamp popup open', await popupOpen(page));
   await check('Lamp popup: nothing ran', !(await pwned(page)));
@@ -123,8 +123,8 @@ if (lc) {
 // The bell's way: a popup opened through a hidden card built for the entity (no tile on this page).
 const mp = Object.keys(patch)[0];
 const viaCard = await page.evaluate((id) => new Promise((res) => {
-  if (!window._casoraNotifyOpenViaCard) return res('none');
-  window._casoraNotifyOpenViaCard(id, (ok) => res(ok ? 'ok' : 'fallback'), null, true);
+  if (!window._hestaraNotifyOpenViaCard) return res('none');
+  window._hestaraNotifyOpenViaCard(id, (ok) => res(ok ? 'ok' : 'fallback'), null, true);
   setTimeout(() => res('timeout'), 6000);
 }), mp);
 await page.waitForTimeout(1500);
@@ -135,10 +135,10 @@ await closePopup(page);
 await dashboard(page, dash.url + '/' + (dash.config.views[0].path || 'home'), 2);
 await fakeStates(page, patch, { sticky: true });
 await page.waitForTimeout(2500);
-const np = await page.evaluate(() => window.__pierce('button-card').filter((b) => [].concat((b._config || {}).template || []).includes('casora_now_playing_primary')).length);
+const np = await page.evaluate(() => window.__pierce('button-card').filter((b) => [].concat((b._config || {}).template || []).includes('hestara_now_playing_primary')).length);
 await check('Home: now playing cards drawn', np > 0, np);
 await check('Home with now playing: nothing ran', !(await pwned(page)));
-const npc = (await cards(page, 'casora_now_playing_primary'))[0];
+const npc = (await cards(page, 'hestara_now_playing_primary'))[0];
 if (npc) {
   await tap(page, npc.i);
   await page.waitForTimeout(2000);
@@ -156,9 +156,9 @@ if (dash.phone) {
   await fakeStates(ph.page, patch, { sticky: true });
   await ph.page.waitForTimeout(2500);
   await check('Phone home: nothing ran', !(await pwned(ph.page)));
-  // Tap on a now-playing row (09-weich-wiedergabe.js open): builds a casora_now_playing_primary card for the tap.
+  // Tap on a now-playing row (09-weich-wiedergabe.js open): builds a hestara_now_playing_primary card for the tap.
   const tapped = await ph.page.evaluate(() => {
-    const M = window._casoraNPSoft;
+    const M = window._hestaraNPSoft;
     const e = M && M._entries && M._entries().find((x) => x.kind === 'phone' && (x.list || []).length);
     if (!e || !M._open) return false;
     M._open(e, e.list[0].key);
@@ -170,7 +170,7 @@ if (dash.phone) {
   await check('Phone now playing tap: nothing ran', !(await pwned(ph.page)));
   await closePopup(ph.page);
   // Scene menu of the phone navigation.
-  await ph.page.evaluate(() => { const n = window.__pierce('casora-mobile-nav')[0]; if (n && n._openMenu) try { n._openMenu('scenes'); } catch (e) { /* other menu API */ } });
+  await ph.page.evaluate(() => { const n = window.__pierce('hestara-mobile-nav')[0]; if (n && n._openMenu) try { n._openMenu('scenes'); } catch (e) { /* other menu API */ } });
   await ph.page.waitForTimeout(1500);
   await check('Phone scene menu: nothing ran', !(await pwned(ph.page)));
 } else {

@@ -1,6 +1,6 @@
 // @zustand: arbeit
-// @deckt: custom_components/casora/scripts/local/23-frigate.js#F.tileText,F.detail,pill dev/casora_mock/frigate.py
-// Community-Karte Frigate (#22, „Frigate 2“) an der erfundenen Frigate-Testkamera camera.testhof (dev/casora_mock/frigate.py):
+// @deckt: custom_components/hestara/scripts/local/23-frigate.js#F.tileText,F.detail,pill dev/hestara_mock/frigate.py
+// Community-Karte Frigate (#22, „Frigate 2“) an der erfundenen Frigate-Testkamera camera.testhof (dev/hestara_mock/frigate.py):
 //   1. Kachel: „2 neue Alarme“ (ungesehene Alarme aus frigate/reviews/get).
 //   2. Popup: Status im Kopf (Hauptschalter „Objekterkennung“), Reviews mit EINER Chip-Reihe (Alle · Alarme ·
 //      Erkennungen · Neu n) und der Pille „Filter“ (Zeitraum, Favoriten, Objekte/Zonen/Gesicht), signierte
@@ -20,23 +20,23 @@
 // Popup v3 clean (decision 31.10.2026 „just the picture“, richtlinien §4 S5, §8): the main popup is the live picture as
 // the stage plus the latest detections; the recordings list, objects and settings left it on purpose. The recordings
 // view itself stays (step 4, also the hold menu).
-import { open, casoraDashboard, dashboard, check, need, finish, stable, BASE } from './lib.mjs';
+import { open, hestaraDashboard, dashboard, check, need, finish, stable, BASE } from './lib.mjs';
 import { tokens } from '../ws.mjs';
 
 const ID = 'camera.testhof';
 const tok = await tokens();
-const svc = (name, data) => fetch(BASE + '/api/services/casora_mock/' + name,
+const svc = (name, data) => fetch(BASE + '/api/services/hestara_mock/' + name,
   { method: 'POST', headers: { Authorization: 'Bearer ' + tok.access_token, 'Content-Type': 'application/json' }, body: JSON.stringify(data || {}) });
 await svc('frigate_proxy', { notifications: true, vod: true, reviews: true, stream: false, clips: true, zuruecksetzen: true });
-const dash = await casoraDashboard();
-await need('ein Casora-Dashboard', dash);
-const { page } = await open({ width: 1440, height: 1000, theme: 'Casora' });
+const dash = await hestaraDashboard();
+await need('ein Hestara-Dashboard', dash);
+const { page } = await open({ width: 1440, height: 1000, theme: 'Hestara' });
 await dashboard(page, dash.url, 3);
 await need('Frigate-Testkamera im Testhaus (Mock)', await page.evaluate((id) => !!document.querySelector('home-assistant').hass.states[id], ID));
 const addTile = (cls, vars, top) => page.evaluate(async ([id, cls, vars, top]) => {
   const ha = document.querySelector('home-assistant');
   const h = await window.loadCardHelpers();
-  const el = h.createCardElement({ type: 'custom:button-card', template: 'casora_frigate', entity: id, name: 'Hofkamera', variables: vars });
+  const el = h.createCardElement({ type: 'custom:button-card', template: 'hestara_frigate', entity: id, name: 'Hofkamera', variables: vars });
   el.classList.add(cls);
   el.hass = ha.hass;
   el.style.cssText = 'position:fixed;left:400px;top:' + top + 'px;width:290px;height:200px;z-index:99990;';
@@ -52,7 +52,7 @@ const tile = (cls = 'qa-r273') => stable(page, (c) => {
   return { text: String((full || st).textContent || '').replace(/\s+/g, ' ').trim(), dot: !!st.querySelector('span[aria-hidden="true"]') };
 }, cls, { max: 10000, quiet: 800 });
 const popText = () => stable(page, () => {
-  const pop = window.__pierce('casora-popup').find((p) => p.hasAttribute('open'));
+  const pop = window.__pierce('hestara-popup').find((p) => p.hasAttribute('open'));
   if (!pop) return null;
   const parts = [];
   const walk = (n) => n.childNodes.forEach((c) => {
@@ -65,23 +65,23 @@ const popText = () => stable(page, () => {
   const hs = pop.shadowRoot.querySelector('.header-switch');
   const P = (q) => window.__pierce(q, pop.shadowRoot);
   return { txt: parts.join(' ').replace(/\s+/g, ' ').slice(0, 3000), hs: hs && !hs.hidden ? hs.title : null,
-    chips: P('[data-casora-mi^="frigate-f:"][aria-pressed]').map((x) => x.textContent.trim()),
-    rv: P('[data-casora-mi^="frigate-rv:"]').length, ev: P('[data-casora-mi^="frigate-ev:"]').length,
-    rec: P('[data-casora-mi^="frigate-rec:"]').length, stage: P('.hui-stage[data-casora-stage="S5"]').length,
+    chips: P('[data-hestara-mi^="frigate-f:"][aria-pressed]').map((x) => x.textContent.trim()),
+    rv: P('[data-hestara-mi^="frigate-rv:"]').length, ev: P('[data-hestara-mi^="frigate-ev:"]').length,
+    rec: P('[data-hestara-mi^="frigate-rec:"]').length, stage: P('.hui-stage[data-hestara-stage="S5"]').length,
     thumbs: P('img').filter((i) => /\/api\/frigate\/.+\/(review_thumbnail\.webp|thumbnail\/.+|clips\/review\/thumb-.+\.webp)\?authSig=/.test(i.src)).length,
     clipThumbs: P('img').filter((i) => /\/clips\/review\/thumb-testhof-.+\.webp\?authSig=/.test(i.src) && i.complete && i.naturalWidth > 0).length };
 }, null, { max: 12000, quiet: 1200 });
 const clickMi = (prefix, i = 0) => page.evaluate(([p, i]) => {
-  const pop = window.__pierce('casora-popup').find((x) => x.hasAttribute('open'));
-  const el = window.__pierce('[data-casora-mi^="' + p + '"]', pop.shadowRoot)[i];
+  const pop = window.__pierce('hestara-popup').find((x) => x.hasAttribute('open'));
+  const el = window.__pierce('[data-hestara-mi^="' + p + '"]', pop.shadowRoot)[i];
   if (el) el.click();
   return !!el;
 }, [prefix, i]);
-const closePop = async () => { await page.evaluate(() => window.__pierce('casora-popup').forEach((p) => p.hasAttribute('open') && p.close())); await page.waitForTimeout(600); };
+const closePop = async () => { await page.evaluate(() => window.__pierce('hestara-popup').forEach((p) => p.hasAttribute('open') && p.close())); await page.waitForTimeout(600); };
 const tileAt = () => page.evaluate(() => { const r = document.querySelector('home-assistant').shadowRoot.querySelector('.qa-r273').getBoundingClientRect(); return { x: r.x + r.width / 2, y: r.y + r.height / 2 }; });
 const clipSrc = (want) => stable(page, () => {
-  const pop = window.__pierce('casora-popup').find((x) => x.hasAttribute('open'));
-  const el = pop && window.__pierce('casora-frigate-clip', pop.shadowRoot)[0];
+  const pop = window.__pierce('hestara-popup').find((x) => x.hasAttribute('open'));
+  const el = pop && window.__pierce('hestara-frigate-clip', pop.shadowRoot)[0];
   const n = el && el.shadowRoot.querySelector('.frig-noclip');
   return el ? { src: el.getAttribute('data-src'), noclip: n ? getComputedStyle(n).display !== 'none' : null } : null;
 }, null, { max: 30000, quiet: 1500, until: (v) => v && v.src !== 'lädt' });
@@ -119,23 +119,23 @@ await clickMi('frigate-rv:');
 let cs = await clipSrc();
 await check('Detail: Clip = Review-Zeitraum über HLS (Unter-Liste signiert, strenger Mock)', cs && cs.src === 'hls', cs);
 const hlsUrl = await page.evaluate(() => {
-  const pop = window.__pierce('casora-popup').find((x) => x.hasAttribute('open'));
+  const pop = window.__pierce('hestara-popup').find((x) => x.hasAttribute('open'));
   const pl = window.__pierce('ha-hls-player', pop.shadowRoot)[0];
   return pl ? String(pl.url || '') : null;
 });
 await check('Player bekommt die pfadgenau signierte Unter-Liste (index.m3u8?authSig=…)', /\/vod\/testhof\/start\/\d+\/end\/\d+\/index\.m3u8\?authSig=/.test(hlsUrl || ''), hlsUrl);
 const dfile = await page.evaluate(() => {
-  const pop = window.__pierce('casora-popup').find((x) => x.hasAttribute('open'));
-  const el = window.__pierce('casora-frigate-clip', pop.shadowRoot)[0];
+  const pop = window.__pierce('hestara-popup').find((x) => x.hasAttribute('open'));
+  const el = window.__pierce('hestara-frigate-clip', pop.shadowRoot)[0];
   const f = el._file();
-  return { path: f && f.path, name: f && f.name, alt: f && f.alt && f.alt.path, eyebrow: (window.casoraPopup.current || {}).eyebrow };
+  return { path: f && f.path, name: f && f.name, alt: f && f.alt && f.alt.path, eyebrow: (window.hestaraPopup.current || {}).eyebrow };
 });
 await check('Detail: Herunterladen = ganzer Review-Zeitraum (recording/…), Ereignis-Clip als Rückfall; Name der Kachel',
   /\/recording\/testhof\/start\/\d+\/end\/\d+$/.test(dfile.path || '') && /clip\.mp4$/.test(dfile.alt || '')
   && /^Hofkamera \d{4}-\d{2}-\d{2} \d{2}-\d{2} \(\d+ (s|Min\.)\)\.mp4$/.test(dfile.name || '') && dfile.eyebrow === 'Hofkamera', dfile);
 const fav = await page.evaluate(async () => {
-  const pop = window.__pierce('casora-popup').find((x) => x.hasAttribute('open'));
-  const b = window.__pierce('casora-frigate-clip', pop.shadowRoot)[0].shadowRoot.querySelector('.fv');
+  const pop = window.__pierce('hestara-popup').find((x) => x.hasAttribute('open'));
+  const b = window.__pierce('hestara-frigate-clip', pop.shadowRoot)[0].shadowRoot.querySelector('.fv');
   b.click();
   for (let i = 0; i < 30 && b.getAttribute('aria-pressed') !== 'true'; i++) await new Promise((r) => setTimeout(r, 100));
   const ha = document.querySelector('home-assistant');
@@ -163,7 +163,7 @@ await check('Auch ohne HLS: „Kein Clip vorhanden“', cs && cs.src === 'none' 
 await closePop();
 // Notification-Proxy aus, HLS an: die Review spielt über die Aufnahmen (vod), Bilder über den Clips-Proxy.
 await svc('frigate_proxy', { notifications: false, vod: true });
-await page.evaluate((id) => window._casoraFrigate.forget(id), ID);
+await page.evaluate((id) => window._hestaraFrigate.forget(id), ID);
 await page.mouse.click(at.x, at.y);
 p = await popText();
 await clickMi('frigate-rv:', 1);
@@ -176,17 +176,17 @@ await page.mouse.click(at.x, at.y);
 await popText();
 // Gestern 10 Uhr: ganze Stunde (heute endet die letzte Stunde jetzt).
 await page.evaluate((id) => { const d = new Date(Date.now() - 86400000); const day = d.getFullYear() + '-' + String(d.getMonth() + 1).padStart(2, '0') + '-' + String(d.getDate()).padStart(2, '0');
-  window._casoraMiHooks.some((f) => f('frigate-rec:' + id + '|' + day + '|10')); }, ID);
+  window._hestaraMiHooks.some((f) => f('frigate-rec:' + id + '|' + day + '|10')); }, ID);
 const rec = await stable(page, () => {
-  const pop = window.__pierce('casora-popup').find((x) => x.hasAttribute('open'));
-  const el = pop && window.__pierce('casora-frigate-rec', pop.shadowRoot)[0];
+  const pop = window.__pierce('hestara-popup').find((x) => x.hasAttribute('open'));
+  const el = pop && window.__pierce('hestara-frigate-rec', pop.shadowRoot)[0];
   return el ? { src: el.getAttribute('data-src'), t: Number(el.getAttribute('data-t')), segs: el.shadowRoot.querySelectorAll('.sg').length,
-    dots: el.shadowRoot.querySelectorAll('.dt').length, hours: window.__pierce('[data-casora-mi^="frigate-rec:"]', pop.shadowRoot).length } : null;
+    dots: el.shadowRoot.querySelectorAll('.dt').length, hours: window.__pierce('[data-hestara-mi^="frigate-rec:"]', pop.shadowRoot).length } : null;
 }, null, { max: 30000, quiet: 1500, until: (v) => v && v.src && v.src !== 'lädt' });
 await check('Aufnahmen: Wiedergabe über HLS, Zeitleiste mit Abschnitten, Tage und Stunden als Chips', rec && rec.src === 'hls' && rec.segs >= 1 && rec.hours >= 4, rec);
 const jump = await page.evaluate(async () => {
-  const pop = window.__pierce('casora-popup').find((x) => x.hasAttribute('open'));
-  const el = window.__pierce('casora-frigate-rec', pop.shadowRoot)[0];
+  const pop = window.__pierce('hestara-popup').find((x) => x.hasAttribute('open'));
+  const el = window.__pierce('hestara-frigate-rec', pop.shadowRoot)[0];
   const tl = el.shadowRoot.querySelector('.tl'), r = tl.getBoundingClientRect();
   const t0 = Number(el.getAttribute('data-t'));
   const o = { bubbles: true, composed: true, pointerId: 1, clientX: r.left + r.width * 0.75, clientY: r.top + r.height / 2 };
@@ -202,8 +202,8 @@ await check('Zeitleiste: Antippen springt (¾ der Stunde), Pfeil → +10 s, 44 p
 // Ausschnitt „ab hier 1 Min.“: Datei mit lesbarem Namen.
 const dlP = page.waitForEvent('download', { timeout: 20000 }).catch(() => null);
 await page.evaluate(() => {
-  const pop = window.__pierce('casora-popup').find((x) => x.hasAttribute('open'));
-  const el = window.__pierce('casora-frigate-rec', pop.shadowRoot)[0];
+  const pop = window.__pierce('hestara-popup').find((x) => x.hasAttribute('open'));
+  const el = window.__pierce('hestara-frigate-rec', pop.shadowRoot)[0];
   el.shadowRoot.querySelector('.dl').click();
   el.shadowRoot.querySelector('.cut [data-min="1"]').click();
 });
@@ -215,10 +215,10 @@ await svc('frigate_proxy', { vod: false });
 await page.mouse.click(at.x, at.y);
 await popText();
 await page.evaluate((id) => { const d = new Date(Date.now() - 86400000); const day = d.getFullYear() + '-' + String(d.getMonth() + 1).padStart(2, '0') + '-' + String(d.getDate()).padStart(2, '0');
-  window._casoraMiHooks.some((f) => f('frigate-rec:' + id + '|' + day + '|11')); }, ID);
+  window._hestaraMiHooks.some((f) => f('frigate-rec:' + id + '|' + day + '|11')); }, ID);
 const mp4 = await stable(page, () => {
-  const pop = window.__pierce('casora-popup').find((x) => x.hasAttribute('open'));
-  const el = pop && window.__pierce('casora-frigate-rec', pop.shadowRoot)[0];
+  const pop = window.__pierce('hestara-popup').find((x) => x.hasAttribute('open'));
+  const el = pop && window.__pierce('hestara-frigate-rec', pop.shadowRoot)[0];
   return el ? { src: el.getAttribute('data-src'), off: el.shadowRoot.querySelector('.tl').classList.contains('off'), txt: el.shadowRoot.querySelector('.now').textContent } : null;
 }, null, { max: 30000, quiet: 1500, until: (v) => v && v.src && v.src !== 'lädt' });
 await check('Ohne HLS: MP4-Rückfall, Zeitleiste aus, „Springen nicht möglich“', mp4 && mp4.src === 'mp4' && mp4.off && /Springen nicht möglich/.test(mp4.txt), mp4);
@@ -227,41 +227,41 @@ await svc('frigate_proxy', { vod: true });
 // Halten „Letzte Erkennung“: die Review, mit Weg zurück, Tippen ins Leere schließt nicht.
 const lat = await page.evaluate(async (id) => {
   const ha = document.querySelector('home-assistant');
-  const it = window._casoraFrigate.hold(ha.hass, id).find((x) => x.t === 'Letzte Erkennung');
+  const it = window._hestaraFrigate.hold(ha.hass, id).find((x) => x.t === 'Letzte Erkennung');
   if (!it) return null;
   it.fn();
   for (let i = 0; i < 60; i++) {
-    const cur = window.casoraPopup.current;
+    const cur = window.hestaraPopup.current;
     if (cur && cur._frigView === 'detail') return { view: cur._frigView, back: typeof cur.back === 'function', bg: cur.dismiss_on_background, rv: !!(cur.content && JSON.stringify(cur.content).includes('"rv":"')) };
     await new Promise((r) => setTimeout(r, 100));
   }
-  return { view: (window.casoraPopup.current || {})._frigView || null };
+  return { view: (window.hestaraPopup.current || {})._frigView || null };
 }, ID);
 await check('Halten „Letzte Erkennung“: Review-Detail mit Zurück, Tippen ins Leere schließt nicht', lat && lat.view === 'detail' && lat.back && lat.bg === false && lat.rv, lat);
 await closePop();
 // Ältere Frigate-Version ohne Reviews
 await svc('frigate_proxy', { reviews: false });
-await page.evaluate((id) => window._casoraFrigate.forget(id), ID);
+await page.evaluate((id) => window._hestaraFrigate.forget(id), ID);
 await page.mouse.click(at.x, at.y);
 p = await popText();
 await check('Ohne Reviews: Ereignisliste wie bisher, ohne Fehler, ohne Alarm-Chips und ohne „Alle als gesehen markieren“', p && p.ev >= 6 && p.rv === 0 && !p.chips.includes('Alarme')
   && !p.chips.some((x) => /^Neu/.test(x)) && !/antwortet nicht|Alle als gesehen/.test(p.txt), p && { ev: p.ev, rv: p.rv, chips: p.chips });
 await closePop();
 await svc('frigate_proxy', { reviews: true });
-await page.evaluate((id) => window._casoraFrigate.forget(id), ID);
+await page.evaluate((id) => window._hestaraFrigate.forget(id), ID);
 // „Live ansehen“ ohne Stream-Funktion: Standbild (erneuert) mit Hinweis statt Schwarz, Titel = Name der Kachel.
 const lv = await page.evaluate(async (id) => {
-  window._casoraFrigate.live(id, 'Hofkamera');
+  window._hestaraFrigate.live(id, 'Hofkamera');
   const src = [];
   for (let i = 0; i < 60; i++) {
-    const pop = window.__pierce('casora-popup').find((x) => x.hasAttribute('open'));
-    const el = pop && window.__pierce('casora-frigate-still', pop.shadowRoot)[0];
+    const pop = window.__pierce('hestara-popup').find((x) => x.hasAttribute('open'));
+    const el = pop && window.__pierce('hestara-frigate-still', pop.shadowRoot)[0];
     const im = el && el.shadowRoot && el.shadowRoot.querySelector('img');
     if (im && im.src && src[src.length - 1] !== im.src) src.push(im.src);
-    if (src.length >= 2 && im.naturalWidth > 0) return { title: window.casoraPopup.current.title, n: src.length, w: im.naturalWidth, note: el.shadowRoot.querySelector('.ov').textContent };
+    if (src.length >= 2 && im.naturalWidth > 0) return { title: window.hestaraPopup.current.title, n: src.length, w: im.naturalWidth, note: el.shadowRoot.querySelector('.ov').textContent };
     await new Promise((r) => setTimeout(r, 200));
   }
-  return { title: (window.casoraPopup.current || {}).title, n: src.length };
+  return { title: (window.hestaraPopup.current || {}).title, n: src.length };
 }, ID);
 await check('„Live ansehen“ ohne Stream: Standbild alle 2 s neu, mit Hinweis, Titel „Hofkamera“', lv && lv.title === 'Hofkamera' && lv.n >= 2 && lv.w > 0 && /Standbild/.test(lv.note || ''), lv);
 await closePop();
@@ -269,19 +269,19 @@ await closePop();
 await svc('frigate_proxy', { stream: true });
 await page.waitForTimeout(800);
 // Ausgangswert: Kacheln, die schon da sind (die erste Kachel, Kacheln des Dashboards).
-const tiles0 = (await stable(page, () => window._casoraFrigate._dbg(), null, { max: 3000, quiet: 800 })).tiles;
+const tiles0 = (await stable(page, () => window._hestaraFrigate._dbg(), null, { max: 3000, quiet: 800 })).tiles;
 await addTile('qa-r273-live', { live_tile: true }, 540);
-const dbg = () => page.evaluate(() => window._casoraFrigate._dbg());
-let d = await stable(page, () => window._casoraFrigate._dbg(), null, { max: 6000, quiet: 800, until: (v) => v.live === 1 });
+const dbg = () => page.evaluate(() => window._hestaraFrigate._dbg());
+let d = await stable(page, () => window._hestaraFrigate._dbg(), null, { max: 6000, quiet: 800, until: (v) => v.live === 1 });
 await check('Live auf der Kachel: sichtbar + Stream → HAs ha-camera-stream eingebaut', d.live === 1, d);
 await page.evaluate(() => { const el = document.querySelector('home-assistant').shadowRoot.querySelector('.qa-r273-live'); el.style.top = '-3000px'; });
-d = await stable(page, () => window._casoraFrigate._dbg(), null, { max: 6000, quiet: 800, until: (v) => v.live === 0 });
+d = await stable(page, () => window._hestaraFrigate._dbg(), null, { max: 6000, quiet: 800, until: (v) => v.live === 0 });
 await check('Aus dem Bild gescrollt: Live-Bild abgebaut', d.live === 0, d);
 await page.evaluate(() => { const el = document.querySelector('home-assistant').shadowRoot.querySelector('.qa-r273-live'); el.style.top = '540px'; });
-d = await stable(page, () => window._casoraFrigate._dbg(), null, { max: 6000, quiet: 800, until: (v) => v.live === 1 });
+d = await stable(page, () => window._hestaraFrigate._dbg(), null, { max: 6000, quiet: 800, until: (v) => v.live === 1 });
 await check('Wieder sichtbar: wieder eingebaut', d.live === 1, d);
 await page.evaluate(() => { const el = document.querySelector('home-assistant').shadowRoot.querySelector('.qa-r273-live'); clearInterval(el._qaT); el.remove(); });
-d = await stable(page, (n0) => window._casoraFrigate._dbg(), tiles0, { max: 8000, quiet: 800, until: (v) => v.tiles === tiles0 });
+d = await stable(page, (n0) => window._hestaraFrigate._dbg(), tiles0, { max: 8000, quiet: 800, until: (v) => v.tiles === tiles0 });
 await check('Kachel entfernt: aufgeräumt (kein Live-Bild, wieder so viele Kacheln wie vorher)', d.live === 0 && d.tiles === tiles0, { d, tiles0 });
 await svc('frigate_proxy', { stream: false });
 // Neue Erkennung, Abo
@@ -291,8 +291,8 @@ d = await dbg();
 await check('Popup offen: Abo frigate/reviews/subscribe', d.subs.includes('frigate') && d.subKind.includes('reviews'), d);
 await svc('frigate_erkennung', { label: 'person', dauer: 8 });
 p = await stable(page, () => {
-  const pop = window.__pierce('casora-popup').find((x) => x.hasAttribute('open'));
-  return pop ? window.__pierce('[data-casora-mi^="frigate-rv:"]', pop.shadowRoot).slice(0, 1).map((r) => r.textContent.replace(/\s+/g, ' ')).join('') : null;
+  const pop = window.__pierce('hestara-popup').find((x) => x.hasAttribute('open'));
+  return pop ? window.__pierce('[data-hestara-mi^="frigate-rv:"]', pop.shadowRoot).slice(0, 1).map((r) => r.textContent.replace(/\s+/g, ' ')).join('') : null;
 }, null, { max: 12000, quiet: 800, until: (v) => /Live/.test(v || '') });
 await check('Neue Erkennung: offenes Popup zeigt sie über das Abo oben mit „Live“', /Person/.test(p || '') && /Live/.test(p || ''), p);
 await closePop();
@@ -304,12 +304,12 @@ await page.waitForTimeout(9000);
 await page.mouse.click(at.x, at.y);
 await popText();
 await page.evaluate(() => { const c = document.querySelector('home-assistant').hass.connection; c.socket.close(); });
-d = await stable(page, () => window._casoraFrigate._dbg(), null, { max: 20000, quiet: 1500, until: (v) => v.subs.includes('frigate') });
+d = await stable(page, () => window._hestaraFrigate._dbg(), null, { max: 20000, quiet: 1500, until: (v) => v.subs.includes('frigate') });
 await check('WebSocket neu verbunden: Abo wieder angemeldet', d.subs.includes('frigate'), d);
 await svc('frigate_erkennung', { label: 'car', dauer: 6 });
 p = await stable(page, () => {
-  const pop = window.__pierce('casora-popup').find((x) => x.hasAttribute('open'));
-  return pop ? window.__pierce('[data-casora-mi^="frigate-rv:"]', pop.shadowRoot).slice(0, 1).map((r) => r.textContent.replace(/\s+/g, ' ')).join('') : null;
+  const pop = window.__pierce('hestara-popup').find((x) => x.hasAttribute('open'));
+  return pop ? window.__pierce('[data-hestara-mi^="frigate-rv:"]', pop.shadowRoot).slice(0, 1).map((r) => r.textContent.replace(/\s+/g, ' ')).join('') : null;
 }, null, { max: 12000, quiet: 800, until: (v) => /Live/.test(v || '') && /Auto/.test(v || '') });
 await check('Nach Neuverbindung: neue Erkennung im offenen Popup ohne Neuladen', /Auto/.test(p || '') && /Live/.test(p || ''), p);
 await closePop();

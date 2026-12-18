@@ -7,8 +7,8 @@
 // Geändert = git diff <basis>..HEAD plus nicht committete Änderungen. Je Datei, in dieser Reihenfolge:
 //   1. Doku, Changelog, Bilder, Unit-Tests, Release-Werkzeuge → nur Grundprüfungen (statisch + Unit)
 //   2. ein Test selbst (dev/qa/regress/rNN…, dev/e2e/tNN…) → genau dieser Test
-//   3. Kopfzeile „// @deckt: <muster> …“ in einem Test (Glob, z. B. custom_components/casora/scripts/local/12-tanken.js
-//      oder **/casora-panel-updates.js) → dieser Test
+//   3. Kopfzeile „// @deckt: <muster> …“ in einem Test (Glob, z. B. custom_components/hestara/scripts/local/12-tanken.js
+//      oder **/hestara-panel-updates.js) → dieser Test
 //   4. automatisch aus Inhalten:
 //      - Vorlagen (button_card_templates.json): geänderte Vorlagen samt allen, die von ihnen erben →
 //        Tests, deren Quelle den Vorlagennamen nennt
@@ -17,7 +17,7 @@
 //        Aufrufer); dazu die Vorlagen, die sie aufrufen (außer Knoten) → Tests, die einen davon nennen. Nicht
 //        einzuordnen: wie früher alle Elemente/Globale der Datei
 //      - Dashboard-Phrasen: Tests, die einen geänderten Text nennen oder in der Sprache laufen
-//      - Studio (panel/…): Tests, die das Studio öffnen (studio(…), /casora-studio, __panel)
+//      - Studio (panel/…): Tests, die das Studio öffnen (studio(…), /hestara-studio, __panel)
 //   5. nichts gefunden → der Zustand (bzw. die Zustände) der Datei komplett (wie früher --gezielt)
 // Gate-Infrastruktur (lib.mjs, harness.mjs, pool.mjs, Mock …) → alle Zustände komplett.
 // Überlauf-Stichworte im Diff einer Oberflächen-Datei → zusätzlich stress (voller Klick-Durchlauf).
@@ -65,7 +65,7 @@ const word = (s) => new RegExp('(?<![\\w-])' + s.replace(/[.*+?^${}()|[\]\\]/g, 
 const mention = (t, names) => names.find((n) => word(n).test(t.src));
 
 // ── Vorlagen ─────────────────────────────────────────────────────────────────────────────
-const TPL = 'dashboards/casora/button_card_templates.json';
+const TPL = 'dashboards/hestara/button_card_templates.json';
 const readJson = (rev, f) => { try { return JSON.parse(rev ? git('show', rev + ':' + f) : fs.readFileSync(path.join(REPO, f), 'utf8')); } catch (e) { return {}; } };
 const tplNow = readJson(HEAD === 'HEAD' ? null : HEAD, TPL);
 const parents = (t) => [].concat((tplNow[t] || {}).template || []);
@@ -99,14 +99,14 @@ function changedBits(f) {
   return out;
 }
 const STRESS_RE = /overflow|ellipsis|nowrap|scroll|flex-wrap|line-clamp|max-width|min-width|white-space|grid-template|Überlauf|lange Namen/i;
-const UI_FILE = /^(custom_components\/casora\/(scripts|panel)\/|dashboards\/)/;
+const UI_FILE = /^(custom_components\/hestara\/(scripts|panel)\/|dashboards\/)/;
 
 // Zustände, wenn nichts Genaueres gefunden wird (wie das frühere --gezielt).
 function fallback(f) {
-  if (/^custom_components\/casora\/panel\/casora-panel-(umzug|import|assist|welcome)\.js$/.test(f)) return [['frisch', 'arbeit'], 'Umzug/Import/Assistent'];
-  if (/^custom_components\/casora\/(.*\.py|ki\/)|^tools\/build-(panel-)?i18n\.py$/.test(f)) return [['frisch', 'arbeit'], 'Python/Setup'];
-  if (/^custom_components\/casora\/(theme_.*\.yaml|assets\/|translations\/)/.test(f)) return [['arbeit'], 'Theme/Bilder/Texte'];
-  if (/^(custom_components\/casora\/(panel|scripts)\/|dashboards\/|custom_components\/casora\/.*\.yaml$)/.test(f)) return [['arbeit'], 'Dashboard/Panel'];
+  if (/^custom_components\/hestara\/panel\/hestara-panel-(umzug|import|assist|welcome)\.js$/.test(f)) return [['frisch', 'arbeit'], 'Umzug/Import/Assistent'];
+  if (/^custom_components\/hestara\/(.*\.py|ki\/)|^tools\/build-(panel-)?i18n\.py$/.test(f)) return [['frisch', 'arbeit'], 'Python/Setup'];
+  if (/^custom_components\/hestara\/(theme_.*\.yaml|assets\/|translations\/)/.test(f)) return [['arbeit'], 'Theme/Bilder/Texte'];
+  if (/^(custom_components\/hestara\/(panel|scripts)\/|dashboards\/|custom_components\/hestara\/.*\.yaml$)/.test(f)) return [['arbeit'], 'Dashboard/Panel'];
   if (/^dev\/stress\//.test(f)) return [['stress'], 'Stresshaus'];
   return [STATES, 'unbekannt – sicherheitshalber alles'];
 }
@@ -114,9 +114,9 @@ function fallback(f) {
 // Elemente/Globale je Skript, und wie viele Skripte jeden setzen.
 const defsOf = (f) => { const src = fs.readFileSync(path.join(REPO, f), 'utf8');
   return [...new Set([...src.matchAll(/customElements\.define\(\s*['"]([a-z0-9-]+)['"]/g)].map((m) => m[1])
-    .concat([...src.matchAll(/window\.(_{1,2}casora[A-Za-z0-9_]+)\s*=(?!=)/g)].map((m) => m[1])))]; };
+    .concat([...src.matchAll(/window\.(_{1,2}hestara[A-Za-z0-9_]+)\s*=(?!=)/g)].map((m) => m[1])))]; };
 const DEFCOUNT = new Map();
-for (const d of ['custom_components/casora/scripts', 'custom_components/casora/scripts/local']) {
+for (const d of ['custom_components/hestara/scripts', 'custom_components/hestara/scripts/local']) {
   for (const x of fs.readdirSync(path.join(REPO, d)).filter((y) => y.endsWith('.js'))) for (const g of defsOf(d + '/' + x)) DEFCOUNT.set(g, (DEFCOUNT.get(g) || 0) + 1);
 }
 // Parts of a changed script the diff touches, and the names outside the file that reach them (null: not placeable →
@@ -137,7 +137,7 @@ function partsOf(f) {
   return { names, weak: names.weak || new Set(), parts: p.parts, own: new Set(p.parts.map((u) => u.name)) };
 }
 // Phrase tables: changed keys/values, the languages they belong to.
-const PHRASES = /^custom_components\/casora\/translations\/dashboard\/phrases\/([a-z]{2})\.json$/;
+const PHRASES = /^custom_components\/hestara\/translations\/dashboard\/phrases\/([a-z]{2})\.json$/;
 function phraseChanges(f) {
   const flat = (o, pre = '', out = new Map()) => { for (const [k, v] of Object.entries(o || {})) { if (v && typeof v === 'object' && !Array.isArray(v)) flat(v, pre + k + '\u0000', out); else out.set(pre + k, JSON.stringify(v)); } return out; };
   const a = flat(readJson(BASIS, f)), b = flat(readJson(HEAD === 'HEAD' ? null : HEAD, f));
@@ -151,7 +151,7 @@ function phraseChanges(f) {
 // A small set that always runs in a patch gate: one quick test per main surface.
 // A name used by more templates than this is a hub: its template heirs are not expanded in the patch selection.
 const HUB = 12;
-// … or whose templates have more heirs than this (a base template such as casora_badge_base).
+// … or whose templates have more heirs than this (a base template such as hestara_badge_base).
 const HUB_HEIRS = 25;
 // A weakly reached name that more tests than this name is dropped (the popup frame, the device finder …).
 const HUB_TESTS = 25;
@@ -160,10 +160,10 @@ const SMOKE = ['r12_licht_popup_nie_leer', 'r44_handy_raum_wie_desktop', 'r63_ha
 const rows = [];
 const sel = Object.fromEntries(STATES.map((s) => [s, { komplett: false, tests: new Set(), teile: new Set(), crawl: false, grund: [] }]));
 const add = (t) => sel[t.state] && sel[t.state].tests.add(t);
-const studioTests = tests.filter((t) => /\bstudio\(|casora-studio|__panel\b/.test(t.src));
+const studioTests = tests.filter((t) => /\bstudio\(|hestara-studio|__panel\b/.test(t.src));
 for (const f of files) {
   let hit = [], states = [], grund = '', teile = [];
-  if (/\.md$|^docs\/|^LICENSE$|^\.github\/|^brand\/|^hacs\.json$|^\.gitignore$|^custom_components\/casora\/brand\/|^dev\/demo\//.test(f)) grund = 'Doku/Bilder';
+  if (/\.md$|^docs\/|^LICENSE$|^\.github\/|^brand\/|^hacs\.json$|^\.gitignore$|^custom_components\/hestara\/brand\/|^dev\/demo\//.test(f)) grund = 'Doku/Bilder';
   else if (/^dev\/unit\//.test(f)) grund = 'Unit-Test (läuft immer)';
   else if (/^tools\/(release\.sh|next-version|sync-changelog\.py|privacy-check\.py|qa_gate\.py|build-card-update\.py|i18ncheck\.py|phrase-gaps\.py)$/.test(f)) grund = 'Werkzeug (statische Prüfung)';
   else if (/^dev\/qa\/(alles\.mjs|inpage\.js)$/.test(f)) {
@@ -171,18 +171,18 @@ for (const f of files) {
     ['desktop-studio', 'desktop-dashboard', 'phone-studio', 'phone-dashboard'].forEach((x) => sel.arbeit.teile.add(x));
     sel.stress.crawl = true; grund = 'Klick-Durchlauf (arbeit schnell, stress voll)';
   }
-  else if (/^dev\/(qa\/regress\/lib\.mjs|e2e\/harness\.mjs|e2e\/ergebnis\.mjs|qa\/(pool|token|ws|bereit)\.mjs|qa\/(gate|wegwerf-ha)\.sh|qa\/stress-setup\.mjs|haus\.sh|casora_mock\/)/.test(f)) { states = STATES; grund = 'Gate-Infrastruktur/Mock → alles'; }
+  else if (/^dev\/(qa\/regress\/lib\.mjs|e2e\/harness\.mjs|e2e\/ergebnis\.mjs|qa\/(pool|token|ws|bereit)\.mjs|qa\/(gate|wegwerf-ha)\.sh|qa\/stress-setup\.mjs|haus\.sh|hestara_mock\/)/.test(f)) { states = STATES; grund = 'Gate-Infrastruktur/Mock → alles'; }
   else if (/^dev\/qa\/(auswahl|nachholen)\.mjs$/.test(f)) grund = 'Gate-Auswahl (statische Prüfung)';
   // Release-Teile: Version im manifest, Texte im Neu-Popup (nur Zeichenketten geändert) – Syntax prüft statisch.
-  else if (f === 'custom_components/casora/manifest.json' && changedLines(f).every((l) => /^[+-]\s*"version":/.test(l))) grund = 'nur Version';
-  else if (f === 'custom_components/casora/panel/casora-panel-welcome.js' && changedLines(f).every((l) => /^[+-]\s*(\w+: *"(?:[^"\\]|\\.)*",? *)+$|^[+-]\s*\[ *("(?:[^"\\]|\\.)*",? *)+\],?$|^[+-]\s*$|^[+-]\s*\/\//.test(l))) {
-    hit = tests.filter((t) => /casora-panel-welcome|WHATS_NEW|Neu-Popup/.test(t.src)); grund = 'nur Texte im Neu-Popup';
+  else if (f === 'custom_components/hestara/manifest.json' && changedLines(f).every((l) => /^[+-]\s*"version":/.test(l))) grund = 'nur Version';
+  else if (f === 'custom_components/hestara/panel/hestara-panel-welcome.js' && changedLines(f).every((l) => /^[+-]\s*(\w+: *"(?:[^"\\]|\\.)*",? *)+$|^[+-]\s*\[ *("(?:[^"\\]|\\.)*",? *)+\],?$|^[+-]\s*$|^[+-]\s*\/\//.test(l))) {
+    hit = tests.filter((t) => /hestara-panel-welcome|WHATS_NEW|Neu-Popup/.test(t.src)); grund = 'nur Texte im Neu-Popup';
   }
   // A picture under a what's-new entry: only the what's-new popup shows files from assets/news.
-  else if (/^custom_components\/casora\/assets\/news\/[\w.-]+\.(jpg|png|webp)$/.test(f)) {
-    hit = tests.filter((t) => /casora-panel-welcome|WHATS_NEW|Neu-Popup/.test(t.src)); grund = 'Bild im Neu-Popup';
+  else if (/^custom_components\/hestara\/assets\/news\/[\w.-]+\.(jpg|png|webp)$/.test(f)) {
+    hit = tests.filter((t) => /hestara-panel-welcome|WHATS_NEW|Neu-Popup/.test(t.src)); grund = 'Bild im Neu-Popup';
   }
-  else if (/^custom_components\/casora\/scripts\/i18n\/[a-z]{2}\.json$/.test(f) && files.some((x) => PHRASES.test(x))) grund = 'aus den Phrasen gebaut (dort zugeordnet)';
+  else if (/^custom_components\/hestara\/scripts\/i18n\/[a-z]{2}\.json$/.test(f) && files.some((x) => PHRASES.test(x))) grund = 'aus den Phrasen gebaut (dort zugeordnet)';
   else if (PHRASES.test(f)) {
     // Dashboard phrases: tests that show one of the changed texts, and tests that run in that language.
     const lang = f.match(PHRASES)[1];
@@ -203,7 +203,7 @@ for (const f of files) {
     let partTagged = null, noFallback = false;
     let wholeTagged = tests.filter((t) => t.deckt.some((d) => !d.parts && d.re.test(f)));
     let auto = [], why = [];
-    if (f === TPL || f === 'custom_components/casora/panel/casora-templates.json') {
+    if (f === TPL || f === 'custom_components/hestara/panel/hestara-templates.json') {
       const old = readJson(BASIS, TPL);
       const changed = Object.keys({ ...old, ...tplNow }).filter((k) => JSON.stringify(old[k]) !== JSON.stringify(tplNow[k]));
       const names = heirs(changed);
@@ -211,9 +211,9 @@ for (const f of files) {
       why.push(`Vorlagen ${changed.slice(0, 4).join(', ')}${changed.length > 4 ? ' …' : ''}${names.length > changed.length ? ` (+${names.length - changed.length} erbende)` : ''}`);
       teile = ['desktop-dashboard', 'phone-dashboard'];
       if (!changed.length) why.push('keine Vorlage geändert');
-    } else if (/^custom_components\/casora\/scripts\/.*\.js$/.test(f) && fs.existsSync(path.join(REPO, f))) {
+    } else if (/^custom_components\/hestara\/scripts\/.*\.js$/.test(f) && fs.existsSync(path.join(REPO, f))) {
       const fine = partsOf(f);
-      // Globale, die mehrere Skripte setzen (z. B. _casoraSuppressDismiss), sagen nichts über diese Datei – außer die
+      // Globale, die mehrere Skripte setzen (z. B. _hestaraSuppressDismiss), sagen nichts über diese Datei – außer die
       // Änderung sitzt genau in ihrer Definition.
       // Weak names (only "same module"): just the specific ones – used by few templates and named by few tests.
       const specific = (d) => tplNow && Object.keys(tplNow).filter((k) => JSON.stringify(tplNow[k]).includes(d)).length <= HUB
@@ -222,7 +222,7 @@ for (const f of files) {
       // More than a handful: the module is too wide to say – its tags and the smoke set stand in.
       if (weakKept.length > WEAK_MAX) { why.push(`Modul zu breit (${weakKept.length} Namen) → Tags + Rauchtest`); weakKept = []; }
       let defs = fine ? [...fine.names, ...weakKept].filter((d) => (DEFCOUNT.get(d.split('.')[0]) || 0) <= 1 || fine.own.has(d)) : defsOf(f).filter((d) => (DEFCOUNT.get(d) || 0) <= 1);
-      // "casoraDevice.waste": the key when a test or template names it, else the whole object.
+      // "hestaraDevice.waste": the key when a test or template names it, else the whole object.
       defs = defs.map((d) => !d.includes('.') || tests.some((t) => t.src.includes(d)) || Object.values(tplNow).some((v) => JSON.stringify(v).includes(d)) ? d : d.split('.')[0]);
       defs = [...new Set(defs)];
       // Vorlagen, die diese Globalen aufrufen, und ihre Erben – nicht für Knoten, die viele Vorlagen nutzen (das
@@ -243,7 +243,7 @@ for (const f of files) {
         if (!fine.parts.length) noFallback = true;
       } else if (defs.length) why.push(`ganze Datei: ${defs.length} Elemente/Globale${users.length ? `, ${users.length} Vorlagen` : ''}`);
       teile = ['desktop-dashboard', 'phone-dashboard'];
-    } else if (/^custom_components\/casora\/panel\/casora-panel.*\.js$/.test(f) && !fallback(f)[0].includes('frisch')) {
+    } else if (/^custom_components\/hestara\/panel\/hestara-panel.*\.js$/.test(f) && !fallback(f)[0].includes('frisch')) {
       auto = studioTests;
       why.push('Studio');
       teile = ['desktop-studio', 'phone-studio'];
@@ -255,8 +255,8 @@ for (const f of files) {
     else if (!hit.length) { const [z, g] = fallback(f); states = z; grund = (grund ? grund + ' → ' : '') + 'keine Zuordnung → Zustand komplett: ' + g; teile = []; }
   }
   // Überlauf-Hinweise im Diff → stress komplett (voller Klick-Durchlauf); nur Oberflächen-Dateien.
-  // casora-templates.json is built from button_card_templates.json on one line: its source shows the change line by line.
-  const builtFromSource = f === 'custom_components/casora/panel/casora-templates.json' && files.includes(TPL);
+  // hestara-templates.json is built from button_card_templates.json on one line: its source shows the change line by line.
+  const builtFromSource = f === 'custom_components/hestara/panel/hestara-templates.json' && files.includes(TPL);
   if (UI_FILE.test(f) && !builtFromSource && !states.includes('stress') && changedBits(f).some((b) => STRESS_RE.test(b))) {
     states = [...states, 'stress']; grund += ', Überlauf/Listen im Diff → stress';
   }

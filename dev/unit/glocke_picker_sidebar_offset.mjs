@@ -1,4 +1,4 @@
-// @deckt: custom_components/casora/panel/casora-panel-glocke.js#openPicker
+// @deckt: custom_components/hestara/panel/hestara-panel-glocke.js#openPicker
 // Glocke "Don't notify" picker: it opens through the panel's one search sheet (_searchSheet), which owns the
 // offset right of HA's docked sidebar (dev/unit/search_sheet.mjs). Expected: the picker asks the sheet and sets no
 // left offset of its own.
@@ -7,7 +7,7 @@ import assert from 'node:assert/strict';
 import fs from 'node:fs';
 import vm from 'node:vm';
 
-const src = fs.readFileSync(new URL('../../custom_components/casora/panel/casora-panel-glocke.js', import.meta.url), 'utf8');
+const src = fs.readFileSync(new URL('../../custom_components/hestara/panel/hestara-panel-glocke.js', import.meta.url), 'utf8');
 // A small element stand-in: enough for the picker to be built and shown.
 const mk = () => ({
   style: {}, dataset: {}, children: [], textContent: '', innerHTML: '', value: '', className: '',
@@ -35,7 +35,7 @@ box.window = box;
 vm.createContext(box);
 vm.runInContext(src, box);
 
-proto._casoraBellExclude.call(panel, mk(), { notify: { exclude: [] } }, () => {});
+proto._hestaraBellExclude.call(panel, mk(), { notify: { exclude: [] } }, () => {});
 const add = rows.find((r) => r.onTap);
 assert.ok(add, 'the "Add device" row is built');
 add.onTap();

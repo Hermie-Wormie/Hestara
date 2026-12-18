@@ -1,5 +1,5 @@
-// @deckt: custom_components/casora/scripts/local/46-screensaver.js#html,kindAt,has,pool,sample,head,context
-// Screensavers (46-screensaver.js): a kind listed in window._casoraSaver.KINDS may bring its own draw function
+// @deckt: custom_components/hestara/scripts/local/46-screensaver.js#html,kindAt,has,pool,sample,head,context
+// Screensavers (46-screensaver.js): a kind listed in window._hestaraSaver.KINDS may bring its own draw function
 // (draw(ctx)), so a module outside this file can add a whole screensaver kind. The built-in kinds draw as before.
 //   node dev/unit/screensaver_own_draw.mjs
 import assert from 'node:assert/strict';
@@ -12,12 +12,12 @@ const win = { matchMedia: () => ({ matches: false }) };
 const box = { window: win, console, Intl, Date, Math, parseFloat, isFinite, isNaN, parseInt, String, Number, JSON, setInterval: () => 0, clearInterval() {}, location: { search: '', pathname: '/' } };
 vm.createContext(box);
 loadCalendars(win);
-// The Display zone helpers (casora-time.js): the dashboard core loads them before any local module.
-const TIME = new URL('../../custom_components/casora/scripts/casora-time.js', import.meta.url);
-win.casoraLocale = () => 'de-DE';   // the dashboard language (casora-i18n.js gives de-DE until it is there)
+// The Display zone helpers (hestara-time.js): the dashboard core loads them before any local module.
+const TIME = new URL('../../custom_components/hestara/scripts/hestara-time.js', import.meta.url);
+win.hestaraLocale = () => 'de-DE';   // the dashboard language (hestara-i18n.js gives de-DE until it is there)
 if (fs.existsSync(TIME)) new Function('window', 'document', fs.readFileSync(TIME, 'utf8'))(win, { querySelector: () => null });
-vm.runInContext(read('custom_components/casora/scripts/local/46-screensaver.js'), box);
-const S = win._casoraSaver;
+vm.runInContext(read('custom_components/hestara/scripts/local/46-screensaver.js'), box);
+const S = win._hestaraSaver;
 
 const now = new Date('2026-11-10T16:42:00');
 const ctx = S.context({ hass: { states: {} }, now, vars: {}, sun: null, rooms: [], cals: [], events: [] });
@@ -56,7 +56,7 @@ assert.ok(evil.includes('data-kind="evil&quot;x"'), 'the id is escaped in data-k
 let open = false;
 S.KINDS.push({ id: 'maybe', label: 'Maybe', icon: 'mdi:x', tone: '#000000', draw: () => '<p class="maybe">m</p>', has: (c) => open && c.now === 7 });
 assert.equal(S.has('maybe', { now: 7 }), false, 'nothing to show: not in the turn');
-assert.deepEqual([...S.pool({ casora_screensaver_mix: ['maybe', 'wort'] }, (id) => S.has(id, { now: 7 }))], ['wort'], 'left out of the pool');
+assert.deepEqual([...S.pool({ hestara_screensaver_mix: ['maybe', 'wort'] }, (id) => S.has(id, { now: 7 }))], ['wort'], 'left out of the pool');
 assert.ok(S.html('maybe', ctx).includes('cs-himmel'), 'picked with nothing to show: the sky');
 open = true;
 assert.equal(S.has('maybe', { now: 7 }), true, 'something to show: in the turn');
@@ -67,7 +67,7 @@ assert.equal(S.has('wort', {}), true, 'a built-in kind keeps its own rule');
 // A has() that needs the photo rooms: the pool and the drawing see the same rooms, so a kind the pool picked is drawn.
 S.KINDS.push({ id: 'roomkind', label: 'Rooms', icon: 'mdi:x', tone: '#000000', has: (c) => !!(c.rooms && c.rooms.length), draw: (c) => '<p class="rooms">' + c.rooms.length + '</p>' });
 const withRooms = S.context({ hass: { states: {} }, now, vars: {}, sun: null, rooms: [{ name: 'Wohnzimmer', url: '/x.jpg', ref: 'r1' }], cals: [], events: [] });
-assert.deepEqual([...S.pool({ casora_screensaver_mix: ['roomkind'] }, (id) => S.has(id, { rooms: withRooms.rooms }))], ['roomkind'], 'the pool keeps it when the rooms are there');
+assert.deepEqual([...S.pool({ hestara_screensaver_mix: ['roomkind'] }, (id) => S.has(id, { rooms: withRooms.rooms }))], ['roomkind'], 'the pool keeps it when the rooms are there');
 assert.ok(S.html('roomkind', withRooms).includes('<p class="rooms">1</p>'), 'a kind the pool picked is drawn, not the sky');
 
 // An own kind draws the screensaver's standard frame: title top-left, the clock top-right (shared time and date formats).

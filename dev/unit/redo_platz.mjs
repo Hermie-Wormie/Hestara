@@ -1,11 +1,11 @@
 // Redo keeps its place next to undo (Prüfrunde u02-04).   node dev/unit/redo_platz.mjs
 // Redo was display:none until the first undo; then it appeared right of undo, undo moved left, and a second click on
 // the same spot redid the change. Now it is always there on desktop/tablet (greyed out when empty), like undo.
-// @deckt: casora-panel-b-mehr.js#CSS,_mPaintRedo
+// @deckt: hestara-panel-b-mehr.js#CSS,_mPaintRedo
 import fs from 'node:fs';
 import assert from 'node:assert/strict';
 
-const src = fs.readFileSync(new URL('../../custom_components/casora/panel/casora-panel-b-mehr.js', import.meta.url), 'utf8');
+const src = fs.readFileSync(new URL('../../custom_components/hestara/panel/hestara-panel-b-mehr.js', import.meta.url), 'utf8');
 const css = src.slice(src.indexOf('const CSS = `'), src.indexOf('`;', src.indexOf('const CSS = `')));
 // Rules that set display on #mredo, in order.
 const rules = [...css.replace(/\/\*[\s\S]*?\*\//g, '').matchAll(/([^{}]+)\{([^}]*)\}/g)]

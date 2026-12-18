@@ -3,24 +3,24 @@
 // its list (v3, older soft look) and not in the classic template; the Updates tile and badge do not count them either.
 // Runs the real popup code and the real templates without a browser.
 //   node dev/unit/updates_no_repairs.mjs
-// @deckt: custom_components/casora/scripts/local/03-popups.js#_casoraUpdX,custom_components/casora/scripts/local/08-weich-kompakt.js#_casoraSoftUpd,dashboards/casora/button_card_templates.json#casora_updates,casora_badge_updates,casora_popup_updates
+// @deckt: custom_components/hestara/scripts/local/03-popups.js#_hestaraUpdX,custom_components/hestara/scripts/local/08-weich-kompakt.js#_hestaraSoftUpd,dashboards/hestara/button_card_templates.json#hestara_updates,hestara_badge_updates,hestara_popup_updates
 import fs from 'node:fs';
 import assert from 'node:assert/strict';
 
 const read = (f) => fs.readFileSync(new URL('../../' + f, import.meta.url), 'utf8');
-const popups = read('custom_components/casora/scripts/local/03-popups.js');
-const softSrc = read('custom_components/casora/scripts/local/08-weich-kompakt.js');
-const T = JSON.parse(read('dashboards/casora/button_card_templates.json'));
+const popups = read('custom_components/hestara/scripts/local/03-popups.js');
+const softSrc = read('custom_components/hestara/scripts/local/08-weich-kompakt.js');
+const T = JSON.parse(read('dashboards/hestara/button_card_templates.json'));
 
 const doc = { querySelector: () => null, addEventListener: () => {} };
-const w = { addEventListener: () => {}, document: doc, casoraLocale: () => 'de' };
+const w = { addEventListener: () => {}, document: doc, hestaraLocale: () => 'de' };
 w.window = w;
 const ls = { getItem: () => null, setItem: () => {} };
 const run = (code) => new Function('window', 'document', 'setTimeout', 'setInterval', 'clearInterval', 'localStorage', code)(w, doc, () => 0, () => 0, () => {}, ls);
 const block = (src, start) => { const i = src.indexOf(start); assert.ok(i >= 0, start); return src.slice(i, src.indexOf('\n})();', i) + 6); };
-run(block(popups, '(function () {\n  if (window._casoraUpdX) return;'));
-run(block(softSrc, '(function () {\n  if (window._casoraSoftBat) return;'));
-const X = w._casoraUpdX, U = w._casoraSoftUpd;
+run(block(popups, '(function () {\n  if (window._hestaraUpdX) return;'));
+run(block(softSrc, '(function () {\n  if (window._hestaraSoftBat) return;'));
+const X = w._hestaraUpdX, U = w._hestaraSoftUpd;
 assert.ok(X && X.repairs && U && U.sec, 'popup blocks loaded');
 
 // A stand-in UI that keeps the stage's options and writes groups as "[label]" followed by their rows' labels.
@@ -35,14 +35,14 @@ const UI = {
   more: (id, html) => html,
   icon: () => '',
 };
-w._casoraUI = UI;
+w._hestaraUI = UI;
 
 // Two open repairs, one of them critical: the case that turned the status red and said "2 offen".
 const REPAIRS = [
   { domain: 'test_power', issue_id: 'low_voltage', severity: 'critical', title: 'QA critical repair', source: 'Test Power', urgent: true },
   { domain: 'test_alerts', issue_id: 'notice', severity: 'warning', title: 'QA warning repair', source: 'Test Alerts', urgent: false },
 ];
-w.casoraRepairs = { list: () => REPAIRS, count: () => REPAIRS.length, urgent: () => 1, watch: () => {} };
+w.hestaraRepairs = { list: () => REPAIRS, count: () => REPAIRS.length, urgent: () => 1, watch: () => {} };
 
 const upd = (name, state = 'on', extra = {}) => ({ state, attributes: { title: name, friendly_name: name, installed_version: '1.0',
   latest_version: '2.0', in_progress: false, supported_features: 1, ...extra } });
@@ -73,13 +73,13 @@ noRep(list, 'list with updates');
 
 // With an update waiting for a restart too.
 const WITH_RESTART = { ...THREE, 'update.addon': upd('Addon', 'off', { installed_version: '2.0', release_summary: RESTART }) };
-w.casoraNeedsRestart = (st) => /Restart of Home Assistant required/.test(String((st && st.attributes && st.attributes.release_summary) || ''));
+w.hestaraNeedsRestart = (st) => /Restart of Home Assistant required/.test(String((st && st.attributes && st.attributes.release_summary) || ''));
 list = U.sec('list', C, WITH_RESTART, hass);
 pos(list, '[Wartet auf Neustart]');
 noRep(list, 'list with a restart owed');
 list = U.sec('list', C, { ...NONE, 'update.addon': WITH_RESTART['update.addon'] }, hass);
 assert.equal(list, '[Wartet auf Neustart]<Addon>', 'nothing pending: only the restart group: ' + list);
-delete w.casoraNeedsRestart;
+delete w.hestaraNeedsRestart;
 
 // Nothing to install: the list is empty, the popup is the dial alone.
 list = U.sec('list', C, NONE, hass);
@@ -96,9 +96,9 @@ noRep(chk, 'old soft list column');
 // ── Templates: tile and badge count updates only ──
 const body = (s) => s.replace(/^\s*\[\[\[/, '').replace(/\]\]\]\s*$/, '');
 const evalT = (src, states, entity, variables = {}) => new Function('states', 'entity', 'hass', 'variables', 'window', body(src))(states, entity, hass, variables, w);
-w.casoraEsc = String;
-w._casoraUpdX = X;
-const tile = T.casora_updates, badge = T.casora_badge_updates;
+w.hestaraEsc = String;
+w._hestaraUpdX = X;
+const tile = T.hestara_updates, badge = T.hestara_badge_updates;
 for (const [name, states, n] of [['none', NONE, 0], ['three', THREE, 3]]) {
   const ent = states['update.core'];
   const shown = evalT(tile.state_display, states, { ...ent, entity_id: 'update.core' });
@@ -114,7 +114,7 @@ for (const [name, states, n] of [['none', NONE, 0], ['three', THREE, 3]]) {
 }
 
 // ── Classic popup and its width: no repairs' section, no column kept for them ──
-const pop = T.casora_popup_updates.tap_action.casora_popup;
-assert.ok(!/casoraRepairs|repairs\(|'rep'/.test(pop.content), 'classic popup without a repairs section');
-assert.ok(!/casoraRepairs/.test(pop.style), 'popup width does not depend on repairs');
+const pop = T.hestara_popup_updates.tap_action.hestara_popup;
+assert.ok(!/hestaraRepairs|repairs\(|'rep'/.test(pop.content), 'classic popup without a repairs section');
+assert.ok(!/hestaraRepairs/.test(pop.style), 'popup width does not depend on repairs');
 console.log('updates_no_repairs: ok');

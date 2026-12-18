@@ -1,11 +1,11 @@
 // The Community window stays inside the Studio beside HA's sidebar (Prüfrunde u02-02).   node dev/unit/community_breite.mjs
 // At 1440 px with the sidebar open the dialog was sized and centred on the whole browser window (x = 220) and HA's
 // sidebar (to x = 256) cut off its left edge. Now it is measured on the panel and centred inside it.
-// @deckt: casora-panel-community.js#studioArea,_comCatalog
+// @deckt: hestara-panel-community.js#studioArea,_comCatalog
 import fs from 'node:fs';
 import assert from 'node:assert/strict';
 
-const src = fs.readFileSync(new URL('../../custom_components/casora/panel/casora-panel-community.js', import.meta.url), 'utf8');
+const src = fs.readFileSync(new URL('../../custom_components/hestara/panel/hestara-panel-community.js', import.meta.url), 'utf8');
 const mod = { exports: {} };
 new Function('module', 'window', src)(mod, {});
 const C = mod.exports;

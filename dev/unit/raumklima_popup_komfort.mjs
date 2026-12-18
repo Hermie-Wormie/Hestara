@@ -1,4 +1,4 @@
-// @deckt: custom_components/casora/scripts/local/05-standard-medien.js#_casoraVent,V.comfort,V.read,V.sensorsOf,V.sec,V.outSeries,V.chartCfg,custom_components/casora/scripts/local/01-basis.js#casoraComfortLevel,casoraComfortWord,casoraComfortBands
+// @deckt: custom_components/hestara/scripts/local/05-standard-medien.js#_hestaraVent,V.comfort,V.read,V.sensorsOf,V.sec,V.outSeries,V.chartCfg,custom_components/hestara/scripts/local/01-basis.js#hestaraComfortLevel,hestaraComfortWord,hestaraComfortBands
 // #202 („Popup angleichen“): the room climate popup rated every room without an airing need „Gut“ – a bathroom at
 // 33 % and a bedroom at 22 °C too – and „Zu feucht“ from 65 % in every room alike. Now a room row without an airing
 // need says the word of its climate badges (room type, Studio values, the bathroom's hour above 70 %), „Zu feucht“
@@ -13,42 +13,42 @@ const read = (p) => fs.readFileSync(ROOT + p, 'utf8');
 const noop = () => {};
 let hass = null;
 globalThis.window = globalThis;
-globalThis.location = { pathname: '/casora/home' };
+globalThis.location = { pathname: '/hestara/home' };
 globalThis.document = { querySelector: (s) => (s === 'home-assistant' ? { hass } : null), addEventListener: noop,
   createElement: () => ({ style: {} }), querySelectorAll: () => [] };
 globalThis.customElements = { whenDefined: () => new Promise(noop), get: () => null, define: noop };
 globalThis.addEventListener = noop;
 globalThis.setInterval = () => 0;
-window._casoraLovelaceCfg = () => null;
-window.casoraSvc = (n) => ({ domain: 'casora', service: n });
-window._casoraUI = {
+window._hestaraLovelaceCfg = () => null;
+window.hestaraSvc = (n) => ({ domain: 'hestara', service: n });
+window._hestaraUI = {
   group: (rows, title) => ({ group: title, rows }),
   hero: (o) => ({ hero: o }),
   stage: (kind, o) => ({ stage: kind, ...o }),
   v3: () => true,
   tokens: { ink: '#fff', ink2: '#eee', ink3: '#ddd', font: 'x' },
-  _casoraLabelInside: true,
+  _hestaraLabelInside: true,
 };
 // The comfort functions of 01-basis.js (as comfort_room_types.mjs).
-const basis = read('custom_components/casora/scripts/local/01-basis.js');
-const a = basis.indexOf('window.casoraComfortLevel = function'), b = basis.indexOf('window.casoraComfortColor = function');
-const c = basis.indexOf('window.casoraComfortWord = function'), e = basis.indexOf('\n};', c) + 3;
-const avg = basis.slice(basis.indexOf('window.casoraAvgState = function'), a);
+const basis = read('custom_components/hestara/scripts/local/01-basis.js');
+const a = basis.indexOf('window.hestaraComfortLevel = function'), b = basis.indexOf('window.hestaraComfortColor = function');
+const c = basis.indexOf('window.hestaraComfortWord = function'), e = basis.indexOf('\n};', c) + 3;
+const avg = basis.slice(basis.indexOf('window.hestaraAvgState = function'), a);
 new Function(avg + basis.slice(a, b) + basis.slice(c, e))();
-new Function(read('custom_components/casora/scripts/local/00-finder.js'))();
-new Function(read('custom_components/casora/scripts/local/05-standard-medien.js'))();
-const V = window._casoraVent;
+new Function(read('custom_components/hestara/scripts/local/00-finder.js'))();
+new Function(read('custom_components/hestara/scripts/local/05-standard-medien.js'))();
+const V = window._hestaraVent;
 
 const ago = (min) => new Date(Date.now() - min * 60000).toISOString();
 const room = (k, n, status, extra) => ({ k, n, status, grund: '', rh: 50, t: 21.5, co2: null, voc: null, ah: 9.5,
   fenster: null, offen_min: null, ziel_min: 20, heizt: false, co2_krit: false, ...(extra || {}) });
 const sensor = (id, dc, v, changed) => ({ entity_id: id, state: String(v), last_changed: changed || ago(1),
   attributes: { device_class: dc, unit_of_measurement: dc === 'humidity' ? '%' : '°C', friendly_name: id } });
-// casoraComfortHighSince keeps the start of a run per sensor while it stays above: one sensor per duration here.
+// hestaraComfortHighSince keeps the start of a run per sensor while it stays above: one sensor per duration here.
 const house = (rooms, bathMin) => {
   const hid = 'sensor.bad_eg_feuchte_' + bathMin;
   const states = {
-    'sensor.casora_lueften': { entity_id: 'sensor.casora_lueften', state: 'ok', attributes: { rooms, aussen: { t: 8, rh: 85, ah: 7.1, pm25: 5 } } },
+    'sensor.hestara_lueften': { entity_id: 'sensor.hestara_lueften', state: 'ok', attributes: { rooms, aussen: { t: 8, rh: 85, ah: 7.1, pm25: 5 } } },
     [hid]: sensor(hid, 'humidity', 72, ago(bathMin)),
     'sensor.bad_eg_temperatur': sensor('sensor.bad_eg_temperatur', 'temperature', 23),
     'sensor.bad_og_feuchte': sensor('sensor.bad_og_feuchte', 'humidity', 33),
@@ -105,15 +105,15 @@ eq('living room 66 %: „Etwas feucht“', byName(rowsOf(st))['Wohnzimmer'], ['E
 st = house([room('wohnzimmer', 'Wohnzimmer', 'feucht', { rh: 72, grund: 'Feuchte 72 % · draußen feuchter' })], 70);
 eq('living room 72 %: „Zu feucht“', byName(rowsOf(st))['Wohnzimmer'], ['Zu feucht', 'bad']);
 // The Studio's values count: Wohnen humid only above 62 % → 64 % with backend „ok“ is „Zu feucht“.
-window.CASORA_SETTINGS = { climate: { types: { wohnen: { hum_ideal_max: 55, hum_high: 62 } } } };
+window.HESTARA_SETTINGS = { climate: { types: { wohnen: { hum_ideal_max: 55, hum_high: 62 } } } };
 st = house([room('wohnzimmer', 'Wohnzimmer', 'ok', { rh: 64 })], 70);
 eq('Studio values: 64 % above 62 → „Zu feucht“', byName(rowsOf(st))['Wohnzimmer'], ['Zu feucht', 'bad']);
 eq('Studio values: a reason of its own', V.read(st).rooms[0].grund, 'Feuchte 64 %');
 // A room set to Außen/unbeheizt: no rating, no word.
-window.CASORA_SETTINGS = { climate: { rooms: { Wintergarten: 'aussen' } } };
+window.HESTARA_SETTINGS = { climate: { rooms: { Wintergarten: 'aussen' } } };
 st = house([room('wintergarten', 'Wintergarten', 'ok', { rh: 30, t: 12 })], 70);
 eq('outdoor type: no word', byName(rowsOf(st))['Wintergarten'], [null, null]);
-window.CASORA_SETTINGS = {};
+window.HESTARA_SETTINGS = {};
 
 // One room (room page): its own word on the stage and in the hero.
 st = house(quiet, 70);
@@ -123,23 +123,23 @@ eq('room page: the bedroom says „Warm“', [s7.text, s7.tone], ['Warm', 'warn'
 eq('room page hero: „Warm“', V.sec('hero', st, { hide: [], scope: sz }).hero.value, 'Warm');
 
 // Without the comfort functions (older 01-basis): the backend's words as before.
-const keep = window.casoraComfortLevel;
-delete window.casoraComfortLevel;
+const keep = window.hestaraComfortLevel;
+delete window.hestaraComfortLevel;
 st = house(five, 70);
 eq('fallback: backend words', byName(rowsOf(st)), { 'Küche': ['Jetzt lüften', 'warn'], 'Bad EG': ['Zu feucht', 'bad'], 'Bad OG': ['Gut', null],
   'Schlafzimmer': ['Gut', null], 'Wohnzimmer': ['Gut', null] });
-window.casoraComfortLevel = keep;
+window.hestaraComfortLevel = keep;
 
 // ── Verlauf: the room's sensors with its type's comfort range, 24 h from the history, 7/30 days from the statistics ──
 window._hpPlantCfg = {};
 window._hpPlantMeta = {};
-window._casoraUI.segments = (items) => ({ segs: items });
+window._hestaraUI.segments = (items) => ({ segs: items });
 st = house(five, 70);
 const bad = V.read(st).rooms.find((x) => x.k === 'bad_eg');
 const ser = V.series(bad, hass);
 eq('series: temperature orange, humidity blue, the bathroom range', ser.map((x) => [x.entity, x.name, x.guides]),
   [['sensor.bad_eg_temperatur', 'Temperatur', [21, 24]], ['sensor.bad_eg_feuchte_70', 'Luftfeuchtigkeit', [40, 65]]]);
-eq('series: theme colours', ser.map((x) => /--casora-color-(orange|blue)/.exec(x.color)[1]), ['orange', 'blue']);
+eq('series: theme colours', ser.map((x) => /--hestara-color-(orange|blue)/.exec(x.color)[1]), ['orange', 'blue']);
 eq('series: a room with a humidity sensor only: one line', V.series(V.read(st).rooms.find((x) => x.k === 'bad_og'), hass).map((x) => x.name), ['Luftfeuchtigkeit']);
 eq('series: a room without sensors in its area: none', V.series(V.read(st).rooms.find((x) => x.k === 'wohnzimmer'), hass), []);
 eq('chart config per range', ['24h', '7d', '30d'].map((sp) => { const c = V.chartCfg(ser, sp); return [c.kind, c.source, c.bucket, c.readout, c.series[1].guides]; }),
@@ -155,7 +155,7 @@ eq('the chart is registered for the room and range', window._hpPlantCfg[V.chartK
 //    outdoor sensors and every temperature sensor of the room's own HA area are charted. ──
 const outHouse = (aussen, extra) => {
   const ids = { 'sensor.wetter_aussen_temperatur': ['temperature', 1.9], 'sensor.wetter_aussen_feuchte': ['humidity', 94], ...(extra || {}) };
-  const states = { 'sensor.casora_lueften': { entity_id: 'sensor.casora_lueften', state: 'ok', attributes: { rooms: [], aussen } } };
+  const states = { 'sensor.hestara_lueften': { entity_id: 'sensor.hestara_lueften', state: 'ok', attributes: { rooms: [], aussen } } };
   const entities = {};
   for (const [id, [dc, v, area]] of Object.entries(ids)) { states[id] = sensor(id, dc, v); entities[id] = area ? { area_id: area } : {}; }
   hass = { states, config: { unit_system: { temperature: '°C' } }, entities, devices: {},
@@ -170,13 +170,13 @@ V.SEL.span = '24h';
 eq('outdoor: the house sensors behind the stage', V.outSeries(hof, AUS, hass).map((x) => [x.entity, x.name]),
   [['sensor.wetter_aussen_temperatur', 'Temperatur'], ['sensor.wetter_aussen_feuchte', 'Luftfeuchtigkeit']]);
 eq('outdoor: temperature and humidity keep the switch', V.chartCfg(V.outSeries(hof, AUS, hass), '24h').switch, undefined);
-window._casoraUI.segments = (items) => items.map((i) => JSON.stringify(i.attrs || {}) + i.label).join('');
+window._hestaraUI.segments = (items) => items.map((i) => JSON.stringify(i.attrs || {}) + i.label).join('');
 let oc = V.sec('chart', st, { hide: [], scope: hof, chart: true }, hass);
 eq('outdoor: a Verlauf', [typeof oc === 'string' && oc.includes('Verlauf'), oc.includes('hp-chart-slot')], [true, true]);
 // d03-09 (owner 26.11.2026): a Verlauf section shows a fixed 24 Std. (richtlinien §7.2), no range switch.
-eq('Verlauf section: no range switch', [/data-casora-vspan/.test(oc), /7 Tage|30 Tage/.test(oc)], [false, false]);
+eq('Verlauf section: no range switch', [/data-hestara-vspan/.test(oc), /7 Tage|30 Tage/.test(oc)], [false, false]);
 eq('Verlauf section: fixed 24 Std.', window._hpPlantCfg[V.chartKey('out:hof', '24h')].span || V.SEL.span, '24h');
-delete window._casoraUI.segments;
+delete window._hestaraUI.segments;
 eq('outdoor: the chart is registered', window._hpPlantCfg[V.chartKey('out:hof', '24h')].series.map((x) => x.entity),
   ['sensor.wetter_aussen_temperatur', 'sensor.wetter_aussen_feuchte']);
 // A garden with sensors of its own (outdoor-named ones too): every temperature in one chart with a legend.
@@ -200,9 +200,9 @@ window._hpPlantCfg = {};
 V.sec('chart', st, { hide: [], scope: hof, chart: true, extra: ['sensor.teich_temperatur'] }, hass);
 eq('by hand: the popup\'s chart takes them', window._hpPlantCfg[V.chartKey('out:hof', '24h')].series.map((x) => x.entity), ['sensor.wetter_aussen_temperatur', 'sensor.teich_temperatur']);
 // The tile hands its list to the popup's sections; the Studio offers the field on the room climate tile.
-const src05 = read('custom_components/casora/scripts/local/05-standard-medien.js');
+const src05 = read('custom_components/hestara/scripts/local/05-standard-medien.js');
 eq('popup: variables.outdoor_sensors travel as C.extra', /variables\.outdoor_sensors[\s\S]{0,160}C\.extra = xs/.test(src05), true);
-eq('Studio: the field on the room climate tile', /id: "casora_vent"[\s\S]{0,300}key: "outdoor_sensors", type: "list"[\s\S]{0,120}classes: \["temperature"\]/.test(read('custom_components/casora/panel/casora-panel-types.js')), true);
+eq('Studio: the field on the room climate tile', /id: "hestara_vent"[\s\S]{0,300}key: "outdoor_sensors", type: "list"[\s\S]{0,120}classes: \["temperature"\]/.test(read('custom_components/hestara/panel/hestara-panel-types.js')), true);
 // A backend that names no sensors (before the restart) and a garden with its own sensor: that one.
 st = outHouse({ t: 1.9, rh: 94 }, { 'sensor.garten_temperatur': ['temperature', 2.4, 'garten'] });
 eq('older backend: the garden\'s own sensor', V.outSeries(garten, { t: 1.9, rh: 94 }, hass).map((x) => x.entity), ['sensor.garten_temperatur']);
@@ -210,13 +210,13 @@ eq('older backend, no own sensor: no chart', V.sec('chart', st, { hide: [], scop
 // Lowest and highest of the range, per temperature sensor.
 st = outHouse(AUS, { 'sensor.garten_temperatur': ['temperature', 2.4, 'garten'] });
 const asked = [];
-window._casoraChartCard = { stats: (h, id, span) => { asked.push(id + '|' + span); return id.includes('garten') ? null : { min: { v: -1.2, t: 1 }, max: { v: 8.4, t: 2 } }; },
+window._hestaraChartCard = { stats: (h, id, span) => { asked.push(id + '|' + span); return id.includes('garten') ? null : { min: { v: -1.2, t: 1 }, max: { v: 8.4, t: 2 } }; },
   fmt: (h, id, v) => v + ' °C', at: () => 'wann' };
 let mm = V.sec('minmax', st, { hide: [], scope: garten, chart: true }, hass);
 eq('min/max: highest and lowest with sensor and time', mm.rows.map((r) => [r.label, r.value, r.sub]),
   [['Höchster Wert', '8.4 °C', ['sensor.wetter_aussen_temperatur', 'wann']], ['Tiefster Wert', '-1.2 °C', ['sensor.wetter_aussen_temperatur', 'wann']]]);
 eq('min/max: titled by the range, asked per temperature sensor', [mm.group, asked], ['Letzte 24 Std.', ['sensor.wetter_aussen_temperatur|24h', 'sensor.garten_temperatur|24h']]);
-window._casoraChartCard.stats = () => null;
+window._hestaraChartCard.stats = () => null;
 eq('min/max: loading', V.sec('minmax', st, { hide: [], scope: garten }, hass).rows[0].label, 'Wird geladen …');
 eq('min/max: only outdoors', V.sec('minmax', house(five, 70), { hide: [], scope: null }, hass), '');
 

@@ -1,6 +1,6 @@
 // @zustand: arbeit
 // @parallel: ui
-// @deckt: custom_components/casora/scripts/local/03-popups.js#S.placeOf,holds,S.headOf,lampRow,hero,S.fxMoon,v3Moons,v3SceneItems,roomBody,sceneScope,S.lampAlone
+// @deckt: custom_components/hestara/scripts/local/03-popups.js#S.placeOf,holds,S.headOf,lampRow,hero,S.fxMoon,v3Moons,v3SceneItems,roomBody,sceneScope,S.lampAlone
 // Owner (03.11.2026, review sheet of every light popup before 26.11.8): the light popups looked different depending on
 // the way they were opened. One rule now, whatever the path (house badge, house → room, room badge, Home's room chip,
 // a lamp chip, a lamp from any list, a room of one lamp):
@@ -16,11 +16,11 @@
 //      nothing, however it is opened (issue 126, r586).
 // The test house's living room gets made-up lamps in the browser (a lamp with effects, a lamp, a group of two spots),
 // the hallway one lamp. Desktop 1440 and phone 393. Nothing is saved.
-import { open, dashboard, casoraDashboard, fakeStates, check, need, finish, usePage } from './lib.mjs';
+import { open, dashboard, hestaraDashboard, fakeStates, check, need, finish, usePage } from './lib.mjs';
 
-const dash = await casoraDashboard();
-await need('Casora-Dashboard mit Handy-Gegenstück', dash && dash.phone);
-const V = (p) => dash.config.views.find((v) => v.path === p && ((v.cards || [])[0] || {}).template === 'casora_room');
+const dash = await hestaraDashboard();
+await need('Hestara-Dashboard mit Handy-Gegenstück', dash && dash.phone);
+const V = (p) => dash.config.views.find((v) => v.path === p && ((v.cards || [])[0] || {}).template === 'hestara_room');
 const wz = V('wohnzimmer'), fl = V('flur');
 await need('Räume Wohnzimmer und Flur mit Licht-Badge', wz && fl && wz.cards[0].variables.light_entity_1 && fl.cards[0].variables.light_entity_1);
 const WZ = wz.cards[0].name, FL = fl.cards[0].name;
@@ -40,7 +40,7 @@ const FAKE = {
 const LAMPS = ['TV-Backlight', 'Stehlampe', 'Spots'];
 
 for (const [label, size] of [['Desktop', { width: 1440, height: 900 }], ['Handy', { width: 393, height: 852, mobile: true }]]) {
-  const { page: pg } = await open({ ...size, dark: false, theme: 'Casora' });
+  const { page: pg } = await open({ ...size, dark: false, theme: 'Hestara' });
   usePage(pg);
   const go = async (url) => {
     await dashboard(pg, url, 2);
@@ -54,7 +54,7 @@ for (const [label, size] of [['Desktop', { width: 1440, height: 900 }], ['Handy'
   };
   // What the open popup shows.
   const info = () => pg.evaluate(() => {
-    const e = window.casoraPopup && window.casoraPopup.element; if (!e || !e.hasAttribute('open')) return null;
+    const e = window.hestaraPopup && window.hestaraPopup.element; if (!e || !e.hasAttribute('open')) return null;
     const vis = (x) => { if (!x) return false; const r = x.getBoundingClientRect(); return r.width > 0 && r.height > 0 && getComputedStyle(x).visibility !== 'hidden'; };
     const P = (s) => window.__pierce(s, e.shadowRoot).filter(vis);
     const t = (x) => (x.textContent || '').replace(/​/g, '').replace(/\s+/g, ' ').trim();
@@ -68,7 +68,7 @@ for (const [label, size] of [['Desktop', { width: 1440, height: 900 }], ['Handy'
       dial: dl && sf ? Math.round(dl.getBoundingClientRect().top - sf.getBoundingClientRect().top) : null };
   });
   const until = async (fn, max = 28) => { let h = null; for (let i = 0; i < max; i++) { await pg.waitForTimeout(250); h = await info(); if (h && fn(h)) break; } await pg.waitForTimeout(600); return info(); };
-  const close = () => pg.evaluate(async () => { if (window.casoraPopup && window.casoraPopup.close) window.casoraPopup.close(); await new Promise((r) => setTimeout(r, 900)); });
+  const close = () => pg.evaluate(async () => { if (window.hestaraPopup && window.hestaraPopup.close) window.hestaraPopup.close(); await new Promise((r) => setTimeout(r, 900)); });
   // last: the lowest such card (a phone room page keeps Home's badge row, hidden, above its own).
   const cardAt = (tpl, ent, last) => pg.evaluate(([tpl, ent, last]) => {
     const all = window.__pierce('button-card').filter((x) => [].concat((x._config || {}).template || []).includes(tpl)
@@ -77,7 +77,7 @@ for (const [label, size] of [['Desktop', { width: 1440, height: 900 }], ['Handy'
     if (!b) return null; b.scrollIntoView({ block: 'center' }); const r = b.getBoundingClientRect(); return { x: r.x + r.width / 2, y: r.y + r.height / 2 };
   }, [tpl, ent, !!last]);
   const rowAt = (pred) => pg.evaluate((pred) => {
-    const e = window.casoraPopup.element; const vis = (x) => x && x.getBoundingClientRect().width > 0;
+    const e = window.hestaraPopup.element; const vis = (x) => x && x.getBoundingClientRect().width > 0;
     const R = window.__pierce('.lps-row[data-lps-tap]', e.shadowRoot).filter(vis).map((r) => { let d = null; try { d = JSON.parse(r.getAttribute('data-lps-tap')); } catch (err) { /* none */ } return { r, d }; });
     const it = R.find((x) => x.d && new Function('d', 'return ' + pred)(x.d));
     if (!it) return null; it.r.scrollIntoView({ block: 'center' });
@@ -87,16 +87,16 @@ for (const [label, size] of [['Desktop', { width: 1440, height: 900 }], ['Handy'
   // Taps a round button and reads the small menu it opens (texts, the marked row), then closes it.
   const moonMenu = async (word) => {
     const p = await pg.evaluate((word) => {
-      const e = window.casoraPopup.element;
+      const e = window.hestaraPopup.element;
       const m = window.__pierce('.hui-moon', e.shadowRoot).find((x) => x.getBoundingClientRect().width > 0 && (x.getAttribute('aria-label') || '').indexOf(word) === 0);
       if (!m) return null; const r = m.getBoundingClientRect(); return { x: r.x + r.width / 2, y: r.y + r.height / 2 };
     }, word);
     if (!p) return null;
     await tap(p); await pg.waitForTimeout(700);
-    const rows = await pg.evaluate(() => { const h = document.querySelector('[data-casora-moonmenu-pane]'); if (!h) return null;
+    const rows = await pg.evaluate(() => { const h = document.querySelector('[data-hestara-moonmenu-pane]'); if (!h) return null;
       return [...h.shadowRoot.querySelectorAll('.row')].map((r) => (r.classList.contains('on') ? '*' : '') + r.textContent.trim()); });
     // Close it with a tap beside it (on its veil), the popup stays open.
-    await pg.evaluate(() => { const h = document.querySelector('[data-casora-moonmenu-pane]'); const v = h && h.shadowRoot.querySelector('.veil'); if (v) v.click(); });
+    await pg.evaluate(() => { const h = document.querySelector('[data-hestara-moonmenu-pane]'); const v = h && h.shadowRoot.querySelector('.veil'); if (v) v.click(); });
     await pg.waitForTimeout(400);
     return rows;
   };
@@ -124,7 +124,7 @@ for (const [label, size] of [['Desktop', { width: 1440, height: 900 }], ['Handy'
 
   // a) The house: Home's light badge.
   await go(size.mobile ? dash.phone.url + '/home' : dash.url);
-  let at = await cardAt('casora_badge_light_group');
+  let at = await cardAt('hestara_badge_light_group');
   await need(label + ': Licht-Badge auf Zuhause', at);
   await tap(at, !size.mobile);
   let h = await until((x) => x.rows.length > 2);
@@ -142,7 +142,7 @@ for (const [label, size] of [['Desktop', { width: 1440, height: 900 }], ['Handy'
   await close();
 
   await go(size.mobile ? dash.phone.url + '/home' : dash.url);
-  at = await cardAt('casora_badge_light_group');
+  at = await cardAt('hestara_badge_light_group');
   await tap(at, !size.mobile);
   await until((x) => x.rows.length > 2);
   r = await rowAt(`d.a==='room' && d.name===${JSON.stringify(FL)}`);
@@ -157,7 +157,7 @@ for (const [label, size] of [['Desktop', { width: 1440, height: 900 }], ['Handy'
     const S = document.querySelector('home-assistant').hass.states;
     const b = window.__pierce('button-card').find((x) => { const e = (x._stateObj || {}).entity_id || '';
       return e.indexOf('light.') === 0 && Array.isArray(((S[e] || {}).attributes || {}).entity_id)
-        && x._config.tap_action && x._config.tap_action.casora_popup && x.getBoundingClientRect().width > 100
+        && x._config.tap_action && x._config.tap_action.hestara_popup && x.getBoundingClientRect().width > 100
         && ![].concat(x._config.template || []).some((t) => /badge|chip/.test(t)); });
     if (!b) return null; b.scrollIntoView({ block: 'center' }); const r = b.getBoundingClientRect();
     return { x: r.x + r.width / 2, y: r.y + r.height / 2 };
@@ -166,7 +166,7 @@ for (const [label, size] of [['Desktop', { width: 1440, height: 900 }], ['Handy'
     await tap(gt);
     h = await until((x) => x.rows.length > 1);
     // A room of this house listed by a group without existing members.
-    const bare = await pg.evaluate(() => { const c = window._casoraLightSoft.cur, S = document.querySelector('home-assistant').hass.states;
+    const bare = await pg.evaluate(() => { const c = window._hestaraLightSoft.cur, S = document.querySelector('home-assistant').hass.states;
       const r = c && c.rooms && c.rooms.find((x) => (x.lights || []).length === 1 && S[x.lights[0]]
         && Array.isArray(S[x.lights[0]].attributes.entity_id) && !S[x.lights[0]].attributes.entity_id.some((y) => S[y]));
       return r ? r.name : null; });
@@ -179,7 +179,7 @@ for (const [label, size] of [['Desktop', { width: 1440, height: 900 }], ['Handy'
       await check(`${label} Gruppen-Kachel → „${nm}“: Kopf „${nm} / Beleuchtung“, Zeilen der Lampen (keine Räume)`,
         h && h.back && h.eyebrow.toLowerCase() === nm.toLowerCase() && h.title === 'Beleuchtung' && !h.lbl.some((x) => /^Räume/.test(x))
         && (nm !== WZ || LAMPS.every((n) => names.includes(n))), h);
-      const bk = await pg.evaluate(() => { const b = window.casoraPopup.element._headerBack; if (!b || b.hidden) return null; const q = b.getBoundingClientRect(); return { x: q.x + q.width / 2, y: q.y + q.height / 2 }; });
+      const bk = await pg.evaluate(() => { const b = window.hestaraPopup.element._headerBack; if (!b || b.hidden) return null; const q = b.getBoundingClientRect(); return { x: q.x + q.width / 2, y: q.y + q.height / 2 }; });
       if (bk) { await tap(bk); await until((x) => !x.back); }
     }
     await close();
@@ -193,13 +193,13 @@ for (const [label, size] of [['Desktop', { width: 1440, height: 900 }], ['Handy'
       // The phone's room keys as its navigation lists them (r243).
       await pg.evaluate(([name, path]) => { const n = window.__pierce('*').find((e) => e._rooms && typeof e._items === 'function');
         const r = n && (n._rooms.find((x) => (x.label || x.name) === name) || n._rooms.find((x) => x.key === 'room_' + path));
-        if (r) window._casoraFilter.set(r.key); }, [name, path]);
+        if (r) window._hestaraFilter.set(r.key); }, [name, path]);
       await pg.waitForTimeout(3000);
     } else await go(dash.url + '/' + path);
   };
   // Finding 3 (owner, 03.11.2026): a room whose light group holds one lamp opens that lamp's page from its badge too.
   await roomPage(FL, 'flur');
-  at = await cardAt('casora_badge_light_group', null, size.mobile);
+  at = await cardAt('hestara_badge_light_group', null, size.mobile);
   if (at) { await tap(at, !size.mobile); h = await until((x) => /Deckenlampe/.test(x.title)); await judge('Raum-Badge mit einer Lampe', h, { eyebrow: FL, title: 'Deckenlampe', alone: true, sw: true }); await close(); }
   else await check(label + ': Licht-Badge im Flur', false);
   await roomPage(WZ, 'wohnzimmer');
@@ -215,7 +215,7 @@ for (const [label, size] of [['Desktop', { width: 1440, height: 900 }], ['Handy'
     await fakeStates(pg, FAKE, { sticky: true });
     await pg.waitForTimeout(1200);
   }
-  at = await cardAt('casora_badge_light_group', null, size.mobile);
+  at = await cardAt('hestara_badge_light_group', null, size.mobile);
   await need(label + ': Licht-Badge im Wohnzimmer', at);
   await tap(at, !size.mobile);
   h = await until((x) => x.rows.length >= 3);
@@ -232,13 +232,13 @@ for (const [label, size] of [['Desktop', { width: 1440, height: 900 }], ['Handy'
     await check(`${label} Raum → Lampe: Knopf „Effekte“ der Lampe`, h && h.moons.some((m) => /^Effekte/.test(m)), h && h.moons);
     // Esc with the menu open closes the menu, not the popup (review 03.11.2026).
     if (!size.mobile) {
-      const p0 = await pg.evaluate(() => { const e = window.casoraPopup.element;
+      const p0 = await pg.evaluate(() => { const e = window.hestaraPopup.element;
         const m = window.__pierce('.hui-moon', e.shadowRoot).find((x) => x.getBoundingClientRect().width > 0 && /^Effekte/.test(x.getAttribute('aria-label') || ''));
         if (!m) return null; const r = m.getBoundingClientRect(); return { x: r.x + r.width / 2, y: r.y + r.height / 2 }; });
       if (p0) {
         await tap(p0); await pg.waitForTimeout(600);
         await pg.keyboard.press('Escape'); await pg.waitForTimeout(700);
-        const st = await pg.evaluate(() => ({ menu: !!document.querySelector('[data-casora-moonmenu-pane]'), open: !!(window.casoraPopup.element && window.casoraPopup.element.hasAttribute('open')) }));
+        const st = await pg.evaluate(() => ({ menu: !!document.querySelector('[data-hestara-moonmenu-pane]'), open: !!(window.hestaraPopup.element && window.hestaraPopup.element.hasAttribute('open')) }));
         await check(`${label} Raum → Lampe: Esc schließt nur das Menü, das Popup bleibt`, !st.menu && st.open, st);
       }
     }
@@ -253,7 +253,7 @@ for (const [label, size] of [['Desktop', { width: 1440, height: 900 }], ['Handy'
     // (review 03.11.2026: „WOHNZIMMER / Wohnzimmer“).
     await go(dash.url + '/wohnzimmer');
     const tileOk = await pg.evaluate(([g, rn]) => {
-      const b = window.__pierce('button-card').find((x) => [].concat((x._config || {}).template || []).includes('casora_light')
+      const b = window.__pierce('button-card').find((x) => [].concat((x._config || {}).template || []).includes('hestara_light')
         && x._stateObj && x._stateObj.entity_id === g && x.getBoundingClientRect().width > 20);
       if (!b) return null;
       b.setConfig(Object.assign({}, b._config, { variables: Object.assign({}, b._config.variables || {}, { room_name: rn }) }));
@@ -262,7 +262,7 @@ for (const [label, size] of [['Desktop', { width: 1440, height: 900 }], ['Handy'
     }, [wzGroup, WZ]);
     if (tileOk) {
       await pg.waitForTimeout(1500);
-      const tp = await pg.evaluate((g) => { const b = window.__pierce('button-card').find((x) => [].concat((x._config || {}).template || []).includes('casora_light')
+      const tp = await pg.evaluate((g) => { const b = window.__pierce('button-card').find((x) => [].concat((x._config || {}).template || []).includes('hestara_light')
         && x._stateObj && x._stateObj.entity_id === g && (x._config.variables || {}).room_name && x.getBoundingClientRect().width > 20);
         if (!b) return null; b.scrollIntoView({ block: 'center' }); const r = b.getBoundingClientRect(); return { x: r.x + r.width / 2, y: r.y + r.height / 2, tpl: [].concat(b._config.template) }; }, wzGroup);
       await pg.waitForTimeout(500);
@@ -271,22 +271,22 @@ for (const [label, size] of [['Desktop', { width: 1440, height: 900 }], ['Handy'
       await close();
     } else await check(label + ': Licht-Kachel des Wohnzimmers', false);
     await go(dash.url + '/wohnzimmer');
-    at = await cardAt('casora_badge_light_group');
+    at = await cardAt('hestara_badge_light_group');
     await tap(at);
     await pg.waitForTimeout(1500);
-    at = await cardAt('casora_badge_light', L.steh);
+    at = await cardAt('hestara_badge_light', L.steh);
     if (at) { await tap(at); h = await until((x) => /Stehlampe/.test(x.title)); await judge('Lampen-Chip', h, { eyebrow: WZ, title: 'Stehlampe', alone: true, sw: true }); await close(); }
     else await check(label + ': Lampen-Chip Stehlampe sichtbar', false);
     await go(dash.url);
-    await fakeStates(pg, { ...FAKE, 'input_select.casora_expanded_row': { state: 'lights', attributes: {} } }, { sticky: true });
+    await fakeStates(pg, { ...FAKE, 'input_select.hestara_expanded_row': { state: 'lights', attributes: {} } }, { sticky: true });
     await pg.waitForTimeout(2000);
     // Home's row holds the rooms' chips (ten at most): the first one standing for a room's light group.
     const chip = await pg.evaluate((rooms) => {
-      const b = window.__pierce('button-card').find((x) => [].concat((x._config || {}).template || []).includes('casora_badge_light')
+      const b = window.__pierce('button-card').find((x) => [].concat((x._config || {}).template || []).includes('hestara_badge_light')
         && x._stateObj && rooms[x._stateObj.entity_id] && x.getBoundingClientRect().width > 20 && getComputedStyle(x).display !== 'none');
       if (!b) return null; b.scrollIntoView({ block: 'center', inline: 'center' }); const r = b.getBoundingClientRect();
       return { x: r.x + r.width / 2, y: r.y + r.height / 2, room: rooms[b._stateObj.entity_id] };
-    }, Object.fromEntries(dash.config.views.filter((v) => ((v.cards || [])[0] || {}).template === 'casora_room' && v.path !== 'home'
+    }, Object.fromEntries(dash.config.views.filter((v) => ((v.cards || [])[0] || {}).template === 'hestara_room' && v.path !== 'home'
       && (v.cards[0].variables || {}).light_entity_1).map((v) => [v.cards[0].variables.light_entity_1, v.cards[0].name])));
     if (chip) { await tap(chip); h = await until((x) => x.rows.length >= 1); await judge('Raum-Chip auf Zuhause', h, { eyebrow: chip.room, title: 'Beleuchtung' }); await close(); }
     else await check(label + ': Raum-Chip auf Zuhause sichtbar', false);
@@ -298,18 +298,18 @@ for (const [label, size] of [['Desktop', { width: 1440, height: 900 }], ['Handy'
 }
 // English (review 03.11.2026): the head and the heading the light module writes in German are translated.
 {
-  const { page: pg } = await open({ width: 1440, height: 900, dark: false, theme: 'Casora', locale: 'en-US' });
+  const { page: pg } = await open({ width: 1440, height: 900, dark: false, theme: 'Hestara', locale: 'en-US' });
   usePage(pg);
   await pg.addInitScript(() => { try { localStorage.setItem('selectedLanguage', '"en"'); } catch (e) { /* none */ } });
   await dashboard(pg, dash.url, 2);
   await fakeStates(pg, FAKE, { sticky: true });
   await pg.waitForTimeout(1200);
-  const at = await pg.evaluate(() => { const b = window.__pierce('button-card').find((x) => [].concat((x._config || {}).template || []).includes('casora_badge_light_group') && x.getBoundingClientRect().width > 20);
+  const at = await pg.evaluate(() => { const b = window.__pierce('button-card').find((x) => [].concat((x._config || {}).template || []).includes('hestara_badge_light_group') && x.getBoundingClientRect().width > 20);
     if (!b) return null; const r = b.getBoundingClientRect(); return { x: r.x + r.width / 2, y: r.y + r.height / 2 }; });
   await need('English: light badge on Home', at);
   await pg.mouse.move(at.x, at.y); await pg.mouse.down(); await pg.waitForTimeout(900); await pg.mouse.up();
   await pg.waitForTimeout(3000);
-  const en = await pg.evaluate(() => { const e = window.casoraPopup.element; if (!e) return null;
+  const en = await pg.evaluate(() => { const e = window.hestaraPopup.element; if (!e) return null;
     const lbl = window.__pierce('.lps-lbl', e.shadowRoot).filter((x) => x.getBoundingClientRect().width > 0).map((x) => x.textContent.trim());
     return { lang: (document.querySelector('home-assistant').hass.locale || {}).language, eyebrow: e._headerEyebrow.textContent.trim(), title: e._headerTitle.textContent.replace(/\u200B/g, '').trim(), lbl }; });
   await check('English: head „Home / Lighting“, heading „Rooms · n of m lamps on“', en && en.eyebrow === 'Home' && en.title === 'Lighting'

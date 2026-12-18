@@ -15,7 +15,7 @@ import sys
 ROOT = os.path.dirname(os.path.dirname(os.path.dirname(os.path.abspath(__file__))))
 sys.path.insert(0, ROOT)
 
-from custom_components.casora import charging  # noqa: E402
+from custom_components.hestara import charging  # noqa: E402
 
 fails = []
 

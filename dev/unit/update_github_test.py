@@ -1,8 +1,8 @@
-"""Casora ↔ öffentliche GitHub-API (update_source.py, update.py, updates.py) ohne HA-Kern.
+"""Hestara ↔ öffentliche GitHub-API (update_source.py, update.py, updates.py) ohne HA-Kern.
 
   uv run --python 3.14 --with homeassistant python dev/unit/update_github_test.py
 
-Ein aiohttp-Testserver spielt GitHubs REST-API (/repos/OWNER/casora/…); Casora bekommt
+Ein aiohttp-Testserver spielt GitHubs REST-API (/repos/OWNER/hestara/…); Hestara bekommt
 eine Session dorthin untergeschoben. Geprüft: anonym (kein Authorization, aber User-Agent),
 Release-Liste, ETag → 304 ohne neuen Inhalt, Update-Entität (nur prüfen und melden, lädt
 nichts herunter), Studio-Liste,
@@ -28,8 +28,8 @@ sys.path.insert(0, ROOT)
 from aiohttp import web  # noqa: E402
 import aiohttp  # noqa: E402
 
-from custom_components.casora import update, update_source, updates  # noqa: E402
-from custom_components.casora.release_notes import latest_casora  # noqa: E402
+from custom_components.hestara import update, update_source, updates  # noqa: E402
+from custom_components.hestara.release_notes import latest_hestara  # noqa: E402
 
 fails: list[str] = []
 
@@ -44,19 +44,19 @@ PKG_GOOD = json.dumps({"id": "karten-2026-10-01", "format": 1, "items": []}).enc
 PKG_BAD = json.dumps({"id": "karten-2026-10-02", "format": 1, "items": []}).encode()
 RELEASES = [
     {"tag_name": "karten-2026-10-02", "draft": False, "prerelease": False, "body": "",
-     "html_url": "https://github.com/OWNER/casora/releases/tag/karten-2026-10-02",
+     "html_url": "https://github.com/OWNER/hestara/releases/tag/karten-2026-10-02",
      "assets": [{"id": 12, "name": "karten-2026-10-02.json", "size": len(PKG_BAD), "updated_at": "b",
                  "digest": "sha256:" + "0" * 64}]},
     {"tag_name": "karten-2026-10-01", "draft": False, "prerelease": False, "body": "",
-     "html_url": "https://github.com/OWNER/casora/releases/tag/karten-2026-10-01",
+     "html_url": "https://github.com/OWNER/hestara/releases/tag/karten-2026-10-01",
      "assets": [{"id": 11, "name": "karten-2026-10-01.json", "size": len(PKG_GOOD), "updated_at": "a",
                  "digest": "sha256:" + hashlib.sha256(PKG_GOOD).hexdigest()}]},
     {"tag_name": "karten-leer", "draft": False, "prerelease": False, "body": "", "assets": []},
     {"tag_name": "v99.0.1", "draft": False, "prerelease": False, "body": "- **New:** public\n\n<details><summary>Deutsch</summary>\n\n- **Neu:** öffentlich\n\n</details>\n",
-     "published_at": "2026-10-03T00:00:00Z", "html_url": "https://github.com/OWNER/casora/releases/tag/v99.0.1",
+     "published_at": "2026-10-03T00:00:00Z", "html_url": "https://github.com/OWNER/hestara/releases/tag/v99.0.1",
      "assets": []},
     {"tag_name": "v0.5.0", "draft": False, "prerelease": False, "body": "", "published_at": "2026-09-29T00:00:00Z",
-     "html_url": "https://github.com/OWNER/casora/releases/tag/v0.5.0", "assets": []},
+     "html_url": "https://github.com/OWNER/hestara/releases/tag/v0.5.0", "assets": []},
 ]
 ETAG = '"rel-1"'
 
@@ -109,7 +109,7 @@ class Records(logging.Handler):
 
 async def main():
     app = web.Application()
-    app.router.add_get("/repos/OWNER/casora/releases", gh_releases)
+    app.router.add_get("/repos/OWNER/hestara/releases", gh_releases)
     runner = web.AppRunner(app)
     await runner.setup()
     site = web.TCPSite(runner, "127.0.0.1", 0)
@@ -118,20 +118,20 @@ async def main():
 
     session = aiohttp.ClientSession()
     update_source.async_get_clientsession = lambda hass: session
-    update_source.GITHUB_API = f"http://127.0.0.1:{port}/repos/OWNER/casora"
+    update_source.GITHUB_API = f"http://127.0.0.1:{port}/repos/OWNER/hestara"
     tmp = tempfile.mkdtemp()
     hass = Hass(tmp)
     log = Records()
-    logging.getLogger("custom_components.casora").addHandler(log)
-    logging.getLogger("custom_components.casora").setLevel(logging.DEBUG)
+    logging.getLogger("custom_components.hestara").addHandler(log)
+    logging.getLogger("custom_components.hestara").setLevel(logging.DEBUG)
     try:
         # ── Erfolg: Releases, anonym ─────────────────────────────────────
         rels = await update_source.fetch_releases(hass)
         check("Releases in GitHub-Form", [r["tag_name"] for r in rels][:4] == ["karten-2026-10-02", "karten-2026-10-01",
                                                                              "karten-leer", "v99.0.1"])
-        check("latest_casora = v99.0.1 (Karten-Releases zählen nicht)", (latest_casora(rels) or {}).get("tag_name") == "v99.0.1")
+        check("latest_hestara = v99.0.1 (Karten-Releases zählen nicht)", (latest_hestara(rels) or {}).get("tag_name") == "v99.0.1")
         check("anonym: kein Authorization", all(s["auth"] is None for s in SEEN), repr(SEEN[-1]))
-        check("User-Agent Casora/<Version>", SEEN[-1]["ua"] == f"Casora/{update.VERSION}", SEEN[-1]["ua"])
+        check("User-Agent Hestara/<Version>", SEEN[-1]["ua"] == f"Hestara/{update.VERSION}", SEEN[-1]["ua"])
         n = len(SEEN)
         rels2 = await update_source.fetch_releases(hass)
         check("ETag: zweiter Abruf fragt mit If-None-Match, 304 → gleicher Inhalt",
@@ -148,11 +148,11 @@ async def main():
               and items_de[0]["notes_lang"] == "de", repr(items_de[0]["notes_md"]))
 
         # ── Update-Entität: prüfen und melden ───────────────────────────
-        ent = update.CasoraUpdate(hass, SimpleNamespace(entry_id="e1", options={}))
+        ent = update.HestaraUpdate(hass, SimpleNamespace(entry_id="e1", options={}))
         ent.async_write_ha_state = lambda: None
         await ent.async_update()
         check("Entität: neueste Version 99.0.1 mit Link", ent.latest_version == "99.0.1"
-              and str(ent.release_url).endswith("/v99.0.1") and hass.data["casora"][update.DATA_LAST_ERROR] is None,
+              and str(ent.release_url).endswith("/v99.0.1") and hass.data["hestara"][update.DATA_LAST_ERROR] is None,
               f"{ent.latest_version} {ent.release_url}")
         check("Entität englisch: Kurzfassung und Hinweise ohne Deutsch-Block",
               ent.release_summary == "New" and "Neu" not in (await ent.async_release_notes() or ""),
@@ -174,9 +174,9 @@ async def main():
         check("404: fetch_releases → []", await update_source.fetch_releases(hass404) == [])
         items, err = await updates._remote(hass404, force=True)
         check("404: Studio ohne Fehler", err is None and items == [], repr((items, err)))
-        ent404 = update.CasoraUpdate(hass404, SimpleNamespace(entry_id="e4", options={}))
+        ent404 = update.HestaraUpdate(hass404, SimpleNamespace(entry_id="e4", options={}))
         await ent404.async_update()
-        check("404: Entität ohne Fehler, nichts Neues", hass404.data["casora"][update.DATA_LAST_ERROR] is None
+        check("404: Entität ohne Fehler, nichts Neues", hass404.data["hestara"][update.DATA_LAST_ERROR] is None
               and ent404.latest_version == ent404.installed_version)
         loud = [r for r in log.items if r.levelno >= logging.WARNING]
         check("404: keine Warnung/Fehler im Log", not loud, repr([r.getMessage() for r in loud]))
@@ -190,20 +190,20 @@ async def main():
             check("403-Limit → rate_limited", False)
         except update_source.UpdateSourceError as err:
             check("403-Limit → rate_limited", err.code == "rate_limited", err.code)
-        paused = hrl.data["casora"].get(update_source._PAUSE, 0)
+        paused = hrl.data["hestara"].get(update_source._PAUSE, 0)
         check("403-Limit: Pause bis X-RateLimit-Reset", 500 < paused - time.time() <= 600, paused - time.time())
         n = len(SEEN)
-        entrl = update.CasoraUpdate(hrl, SimpleNamespace(entry_id="e5", options={}))
+        entrl = update.HestaraUpdate(hrl, SimpleNamespace(entry_id="e5", options={}))
         await entrl.async_update()
         items, err = await updates._remote(hrl, force=True)
         check("403-Limit: während der Pause keine Anfrage", len(SEEN) == n, len(SEEN) - n)
-        check("403-Limit: Entität meldet rate_limited", hrl.data["casora"][update.DATA_LAST_ERROR] == "rate_limited")
+        check("403-Limit: Entität meldet rate_limited", hrl.data["hestara"][update.DATA_LAST_ERROR] == "rate_limited")
         check("403-Limit: Studio meldet rate_limited", err == "rate_limited")
         loud = [r for r in log.items if r.levelno >= logging.WARNING]
         check("403-Limit: keine Warnung/Fehler im Log", not loud, repr([r.getMessage() for r in loud]))
-        hrl.data["casora"][update_source._PAUSE] = 0  # Freigabe erreicht
+        hrl.data["hestara"][update_source._PAUSE] = 0  # Freigabe erreicht
         MODE["now"] = "ok"
-        check("nach der Freigabe wieder Abrufe", (latest_casora(await update_source.fetch_releases(hrl)) or {}).get("tag_name")
+        check("nach der Freigabe wieder Abrufe", (latest_hestara(await update_source.fetch_releases(hrl)) or {}).get("tag_name")
               == "v99.0.1")
 
         # ── 429 mit Retry-After, 403 ohne Limit ──────────────────────────
@@ -214,7 +214,7 @@ async def main():
             check("429 → rate_limited", False)
         except update_source.UpdateSourceError as err:
             check("429 → rate_limited", err.code == "rate_limited")
-        check("429: Pause aus Retry-After", 100 < h429.data["casora"][update_source._PAUSE] - time.time() <= 120)
+        check("429: Pause aus Retry-After", 100 < h429.data["hestara"][update_source._PAUSE] - time.time() <= 120)
         MODE["now"] = "403plain"
         h403 = Hass(tempfile.mkdtemp())
         try:
@@ -222,10 +222,10 @@ async def main():
             check("403 ohne Limit → forbidden, keine Pause", False)
         except update_source.UpdateSourceError as err:
             check("403 ohne Limit → forbidden, keine Pause", err.code == "forbidden"
-                  and not h403.data["casora"].get(update_source._PAUSE))
+                  and not h403.data["hestara"].get(update_source._PAUSE))
         MODE["now"] = "ok"
 
-        # ── HACS verwaltet Casora → keine eigene Update-Entität ──────────
+        # ── HACS verwaltet Hestara → keine eigene Update-Entität ──────────
         # HACS keys the repository's device and update entity by the GitHub id (public registries,
         # no HACS storage file read).
         devices, entities = set(), {}
@@ -239,15 +239,15 @@ async def main():
             hh = Hass(tempfile.mkdtemp())
             added = []
             await update.async_setup_entry(hh, SimpleNamespace(entry_id="e6", options={}), lambda ents, **k: added.extend(ents))
-            check("ohne HACS: eigene Update-Entität", len(added) == 1 and hh.data["casora"][update.DATA_HACS] is False)
+            check("ohne HACS: eigene Update-Entität", len(added) == 1 and hh.data["hestara"][update.DATA_HACS] is False)
             devices.add(("hacs", "123"))  # another repository
             check("anderes HACS-Paket → selbst prüfen", update.hacs_repo_id(hh) is None)
             devices.add(("hacs", update.UPDATE_REPO_ID))
             added.clear()
             await update.async_setup_entry(hh, SimpleNamespace(entry_id="e6", options={}), lambda ents, **k: added.extend(ents))
-            check("mit HACS (Gerät): keine zweite Update-Entität", added == [] and hh.data["casora"][update.DATA_HACS] is True)
+            check("mit HACS (Gerät): keine zweite Update-Entität", added == [] and hh.data["hestara"][update.DATA_HACS] is True)
             devices.clear()
-            entities[("update", "hacs", update.UPDATE_REPO_ID)] = "update.casora_update"
+            entities[("update", "hacs", update.UPDATE_REPO_ID)] = "update.hestara_update"
             check("mit HACS (nur Update-Entität) erkannt", update.hacs_repo_id(hh) == update.UPDATE_REPO_ID)
             check("keine HACS-Datei gelesen", not os.path.exists(hh.config.path(".storage")))
         finally:

@@ -28,7 +28,7 @@
  },
  "expect": {
   "studio_main": {
-   "casora_chart": ["sensor.heimserver_prozessorauslastung", "sensor.heimserver_prozessortemperatur"]
+   "hestara_chart": ["sensor.heimserver_prozessorauslastung", "sensor.heimserver_prozessortemperatur"]
   }
  }
 }

@@ -2,7 +2,7 @@
 // entities out of its device lists, so the pet tile's "Pet" field stayed empty, a new pet tile found no tracker and
 // "What should go on the dashboard?" offered no pet. For device_trackers the category says nothing: they are offered
 // again (pet field, person badge field, new tile, device list, AI helper) and a tap opens their device page again
-// (casoraRoute); other config/diagnostic entities (identify button, router LED switch or light) stay out where they
+// (hestaraRoute); other config/diagnostic entities (identify button, router LED switch or light) stay out where they
 // did before and still open the measure page.
 //   node dev/unit/diagnostic_trackers.mjs
 import fs from 'node:fs';
@@ -27,21 +27,21 @@ globalThis.innerWidth = 1400;
 globalThis.innerHeight = 900;
 Object.defineProperty(globalThis, 'localStorage', { value: { getItem: () => null, setItem: noop, removeItem: noop }, configurable: true });
 globalThis.customElements = { get: () => Panel, define: (n, c) => { Panel = c; }, whenDefined: () => new Promise(noop) };
-const fix = (s) => s.replace(/import\.meta\.url/g, '"http://x/casora-panel.js?v=0"');
+const fix = (s) => s.replace(/import\.meta\.url/g, '"http://x/hestara-panel.js?v=0"');
 const info = console.info;
 console.info = noop;
 globalThis.document = stub();
-new Function(fix(read('custom_components/casora/panel/casora-panel-types.js')))();
-new Function(fix(read('custom_components/casora/panel/casora-panel.js')))();
+new Function(fix(read('custom_components/hestara/panel/hestara-panel-types.js')))();
+new Function(fix(read('custom_components/hestara/panel/hestara-panel.js')))();
 assert.ok(Panel, 'panel class');
 // The device list ("What should go on the dashboard?") extends the panel once it is defined.
 globalThis.customElements.whenDefined = () => Promise.resolve();
-new Function(fix(read('custom_components/casora/panel/casora-panel-b-ux.js')))();
+new Function(fix(read('custom_components/hestara/panel/hestara-panel-b-ux.js')))();
 await new Promise((r) => setImmediate(r));
 console.info = info;
 const P = Panel.prototype;
 assert.equal(typeof P._uxDevices, 'function', 'device list loaded');
-const I = window.__casoraPanelInternals;
+const I = window.__hestaraPanelInternals;
 assert.equal(typeof I.listCategory, 'function', 'shared helper exported');
 
 // Minimal DOM for the AI helper row.
@@ -95,7 +95,7 @@ const states = {
   'ai_task.helper': st('ai_task.helper', 'unknown', {}),
 };
 const hass = { states, entities, devices, areas: {}, language: 'en' };
-window.casoraCommunityOn = new Set(['casora_pet']);
+window.hestaraCommunityOn = new Set(['hestara_pet']);
 const room = { path: 'living', name: 'Living', tiles: [], variables: {} };
 const panel = () => {
   const p = Object.create(P);
@@ -104,7 +104,7 @@ const panel = () => {
   p._room = 1;
   return p;
 };
-const pet = I.TILE_TYPES.find((t) => t.id === 'casora_pet');
+const pet = I.TILE_TYPES.find((t) => t.id === 'hestara_pet');
 const light = I.TILE_TYPES.find((t) => t.id === 'light');
 assert.ok(pet && light, 'tile types');
 
@@ -152,7 +152,7 @@ assert.ok(pet && light, 'tile types');
   const p = panel();
   const list = p._uxDevices();
   const of = (id) => list.find((x) => x.entity === id) || null;
-  assert.deepEqual([A, B].map((id) => of(id) && [of(id).type, of(id).name]), [['casora_pet', 'Pet A'], ['casora_pet', 'Pet B']],
+  assert.deepEqual([A, B].map((id) => of(id) && [of(id).type, of(id).name]), [['hestara_pet', 'Pet A'], ['hestara_pet', 'Pet B']],
     'both pets offered as pet trackers');
   assert.equal(of(PHONE), null, 'a phone is no pet');
   assert.ok(of(LIGHT) && of(PLUG), 'plain devices offered');
@@ -167,7 +167,7 @@ assert.ok(pet && light, 'tile types');
   p._hass = { ...hass, callWS: async (msg) => { sent = msg; return { response: { data: {} } }; } };
   const body = mk('div');
   // A tile without a device: the AI looks for the main entity among the type's domains.
-  window.casoraTileExtras(p, { type: { ...pet, domains: ['device_tracker', 'button'] }, tile: { entity: '', name: '' }, body });
+  window.hestaraTileExtras(p, { type: { ...pet, domains: ['device_tracker', 'button'] }, tile: { entity: '', name: '' }, body });
   const btn = body.children[0].children[1];
   assert.equal(btn.tagName, 'BUTTON');
   await btn.onclick();
@@ -183,12 +183,12 @@ assert.ok(pet && light, 'tile types');
 // ── Tapping a tracker (phone row in the person popup): device page, not measure page ──
 {
   globalThis.document = { querySelector: (q) => (q === 'home-assistant' ? { hass } : null), addEventListener: noop };
-  new Function(read('custom_components/casora/scripts/local/18-ziele.js'))();
-  const Z = window._casoraZiele;
+  new Function(read('custom_components/hestara/scripts/local/18-ziele.js'))();
+  const Z = window._hestaraZiele;
   let opened = null;
   Z.openMeasure = () => { opened = 'measure'; return true; };
   Z.openDevice = () => { opened = 'device'; return true; };
-  const route = (id) => { opened = null; window.casoraRoute(id, {}); return opened; };
+  const route = (id) => { opened = null; window.hestaraRoute(id, {}); return opened; };
   assert.equal(route(PHONE), 'device', 'diagnostic phone tracker opens its device page');
   assert.equal(route(A), 'device', 'diagnostic pet tracker opens its device page');
   assert.equal(route(IDENT), 'measure', 'config button keeps the measure page');

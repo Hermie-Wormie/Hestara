@@ -1,11 +1,11 @@
-// @deckt: custom_components/casora/scripts/casora-core.js#_casoraNotify,collect,rowsKey
+// @deckt: custom_components/hestara/scripts/hestara-core.js#_hestaraNotify,collect,rowsKey
 // The bell drawer is open with rows already in it. A plain lock event that a collect finds afterwards
 // must reach the open drawer at once, not only after the drawer is closed and opened again.
 import assert from 'node:assert/strict';
 import fs from 'node:fs';
 
-const core = fs.readFileSync(new URL('../../custom_components/casora/scripts/casora-core.js', import.meta.url), 'utf8');
-const start = core.indexOf('(function () {\n  if (window._casoraNotify) return;');
+const core = fs.readFileSync(new URL('../../custom_components/hestara/scripts/hestara-core.js', import.meta.url), 'utf8');
+const start = core.indexOf('(function () {\n  if (window._hestaraNotify) return;');
 const mod = core.slice(start, core.indexOf('\n})();', start) + 6);
 const known = 'lock.test_door';
 const garage = 'lock.test_garage';
@@ -56,9 +56,9 @@ const element = () => {
 globalThis.window = globalThis;
 window.innerWidth = 1200;
 window.innerHeight = 800;
-window.CASORA_SETTINGS = { cameras: [] };
-window.casoraSecurityIcon = () => 'lock';
-window.casoraMenuGlass = new Proxy({ dropTop: () => 0 }, { get: (target, key) => (key in target ? target[key] : () => 0) });
+window.HESTARA_SETTINGS = { cameras: [] };
+window.hestaraSecurityIcon = () => 'lock';
+window.hestaraMenuGlass = new Proxy({ dropTop: () => 0 }, { get: (target, key) => (key in target ? target[key] : () => 0) });
 globalThis.localStorage = { getItem: () => null, setItem() {}, removeItem() {} };
 globalThis.document = new Proxy({
   readyState: 'complete', hidden: false, documentElement: element(), body: element(),
@@ -75,7 +75,7 @@ globalThis.CustomEvent = class { constructor(type, init) { this.type = type; thi
 globalThis.Event = class { constructor(type) { this.type = type; } };
 new Function(mod)();
 
-const notify = window._casoraNotify;
+const notify = window._hestaraNotify;
 assert.deepEqual((await notify.refresh()).map(row => row.label), ['Test Door entriegelt'], 'the known lock row is there before the drawer opens');
 
 // The drawer is open. Then a plain lock event happens; the collect that it starts finds the new row.

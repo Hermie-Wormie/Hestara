@@ -21,7 +21,7 @@ warnings.simplefilter("ignore")
 ROOT = os.path.dirname(os.path.dirname(os.path.dirname(os.path.abspath(__file__))))
 sys.path.insert(0, ROOT)
 
-from custom_components.casora.vacuum_rooms import (  # noqa: E402
+from custom_components.hestara.vacuum_rooms import (  # noqa: E402
     QUIET_S, RoomCleanTracker, as_list, mapped_areas, prune, targets,
 )
 

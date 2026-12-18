@@ -1,7 +1,7 @@
 // Studio-Einstellung „Halten auf Kacheln“ (Halten-Menü 22-halten.js).   node dev/unit/halten_einstellung.mjs
 // - Studio › Bedienung › Kacheln: hold_mode ('' = Schnellmenü, popup, ha) dashboardweit, Rundlauf ohne Warnung.
-// - casora_mobile_bg erklärt hold_mode → das Studio spiegelt den Wert ans Handy (mobileTargetsFor).
-// - casora-core.js setzt window._casoraHoldMode ('menu' | 'popup' | 'ha') aus Raumkarte bzw. casora_mobile_bg.
+// - hestara_mobile_bg erklärt hold_mode → das Studio spiegelt den Wert ans Handy (mobileTargetsFor).
+// - hestara-core.js setzt window._hestaraHoldMode ('menu' | 'popup' | 'ha') aus Raumkarte bzw. hestara_mobile_bg.
 // - Kachel-Inspektor: „Halten“ je Kachel (variables.hold_mode, leer = „Wie Dashboard (…)“ mit dem Dashboard-Wert),
 //   in der Gruppe „Sichtbarkeit, Rückfrage & Halten“, mit Abstand zum Hinweis darüber.
 // - „Kachel bearbeiten“ (?tile=): findet auch Kacheln in Hüllen und lässt die Vorschau dorthin blättern.
@@ -9,8 +9,8 @@ import fs from 'node:fs';
 import assert from 'node:assert/strict';
 
 const read = (p) => fs.readFileSync(new URL('../../' + p, import.meta.url), 'utf8');
-const dir = new URL('../../custom_components/casora/panel/', import.meta.url);
-const fix = (s) => s.replace(/import\.meta\.url/g, '"http://x/casora-panel.js?v=0"');
+const dir = new URL('../../custom_components/hestara/panel/', import.meta.url);
+const fix = (s) => s.replace(/import\.meta\.url/g, '"http://x/hestara-panel.js?v=0"');
 const noop = () => {};
 const stub = () => new Proxy(function () {}, { get: (t, k) => (k === Symbol.toPrimitive ? () => '' : stub()), apply: () => stub(), construct: () => stub() });
 globalThis.window = { addEventListener: noop, location: { pathname: '/' }, matchMedia: () => ({ matches: false, addEventListener: noop }) };
@@ -20,11 +20,11 @@ globalThis.document = stub();
 globalThis.localStorage = { getItem: () => null, setItem: noop };
 const log = console.info;
 console.info = noop;
-new Function(fix(fs.readFileSync(new URL('casora-panel-types.js', dir), 'utf8')))();
-const src = read('custom_components/casora/panel/casora-panel.js');
+new Function(fix(fs.readFileSync(new URL('hestara-panel-types.js', dir), 'utf8')))();
+const src = read('custom_components/hestara/panel/hestara-panel.js');
 new Function(fix(src))();
 console.info = log;
-const I = window.__casoraPanelInternals;
+const I = window.__hestaraPanelInternals;
 const clone = (x) => JSON.parse(JSON.stringify(x));
 
 // ── Studio: Feld unter Bedienung › Kacheln ───────────────────────────────────────
@@ -44,16 +44,16 @@ assert.ok(/under Visibility, ask first & hold\.$/.test(f.hint), 'Hinweis nennt d
 const view = (path, name, vars, tiles) => ({
   type: 'custom:grid-layout', title: name, path, layout: { grid: 1 },
   cards: [
-    { type: 'custom:button-card', template: 'casora_room', name, variables: vars },
-    { type: 'vertical-stack', cards: [{ type: 'custom:casora-nav', routes: [{ url: '/casora-test/home', label: 'Home' }] }] },
-    { type: 'custom:casora-smart-row', cards: tiles || [] },
+    { type: 'custom:button-card', template: 'hestara_room', name, variables: vars },
+    { type: 'vertical-stack', cards: [{ type: 'custom:hestara-nav', routes: [{ url: '/hestara-test/home', label: 'Home' }] }] },
+    { type: 'custom:hestara-smart-row', cards: tiles || [] },
   ],
 });
 const cfg = { views: [
-  view('home', 'Home', { image: 'home-demo', casora_ui_managed: true, hold_mode: 'popup' },
-    [{ type: 'custom:button-card', template: 'casora_light', entity: 'light.beispiel', variables: { hold_mode: 'ha' } }]),
+  view('home', 'Home', { image: 'home-demo', hestara_ui_managed: true, hold_mode: 'popup' },
+    [{ type: 'custom:button-card', template: 'hestara_light', entity: 'light.beispiel', variables: { hold_mode: 'ha' } }]),
   view('kueche', 'Küche', { image: 'kueche-demo', hold_mode: 'popup' },
-    [{ type: 'custom:button-card', template: 'casora_cover', entity: 'cover.beispiel' }]),
+    [{ type: 'custom:button-card', template: 'hestara_cover', entity: 'cover.beispiel' }]),
 ] };
 {
   const ex = I.extractAny(clone(cfg));
@@ -66,21 +66,21 @@ const cfg = { views: [
   assert.deepEqual(again.warnings || [], [], 'keine Warnung nach dem Speichern');
 }
 
-// ── Handy: casora_mobile_bg erklärt hold_mode (Spiegeln beim Bearbeiten und Speichern) ────
-const T = JSON.parse(read('dashboards/casora/button_card_templates.json'));
-const B = JSON.parse(read('custom_components/casora/panel/casora-templates.json')).templates;
+// ── Handy: hestara_mobile_bg erklärt hold_mode (Spiegeln beim Bearbeiten und Speichern) ────
+const T = JSON.parse(read('dashboards/hestara/button_card_templates.json'));
+const B = JSON.parse(read('custom_components/hestara/panel/hestara-templates.json')).templates;
 const m = /^function mobileTargetsFor\(/m.exec(src);
 const mobileTargetsFor = new Function(src.slice(m.index, src.indexOf('\n}', m.index) + 2) + '\nreturn mobileTargetsFor;')();
 for (const [name, tpl] of [['Quelle', T], ['Paket', B]]) {
-  assert.ok(mobileTargetsFor('hold_mode', tpl).includes('casora_mobile_bg'), name + ': hold_mode geht ans Handy');
-  assert.ok(Object.prototype.hasOwnProperty.call(tpl.casora_room.variables, 'hold_mode'), name + ': casora_room erklärt hold_mode');
+  assert.ok(mobileTargetsFor('hold_mode', tpl).includes('hestara_mobile_bg'), name + ': hold_mode geht ans Handy');
+  assert.ok(Object.prototype.hasOwnProperty.call(tpl.hestara_room.variables, 'hold_mode'), name + ': hestara_room erklärt hold_mode');
 }
 
-// ── casora-core: window._casoraHoldMode ────────────────────────────────────────
+// ── hestara-core: window._hestaraHoldMode ────────────────────────────────────────
 {
-  const core = read('custom_components/casora/scripts/casora-core.js');
-  const start = core.indexOf('(function () {\n  if (window._casoraHoldWatch) return;');
-  assert.ok(start > 0, 'Block in casora-core.js');
+  const core = read('custom_components/hestara/scripts/hestara-core.js');
+  const start = core.indexOf('(function () {\n  if (window._hestaraHoldWatch) return;');
+  assert.ok(start > 0, 'Block in hestara-core.js');
   const block = core.slice(start, core.indexOf('})();\n', start) + 6);
   const listeners = {};
   const w = { addEventListener: (t, fn) => { (listeners[t] = listeners[t] || []).push(fn); } };
@@ -88,37 +88,37 @@ for (const [name, tpl] of [['Quelle', T], ['Paket', B]]) {
   const root = { isConnected: true, get lovelace() { return { config }; } };
   const doc = { querySelector: (s) => (s === 'hui-root' ? root : null), querySelectorAll: () => [] };
   new Function('window', 'document', 'setTimeout', block)(w, doc, noop);
-  assert.equal(w._casoraHoldMode, 'menu', 'Standard: Schnellmenü');
-  const of = w._casoraHoldModeOf;
+  assert.equal(w._hestaraHoldMode, 'menu', 'Standard: Schnellmenü');
+  const of = w._hestaraHoldModeOf;
   assert.equal(of(cfg), 'popup', 'Desktop: Raumkarte');
   assert.equal(of({ views: [view('home', 'Home', {})] }), 'menu', 'nichts gesetzt');
   assert.equal(of({ views: [view('home', 'Home', { hold_mode: 'quatsch' })] }), 'menu', 'Unbekanntes = Schnellmenü');
-  const phone = { button_card_templates: { casora_mobile_bg: { variables: { hold_mode: null } } }, views: [{ path: 'home', cards: [
-    { type: 'custom:layout-card', cards: [{ type: 'custom:button-card', template: 'casora_mobile_bg', variables: { image: 'home-demo', hold_mode: 'ha' } }] },
-    { type: 'custom:casora-smart-row', cards: [{ type: 'custom:button-card', template: 'casora_light', entity: 'light.beispiel', variables: { hold_mode: 'popup' } }] },
+  const phone = { button_card_templates: { hestara_mobile_bg: { variables: { hold_mode: null } } }, views: [{ path: 'home', cards: [
+    { type: 'custom:layout-card', cards: [{ type: 'custom:button-card', template: 'hestara_mobile_bg', variables: { image: 'home-demo', hold_mode: 'ha' } }] },
+    { type: 'custom:hestara-smart-row', cards: [{ type: 'custom:button-card', template: 'hestara_light', entity: 'light.beispiel', variables: { hold_mode: 'popup' } }] },
   ] }] };
-  assert.equal(of(phone), 'ha', 'Handy: casora_mobile_bg (auch verschachtelt), nicht die Kachel');
-  assert.equal(of({ views: [{ cards: [{ type: 'custom:button-card', template: 'casora_mobile_bg' }] }] }), 'menu', 'Handy ohne Wert');
+  assert.equal(of(phone), 'ha', 'Handy: hestara_mobile_bg (auch verschachtelt), nicht die Kachel');
+  assert.equal(of({ views: [{ cards: [{ type: 'custom:button-card', template: 'hestara_mobile_bg' }] }] }), 'menu', 'Handy ohne Wert');
   // Vor jedem Drücken neu gelesen (ein Halten folgt immer einem pointerdown).
   config = cfg;
   listeners.pointerdown.forEach((fn) => fn());
-  assert.equal(w._casoraHoldMode, 'popup');
+  assert.equal(w._hestaraHoldMode, 'popup');
   config = phone;
   listeners.keydown.forEach((fn) => fn());
-  assert.equal(w._casoraHoldMode, 'ha', 'auch vor einer Taste (Kontextmenü-Taste)');
+  assert.equal(w._hestaraHoldMode, 'ha', 'auch vor einer Taste (Kontextmenü-Taste)');
   config = { views: [view('home', 'Home', {})] };
-  w._casoraHoldModeRefresh();
-  assert.equal(w._casoraHoldMode, 'menu', 'zurückgestellt → wieder Schnellmenü');
+  w._hestaraHoldModeRefresh();
+  assert.equal(w._hestaraHoldMode, 'menu', 'zurückgestellt → wieder Schnellmenü');
 }
 
 // ── Kachel-Inspektor: „Halten“ je Kachel ───────────────────────────────────────
 {
-  const mehr = read('custom_components/casora/panel/casora-panel-b-mehr.js');
+  const mehr = read('custom_components/hestara/panel/hestara-panel-b-mehr.js');
   const i = mehr.indexOf('const holdsTile = ');
   const holdsTile = new Function('return ' + mehr.slice(i + 'const holdsTile = '.length, mehr.indexOf(';\n', i)))();
-  assert.equal(holdsTile({ type: 'custom:button-card', template: 'casora_light' }), true);
-  assert.equal(holdsTile({ type: 'custom:button-card', template: ['casora_thermostat', 'casora_popup_fbh'] }), true);
-  assert.equal(holdsTile({ type: 'custom:casora-swipe-card', cards: [] }), false, 'Karussell-Hülle nicht');
+  assert.equal(holdsTile({ type: 'custom:button-card', template: 'hestara_light' }), true);
+  assert.equal(holdsTile({ type: 'custom:button-card', template: ['hestara_thermostat', 'hestara_popup_fbh'] }), true);
+  assert.equal(holdsTile({ type: 'custom:hestara-swipe-card', cards: [] }), false, 'Karussell-Hülle nicht');
   assert.equal(holdsTile({ type: 'entities' }), false, 'fremde Karte nicht');
   assert.ok(mehr.includes('const HOLD_MODES = ["menu", "popup", "ha"];'), 'Werte wie vereinbart');
   assert.ok(/"": "Same as dashboard"/.test(mehr), 'leer = wie Dashboard');
@@ -136,8 +136,8 @@ for (const [name, tpl] of [['Quelle', T], ['Paket', B]]) {
   assert.ok(/\.mgroup > \* \+ \.row\.mhold \{ margin-top:12px; \}/.test(mehr), '„Halten“ mit Abstand zum Hinweis darüber');
   assert.equal((mehr.match(/way\("Tile", "Visibility, ask first & hold"\)/g) || []).length, 3, 'Suche nennt den neuen Gruppennamen');
   assert.ok(!mehr.includes('way("Tile", "Visibility & ask first")'), 'kein alter Weg in der Suche');
-  // Gruppentitel nach Inhalt (casora-panel-b-ux.js).
-  const ux = read('custom_components/casora/panel/casora-panel-b-ux.js');
+  // Gruppentitel nach Inhalt (hestara-panel-b-ux.js).
+  const ux = read('custom_components/hestara/panel/hestara-panel-b-ux.js');
   const k = ux.indexOf('const visTitle = ');
   const visTitle = new Function('return ' + ux.slice(k + 'const visTitle = '.length, ux.indexOf('\n    };\n', k) + 6))();
   const el = (...cls) => ({ querySelector: (q) => (cls.includes(q) ? {} : null) });
@@ -150,7 +150,7 @@ for (const [name, tpl] of [['Quelle', T], ['Paket', B]]) {
 
 // ── Übersetzungen ───────────────────────────────────────────────────────────────
 {
-  const de = JSON.parse(read('custom_components/casora/translations/panel/de.json')).exact;
+  const de = JSON.parse(read('custom_components/hestara/translations/panel/de.json')).exact;
   const want = { 'Hold on tiles': 'Halten auf Kacheln', 'Quick menu': 'Schnellmenü', 'Open popup': 'Popup öffnen',
     'Home Assistant dialog': 'Home-Assistant-Dialog', Hold: 'Halten', 'Same as dashboard': 'Wie Dashboard', Tiles: 'Kacheln',
     'Same as dashboard ({mode})': 'Wie Dashboard ({mode})', 'Visibility, ask first & hold': 'Sichtbarkeit, Rückfrage & Halten',
@@ -165,17 +165,17 @@ for (const [name, tpl] of [['Quelle', T], ['Paket', B]]) {
   const at = src.indexOf('  _tileFromRoute() {');
   const body = src.slice(src.indexOf('{', at) + 1, src.indexOf('\n  }\n', at));
   const fn = new Function(body);
-  const page = { type: 'custom:button-card', template: 'casora_light', entity: 'light.seite_zwei' };
-  const carousel = { type: 'custom:casora-swipe-card', cards: [{ type: 'custom:button-card', template: 'casora_light', entity: 'light.seite_eins' }, page] };
-  const stackIn = { type: 'custom:button-card', template: 'casora_switch', entity: 'switch.beispiel' };
-  const rooms = [{ tiles: [{ type: 'custom:button-card', template: 'casora_light', entity: 'light.beispiel' }] },
+  const page = { type: 'custom:button-card', template: 'hestara_light', entity: 'light.seite_zwei' };
+  const carousel = { type: 'custom:hestara-swipe-card', cards: [{ type: 'custom:button-card', template: 'hestara_light', entity: 'light.seite_eins' }, page] };
+  const stackIn = { type: 'custom:button-card', template: 'hestara_switch', entity: 'switch.beispiel' };
+  const rooms = [{ tiles: [{ type: 'custom:button-card', template: 'hestara_light', entity: 'light.beispiel' }] },
     { tiles: [carousel, { type: 'horizontal-stack', cards: [stackIn] }] }];
   const keys = new Map();
   const mk = (want) => {
     const self = { _room: 0, _state: { compact: { rooms } }, picked: null, shown: null, tabs: 0,
       _renderTabs() { this.tabs++; }, _select(p) { this.picked = p; }, _tileRouteReveal(m) { this.shown = m; },
       _tileKey: (t) => { if (!keys.has(t)) keys.set(t, 'k' + keys.size); return keys.get(t); } };
-    globalThis.window.location = { search: '?dash=d&tile=' + want, href: 'http://x/casora-studio/r?dash=d&tile=' + want };
+    globalThis.window.location = { search: '?dash=d&tile=' + want, href: 'http://x/hestara-studio/r?dash=d&tile=' + want };
     globalThis.window.history = { state: null, replaceState: noop };
     fn.call(self);
     return self;

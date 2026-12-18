@@ -3,8 +3,8 @@
 //   node dev/unit/thermostat_komma.mjs
 import fs from 'node:fs';
 import assert from 'node:assert/strict';
-const tpl = JSON.parse(fs.readFileSync(new URL('../../dashboards/casora/button_card_templates.json', import.meta.url), 'utf8'));
-const body = tpl.casora_thermostat.state_display.trim().replace(/^\[\[\[/, '').replace(/\]\]\]$/, '');
+const tpl = JSON.parse(fs.readFileSync(new URL('../../dashboards/hestara/button_card_templates.json', import.meta.url), 'utf8'));
+const body = tpl.hestara_thermostat.state_display.trim().replace(/^\[\[\[/, '').replace(/\]\]\]$/, '');
 const run = (state, attributes) => new Function('entity', 'window', body)({ state, attributes }, {});
 assert.equal(run('heat', { temperature: 19.5, current_temperature: 19.5 }), '19,5° · Bereit');
 assert.equal(run('heat', { temperature: 21, current_temperature: 21 }), '21° · Bereit');

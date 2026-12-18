@@ -1,4 +1,4 @@
-// @deckt: custom_components/casora/scripts/casora-core.js#casoraCameraAlert
+// @deckt: custom_components/hestara/scripts/hestara-core.js#hestaraCameraAlert
 // #399: the cameras line of the security badge (and the phone's „Kameras“ tile) stayed „Ruhig“ while a Reolink camera
 // saw a person: only event.* entities and the listed triggers counted, never the camera's own binary sensors.
 // Also the doorbell tile: two minutes after a ring, whoever is at the door now goes first.
@@ -16,13 +16,13 @@ const hass = { entities: { [cam]: { device_id: 'd' }, [motion]: { device_id: 'd'
   [ring]: { device_id: 'd', translation_key: 'visitor' } } };
 const st = (s, at) => ({ state: s, last_changed: iso(at), attributes: {} });
 const states = { [cam]: { state: 'idle', attributes: {} }, [motion]: st('off', now - 9e6), [person]: st('off', now - 9e6), [ring]: st('off', now - 9e6) };
-window.casoraCamDetectIds = (h, id) => (id === cam ? [ring, motion, person] : []);
-window.casoraIsDoorbell = (h, id) => id === ring;
-window._casoraKlingel = { kindOf: (k) => (k === 'person' ? 'person' : null), label: () => 'Person' };
-const alert = (ringOnly) => window.casoraCameraAlert(hass, states, [cam], 5, null, ringOnly);
-const fresh = () => { delete window._casoraListedCameraAlerts; };
+window.hestaraCamDetectIds = (h, id) => (id === cam ? [ring, motion, person] : []);
+window.hestaraIsDoorbell = (h, id) => id === ring;
+window._hestaraKlingel = { kindOf: (k) => (k === 'person' ? 'person' : null), label: () => 'Person' };
+const alert = (ringOnly) => window.hestaraCameraAlert(hass, states, [cam], 5, null, ringOnly);
+const fresh = () => { delete window._hestaraListedCameraAlerts; };
 
-window.CASORA_SETTINGS = {};
+window.HESTARA_SETTINGS = {};
 assert.equal(alert(), '', 'nothing detected: no alert');
 states[motion] = st('on', now);
 assert.equal(alert(), 'Bewegung erkannt', 'the own motion sensor counts');
@@ -39,12 +39,12 @@ assert.equal(alert(), 'Hat geklingelt', 'the ring of a doorbell that has no even
 states[ring] = st('off', now);
 fresh(); states[motion] = st('on', now);
 assert.equal(alert(true), '', 'the plain camera tile shows rings only, as before');
-window.CASORA_SETTINGS = { cameras: [{ entity_id: cam, detection_triggers: ['binary_sensor.other'] }] };
+window.HESTARA_SETTINGS = { cameras: [{ entity_id: cam, detection_triggers: ['binary_sensor.other'] }] };
 assert.equal(alert(), '', 'listed triggers stay the only ones of their camera');
 Date.now = realNow;
 
 // The doorbell tile's text (24-klingel.js): the ring for 2 min., then a live detection goes first.
-const src = fs.readFileSync(new URL('../../custom_components/casora/scripts/local/24-klingel.js', import.meta.url), 'utf8');
+const src = fs.readFileSync(new URL('../../custom_components/hestara/scripts/local/24-klingel.js', import.meta.url), 'utf8');
 const a = src.indexOf('  KL.tileText = function'), b = src.indexOf('\n  };', a) + 5;
 const KL = { label: () => 'Person', ago: () => 'vor 4 Min.' };
 new Function('KL', 'FRESH', 'clock', 'who', src.slice(a, b))(KL, 120000, () => '14:23', () => 'Person erkannt');
@@ -53,9 +53,9 @@ assert.equal(KL.tileText({ ring: T - 60000, live: ['person'] }, T), 'Hat gekling
 assert.equal(KL.tileText({ ring: T - 240000, live: [] }, T), 'Geklingelt · vor 4 Min.');
 assert.equal(KL.tileText({ ring: T - 240000, live: ['person'] }, T), 'Person erkannt', 'a person at the door after 4 min.');
 // The gear: the badge's popup and the phone's derived tile lead to the security badge.
-const tpl = JSON.parse(fs.readFileSync(new URL('../../dashboards/casora/button_card_templates.json', import.meta.url)));
-assert.equal(tpl.casora_badge_camera_group.tap_action.casora_popup.gear, 'badge:security');
-const gear = new Function('variables', tpl.casora_cameras.tap_action.casora_popup.gear.replace(/^\[\[\[|\]\]\]\s*$/g, ''));
-assert.equal(gear({ casora_derived: 'cameras' }), 'badge:security');
+const tpl = JSON.parse(fs.readFileSync(new URL('../../dashboards/hestara/button_card_templates.json', import.meta.url)));
+assert.equal(tpl.hestara_badge_camera_group.tap_action.hestara_popup.gear, 'badge:security');
+const gear = new Function('variables', tpl.hestara_cameras.tap_action.hestara_popup.gear.replace(/^\[\[\[|\]\]\]\s*$/g, ''));
+assert.equal(gear({ hestara_derived: 'cameras' }), 'badge:security');
 assert.equal(gear({}), undefined, 'a tile set by hand keeps its own editor');
 console.log('camera_alert_own_sensors: ok');

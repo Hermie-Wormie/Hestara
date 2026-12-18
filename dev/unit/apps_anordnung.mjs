@@ -1,4 +1,4 @@
-// Medien-Popup: Apps umbrechen und Reihen füllen (window._casoraApps.order in 05-standard-medien.js).
+// Medien-Popup: Apps umbrechen und Reihen füllen (window._hestaraApps.order in 05-standard-medien.js).
 // Laufende App zuerst, Rest per First-Fit-Decreasing über die gemessenen Breiten.
 //   node dev/unit/apps_anordnung.mjs
 import fs from 'node:fs';
@@ -9,10 +9,10 @@ globalThis.document = { querySelector: () => null, addEventListener() {}, head: 
 globalThis.addEventListener = () => {};
 globalThis.customElements = { whenDefined: () => new Promise(() => {}), get: () => null, define() {} };
 globalThis.localStorage = { getItem: () => null, setItem() {} };
-const src = (p) => fs.readFileSync(new URL('../../custom_components/casora/' + p, import.meta.url), 'utf8');
+const src = (p) => fs.readFileSync(new URL('../../custom_components/hestara/' + p, import.meta.url), 'utf8');
 new Function(src('scripts/local/05-standard-medien.js'))();
-const order = window._casoraApps && window._casoraApps.order;
-assert.ok(order, '_casoraApps.order fehlt');
+const order = window._hestaraApps && window._hestaraApps.order;
+assert.ok(order, '_hestaraApps.order fehlt');
 
 const width = (row, w, gap) => row.reduce((s, i) => s + w[i], 0) + gap * (row.length - 1);
 

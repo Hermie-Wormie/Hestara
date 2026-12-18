@@ -9,13 +9,13 @@ import fs from 'node:fs';
 import assert from 'node:assert/strict';
 
 const read = (p) => fs.readFileSync(new URL('../../' + p, import.meta.url), 'utf8');
-const pop = read('custom_components/casora/scripts/local/03-popups.js');
+const pop = read('custom_components/hestara/scripts/local/03-popups.js');
 const cut = (src, a, b) => { const i = src.indexOf(a); assert.ok(i >= 0, a); const j = src.indexOf(b, i); assert.ok(j > i, b); return src.slice(i, j); };
 
 // ── The light module's effect part ──────────────────────────────────────────
 const S = {};
 const quickCalls = [];
-const win = { _casoraUI: { quick: (items, label, o) => { quickCalls.push({ items, label, o }); return 'Q'; } } };
+const win = { _hestaraUI: { quick: (items, label, o) => { quickCalls.push({ items, label, o }); return 'Q'; } } };
 const fxSrc = cut(pop, "  /* The lamp's own effects", "  // The room's scenes as rows of the „Szenen“ menu");
 const api = new Function('window', 'S', 'tr', 'hassNow', 'v3SceneItems', fxSrc + '\nreturn { fxLampOf, v3Moons, hasFx };')(
   win, S, (t) => t, () => null, (list) => (list.length ? { items: list.map((id, i) => ({ icon: 'mdi:palette', text: id, active: i === 1, svc: {} })) } : null));
@@ -121,8 +121,8 @@ assert.equal(SA.lampAlone({ init: 0, rooms: [{ lights: ['light.desk', 'light.cei
 assert.equal(SA.lampAlone({ init: 0, rooms: [{ lights: ['light.room'] }] }, states), false, 'a room of one HA group: the overview');
 assert.ok(/var fxId = fxLampOf\(all, states\);[\s\S]{0,200}v3Stage\(all, states, true, fxId \? function \(\) \{ return v3Moons\(\[\], states, null, fxId\); \} : null\)/.test(pop), 'house popup');
 
-// ── casora-core: the kept moon stays, the others fold into „Mehr (n)“ ───────
-const core = read('custom_components/casora/scripts/casora-core.js');
+// ── hestara-core: the kept moon stays, the others fold into „Mehr (n)“ ───────
+const core = read('custom_components/hestara/scripts/hestara-core.js');
 const src = cut(core, '  // Positions of the moons (degrees', '  // The rings. ring = ');
 const esc = (t) => String(t ?? '').replace(/[&<>"']/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
 const { moons } = new Function('window', 'esc', 'dRound', 'stGlyph', 'stAttrs', 'T_', src + '\nreturn { moons };')(
@@ -135,12 +135,12 @@ let mo = parts(moons([1, 2, 3, 4, 5].map((i) => scene('S' + i, i === 4)).concat(
 assert.equal(mo.length, 4, 'never more than 4 moons');
 assert.ok(/aria-label="S1"/.test(mo[0]) && /aria-label="S2"/.test(mo[1]), 'two scenes');
 assert.ok(/aria-label="Mehr \(3\)"/.test(mo[2]) && /^ on/.test(mo[2]), '„Mehr (3)“ holds the rest, the chosen S4 marks it');
-assert.ok(/aria-label="Effekte"/.test(mo[3]) && /data-casora-moonmenu=""/.test(mo[3]), '„Effekte“ is its own menu moon');
+assert.ok(/aria-label="Effekte"/.test(mo[3]) && /data-hestara-moonmenu=""/.test(mo[3]), '„Effekte“ is its own menu moon');
 assert.ok(/^ on/.test(mo[3]), 'running effect: moon chosen');
-const rows = JSON.parse(mo[3].match(/data-casora-mm="([^"]*)"/)[1].replace(/&quot;/g, '"').replace(/&amp;/g, '&'));
+const rows = JSON.parse(mo[3].match(/data-hestara-mm="([^"]*)"/)[1].replace(/&quot;/g, '"').replace(/&amp;/g, '&'));
 assert.deepEqual(rows.map((r) => r.text), ['Ohne Effekt', 'Candle', 'Fire', 'Partly cloudy', 'Sunrise']);
-assert.ok(/data-casora-mm-i="2" data-casora-svc="[^"]*&quot;effect&quot;:&quot;fire&quot;/.test(mo[3]), 'row proxy carries light.turn_on with the effect');
-const allRows = JSON.parse(mo[2].match(/data-casora-mm="([^"]*)"/)[1].replace(/&quot;/g, '"').replace(/&amp;/g, '&'));
+assert.ok(/data-hestara-mm-i="2" data-hestara-svc="[^"]*&quot;effect&quot;:&quot;fire&quot;/.test(mo[3]), 'row proxy carries light.turn_on with the effect');
+const allRows = JSON.parse(mo[2].match(/data-hestara-mm="([^"]*)"/)[1].replace(/&quot;/g, '"').replace(/&amp;/g, '&'));
 assert.deepEqual(allRows.map((r) => r.text), ['S3', 'S4', 'S5'], 'only the scenes that are no moon; no menu inside a menu: „Effekte“ is not a row of „Mehr“');
 // 3 scenes + Effekte = 4: no „Mehr“.
 mo = parts(moons([1, 2, 3].map((i) => scene('S' + i)).concat([m]), null, {}).html);
@@ -149,7 +149,7 @@ assert.ok(!mo.some((x) => /Mehr|Alle/.test(x)));
 // Effekte alone: one moon with its menu.
 mo = parts(moons([m], null, {}).html);
 assert.equal(mo.length, 1);
-assert.ok(/data-casora-moonmenu/.test(mo[0]));
+assert.ok(/data-hestara-moonmenu/.test(mo[0]));
 // A lone moon marked right („Effekte“ of the light popup, owner 03.11.2026) sits on the right (25°), others on the left.
 assert.deepEqual(moons([m], null, {}).degs, [25], '„Effekte“ alone: right');
 assert.deepEqual(moons([scene('S1')], null, {}).degs, [155], 'a lone other moon: left');

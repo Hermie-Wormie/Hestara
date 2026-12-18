@@ -5,8 +5,8 @@
 
 Checks: views that serve user photos need auth (public assets view never serves rooms/ from the
 user's folders), the photo view only serves plain image names from the private folder (then Hemma's),
-the one-time move www/casora/rooms -> casora_photos (names and mtime kept, clash renamed, idempotent,
-empty folders removed, www/casora kept when other files are in it), and signing: URL path + ?v= in
+the one-time move www/hestara/rooms -> hestara_photos (names and mtime kept, clash renamed, idempotent,
+empty folders removed, www/hestara kept when other files are in it), and signing: URL path + ?v= in
 the claims, bound to the refresh token, reused while fresh, other URLs untouched.
 """
 
@@ -27,9 +27,9 @@ from aiohttp import web  # noqa: E402
 from aiohttp.test_utils import make_mocked_request  # noqa: E402
 from homeassistant.components.http.auth import DATA_SIGN_SECRET, SIGN_QUERY_PARAM  # noqa: E402
 
-from custom_components.casora import assets as A  # noqa: E402
-from custom_components.casora import images as I  # noqa: E402
-from custom_components.casora.const import PHOTO_URL_BASE, PHOTOS_DIR  # noqa: E402
+from custom_components.hestara import assets as A  # noqa: E402
+from custom_components.hestara import images as I  # noqa: E402
+from custom_components.hestara.const import PHOTO_URL_BASE, PHOTOS_DIR  # noqa: E402
 
 fails = 0
 
@@ -63,10 +63,10 @@ def req(path, hass, **headers):
 
 
 # ── Auth flags ───────────────────────────────────────────────────────────────
-check("photo view needs auth", I.CasoraPhotoView.requires_auth is True)
-check("photo view under /api (auth middleware, authSig)", I.CasoraPhotoView.url == PHOTO_URL_BASE + "/{name}"
+check("photo view needs auth", I.HestaraPhotoView.requires_auth is True)
+check("photo view under /api (auth middleware, authSig)", I.HestaraPhotoView.url == PHOTO_URL_BASE + "/{name}"
       and PHOTO_URL_BASE.startswith("/api/"))
-check("image list/upload needs auth", I.CasoraImagesView.requires_auth is True)
+check("image list/upload needs auth", I.HestaraImagesView.requires_auth is True)
 check("private folder outside www", not PHOTOS_DIR.startswith("www") and I.ROOMS_DIR == PHOTOS_DIR)
 
 
@@ -75,13 +75,13 @@ async def main():
     with tempfile.TemporaryDirectory() as d:
         shipped = os.path.join(d, "assets")
         write(os.path.join(shipped, "rooms/home-demo.jpg"), b"\xff\xd8\xffdemo")
-        write(os.path.join(d, "www/casora/rooms/kueche.jpg"), b"\xff\xd8\xffown")
+        write(os.path.join(d, "www/hestara/rooms/kueche.jpg"), b"\xff\xd8\xffown")
         write(os.path.join(d, "www/hemma/rooms/flur.jpg"), b"\xff\xd8\xffhemma")
         hass = hass_for(d)
-        av = A.CasoraAssetsView(shipped)
-        check("public: shipped demo photo", (await av.get(req("/casora_assets/rooms/home-demo.jpg", hass), "rooms/home-demo.jpg")).status == 200)
+        av = A.HestaraAssetsView(shipped)
+        check("public: shipped demo photo", (await av.get(req("/hestara_assets/rooms/home-demo.jpg", hass), "rooms/home-demo.jpg")).status == 200)
         for p in ("rooms/kueche.jpg", "rooms/flur.jpg", "./rooms/kueche.jpg", "x/../rooms/flur.jpg", "ROOMS/kueche.jpg"):
-            r = await av.get(req("/casora_assets/" + p, hass), p)
+            r = await av.get(req("/hestara_assets/" + p, hass), p)
             check(f"public: no user photo for {p}", r.status == 404, r.status)
 
     # ── Photo view ───────────────────────────────────────────────────────────
@@ -95,7 +95,7 @@ async def main():
         for bad in ("../secret.jpg", "..%2Fsecret.jpg", "notes.txt", ".hidden.jpg", "", "a/b.jpg", "a\\b.jpg"):
             check(f"file: refused {bad!r}", I.photo_file(d, bad) is None)
         hass = hass_for(d)
-        pv = I.CasoraPhotoView()
+        pv = I.HestaraPhotoView()
         r = await pv.get(req(PHOTO_URL_BASE + "/kueche-3fa9c2d1e0b4.jpg?v=1", hass, Accept="image/jpeg"), "kueche-3fa9c2d1e0b4.jpg")
         check("view: photo served, private cache", isinstance(r, web.FileResponse)
               and r.headers.get("Cache-Control") == "private, max-age=86400", dict(r.headers))
@@ -109,7 +109,7 @@ async def main():
 
     # ── Migration ────────────────────────────────────────────────────────────
     with tempfile.TemporaryDirectory() as d:
-        old = os.path.join(d, "www/casora/rooms")
+        old = os.path.join(d, "www/hestara/rooms")
         new = os.path.join(d, PHOTOS_DIR)
         write(os.path.join(old, "kueche.jpg"), b"kueche")
         write(os.path.join(old, "kueche-night.jpg"), b"kueche-nacht")
@@ -119,7 +119,7 @@ async def main():
         write(os.path.join(new, "bad.jpg"), b"bad")          # same content already there
         write(os.path.join(new, "flur.jpg"), b"flur-neu")    # different: name clash
         os.utime(os.path.join(old, "kueche.jpg"), (1700000000, 1700000000))
-        write(os.path.join(d, "www/casora/icons/eigene/sofa.svg"), b"<svg/>")
+        write(os.path.join(d, "www/hestara/icons/eigene/sofa.svg"), b"<svg/>")
         res = I.migrate_old_rooms(d)
         check("move: photos moved", sorted(res["moved"]) == ["flur.jpg", "kueche-night.jpg", "kueche.jpg"], res)
         check("move: same file not duplicated", res["same"] == ["bad.jpg"])
@@ -129,17 +129,17 @@ async def main():
         check("move: names and content kept", open(os.path.join(new, "kueche-night.jpg"), "rb").read() == b"kueche-nacht")
         check("move: mtime kept (?v= stays)", int(os.path.getmtime(os.path.join(new, "kueche.jpg"))) == 1700000000)
         check("move: old rooms folder gone", not os.path.exists(old) and res["removed_dir"])
-        check("move: www/casora stays (icons in it)", os.path.isfile(os.path.join(d, "www/casora/icons/eigene/sofa.svg")))
+        check("move: www/hestara stays (icons in it)", os.path.isfile(os.path.join(d, "www/hestara/icons/eigene/sofa.svg")))
         again = I.migrate_old_rooms(d)
         check("move: second run does nothing", again["moved"] == [] and again["same"] == [] and not again["failed"])
     with tempfile.TemporaryDirectory() as d:
-        write(os.path.join(d, "www/casora/rooms/a.jpg"), b"a")
+        write(os.path.join(d, "www/hestara/rooms/a.jpg"), b"a")
         I.migrate_old_rooms(d)
-        check("move: empty www/casora removed", not os.path.exists(os.path.join(d, "www/casora"))
+        check("move: empty www/hestara removed", not os.path.exists(os.path.join(d, "www/hestara"))
               and os.path.isdir(os.path.join(d, "www")) and os.path.isfile(os.path.join(d, PHOTOS_DIR, "a.jpg")))
         check("move: nothing to do without the folder", I.migrate_old_rooms(d)["moved"] == [])
         hass = hass_for(d)
-        write(os.path.join(d, "www/casora/rooms/b.jpg"), b"b")
+        write(os.path.join(d, "www/hestara/rooms/b.jpg"), b"b")
         res = await I.async_migrate_rooms(hass)
         check("setup step moves too", res["moved"] == ["b.jpg"])
 
@@ -158,16 +158,16 @@ async def main():
     check("sign: reused while fresh", I.sign_photo_url(hass, url, "token-a", now=now + 3600) == signed)
     check("sign: other login gets its own", I.sign_photo_url(hass, url, "token-b", now=now) != signed)
     I.sign_photo_url(hass, url, "token-a", now=now + 13 * 3600)
-    exp = hass.data["casora"]["photo_sigs"][("token-a", url)][1]
+    exp = hass.data["hestara"]["photo_sigs"][("token-a", url)][1]
     check("sign: renewed with less than 12 h left", exp == now + 13 * 3600 + 86400, exp - now)
-    for other in ("/casora_assets/rooms/home-demo.jpg", None, "", "/local/casora/rooms/x.jpg"):
+    for other in ("/hestara_assets/rooms/home-demo.jpg", None, "", "/local/hestara/rooms/x.jpg"):
         check(f"sign: {other!r} unchanged", I.sign_photo_url(hass, other, "token-a") == other)
     imgs = [{"name": "kueche", "day": url, "night": PHOTO_URL_BASE + "/kueche-night.jpg?v=1"},
-            {"name": "home-demo", "day": "/casora_assets/rooms/home-demo.jpg", "night": None}]
+            {"name": "home-demo", "day": "/hestara_assets/rooms/home-demo.jpg", "night": None}]
     m = I.signed_map(hass, imgs, "token-a")
     check("map: own day + night, no shipped", sorted(m) == ["kueche", "kueche-night"] and SIGN_QUERY_PARAM in m["kueche"], m)
     lst = I.sign_listing(hass, imgs, "token-a")
-    check("listing: own signed, shipped as is", SIGN_QUERY_PARAM in lst[0]["day"] and lst[1]["day"] == "/casora_assets/rooms/home-demo.jpg")
+    check("listing: own signed, shipped as is", SIGN_QUERY_PARAM in lst[0]["day"] and lst[1]["day"] == "/hestara_assets/rooms/home-demo.jpg")
 
 
 asyncio.run(main())

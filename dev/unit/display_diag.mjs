@@ -7,10 +7,10 @@
 import fs from 'node:fs';
 import assert from 'node:assert/strict';
 
-const src = fs.readFileSync(new URL('../../custom_components/casora/scripts/local/41-display-diag.js', import.meta.url), 'utf8');
+const src = fs.readFileSync(new URL('../../custom_components/hestara/scripts/local/41-display-diag.js', import.meta.url), 'utf8');
 globalThis.window = globalThis;
 new Function(src)();
-const D = window._casoraDisplayDiag;
+const D = window._hestaraDisplayDiag;
 assert.ok(D && typeof D.collect === 'function' && typeof D.format === 'function', 'module loaded without a DOM');
 
 // A window-like object: the media queries are answered from a small table, as a 9.7" Android tablet would.
@@ -26,7 +26,7 @@ const tablet = {
     '(min-width: 768px) and (max-width: 1400px) and (min-height: 501px) and (pointer: coarse)', '(max-height: 900px) and (min-width: 601px)']),
 };
 const probe = {
-  date: '2026-11-04', casora: '26.11.12', stamp: '1762250000', ha: '2026.11.0', language: 'de', theme: 'Casora', dark: true,
+  date: '2026-11-04', hestara: '26.11.12', stamp: '1762250000', ha: '2026.11.0', language: 'de', theme: 'Hestara', dark: true,
   textPx: 130, adjustPx: 130, rootPx: 20.8, safe: { t: 0, r: 0, b: 0, l: 0 }, header: 'hidden', sidebar: 'hidden',
   layout: { dashboard: 'desktop', nav: 'tablet', page: 'home', heroTop: 140, titlePx: 64,
     heroFit: { shift: 22, size: 52.5, size0: 64, need: 40 } },
@@ -78,12 +78,12 @@ assert.deepEqual(d.heights.sub, [{ k: 'climate', h: 44 }]);
 assert.equal(d.heights.overlap, 12);
 
 // Unknown or odd values become "?" / other.
-const odd = D.collect(tablet, { ...probe, casora: '<b>x</b>', ha: 'http://10.0.0.2', language: 'Kitchen panel', theme: 'My Theme', date: 'today' });
-assert.equal(odd.casora, '?');
+const odd = D.collect(tablet, { ...probe, hestara: '<b>x</b>', ha: 'http://10.0.0.2', language: 'Kitchen panel', theme: 'My Theme', date: 'today' });
+assert.equal(odd.hestara, '?');
 assert.equal(odd.ha, '?');
 assert.equal(odd.language, '?');
 assert.equal(odd.theme, 'other', 'a user theme is not named');
-assert.equal(D.collect(tablet, { ...probe, theme: 'Casora Nebel' }).theme, 'Casora Nebel', 'Casora designs by name');
+assert.equal(D.collect(tablet, { ...probe, theme: 'Hestara Nebel' }).theme, 'Hestara Nebel', 'Hestara designs by name');
 assert.equal(odd.date, '?');
 
 // The text: one "key: value" per line, English keys, the values above.
@@ -91,7 +91,7 @@ const text = D.format(d);
 const lines = text.split('\n');
 assert.ok(lines.every((l) => /^[a-z_]+: /.test(l)), 'every line is "key: value"');
 const keys = lines.map((l) => l.split(':')[0]);
-for (const k of ['casora_display_diagnosis', 'casora', 'home_assistant', 'language', 'dashboard', 'layout_rules', 'hero_fit',
+for (const k of ['hestara_display_diagnosis', 'hestara', 'home_assistant', 'language', 'dashboard', 'layout_rules', 'hero_fit',
   'viewport', 'visual_viewport', 'screen', 'device_pixel_ratio', 'orientation', 'pointer', 'text_zoom', 'root_font',
   'text_size_adjust', 'reduced_motion', 'color_scheme', 'theme', 'ha_header', 'safe_area', 'app', 'user_agent',
   'height_head', 'height_badges', 'height_sub_badges', 'height_tiles', 'gap_badges_tiles', 'overlap']) {
@@ -107,7 +107,7 @@ assert.match(line('hero_fit'), /shift 22px · title 64px → 52\.5px/);
 assert.match(line('app'), /Fully Kiosk · chrome 120.* · android 11 · Android WebView 120/);
 assert.equal(line('overlap'), 'overlap: sub_badges_over_tiles 12px');
 assert.equal(line('height_sub_badges'), 'height_sub_badges: climate 44px');
-assert.equal(line('casora'), 'casora: 26.11.12 (scripts 1762250000)');
+assert.equal(line('hestara'), 'hestara: 26.11.12 (scripts 1762250000)');
 assert.doesNotMatch(text, /sensor\.|light\.|secret|http|Kitchen/, 'nothing private in the text');
 // #309: the phone's head capsule, where it sits, the head's reserve and whether it covers the weather; no line without it.
 assert.equal(line('head_pill'), undefined, 'desktop: no head_pill line');
@@ -127,10 +127,10 @@ const long = D.collect({ ...tablet, navigator: { userAgent: 'A\u0000bä'.repeat(
 assert.ok(long.ua.length <= 300 && /^[\x20-\x7e]+$/.test(long.ua));
 
 // Triggers: the URL parameter (alone, first or later, with a value) and five quick taps.
-assert.ok(D.wanted('?casora_diag'));
-assert.ok(D.wanted('?x=1&casora_diag'));
-assert.ok(D.wanted('?casora_diag=1&x=2'));
-assert.ok(!D.wanted('?casora_diagnose'));
+assert.ok(D.wanted('?hestara_diag'));
+assert.ok(D.wanted('?x=1&hestara_diag'));
+assert.ok(D.wanted('?hestara_diag=1&x=2'));
+assert.ok(!D.wanted('?hestara_diagnose'));
 assert.ok(!D.wanted(''));
 let fired = 0;
 for (let i = 0; i < 5; i++) fired += D.tap(10000 + i * 300) ? 1 : 0;
@@ -143,10 +143,10 @@ for (let i = 0; i < 4; i++) fired += D.tap(90000 + i * 300) ? 1 : 0;
 assert.equal(fired, 0, 'four taps do not');
 // The title is the room card's or the phone head's #name / #n, nothing else.
 const node = (id, tpl) => ({ nodeType: 1, id, getRootNode: () => ({ host: { _config: { template: tpl } } }) });
-assert.ok(D.isTitle([node('name', ['casora_room'])]));
-assert.ok(D.isTitle([node('n', 'casora_room')]));
-assert.ok(D.isTitle([node('name', 'casora_mobile_weather')]));
-assert.ok(!D.isTitle([node('name', 'casora_light')]), 'a tile name is not the title');
-assert.ok(!D.isTitle([node('badges', 'casora_room')]));
+assert.ok(D.isTitle([node('name', ['hestara_room'])]));
+assert.ok(D.isTitle([node('n', 'hestara_room')]));
+assert.ok(D.isTitle([node('name', 'hestara_mobile_weather')]));
+assert.ok(!D.isTitle([node('name', 'hestara_light')]), 'a tile name is not the title');
+assert.ok(!D.isTitle([node('badges', 'hestara_room')]));
 
 console.log('display_diag: ok');

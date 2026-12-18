@@ -1,4 +1,4 @@
-// Assist-Vorschläge (D-ASSIST, 06.10.2026): window.casoraAssistIdeas (00-finder.js) baut die
+// Assist-Vorschläge (D-ASSIST, 06.10.2026): window.hestaraAssistIdeas (00-finder.js) baut die
 // Vorschlags-Chips aus dem eigenen Haus statt aus festen Sätzen. Geprüft: nur vorhandene Geräte,
 // Raumnamen aus den Bereichen (im/in der), Reihenfolge Handlungsbedarf → Tageszeit → Allgemein,
 // Anzahl (Handy 4, Desktop 6), gleiche Lage = gleiche Vorschläge.
@@ -10,9 +10,9 @@ globalThis.window = globalThis;
 globalThis.document = { querySelector: () => null };
 globalThis.customElements = { whenDefined: () => new Promise(() => {}), get: () => null };
 const src = (p) => fs.readFileSync(new URL('../../' + p, import.meta.url), 'utf8');
-new Function(src('custom_components/casora/scripts/local/00-finder.js'))();
+new Function(src('custom_components/hestara/scripts/local/00-finder.js'))();
 
-const ideas = window.casoraAssistIdeas;
+const ideas = window.hestaraAssistIdeas;
 const qs = (l) => l.map((x) => x.q);
 
 // Haus: [state, attrs, area]
@@ -42,7 +42,7 @@ const base = {
 assert.deepEqual(ideas(house({}), { hour: 9, max: 6 }), []);
 
 // Kein fester Satz aus einem bestimmten Haus mehr im Code
-const code = src('custom_components/casora/scripts/local/01-basis.js');
+const code = src('custom_components/hestara/scripts/local/01-basis.js');
 for (const s of ['Meerwasseraquarium', 'Büro?', 'Wohnungstür']) assert.ok(!code.includes(s), 'fester Satz noch da: ' + s);
 
 // Tageszeiten
@@ -95,7 +95,7 @@ assert.ok(!qs(ideas(house({ ...base, 'alarm_control_panel.a': ['disarmed', {}] }
 for (const x of ideas(house(base), { hour: 19, max: 6 })) { assert.ok(/^mdi:/.test(x.icon)); assert.ok(x.tone); }
 
 // Englisch: alle Sätze übersetzt (exakt oder per Muster)
-const en = JSON.parse(src('custom_components/casora/translations/dashboard/phrases/en.json'));
+const en = JSON.parse(src('custom_components/hestara/translations/dashboard/phrases/en.json'));
 const pats = en.patterns.map(([re, to]) => [new RegExp(re), to]);
 const all = new Set();
 for (const h of [3, 8, 12, 19, 23]) for (const st of [base, { ...base, 'light.ku': ['on', dimmable, 'ku'], 'lock.tuer': ['unlocked', {}, 'fl'],
@@ -106,8 +106,8 @@ for (const q of all) assert.ok(en.exact[q] || pats.some(([re]) => re.test(q)), '
 for (const s of ['morgen', 'tag', 'abend', 'nacht']) assert.ok(en.exact[{ morgen: 'Vorschläge für den Morgen', tag: 'Vorschläge für heute', abend: 'Vorschläge für den Abend', nacht: 'Vorschläge für die Nacht' }[s]]);
 
 // R-07: Die Frage (enthält Bereichsnamen) steht maskiert in data-q, nicht als Code im onclick.
-{ const b = src('custom_components/casora/scripts/local/01-basis.js');
+{ const b = src('custom_components/hestara/scripts/local/01-basis.js');
   assert.ok(b.includes('data-q="\' + esc(q) + \'"') && b.includes("send(this.dataset.q)"), 'Chip sendet aus data-q');
-  assert.ok(!/_casoraAssist\.send\(' \+ JSON\.stringify/.test(b), 'keine Frage als Code im Handler'); }
+  assert.ok(!/_hestaraAssist\.send\(' \+ JSON\.stringify/.test(b), 'keine Frage als Code im Handler'); }
 
 console.log('assist_vorschlaege: ok (' + all.size + ' Sätze)');

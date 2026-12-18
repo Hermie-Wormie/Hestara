@@ -2,13 +2,13 @@
 //   node dev/unit/np_gruppe_ausblenden.mjs
 // Prüft ohne Browser: (1) 09-weich-wiedergabe.js fasst Player mit gleichem Titel und Interpret zu
 // einer Zeile zusammen und benennt die Geräte („A“, „HomePod Küche + Büro“, „A + B“, „A + 2“).
-// (2) window._casoraNPHidden (casora-core.js, Block casora-np-hidden) blendet aus, bis der Player
+// (2) window._hestaraNPHidden (hestara-core.js, Block hestara-np-hidden) blendet aus, bis der Player
 // etwas anderes spielt oder die Wiedergabe endet; fremde Player (andere Karte) bleiben unberührt.
 import fs from 'node:fs';
 import vm from 'node:vm';
 import assert from 'node:assert/strict';
 
-const root = new URL('../../custom_components/casora/scripts/', import.meta.url);
+const root = new URL('../../custom_components/hestara/scripts/', import.meta.url);
 
 // ── 09: Gruppieren und Namen ──
 const store = {};
@@ -20,9 +20,9 @@ const ctx = vm.createContext({ window: win, document: {}, setTimeout: () => 0, s
   requestAnimationFrame() {}, CustomEvent: class { constructor(t, o) { this.type = t; this.detail = o && o.detail; } }, console });
 win.window = win;
 vm.runInContext(fs.readFileSync(new URL('local/09-weich-wiedergabe.js', root), 'utf8'), ctx);
-const NP = win._casoraNPSoft;
+const NP = win._hestaraNPSoft;
 const J = (x) => JSON.parse(JSON.stringify(x)); // Ergebnisse aus dem vm-Kontext vergleichbar machen
-assert.equal(typeof NP.group, 'function', '_casoraNPSoft.group fehlt');
+assert.equal(typeof NP.group, 'function', '_hestaraNPSoft.group fehlt');
 
 const rec = (key, entity, title, artist, playing = true, extra = {}) => ({ key, kind: 'player', entity, title, mtitle: title,
   subtitle: artist, playing, controls: { toggle: true }, ...extra });
@@ -71,16 +71,16 @@ assert.equal(NP.names(['', 'B']), 'B');
 g = NP.group([rec('mp1', 'media_player.a', 'Lied', ''), rec('mp2', 'media_player.b', 'Lied', ''), rec('mp3', 'media_player.c', 'Lied', '')]);
 assert.equal(NP.subline(g[0], states), 'HomePod Küche + 2');
 
-// ── casora-core.js: Ausblenden ──
-const core = fs.readFileSync(new URL('casora-core.js', root), 'utf8');
-const a = core.indexOf('// casora-np-hidden:start'), b = core.indexOf('// casora-np-hidden:end');
-assert.ok(a > 0 && b > a, 'Block casora-np-hidden nicht gefunden');
+// ── hestara-core.js: Ausblenden ──
+const core = fs.readFileSync(new URL('hestara-core.js', root), 'utf8');
+const a = core.indexOf('// hestara-np-hidden:start'), b = core.indexOf('// hestara-np-hidden:end');
+assert.ok(a > 0 && b > a, 'Block hestara-np-hidden nicht gefunden');
 const events = [];
 const w2 = { localStorage: win.localStorage, dispatchEvent: (e) => events.push(e.type) };
 w2.window = w2;
 const run = new Function('window', 'CustomEvent', 'setTimeout', 'clearTimeout', core.slice(a, b));
 run(w2, ctx.CustomEvent, () => 0, () => {});
-const H = w2._casoraNPHidden;
+const H = w2._hestaraNPHidden;
 assert.equal(typeof H.filter, 'function');
 const V = { show_media_player_1: true, media_player_1: 'media_player.a', show_media_player_2: true, media_player_2: 'media_player.b' };
 const Vother = { show_media_player_1: true, media_player_1: 'media_player.x' };
@@ -91,27 +91,27 @@ assert.deepEqual(H.filter([A, B, C], V), [A, B, C], 'ohne Einträge unverändert
 const v0 = H.ver();
 H.hide([A, B]);
 assert.ok(H.ver() > v0, 'Version steigt');
-assert.ok(events.includes('casora-np-changed'), 'Ansichten werden benachrichtigt');
-assert.deepEqual(Object.keys(JSON.parse(store['casora.np.hidden'])).sort(), ['media_player.a', 'media_player.b']);
+assert.ok(events.includes('hestara-np-changed'), 'Ansichten werden benachrichtigt');
+assert.deepEqual(Object.keys(JSON.parse(store['hestara.np.hidden'])).sort(), ['media_player.a', 'media_player.b']);
 assert.deepEqual(H.filter([A, B, C], V).map((r) => r.key), ['mp3'], 'Gruppe ausgeblendet');
 // Pausieren derselben Wiedergabe: bleibt ausgeblendet.
 assert.deepEqual(H.filter([{ ...A, playing: false, state: 'paused' }, B, C], V).map((r) => r.key), ['mp3']);
 // Andere Karte ohne diese Player: Einträge bleiben stehen.
 H.filter([], Vother);
-assert.equal(Object.keys(JSON.parse(store['casora.np.hidden'])).length, 2, 'fremde Karte räumt nichts ab');
+assert.equal(Object.keys(JSON.parse(store['hestara.np.hidden'])).length, 2, 'fremde Karte räumt nichts ab');
 // Anderer Titel auf Player b: b kommt zurück, a bleibt ausgeblendet.
 const B2 = rec('mp2', 'media_player.b', 'Neues Lied', 'Band');
 assert.deepEqual(H.filter([A, B2, C], V).map((r) => r.key), ['mp2', 'mp3']);
-assert.deepEqual(Object.keys(JSON.parse(store['casora.np.hidden'])), ['media_player.a']);
+assert.deepEqual(Object.keys(JSON.parse(store['hestara.np.hidden'])), ['media_player.a']);
 // Wiedergabe von a endet (fällt aus der Liste): Eintrag weg – startet a wieder, ist es zu sehen.
 H.filter([B2, C], V);
-assert.equal(store['casora.np.hidden'], undefined, 'leer = Schlüssel entfernt');
+assert.equal(store['hestara.np.hidden'], undefined, 'leer = Schlüssel entfernt');
 assert.deepEqual(H.filter([A, B2, C], V).map((r) => r.key), ['mp1', 'mp2', 'mp3']);
 // Gespeichertes überlebt ein Neuladen (frischer Zustand liest localStorage).
 H.hide([C]);
 H._reset();
 assert.deepEqual(H.filter([A, C], { show_media_player_1: true, media_player_1: 'media_player.d' }).map((r) => r.key), ['mp1']);
 H.clear();
-assert.equal(store['casora.np.hidden'], undefined);
+assert.equal(store['hestara.np.hidden'], undefined);
 
 console.log('np_gruppe_ausblenden: ok');

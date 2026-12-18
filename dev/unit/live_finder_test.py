@@ -10,11 +10,11 @@
    live_finder.SOURCES in order, platforms, need/any and fields (keys, domain, entity_id ends).
 3) Same roles: the laundry/dishwasher devices of 1) through the JS classify() give the same kind.
 4) Robot vacuum and 3D printer: VACUUM_FIELDS/PRINTER_FIELDS have the keys of the card's tables
-   (casoraDevice.vacuumFields/printerFields), PRINTER_KEYS are casoraDevice.printerKeys, and is_printer answers
-   like casoraDevice.isPrinter for the devices of 1).
-5) Fridge tables as casoraFridgeFind.sources.
-6) Ovens: OVEN_FIELDS, the programme pattern and the core keys as casoraOvenFind (oven tile), and is_oven/oven_source
-   answer like casoraOvenFind.is/all for ovens (core, Local, cavity only) and non-ovens (dishwashers, coffee, fridge).
+   (hestaraDevice.vacuumFields/printerFields), PRINTER_KEYS are hestaraDevice.printerKeys, and is_printer answers
+   like hestaraDevice.isPrinter for the devices of 1).
+5) Fridge tables as hestaraFridgeFind.sources.
+6) Ovens: OVEN_FIELDS, the programme pattern and the core keys as hestaraOvenFind (oven tile), and is_oven/oven_source
+   answer like hestaraOvenFind.is/all for ovens (core, Local, cavity only) and non-ovens (dishwashers, coffee, fridge).
 """
 
 from __future__ import annotations
@@ -28,7 +28,7 @@ from types import SimpleNamespace
 ROOT = os.path.dirname(os.path.dirname(os.path.dirname(os.path.abspath(__file__))))
 sys.path.insert(0, ROOT)
 
-from custom_components.casora import live_finder as lf  # noqa: E402
+from custom_components.hestara import live_finder as lf  # noqa: E402
 
 fails: list[str] = []
 
@@ -47,7 +47,7 @@ def st(eid, state="x", **attrs):
     return eid
 
 
-def E(eid, key, platform="casora_mock", icon=None):
+def E(eid, key, platform="hestara_mock", icon=None):
     st(eid, "ready")
     return lf.Ent(eid, key, platform, None, icon)
 
@@ -158,7 +158,7 @@ st("select.ov_prog", "cooking_oven_program_heating_mode_hot_air", options=["cook
 check("Home Connect oven is no live device", lf.classify("d6", oven, S.get) is None)
 snap("d6", oven)
 
-# Home Connect WS (test house: platform casora_mock, keys only)
+# Home Connect WS (test house: platform hestara_mock, keys only)
 ws = [E("sensor.ws_state", "sensor_operation_state"), E("sensor.ws_prog", "sensor_active_program"),
       E("sensor.ws_phase", "sensor_program_phase"), E("sensor.ws_pct", "sensor_program_progress"),
       E("sensor.ws_rem", "sensor_remaining_program_time"), E("sensor.ws_salt", "sensor_salt"), E("sensor.ws_start", "sensor_start_in")]
@@ -271,7 +271,7 @@ check("Tumble dryer by model", lf.classify("tu2", td, S.get, "dryer ").kind == "
 snap("tu2", td, "dryer ")
 check("Tumble dryer by care keys (no model)", lf.classify("tu3", td, S.get, "").kind == "dryer")
 snap("tu3", td, "")
-tm = tumble_ents("tumble_m", "casora_mock", lf.TUMBLE_CARE["washer"])
+tm = tumble_ents("tumble_m", "hestara_mock", lf.TUMBLE_CARE["washer"])
 f = lf.classify("tu4", tm, S.get, "washer ")
 check("Tumble by keys (test house)", f and f.source == "tumble" and f.how == "keys" and f.kind == "washer", f)
 snap("tu4", tm, "washer ")
@@ -284,15 +284,15 @@ const fs = require('fs');
 const src = fs.readFileSync(process.argv[1], 'utf8');
 const win = {};
 try { new Function('window', 'document', src)(win, { createElement: () => ({ style: {} }) }); } catch (e) { /* other modules of the bundle */ }
-const LF = win.casoraLaundryFind;
-if (!LF) { console.error('casoraLaundryFind missing'); process.exit(2); }
+const LF = win.hestaraLaundryFind;
+if (!LF) { console.error('hestaraLaundryFind missing'); process.exit(2); }
 console.log(JSON.stringify(LF.sources.map((s) => ({ id: s.id, platforms: s.platforms, need: s.need, any: s.any,
   fields: Object.fromEntries(Object.entries(s.fields).map(([k, v]) => [k, Object.assign({ keys: v.keys, domain: v.domain },
     v.tail ? { tail: v.tail } : {})])) }))));
 """
 node = os.environ.get("NODE", "node")
 try:
-    out = subprocess.run([node, "-e", JS, os.path.join(ROOT, "custom_components/casora/scripts/local/00-finder.js")],
+    out = subprocess.run([node, "-e", JS, os.path.join(ROOT, "custom_components/hestara/scripts/local/00-finder.js")],
                          capture_output=True, text=True, check=True).stdout
     js_sources = json.loads(out)
 except Exception as err:  # noqa: BLE001
@@ -315,12 +315,12 @@ try { new Function('window', 'document', src)(win, { createElement: () => ({ sty
 const cases = JSON.parse(fs.readFileSync(0, 'utf8'));
 console.log(JSON.stringify(cases.map((c) => {
   const hass = { entities: c.entities, states: c.states, devices: { [c.dev]: { model: c.model } } };
-  const r = win.casoraLaundryFind.classify(hass, c.dev, ['washer', 'dryer', 'dishwasher']);
+  const r = win.hestaraLaundryFind.classify(hass, c.dev, ['washer', 'dryer', 'dishwasher']);
   return r ? r.role : null;
 })));
 """
 try:
-    out = subprocess.run([node, "-e", JS_ROLES, os.path.join(ROOT, "custom_components/casora/scripts/local/00-finder.js")],
+    out = subprocess.run([node, "-e", JS_ROLES, os.path.join(ROOT, "custom_components/hestara/scripts/local/00-finder.js")],
                          input=json.dumps(ROLE_CASES), capture_output=True, text=True, check=True).stdout
     js_roles = json.loads(out)
 except Exception as err:  # noqa: BLE001
@@ -336,7 +336,7 @@ const fs = require('fs');
 const src = fs.readFileSync(process.argv[1], 'utf8');
 const win = {};
 try { new Function('window', 'document', src)(win, { createElement: () => ({ style: {} }) }); } catch (e) { /* other modules */ }
-const CD = win.casoraDevice;
+const CD = win.hestaraDevice;
 const devs = JSON.parse(fs.readFileSync(0, 'utf8'));
 const keys = (t) => Object.fromEntries(Object.entries(t).map(([k, v]) => [k, { keys: v.keys || [], domain: v.domain }]));
 console.log(JSON.stringify({ vac: keys(CD.vacuumFields), print: keys(CD.printerFields), printerKeys: CD.printerKeys,
@@ -344,7 +344,7 @@ console.log(JSON.stringify({ vac: keys(CD.vacuumFields), print: keys(CD.printerF
 """
 PRINTER_CASES = [("p1", pr), ("p2", stage_only), ("p3", [E("switch.x_stage", "stage")]), ("p4", wd), ("p5", vac)]
 try:
-    out = subprocess.run([node, "-e", JS_TABLES, os.path.join(ROOT, "custom_components/casora/scripts/local/00-finder.js")],
+    out = subprocess.run([node, "-e", JS_TABLES, os.path.join(ROOT, "custom_components/hestara/scripts/local/00-finder.js")],
                          input=json.dumps([{"dev": d, "entities": {e.entity_id: {"entity_id": e.entity_id, "device_id": d,
                                                                                "translation_key": e.key} for e in ents}}
                                            for d, ents in PRINTER_CASES]),
@@ -355,14 +355,14 @@ except Exception as err:  # noqa: BLE001
     check("JS vacuum/printer tables readable", False, err)
 if tables is not None:
     for name, js_name in lf.VACUUM_JS.items():
-        check(f"vacuum {name}: keys as casoraDevice.vacuumFields.{js_name}", tables["vac"].get(js_name) == lf.VACUUM_FIELDS[name],
+        check(f"vacuum {name}: keys as hestaraDevice.vacuumFields.{js_name}", tables["vac"].get(js_name) == lf.VACUUM_FIELDS[name],
               (tables["vac"].get(js_name), lf.VACUUM_FIELDS[name]))
     for name, js_name in lf.PRINTER_JS.items():
-        check(f"printer {name}: keys as casoraDevice.printerFields.{js_name}", tables["print"].get(js_name) == lf.PRINTER_FIELDS[name],
+        check(f"printer {name}: keys as hestaraDevice.printerFields.{js_name}", tables["print"].get(js_name) == lf.PRINTER_FIELDS[name],
               (tables["print"].get(js_name), lf.PRINTER_FIELDS[name]))
-    check("printer keys as casoraDevice.printerKeys", tables["printerKeys"] == lf.PRINTER_KEYS, (tables["printerKeys"], lf.PRINTER_KEYS))
+    check("printer keys as hestaraDevice.printerKeys", tables["printerKeys"] == lf.PRINTER_KEYS, (tables["printerKeys"], lf.PRINTER_KEYS))
     for (d, ents), js in zip(PRINTER_CASES, tables["isPrinter"]):
-        check(f"{d}: is_printer as casoraDevice.isPrinter", js == lf.is_printer(ents), (js, lf.is_printer(ents)))
+        check(f"{d}: is_printer as hestaraDevice.isPrinter", js == lf.is_printer(ents), (js, lf.is_printer(ents)))
 
 # A "stage" sensor without a print status on a dishwasher: still a dishwasher (review 23.10.2026, JS does the same).
 hcs = [E("sensor.hcs_op", "operation_state", "home_connect"), E("select.hcs_prog", "active_program", "home_connect"),
@@ -371,18 +371,18 @@ st("select.hcs_prog", "dishcare_dishwasher_program_eco_50", options=["dishcare_d
 f = lf.classify("hcs", hcs, S.get)
 check("stage without print status hides no dishwasher", f is not None and f.kind == "dishwasher", f)
 
-# ── 5) Fridge tables like the card (casoraFridgeFind.sources) ───────────
+# ── 5) Fridge tables like the card (hestaraFridgeFind.sources) ───────────
 JS_FRIDGE = r"""
 const fs = require('fs');
 const src = fs.readFileSync(process.argv[1], 'utf8');
 const win = {};
 try { new Function('window', 'document', src)(win, { createElement: () => ({ style: {} }) }); } catch (e) { /* other modules */ }
-console.log(JSON.stringify(win.casoraFridgeFind.sources));
+console.log(JSON.stringify(win.hestaraFridgeFind.sources));
 """
 try:
-    out = subprocess.run([node, "-e", JS_FRIDGE, os.path.join(ROOT, "custom_components/casora/scripts/local/00-finder.js")],
+    out = subprocess.run([node, "-e", JS_FRIDGE, os.path.join(ROOT, "custom_components/hestara/scripts/local/00-finder.js")],
                          capture_output=True, text=True, check=True).stdout
-    check("fridge sources as casoraFridgeFind.sources", json.loads(out) == lf.FRIDGE_SOURCES)
+    check("fridge sources as hestaraFridgeFind.sources", json.loads(out) == lf.FRIDGE_SOURCES)
 except Exception as err:  # noqa: BLE001
     check("JS fridge tables readable", False, err)
 lhf = [E("sensor.kf_top", "top_zone", "liebherr"), E("number.kf_set", "setpoint_temperature_top_zone", "liebherr")]
@@ -390,7 +390,7 @@ check("fridge source: Liebherr", lf.fridge_source(lhf) == "liebherr")
 check("fridge source: Home Connect fridge", lf.fridge_source([E("number.kg_set", "refrigerator_setpoint_temperature", "home_connect")]) == "home_connect")
 check("fridge source: Home Connect oven is none", lf.fridge_source(oven) is None)
 
-# ── 6) Ovens like the oven tile (casoraOvenFind in 00-finder.js) ────────
+# ── 6) Ovens like the oven tile (hestaraOvenFind in 00-finder.js) ────────
 # Table, programme pattern and core keys as in the JS; every device of this test (laundry, dishwashers, the ovens
 # below) is an oven in Python exactly when it is one in the JS.
 ws_oven = [E("sensor.wo_state", "sensor_operation_state"), E("select.wo_prog", "select_program"),
@@ -419,7 +419,7 @@ const fs = require('fs');
 const src = fs.readFileSync(process.argv[1], 'utf8');
 const win = {};
 try { new Function('window', 'document', src)(win, { createElement: () => ({ style: {} }) }); } catch (e) { /* other modules */ }
-const OF = win.casoraOvenFind;
+const OF = win.hestaraOvenFind;
 const cases = JSON.parse(fs.readFileSync(0, 'utf8'));
 console.log(JSON.stringify({ fields: OF.fields, re: OF.progRe.source, core: OF.coreKeys, found: cases.map((c) => {
   const hass = { entities: c.entities, states: c.states, devices: { [c.dev]: { id: c.dev, name: c.dev } } };
@@ -428,11 +428,11 @@ console.log(JSON.stringify({ fields: OF.fields, re: OF.progRe.source, core: OF.c
 }) }));
 """
 try:
-    out = json.loads(subprocess.run([node, "-e", JS_OVEN, os.path.join(ROOT, "custom_components/casora/scripts/local/00-finder.js")],
+    out = json.loads(subprocess.run([node, "-e", JS_OVEN, os.path.join(ROOT, "custom_components/hestara/scripts/local/00-finder.js")],
                                     input=json.dumps(OVEN_CASES), capture_output=True, text=True, check=True).stdout)
-    check("oven fields as casoraOvenFind.fields", out["fields"] == lf.OVEN_FIELDS, out["fields"])
-    check("oven programme pattern as casoraOvenFind.progRe", out["re"] == lf.OVEN_PROGRAM_RE.pattern, out["re"])
-    check("oven core keys as casoraOvenFind.coreKeys", out["core"] == list(lf.OVEN_CORE_KEYS), out["core"])
+    check("oven fields as hestaraOvenFind.fields", out["fields"] == lf.OVEN_FIELDS, out["fields"])
+    check("oven programme pattern as hestaraOvenFind.progRe", out["re"] == lf.OVEN_PROGRAM_RE.pattern, out["re"])
+    check("oven core keys as hestaraOvenFind.coreKeys", out["core"] == list(lf.OVEN_CORE_KEYS), out["core"])
     for c, js in zip(OVEN_CASES, out["found"]):
         check(f"{c['dev']}: oven in JS as in Python ({c['py']})", js["is"] == (c["py"] is not None) and js["source"] == c["py"], js)
 except Exception as err:  # noqa: BLE001

@@ -1,10 +1,10 @@
-// Studio texts never name the internal design names: "Soft"/"Weich" is the Casora look (design-regeln.md §0), users
-// only know "Casora" and "Casora Nebel". The camera hint said "(Soft design hides them)" / „im Design Weich“.
+// Studio texts never name the internal design names: "Soft"/"Weich" is the Hestara look (design-regeln.md §0), users
+// only know "Hestara" and "Hestara Nebel". The camera hint said "(Soft design hides them)" / „im Design Weich“.
 //   node dev/unit/studio_design_names.mjs
 import fs from 'node:fs';
 import assert from 'node:assert/strict';
 
-const dir = new URL('../../custom_components/casora/translations/panel/', import.meta.url);
+const dir = new URL('../../custom_components/hestara/translations/panel/', import.meta.url);
 const bad = [];
 for (const f of fs.readdirSync(dir).filter((f) => f.endsWith('.json'))) {
   const t = JSON.parse(fs.readFileSync(new URL(f, dir), 'utf8'));

@@ -1,6 +1,6 @@
 // @zustand: arbeit
 // @parallel: ui
-// @deckt: custom_components/casora/panel/casora-panel-b-ux.js custom_components/casora/panel/casora-panel-types.js custom_components/casora/panel/casora-panel.js custom_components/casora/panel/casora-panel-b-plus.js
+// @deckt: custom_components/hestara/panel/hestara-panel-b-ux.js custom_components/hestara/panel/hestara-panel-types.js custom_components/hestara/panel/hestara-panel.js custom_components/hestara/panel/hestara-panel-b-plus.js
 // E03/E05/E06 (test 2): "Add a tile" found nothing for "Abfall"/"Müll"; a new waste tile opened a "Device" list full of
 // power and air sensors; its preview said "Automatic". Expected: typing "Müll" lists the waste tile type, picking it adds
 // the tile without a device question, the editor shows "Waste calendar" with no device list open, the preview tile is in
@@ -8,7 +8,7 @@
 import { open, usePage, studio, studioDashboard, check, need, finish } from './lib.mjs';
 
 const dash = await studioDashboard();
-await need('Casora-Dashboard fürs Studio', dash);
+await need('Hestara-Dashboard fürs Studio', dash);
 const { page } = await open({ width: 1440, height: 900, dark: false });
 usePage(page);
 await studio(page, dash);
@@ -36,7 +36,7 @@ const st = await P(`const room = p._state.compact.rooms[p._room]; const t = room
   return { n: room.tiles.length, tpl: t.template, entity: t.entity || '', asks, labels, openMenu,
     state: el ? (el.querySelector('.mstate') || {}).textContent : null,
     inView: !!(r && rr && r.left >= rr.left - 2 && r.right <= rr.right + 2) };`);
-await check('E03 waste tile added', st.n === n0 + 1 && [].concat(st.tpl).includes('casora_trash'), st);
+await check('E03 waste tile added', st.n === n0 + 1 && [].concat(st.tpl).includes('hestara_trash'), st);
 await check('E05 no device question', st.asks === 0, st);
 await check('E05 "Abfallkalender" field shown, no device list open', st.labels.includes('Abfallkalender') && st.openMenu === 0, st);
 await check('E06 preview does not say "Automatisch"', st.state && !/Automatisch/.test(st.state), st);

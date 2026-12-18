@@ -1,12 +1,12 @@
-# Contributing to Casora
+# Contributing to Hestara
 
-Bug reports and ideas are welcome in the [issue tracker](https://github.com/Hermie-Wormie/Hestara/issues). Please include your Home Assistant version, your Casora version and, if something looks wrong, a screenshot.
+Bug reports and ideas are welcome in the [issue tracker](https://github.com/Hermie-Wormie/Hestara/issues). Please include your Home Assistant version, your Hestara version and, if something looks wrong, a screenshot.
 
 ## Pull requests
 
 - Keep changes focused and describe how you tested them.
 - **Keep personal data out of the repo:** no real names, home paths or entity IDs from your own home. `dev/install-hooks.sh` installs a pre-commit check (`tools/privacy-check.py`) that catches this.
-- Optional: to merge code blocks of `dashboards/casora/button_card_templates.json` line by line, run `git config merge.casora-code.driver "python3 tools/merge-templates.py %O %A %B"` once in your clone (`tools/merge-templates.py` explains it).
+- Optional: to merge code blocks of `dashboards/hestara/button_card_templates.json` line by line, run `git config merge.hestara-code.driver "python3 tools/merge-templates.py %O %A %B"` once in your clone (`tools/merge-templates.py` explains it).
 - The Studio's texts are translated with `tools/build-panel-i18n.py`, and dashboard texts with `tools/build-i18n.py`.
 
 ## Screenshots

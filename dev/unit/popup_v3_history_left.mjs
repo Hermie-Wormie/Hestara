@@ -12,11 +12,11 @@ globalThis.document = { querySelector: () => null, querySelectorAll: () => [], a
   createElement: () => ({ style: {}, setAttribute: () => {}, appendChild: () => {} }), documentElement: { style: {} } };
 globalThis.customElements = { get: () => null, define: () => {}, whenDefined: () => Promise.resolve() };
 globalThis.addEventListener = () => {};
-const src = (p) => fs.readFileSync(new URL('../../custom_components/casora/scripts/local/' + p, import.meta.url), 'utf8');
+const src = (p) => fs.readFileSync(new URL('../../custom_components/hestara/scripts/local/' + p, import.meta.url), 'utf8');
 
 try { new Function(src('02-devices.js'))(); } catch (e) { /* the rest needs a DOM – H exists before */ }
 new Function(src('05-weich-mehr.js'))();
-const H = window._casoraHH, K = window._casoraSoftKit;
+const H = window._hestaraHH, K = window._hestaraSoftKit;
 assert.ok(H && H.layout && H.histKey && K && K.layout, 'layout helpers loaded');
 
 const sec = (n) => K.secCard(['sensor.x'], 'return "' + n + '";', { 'sensor.x': { state: '1' } });
@@ -29,7 +29,7 @@ const keysOf = (card) => {
 for (const [hist, extra] of [['metric', {}], ['chart', {}], ['plot', { history: 'plot' }]]) {
   globalThis.innerWidth = 1400;
   const fields = { stage: { card: sec('s') }, wl: { card: sec('w') }, inet: { card: sec('i') }, nd: { card: sec('n') } };
-  fields[hist] = { card: { type: 'custom:casora-chart', series: [] } };
+  fields[hist] = { card: { type: 'custom:hestara-chart', series: [] } };
   const o = Object.assign({ fields, top: [], stage: 'stage', left: ['wl', 'inet'], right: ['nd', hist], moveLeft: ['nd'],
     narrowOrder: ['wl', 'inet', 'nd', hist] }, extra);
   const wide = K.layout(o);
@@ -60,7 +60,7 @@ assert.deepEqual(keysOf(hl.custom_fields.right.card), ['list', 'chan'], 'H.layou
 assert.deepEqual(keysOf(hl), ['hero', 'left', 'right'], 'H.layout: phone order left before right');
 // Only a Verlauf beside the stage: one column (552), stage then Verlauf.
 const h1 = H.layout({ entity: 'sensor.x', watch: [], fields: { hero: hf.hero, stage: hf.stage, chart: hf.chart }, top: ['hero'], stage: 'stage', left: [], right: ['chart'] });
-assert.equal(h1.casora_cols, 1, 'H.layout: stage + Verlauf alone is one column');
+assert.equal(h1.hestara_cols, 1, 'H.layout: stage + Verlauf alone is one column');
 assert.deepEqual(keysOf(h1.custom_fields.left.card), ['stage', 'chart'], 'H.layout: one column stage → Verlauf');
 // A chart in the top row (v2 layout) is left alone.
 assert.equal(H.histKey({ top: ['hero', 'chart'], stage: 'stage' }, () => true), null, 'histKey ignores a chart in top');

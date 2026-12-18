@@ -1,4 +1,4 @@
-// @deckt: custom_components/casora/scripts/**/*.js custom_components/casora/panel/*.js dashboards/casora/button_card_templates.json
+// @deckt: custom_components/hestara/scripts/**/*.js custom_components/hestara/panel/*.js dashboards/hestara/button_card_templates.json
 // Display zone ratchet: no new browser-zone date code (tools/display-zone-check.mjs, allow list in
 // tools/display-zone-allow.txt). A new place fails (also next to a fixed one), a stale entry fails, moving code keeps it
 // green, a "// display-zone: <kind>, <why>" marker needs its reason.
@@ -18,7 +18,7 @@ for (const code of ['d.getHours()', 'd.getMinutes()', 'd.getDay()', 'd.getDate()
   assert.equal(texts('var a = ' + code + ';').length, 1, 'is a place: ' + code);
 }
 for (const code of ["n.toLocaleString('de', { minimumFractionDigits: 2 })", "(1.5).toLocaleString()", "new Intl.DateTimeFormat('de', { timeZone: tz, hour: 'numeric' })",
-  "d.toLocaleTimeString('de', { timeZone: casoraTimeZone(h), hour: 'numeric' })", "d.toLocaleDateString('de', Object.assign({ day: 'numeric' }, { timeZone: tz }))",
+  "d.toLocaleTimeString('de', { timeZone: hestaraTimeZone(h), hour: 'numeric' })", "d.toLocaleDateString('de', Object.assign({ day: 'numeric' }, { timeZone: tz }))",
   "new Intl.NumberFormat('de')", 'd.getUTCHours()', 'getHours()', 'x.getHoursLeft()', "var s = 'd.getHours()'", '// d.getHours()', '/* d.getHours() */ 1',
   'var re = /d.getHours()/;']) {
   assert.equal(texts('var a = ' + code + ';').length, 0, 'is no place: ' + code);
@@ -112,7 +112,7 @@ const A = 'var a = d.getHours();', B = 'var b = d.getDate();', N = 'var n = d.ge
   assert.equal(check('var x = 1;   // display-zone: duration, x', []).bad.length, 1, 'a marker without a place is an error');
 }
 
-// ── 3a. The 12/24 language probe: one copy, in casora-time.js (casoraUse12) ─────────────────────────────────────────
+// ── 3a. The 12/24 language probe: one copy, in hestara-time.js (hestaraUse12) ─────────────────────────────────────────
 {
   const probe = "var u = new Intl.DateTimeFormat(l, { hour: 'numeric' }).resolvedOptions().hour12;   // display-zone: fallback, a planted copy";
   assert.equal(DZ.scan(probe).places.length, 0, 'a marker opts the line out of the zone rule');
@@ -120,9 +120,9 @@ const A = 'var a = d.getHours();', B = 'var b = d.getDate();', N = 'var n = d.ge
   assert.equal(DZ.scan("var u = f(o).resolvedOptions().hour12;", true).places.length, 1, 'a probe through a cached formatter too');
   assert.equal(DZ.scan("var u = '.resolvedOptions().hour12'; // .resolvedOptions().hour12", true).places.length, 0, 'text in a string or comment is no probe');
   // Through the file-level path: only the allow-listed file names may carry the probe.
-  assert.equal(DZ.scanFile('custom_components/casora/scripts/local/99-planted.js', probe).places.length, 1, 'a probe in another file is a place');
-  assert.equal(DZ.scanFile('custom_components/casora/scripts/casora-time.js', probe).places.length, 0, 'the same text in casora-time.js passes');
-  assert.equal(DZ.scanFile('custom_components/casora/panel/casora-panel.js', probe).places.length, 0, 'and in casora-panel.js');
+  assert.equal(DZ.scanFile('custom_components/hestara/scripts/local/99-planted.js', probe).places.length, 1, 'a probe in another file is a place');
+  assert.equal(DZ.scanFile('custom_components/hestara/scripts/hestara-time.js', probe).places.length, 0, 'the same text in hestara-time.js passes');
+  assert.equal(DZ.scanFile('custom_components/hestara/panel/hestara-panel.js', probe).places.length, 0, 'and in hestara-panel.js');
 }
 
 // ── 3b. The allow file and the message ────────────────────────────────────────────────────────────────────────────
@@ -135,14 +135,14 @@ assert.match(DZ.RULES, /nested/,'the message names the limit for [[[ ]]] bodies 
 // ── 4. The real code ──────────────────────────────────────────────────────────────────────────────────────────────
 {
   const files = DZ.listSources();
-  assert.ok(files.includes('dashboards/casora/button_card_templates.json') && files.includes('custom_components/casora/scripts/casora-core.js')
-    && files.includes('custom_components/casora/panel/casora-panel.js') && files.includes('custom_components/casora/scripts/local/06-kalender.js'), 'sources covered');
-  assert.ok(!files.some((f) => /casora-i18n\.js|casora-templates\.json/.test(f)), 'built files left out');
+  assert.ok(files.includes('dashboards/hestara/button_card_templates.json') && files.includes('custom_components/hestara/scripts/hestara-core.js')
+    && files.includes('custom_components/hestara/panel/hestara-panel.js') && files.includes('custom_components/hestara/scripts/local/06-kalender.js'), 'sources covered');
+  assert.ok(!files.some((f) => /hestara-i18n\.js|hestara-templates\.json/.test(f)), 'built files left out');
   const { report, unknown } = DZ.run();
   assert.deepEqual(unknown, [], 'every allow entry names a scanned file');
   assert.deepEqual(DZ.problems(report, unknown), [], '\n' + DZ.RULES);
-  // The internals of casora-time.js and core's degraded block are marked, not listed.
+  // The internals of hestara-time.js and core's degraded block are marked, not listed.
   const marked = (f) => (DZ.loadAllow()[f] || []).length;
-  assert.equal(marked('custom_components/casora/scripts/casora-time.js'), 0, 'casora-time.js is marked, not listed');
+  assert.equal(marked('custom_components/hestara/scripts/hestara-time.js'), 0, 'hestara-time.js is marked, not listed');
 }
 console.log('display_zone: ok');

@@ -2,7 +2,7 @@
 //  1. The day line shows timed events only: a running all-day event (or a filtered one) does not lead, the next
 //     timed event does; a running timed event that only the Screensaver filter hides does not lead either; the headline uses the settings of the line it heads (the Studio's draft).
 //  2. The greeting is redrawn when the shared cache arrives, not only the calendar tile.
-// @deckt: custom_components/casora/scripts/local/46-screensaver.js#S.dayLine,custom_components/casora/scripts/local/06-kalender.js#kickTiles,K.repaint,custom_components/casora/scripts/local/00-finder.js#casoraHomeNext
+// @deckt: custom_components/hestara/scripts/local/46-screensaver.js#S.dayLine,custom_components/hestara/scripts/local/06-kalender.js#kickTiles,K.repaint,custom_components/hestara/scripts/local/00-finder.js#hestaraHomeNext
 //   node dev/unit/calendar_day_line_and_greeting_redraw.mjs
 import fs from 'node:fs';
 import vm from 'node:vm';
@@ -11,7 +11,7 @@ import { loadCalendars, finderSrc } from './lib/calendars_block.mjs';
 import { loadDayWordIn } from './lib/day_word.mjs';
 import { loadCalendarWindowIn } from './lib/calendar_window.mjs';
 
-const read = (p) => fs.readFileSync(new URL(`../../custom_components/casora/scripts/local/${p}`, import.meta.url), 'utf8');
+const read = (p) => fs.readFileSync(new URL(`../../custom_components/hestara/scripts/local/${p}`, import.meta.url), 'utf8');
 const settle = () => new Promise((resolve) => setImmediate(resolve));
 const now = new Date(2054, 10, 13, 10).getTime();
 class ClockDate extends Date {
@@ -30,14 +30,14 @@ function page(title, settings = {}, timed = false) {
   const hass = { states, locale: { language: 'de' }, callApi: () => Promise.resolve(events) };
   const ha = { hass, shadowRoot: { querySelectorAll: () => [] } };
   const kicks = [];
-  const win = { casoraSettings: () => settings, addEventListener() {}, casoraKickAll: (reason, wants) => kicks.push(wants) };
+  const win = { hestaraSettings: () => settings, addEventListener() {}, hestaraKickAll: (reason, wants) => kicks.push(wants) };
   loadCalendars(win);
   const ctx = vm.createContext({ window: win, document: { querySelector: () => ha }, Date: ClockDate, setTimeout: () => 0, console });
   loadDayWordIn(ctx);
   loadCalendarWindowIn(ctx);
   vm.runInContext(read('06a-kalender-filter.js'), ctx);
   vm.runInContext(read('06-kalender.js'), ctx);
-  vm.runInContext(finderSrc.slice(finderSrc.indexOf('// casora-home-next:start'), finderSrc.indexOf('// casora-home-next:end')), ctx);
+  vm.runInContext(finderSrc.slice(finderSrc.indexOf('// hestara-home-next:start'), finderSrc.indexOf('// hestara-home-next:end')), ctx);
   vm.runInContext(read('46-screensaver.js'), ctx);
   return { win, hass, states, kicks };
 }
@@ -46,34 +46,34 @@ const timedList = [{ title: 'Tandarts', start: new Date(2054, 10, 13, 15).getTim
 // 1a. A running all-day "Feiertag", no filter: the day line leads with the timed "Tandarts".
 {
   const p = page('Feiertag');
-  p.win._casoraCalendar.next(p.states, { calendars: [{ entity: 'calendar.mock_a' }] });
+  p.win._hestaraCalendar.next(p.states, { calendars: [{ entity: 'calendar.mock_a' }] });
   await settle();
-  const m = p.win._casoraSaver.dayLine(timedList, now, { hass: p.hass, cals: ['calendar.mock_a'] });
+  const m = p.win._hestaraSaver.dayLine(timedList, now, { hass: p.hass, cals: ['calendar.mock_a'] });
   assert.equal(m.lead && m.lead.title, 'Tandarts', 'an all-day event does not take the headline');
   assert.equal(m.lead && m.lead.cal, 'calendar.mock_a', 'the lead carries its calendar');
 }
 // 1b. A filtered all-day "Naam vrij": the same.
 {
   const p = page('Naam vrij', { calendar_filter: 'naam vrij' });
-  p.win._casoraCalendar.next(p.states, { calendars: [{ entity: 'calendar.mock_a' }] });
+  p.win._hestaraCalendar.next(p.states, { calendars: [{ entity: 'calendar.mock_a' }] });
   await settle();
-  const m = p.win._casoraSaver.dayLine(timedList, now, { hass: p.hass, cals: ['calendar.mock_a'] });
+  const m = p.win._hestaraSaver.dayLine(timedList, now, { hass: p.hass, cals: ['calendar.mock_a'] });
   assert.equal(m.lead && m.lead.title, 'Tandarts', 'a filtered all-day event does not take the headline');
 }
 // 1c. A Studio draft filter ("tandarts") is not in the saved settings: the headline follows the draft.
 {
   const p = page('Feiertag');
-  p.win._casoraCalendar.next(p.states, { calendars: [{ entity: 'calendar.mock_a' }] });
+  p.win._hestaraCalendar.next(p.states, { calendars: [{ entity: 'calendar.mock_a' }] });
   await settle();
-  const m = p.win._casoraSaver.dayLine([], now, { hass: p.hass, cals: ['calendar.mock_a'], settings: { calendar_filter: 'tandarts' } });
+  const m = p.win._hestaraSaver.dayLine([], now, { hass: p.hass, cals: ['calendar.mock_a'], settings: { calendar_filter: 'tandarts' } });
   assert.equal(m.lead, null, 'the headline follows the draft filter');
 }
 // 1d. A running timed "Naam vrij" that only the Screensaver filter matches: the day line skips it too.
 {
   const p = page('Naam vrij', { calendar_filter_screensaver: 'naam vrij' }, true);
-  p.win._casoraCalendar.next(p.states, { calendars: [{ entity: 'calendar.mock_a' }] });
+  p.win._hestaraCalendar.next(p.states, { calendars: [{ entity: 'calendar.mock_a' }] });
   await settle();
-  const m = p.win._casoraSaver.dayLine(timedList, now, { hass: p.hass, cals: ['calendar.mock_a'] });
+  const m = p.win._hestaraSaver.dayLine(timedList, now, { hass: p.hass, cals: ['calendar.mock_a'] });
   assert.equal(m.lead && m.lead.title, 'Tandarts', 'a running event hidden by the Screensaver filter does not take the headline');
 }
 console.log('ok the day line leads with the next timed event (all-day and filtered ones do not lead)');
@@ -81,12 +81,12 @@ console.log('ok the day line leads with the next timed event (all-day and filter
 // 2. The greeting drawn before the cache is ready is redrawn when the cache arrives.
 {
   const p = page('Naam vrij', { calendar_filter: 'naam vrij' });
-  const vars = { casora_greeting_next: true };
-  const draw = () => p.win.casoraHomeNext({ states: p.states, locale: p.hass.locale }, vars, new ClockDate());
+  const vars = { hestara_greeting_next: true };
+  const draw = () => p.win.hestaraHomeNext({ states: p.states, locale: p.hass.locale }, vars, new ClockDate());
   assert.equal(draw(), '', 'before the cache: the filtered state event leaves nothing to show');
   await settle();
-  const card = { _config: { name: '[[[ return window.casoraHomeNext ? window.casoraHomeNext(hass, variables) : ""; ]]]' } };
-  const room = { _config: { custom_fields: { n: '[[[ const nx = window.casoraHomeNext ? window.casoraHomeNext(hass, variables) : ""; return nx; ]]]' } } };
+  const card = { _config: { name: '[[[ return window.hestaraHomeNext ? window.hestaraHomeNext(hass, variables) : ""; ]]]' } };
+  const room = { _config: { custom_fields: { n: '[[[ const nx = window.hestaraHomeNext ? window.hestaraHomeNext(hass, variables) : ""; return nx; ]]]' } } };
   const other = { _config: { name: 'Lampe' } };
   assert.ok(p.kicks.some((w) => w(card) && w(room)), 'the cache arriving redraws the greeting cards');
   assert.ok(!p.kicks.some((w) => w(other)), 'other cards are left alone');

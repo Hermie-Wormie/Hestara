@@ -1,24 +1,24 @@
 // Cover group summary (#63): the Home "Jalousien" tile read "85 % Geöffnet" (the HA cover group's own
 // current_position, a different member list), its popup "Position 70 %" (average of the listed covers).
-// Now tile and popup head share casoraCoverSummary/casoraCoverSummaryText: the same members, the same
+// Now tile and popup head share hestaraCoverSummary/hestaraCoverSummaryText: the same members, the same
 // average, the count first ("3 von 6 geöffnet · Ø 70 %", narrow "3 von 6 geöffnet").
 //   node dev/unit/cover_group_summary.mjs
-// @deckt: custom_components/casora/scripts/casora-core.js#casoraCoverSummary,casoraCoverSummaryText, custom_components/casora/scripts/local/34-security-covers.js#casoraCoverClosedUpTo, custom_components/casora/scripts/local/35-phone-hub.js
+// @deckt: custom_components/hestara/scripts/hestara-core.js#hestaraCoverSummary,hestaraCoverSummaryText, custom_components/hestara/scripts/local/34-security-covers.js#hestaraCoverClosedUpTo, custom_components/hestara/scripts/local/35-phone-hub.js
 import fs from 'node:fs';
 import assert from 'node:assert/strict';
 
 const read = (p) => fs.readFileSync(new URL('../../' + p, import.meta.url), 'utf8');
-const core = read('custom_components/casora/scripts/casora-core.js');
-const i = core.indexOf('  window.casoraCoverSummary = function');
-const j = core.indexOf('  window.casoraCoverIconUrl = function');
-assert.ok(i > 0 && j > i, 'casoraCoverSummary not found');
+const core = read('custom_components/hestara/scripts/hestara-core.js');
+const i = core.indexOf('  window.hestaraCoverSummary = function');
+const j = core.indexOf('  window.hestaraCoverIconUrl = function');
+assert.ok(i > 0 && j > i, 'hestaraCoverSummary not found');
 const fits = [];
-const w = { casoraStateFit: (t, wgt, s) => { fits.push([t, s]); return t; } };
+const w = { hestaraStateFit: (t, wgt, s) => { fits.push([t, s]); return t; } };
 new Function('window', core.slice(i, j))(w);
 
 const cov = (state, pos, more = {}) => ({ state, attributes: Object.assign(pos == null ? {} : { current_position: pos }, more) });
-const sum = (S, ids) => w.casoraCoverSummary(S, ids);
-const txt = (S, ids) => w.casoraCoverSummaryText(sum(S, ids));
+const sum = (S, ids) => w.hestaraCoverSummary(S, ids);
+const txt = (S, ids) => w.hestaraCoverSummaryText(sum(S, ids));
 
 // The reporter's house: 4 x 100, 1 %, 20 % -> average 70, all open; the HA group says 85 and holds a 7th cover.
 const H = {
@@ -68,9 +68,9 @@ assert.equal(txt({ 'cover.a': cov('closing', 40), 'cover.b': cov('open', 100) },
 assert.equal(txt({ 'cover.a': cov('open', 70) }, ['cover.a']).full, '70 % geöffnet');
 assert.equal(txt({ 'cover.a': cov('closed', 0) }, ['cover.a']).full, 'Geschlossen');
 
-// ── Tile template (casora_cover.state_display) ──
-const T = JSON.parse(read('custom_components/casora/panel/casora-templates.json')).templates;
-const body = T.casora_cover.state_display.trim().replace(/^\[\[\[/, '').replace(/\]\]\]$/, '');
+// ── Tile template (hestara_cover.state_display) ──
+const T = JSON.parse(read('custom_components/hestara/panel/hestara-templates.json')).templates;
+const body = T.hestara_cover.state_display.trim().replace(/^\[\[\[/, '').replace(/\]\]\]$/, '');
 const tile = (S, entity, variables) => {
   fits.length = 0;
   const out = new Function('hass', 'entity', 'variables', 'window', body)({ states: S }, Object.assign({ entity_id: entity }, S[entity]), variables, w);
@@ -88,35 +88,35 @@ assert.equal(tile({ 'cover.a': cov('open', 70) }, 'cover.a', {})[0], '70% Geöff
 assert.ok(!/von \$\{openCount \+ closedCount\} offen/.test(body), 'old "x von y offen" without the average is gone');
 
 // ── Popups: head and slider use the same summary ──
-for (const t of ['casora_cover', 'casora_popup_cover']) {
-  const c = T[t].tap_action.casora_popup.content;
-  assert.ok(c.includes('window.casoraCoverSummaryText(window.casoraCoverSummary(states, ids), ids).full'), t + ': head from the summary');
-  assert.ok(c.includes('window.casoraCoverSummary(states, coverIds)'), t + ': slider average from the summary');
+for (const t of ['hestara_cover', 'hestara_popup_cover']) {
+  const c = T[t].tap_action.hestara_popup.content;
+  assert.ok(c.includes('window.hestaraCoverSummaryText(window.hestaraCoverSummary(states, ids), ids).full'), t + ': head from the summary');
+  assert.ok(c.includes('window.hestaraCoverSummary(states, coverIds)'), t + ': slider average from the summary');
   assert.ok(c.includes('_grpMembers'), t + ': a group without a list shows its members');
   assert.ok(!c.includes("'Teilweise geöffnet'"), t + ': no "Teilweise geöffnet" without the count');
 }
 
 // ── Translations: every part has a phrase in every language ──
 // #177: a cover within its „Gilt als geschlossen bis“ value (security.closed_up_to / closed_up_to_by, the rule of
-// window.casoraCoverOpen) counts as closed in „X von Y geöffnet“ too: the garage door at 1 % said closed in its row
+// window.hestaraCoverOpen) counts as closed in „X von Y geöffnet“ too: the garage door at 1 % said closed in its row
 // and open in the count („11 von 17“ with 10 open). In motion it still counts as open.
 {
-  w.casoraCoverClosedUpTo = (id) => (id === 'cover.tor' ? 5 : 0);
+  w.hestaraCoverClosedUpTo = (id) => (id === 'cover.tor' ? 5 : 0);
   const G = { 'cover.tor': cov('open', 1), 'cover.r1': cov('open', 100), 'cover.r2': cov('closed', 0), 'cover.r3': cov('open', 3) };
   const ids = ['cover.tor', 'cover.r1', 'cover.r2', 'cover.r3'];
   assert.equal(sum(G, ids).open, 2, '#177: the door within its value is closed, the blind at 3 % without one is open');
   assert.equal(sum({ ...G, 'cover.tor': cov('closing', 1) }, ids).open, 3, '#177: closing within the value still counts as open');
-  delete w.casoraCoverClosedUpTo;
+  delete w.hestaraCoverClosedUpTo;
   assert.equal(sum(G, ids).open, 3, 'without the security module: as before');
   // The phone overview's „Jalousien“ row counts with the same summary, not with a rule of its own.
-  const hub = read('custom_components/casora/scripts/local/35-phone-hub.js');
-  assert.ok(/casoraCoverSummary\(S, blindsOut\)/.test(hub), '#177: phone overview counts with casoraCoverSummary');
-  const sec = read('custom_components/casora/scripts/local/34-security-covers.js');
-  assert.ok(/window\.casoraCoverClosedUpTo = C\.closedUpTo/.test(sec), '#177: the threshold is shared on window');
+  const hub = read('custom_components/hestara/scripts/local/35-phone-hub.js');
+  assert.ok(/hestaraCoverSummary\(S, blindsOut\)/.test(hub), '#177: phone overview counts with hestaraCoverSummary');
+  const sec = read('custom_components/hestara/scripts/local/34-security-covers.js');
+  assert.ok(/window\.hestaraCoverClosedUpTo = C\.closedUpTo/.test(sec), '#177: the threshold is shared on window');
 }
 
 for (const lang of ['en', 'es', 'fr', 'it', 'nl', 'pl', 'pt', 'nb']) {
-  const P = JSON.parse(read(`custom_components/casora/translations/dashboard/phrases/${lang}.json`));
+  const P = JSON.parse(read(`custom_components/hestara/translations/dashboard/phrases/${lang}.json`));
   const hit = (x) => P.exact[x] != null || P.patterns.some(([re]) => new RegExp(re).test(x));
   for (const x of ['Alle geöffnet', 'Alle geschlossen', '2 von 4 geöffnet', 'Ø 70 %', '70 % geöffnet', 'Nicht verfügbar']) {
     assert.ok(hit(x), `${lang}: ${x}`);

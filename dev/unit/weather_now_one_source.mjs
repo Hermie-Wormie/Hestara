@@ -1,18 +1,18 @@
 // u08-04 (review 26.11.2026): the weather popup's wheel said 19° (the weather service, 18.9) and the chart right under
-// it „19,7 °C Jetzt“ (an outdoor module found by casoraDevice.outdoor). Owner: every „now“ from one source – the outdoor
+// it „19,7 °C Jetzt“ (an outdoor module found by hestaraDevice.outdoor). Owner: every „now“ from one source – the outdoor
 // sensor when there is one, else the weather service (wheel, chart, room header); an own sensor chosen in the Studio
 // still wins (#115). Invented entities.
 //   node dev/unit/weather_now_one_source.mjs
-// @deckt: custom_components/casora/scripts/local/00-finder.js#weatherNow,weatherChart
-// @deckt: dashboards/casora/button_card_templates.json#casora_weather
+// @deckt: custom_components/hestara/scripts/local/00-finder.js#weatherNow,weatherChart
+// @deckt: dashboards/hestara/button_card_templates.json#hestara_weather
 import fs from 'node:fs';
 import assert from 'node:assert/strict';
 
 globalThis.window = globalThis;
 globalThis.document = { querySelector: () => null };
 globalThis.addEventListener = () => {};
-new Function(fs.readFileSync(new URL('../../custom_components/casora/scripts/local/00-finder.js', import.meta.url), 'utf8'))();
-const D = window.casoraDevice;
+new Function(fs.readFileSync(new URL('../../custom_components/hestara/scripts/local/00-finder.js', import.meta.url), 'utf8'))();
+const D = window.hestaraDevice;
 
 const W = 'weather.qa_station';
 const house = (outdoor, own) => {
@@ -57,10 +57,10 @@ const house = (outdoor, own) => {
   assert.deepEqual([c2.series[0].entity, c2.series[0].attribute], [W, 'temperature'], 'no outdoor sensor: the service');
 }
 
-// 3. The room header (casora_weather name, hero) shows the same number as the wheel.
+// 3. The room header (hestara_weather name, hero) shows the same number as the wheel.
 {
-  const T = JSON.parse(fs.readFileSync(new URL('../../dashboards/casora/button_card_templates.json', import.meta.url), 'utf8'));
-  const src = T.casora_weather.name.trim().replace(/^\[\[\[/, '').replace(/\]\]\]$/, '');
+  const T = JSON.parse(fs.readFileSync(new URL('../../dashboards/hestara/button_card_templates.json', import.meta.url), 'utf8'));
+  const src = T.hestara_weather.name.trim().replace(/^\[\[\[/, '').replace(/\]\]\]$/, '');
   const h = house(19.7);
   const html = new Function('window', 'states', 'hass', 'variables', 'entity', 'user', src)(
     window, h.states, h, { hero_mode: true, show_icon: false }, h.states[W], {});
@@ -98,8 +98,8 @@ const house = (outdoor, own) => {
     assert.ok(seen.size <= 5, `header watches only what it shows, not the house (${seen.size}: ${[...seen].slice(0, 8)})`);
   }
   // The popup's wheel takes its „now“ from the same function.
-  const pop = T.casora_weather.tap_action.casora_popup.content;
-  assert.match(pop, /const _wxNow = window\.casoraDevice && window\.casoraDevice\.weatherNow \? window\.casoraDevice\.weatherNow\(hass, id, \{ temp: tsId \|\| '' \}\) : null;/);
+  const pop = T.hestara_weather.tap_action.hestara_popup.content;
+  assert.match(pop, /const _wxNow = window\.hestaraDevice && window\.hestaraDevice\.weatherNow \? window\.hestaraDevice\.weatherNow\(hass, id, \{ temp: tsId \|\| '' \}\) : null;/);
   assert.match(pop, /const curT = _wxNow \? _wxNow\.value :/);
 }
 console.log('weather_now_one_source: ok');

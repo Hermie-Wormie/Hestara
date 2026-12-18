@@ -2,7 +2,7 @@
 // cancels the touchend (Chromium on Android then sends no click: #85, #23, #306). For every scripts/*.js and
 // scripts/local/*.js this test is red when a click listener (addEventListener('click', …), .onclick = …, onclick="…"
 // in HTML) has no touch path for the same target:
-//   - the listener goes through window.casoraTap (core helper), or
+//   - the listener goes through window.hestaraTap (core helper), or
 //   - the same receiver also listens to touchend/pointerup, or
 //   - the same handler function is also registered for touchend/pointerup (or called from such a handler), or
 //   - a global capture (window/document) click handler with a global touchend/pointerup handler next to it
@@ -14,7 +14,7 @@
 import fs from 'node:fs';
 import assert from 'node:assert/strict';
 
-const DIRS = ['../../custom_components/casora/scripts/', '../../custom_components/casora/scripts/local/']
+const DIRS = ['../../custom_components/hestara/scripts/', '../../custom_components/hestara/scripts/local/']
   .map((d) => new URL(d, import.meta.url));
 
 // file → [{ has: text on the listener's line, why }]. A plain <button> or an element of the module's own overlay
@@ -47,23 +47,23 @@ const ALLOW = {
   ],
   '23-frigate.js': [
     { has: ".addEventListener('click'", why: 'measured in r948 (touch Chromium, Android): a finger tap on the detection page\'s „Favorit“ and the '
-      + 'recording\'s play/pause <button> still gets its click in the popup; the live picture moved to casoraTap. Other '
+      + 'recording\'s play/pause <button> still gets its click in the popup; the live picture moved to hestaraTap. Other '
       + 'buttons of the same elements (download, share, cut, dates) not measured one by one' },
   ],
   // Outside scripts/local/. Reviewed by reading the code, not measured on a touch device (unlike 23-frigate.js).
-  'casora-chart.js': [
+  'hestara-chart.js': [
     { has: "svg.addEventListener('click', function (ev) { ev.stopPropagation(); });", why: 'only keeps the click from reaching the tile; '
       + 'the chart\'s own tap runs on pointerdown' },
   ],
-  'casora-core.js': [
-    { has: "host.addEventListener('click', function (e) { if (e.composedPath()[0] === host) done(false); });", why: 'casoraAsk dialog: '
+  'hestara-core.js': [
+    { has: "host.addEventListener('click', function (e) { if (e.composedPath()[0] === host) done(false); });", why: 'hestaraAsk dialog: '
       + 'the scrim of its own host at document.body (it can open from a popup too; not measured there)' },
-    { has: "querySelector('.no').onclick", why: 'casoraAsk dialog: a real <button> in its own host at document.body (it can open from a popup too; not measured there)' },
-    { has: "querySelector('.yes').onclick", why: 'casoraAsk dialog: a real <button> in its own host at document.body (it can open from a popup too; not measured there)' },
+    { has: "querySelector('.no').onclick", why: 'hestaraAsk dialog: a real <button> in its own host at document.body (it can open from a popup too; not measured there)' },
+    { has: "querySelector('.yes').onclick", why: 'hestaraAsk dialog: a real <button> in its own host at document.body (it can open from a popup too; not measured there)' },
     { has: "el.addEventListener('click', function (ev) {", why: 'action overlay hit areas: their touch listeners are passive and only '
       + 'stop the event, so nothing cancels the touchend and the browser still sends the click' },
     { has: "more.addEventListener('click'", why: 'paging arrows of the room bar, a plain <button> of its own bar, outside popups' },
-    { has: "btn.addEventListener('click', (e) => {", why: 'room bar <button>s in its own bar, outside popups (the Home button goes through casoraTap)' },
+    { has: "btn.addEventListener('click', (e) => {", why: 'room bar <button>s in its own bar, outside popups (the Home button goes through hestaraTap)' },
     { has: "row.onclick = (e) => {", why: 'rows of the room bar menu, its own overlay at document.body, outside popups' },
     { has: "this._softEmpty.addEventListener('click'", why: 'popup shell: empty-state hint (admins only) in the popup\'s own shadow root, not in a button-card' },
     { has: "this._headerGear.addEventListener('click'", why: 'popup shell: gear <button> in the popup\'s own header, not in a button-card' },
@@ -74,10 +74,10 @@ const ALLOW = {
     { has: "box.addEventListener('click', function () { box.remove(); });", why: 'developer probe output: tap to dismiss, not a user feature' },
     { has: "document.addEventListener('click', noteTile", why: 'passive observer that notes the last tile touched; no action, not a tap target' },
     { has: ".veil').addEventListener('click'", why: 'moon menu: the veil behind its own menu at document.body, outside popups' },
-    { has: "row.addEventListener('click', function (ev) { ev.stopPropagation(); window.casoraHaptic", why: 'moon menu rows, '
+    { has: "row.addEventListener('click', function (ev) { ev.stopPropagation(); window.hestaraHaptic", why: 'moon menu rows, '
       + 'its own overlay at document.body, outside popups' },
     { has: "if (b) b.addEventListener('click'", why: 'bell menu undo <button>, a plain button of the notification menu' },
-    { has: "root.addEventListener('click', function (e) {", why: 'bell menu rows (data-casora-open) in the menu\'s own root' },
+    { has: "root.addEventListener('click', function (e) {", why: 'bell menu rows (data-hestara-open) in the menu\'s own root' },
     { has: "b.addEventListener('click', function (e) { e.preventDefault(); e.stopPropagation(); drop(row); });", why: 'bell menu: the '
       + '„Entfernen“ <button> of a swiped row, in the menu\'s own body' },
     { has: "clear.onclick = ", why: 'bell menu: a real <button> in the menu\'s own header' },
@@ -85,7 +85,7 @@ const ALLOW = {
     { has: "btn.onclick = function (e) {", why: 'reload banner: a real <button> of its own banner at document.body, outside popups' },
     { has: "x.onclick = function (e) {", why: 'reload banner: a real close <button> of its own banner at document.body, outside popups' },
   ],
-  'casora-swipe-card.js': [
+  'hestara-swipe-card.js': [
     { has: "d.addEventListener('click'", why: 'pagination dots of the swipe card, outside popups: the card\'s own shadow root '
       + 'cancels no touchend' },
   ],
@@ -123,7 +123,7 @@ export function scan(src) {
     reTouch.lastIndex = 0;
     while ((m = reTouch.exec(l))) touch.push({ recv: m[1], fn: m[2] && m[2] !== 'function' ? m[2] : null, line: i, body: lines.slice(i, i + 12).join('\n') });
   });
-  const viaHelper = (i) => /casoraTap\s*\(/.test(lines.slice(Math.max(0, i - 2), i + 3).join('\n'));
+  const viaHelper = (i) => /hestaraTap\s*\(/.test(lines.slice(Math.max(0, i - 2), i + 3).join('\n'));
   const reClick = /([\w$.\][')("-]+?)\.addEventListener\(\s*['"]click['"]\s*,\s*([\w$.]+)?/g;
   lines.forEach((l, i) => {
     let m;
@@ -147,7 +147,7 @@ export function scan(src) {
       const code = (l.slice(at).match(/onclick="([^"]*)"/) || [])[1] || '';
       const near = lines.slice(Math.max(0, i - 3), i + 2).join('\n');
       const onlyStop = /^\s*(event\.stopPropagation\(\);?\s*)+$/.test(code)
-        || /^event\.stopPropagation\(\);window\._casoraSuppressDismiss=[^;]+;?$/.test(code);
+        || /^event\.stopPropagation\(\);window\._hestaraSuppressDismiss=[^;]+;?$/.test(code);
       const touched = /ontouchend=|onpointerup=|\+\s*TOUCH\s*\+/.test(near) || /_hasT|'c'\)/.test(code);
       if (!onlyStop && !touched) out.push({ line: i + 1, text: l.trim() });
     }
@@ -160,7 +160,7 @@ assert.equal(scan("  window.addEventListener('click', onTap, true);\n  window.ad
   'click-only global listener is red');
 assert.equal(scan("  document.addEventListener('click', fire, true);\n  document.addEventListener('touchend', function (ev) { if (!moved) fire(ev); }, true);").length, 0,
   'handler also called from touchend is green');
-assert.equal(scan("  window.casoraTap(window, '[data-x]', flip);").length, 0, 'casoraTap is green');
+assert.equal(scan("  window.hestaraTap(window, '[data-x]', flip);").length, 0, 'hestaraTap is green');
 assert.equal(scan("  el.addEventListener('click', go);\n  other.addEventListener('touchend', go2);").length, 1, 'touch path on another element does not count');
 assert.equal(scan("+ ' onclick=\"window._x.go(event)\">'").length, 1, 'inline onclick without touch is red');
 assert.equal(scan("+ ' ontouchend=\"window._x.go(event,\\'t\\')\" onclick=\"window._x.go(event)\">'").length, 0, 'inline onclick with ontouchend is green');
@@ -182,6 +182,6 @@ for (const [f, list] of Object.entries(ALLOW)) {
   });
 }
 assert.equal(problems.length, 0, 'click listeners without a touch path (on touch devices a popup may swallow the click).\n'
-  + 'Use window.casoraTap(root, match, fn) from casora-core, or add an entry with a reason to ALLOW in dev/unit/tap_targets.mjs:\n'
+  + 'Use window.hestaraTap(root, match, fn) from hestara-core, or add an entry with a reason to ALLOW in dev/unit/tap_targets.mjs:\n'
   + problems.join('\n'));
 console.log(`ok tap_targets (${files.length} files)`);

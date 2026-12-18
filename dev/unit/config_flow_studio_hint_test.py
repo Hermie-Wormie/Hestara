@@ -2,9 +2,9 @@
 
   python3 dev/unit/config_flow_studio_hint_test.py
 
-HA's success dialog only said "Configuration created for Casora Studio." The flow passes no description, so
+HA's success dialog only said "Configuration created for Hestara Studio." The flow passes no description, so
 HA's frontend shows `config.create_entry.default` from the integration's translations: every language has it,
-names the sidebar entry "Casora Studio" and keeps the other config texts.
+names the sidebar entry "Hestara Studio" and keeps the other config texts.
 """
 from __future__ import annotations
 
@@ -15,7 +15,7 @@ import re
 import sys
 
 ROOT = os.path.dirname(os.path.dirname(os.path.dirname(os.path.abspath(__file__))))
-TR = os.path.join(ROOT, "custom_components/casora/translations")
+TR = os.path.join(ROOT, "custom_components/hestara/translations")
 fails = []
 
 
@@ -32,10 +32,10 @@ for path in files:
     with open(path, encoding="utf-8") as f:
         cfg = json.load(f).get("config", {})
     text = (cfg.get("create_entry") or {}).get("default", "")
-    check(lang + ": create_entry.default names Casora Studio", "Casora Studio" in text, text)
+    check(lang + ": create_entry.default names Hestara Studio", "Hestara Studio" in text, text)
     check(lang + ": still has the user step", bool((cfg.get("step") or {}).get("user")), cfg)
 
-with open(os.path.join(ROOT, "custom_components/casora/config_flow.py"), encoding="utf-8") as f:
+with open(os.path.join(ROOT, "custom_components/hestara/config_flow.py"), encoding="utf-8") as f:
     flow = f.read()
 m = re.search(r"return self\.async_create_entry\(title=PANEL_TITLE, data=\{\}\)", flow)
 check("the flow sets no own description (HA then shows 'default')", bool(m))

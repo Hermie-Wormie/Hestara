@@ -1,5 +1,5 @@
 // @zustand: arbeit
-// @deckt: custom_components/casora/scripts/local/34-entity-list.js#SOURCES,LAYOUTS,isId,hassNow,uniq,L.nameOf,L.resolve,L.kind,L.isOn,L.count custom_components/casora/scripts/casora-core.js#softGroup,group,_casoraAutoConsumers,_casoraUI,casoraCoverSummary,_casoraTapTile,_casoraPnDel,casoraDaysAgo,casoraNeedsRestart,_casoraOpenSince custom_components/casora/panel/casora-panel-types.js
+// @deckt: custom_components/hestara/scripts/local/34-entity-list.js#SOURCES,LAYOUTS,isId,hassNow,uniq,L.nameOf,L.resolve,L.kind,L.isOn,L.count custom_components/hestara/scripts/hestara-core.js#softGroup,group,_hestaraAutoConsumers,_hestaraUI,hestaraCoverSummary,_hestaraTapTile,_hestaraPnDel,hestaraDaysAgo,hestaraNeedsRestart,_hestaraOpenSince custom_components/hestara/panel/hestara-panel-types.js
 // Card request #59: an entity list (settings of a group as popup rows, each with its control: switch, time, − / +,
 // choice; one or two columns, section headings) and "Mehr" (lists and charts without a tile of their own, opened in
 // the same popup with ‹ back). Entries come from the test house (mock helpers: input_boolean, time, input_number,
@@ -11,15 +11,15 @@
 //     time.set_value), − / + for the number, a choice field for the select
 //   - Mehr: the group as a list and a sensor as a chart; a tap opens it with ‹, ‹ returns to Mehr
 // R350_SHOTS=<dir>: store screenshots.
-import { open, casoraDashboard, dashboard, check, need, finish, stable, fakeStates } from './lib.mjs';
+import { open, hestaraDashboard, dashboard, check, need, finish, stable, fakeStates } from './lib.mjs';
 
-const dash = await casoraDashboard();
-await need('a Casora dashboard', dash);
+const dash = await hestaraDashboard();
+await need('a Hestara dashboard', dash);
 const OUT = process.env.R350_SHOTS;
 const GROUP = 'group.qa_r350';
 
 const POPUP = () => {
-  const pop = window.__pierce('casora-popup').find((p) => p.hasAttribute('open'));
+  const pop = window.__pierce('hestara-popup').find((p) => p.hasAttribute('open'));
   if (!pop) return null;
   const vis = (n) => n.getBoundingClientRect().height > 0;
   const rows = window.__pierce('.hui-srow', pop.shadowRoot).filter(vis);
@@ -28,23 +28,23 @@ const POPUP = () => {
     cols: new Set(rows.map((r) => Math.round(r.getBoundingClientRect().left))).size,
     text: rows.map((r) => r.textContent.replace(/\s+/g, ' ').trim()),
     labels: window.__pierce('.hui-slbl', pop.shadowRoot).filter(vis).map((n) => n.textContent.trim()),
-    times: window.__pierce('input[type="time"][data-casora-el]', pop.shadowRoot).length,
-    selects: window.__pierce('select[data-casora-el]', pop.shadowRoot).length,
+    times: window.__pierce('input[type="time"][data-hestara-el]', pop.shadowRoot).length,
+    selects: window.__pierce('select[data-hestara-el]', pop.shadowRoot).length,
     switches: window.__pierce('.hui-srow [role="switch"]', pop.shadowRoot).filter(vis).length,
-    steps: window.__pierce('[data-casora-elbtn]', pop.shadowRoot).filter(vis).length,
-    chart: window.__pierce('casora-chart', pop.shadowRoot).some(vis), back: !!(back && !back.hidden) };
+    steps: window.__pierce('[data-hestara-elbtn]', pop.shadowRoot).filter(vis).length,
+    chart: window.__pierce('hestara-chart', pop.shadowRoot).some(vis), back: !!(back && !back.hidden) };
 };
 
 const run = async (view) => {
   const tag = view.mobile ? 'Phone WebKit' : 'Desktop';
-  const { page } = await open(Object.assign({ theme: 'Casora', dark: true }, view));
+  const { page } = await open(Object.assign({ theme: 'Hestara', dark: true }, view));
   await dashboard(page, dash.url, 3);
-  await need(tag + ': module loaded', await page.evaluate(() => !!window._casoraEntityList));
-  // Entries from the house: two input_booleans, two time entities, a number helper, a select (not Casora's own helpers).
+  await need(tag + ': module loaded', await page.evaluate(() => !!window._hestaraEntityList));
+  // Entries from the house: two input_booleans, two time entities, a number helper, a select (not Hestara's own helpers).
   const E = await page.evaluate(() => {
     const S = document.querySelector('home-assistant').hass.states, ids = Object.keys(S).sort();
     const live = (id) => S[id] && !['unavailable', 'unknown', ''].includes(String(S[id].state));
-    const own = (id) => /\.(casora|hemma)_/.test(id);
+    const own = (id) => /\.(hestara|hemma)_/.test(id);
     const pick = (f, n) => ids.filter((id) => live(id) && !own(id) && f(id)).slice(0, n);
     return { bools: pick((id) => id.startsWith('input_boolean.') && ['on', 'off'].includes(S[id].state), 2),
       times: pick((id) => id.startsWith('time.') && /^\d{2}:\d{2}/.test(S[id].state), 2),
@@ -73,26 +73,26 @@ const run = async (view) => {
       ha.shadowRoot.appendChild(el);
       setInterval(() => { if (el.hass !== ha.hass) el.hass = ha.hass; }, 200);
     };
-    add({ type: 'custom:button-card', template: 'casora_entity_list', name: 'QA Liste',
+    add({ type: 'custom:button-card', template: 'hestara_entity_list', name: 'QA Liste',
       variables: { list_group: g, list_layout: '', list_sections: [{ title: 'Schalter', before: bool }] } }, 'qa-r350-list', 0);
-    add({ type: 'custom:button-card', template: 'casora_more', name: 'Mehr',
+    add({ type: 'custom:button-card', template: 'hestara_more', name: 'Mehr',
       variables: { more_lists: [g], more_charts: [temp], more_chart_labels: { [temp]: 'Temperatur' } } }, 'qa-r350-more', 1);
   }, [GROUP, E.bools[0], E.temp]);
   await page.waitForTimeout(1500);
   const shot = (n) => OUT && page.screenshot({ path: OUT + '/' + n + '-' + tag.replace(/ /g, '-') + '.png' });
-  // State text (the long form of casoraStateFit), place and highlight of a tile added above.
+  // State text (the long form of hestaraStateFit), place and highlight of a tile added above.
   const TILE = (c) => { const b = document.querySelector('home-assistant').shadowRoot.querySelector('.' + c);
     const sr = b && b.shadowRoot, r = b.getBoundingClientRect();
     if (!sr || !sr.querySelector('ha-card')) return null;
     const st = sr.querySelector('#state');
     const sf = st && st.querySelector('.sf-s');
     return { state: ((st || {}).textContent || '').replace(sf ? sf.textContent : '\u0000', '').trim(), x: r.x + r.width * 0.7, y: r.y + r.height * 0.75,
-      active: getComputedStyle(sr.querySelector('ha-card')).getPropertyValue('--casora-active-overlay-opacity').trim() === '1' }; };
+      active: getComputedStyle(sr.querySelector('ha-card')).getPropertyValue('--hestara-active-overlay-opacity').trim() === '1' }; };
   const tile = (cls) => page.evaluate(TILE, cls);
   const tap = async (at) => { if (view.mobile) await page.touchscreen.tap(at.x, at.y); else await page.mouse.click(at.x, at.y); };
   // Centre of the first visible element in the open popup matching sel (and text), scrolled into view.
   const spot = async (sel, re) => {
-    const find = ([s, r]) => { const pop = window.__pierce('casora-popup').find((p) => p.hasAttribute('open'));
+    const find = ([s, r]) => { const pop = window.__pierce('hestara-popup').find((p) => p.hasAttribute('open'));
       return pop && window.__pierce(s, pop.shadowRoot).find((n) => n.getBoundingClientRect().height > 0 && (!r || new RegExp(r).test(n.textContent))); };
     const ok = await page.evaluate(([s, r, f]) => { const el = new Function('a', 'return (' + f + ')(a)')([s, r]); if (el) el.scrollIntoView({ block: 'center' }); return !!el; }, [sel, re || '', find.toString()]);
     if (!ok) return null;
@@ -128,7 +128,7 @@ const run = async (view) => {
   // §6 (final review 01.11.2026): the rows are a list plate of their own – icon 12 from the plate's edge, the plate flush
   // with the stage – not 32 deep inside the stage plate.
   const inset = await page.evaluate(() => {
-    const pop = window.__pierce('casora-popup').find((x) => x.hasAttribute('open'));
+    const pop = window.__pierce('hestara-popup').find((x) => x.hasAttribute('open'));
     const row = pop && window.__pierce('.hui-stage .hui-row', pop.shadowRoot).find((n) => n.getBoundingClientRect().height > 0);
     const plate = row && row.closest('.hui-plate'), stage = row && row.closest('.hui-stage');
     const ic = row && [...row.querySelectorAll('*')].find((n) => { const b = n.getBoundingClientRect(); return b.width >= 24 && b.width <= 32 && b.height >= 24 && b.height <= 32; });
@@ -141,16 +141,16 @@ const run = async (view) => {
     p.switches === 2 && p.times === 2 && p.steps === 2 && p.selects === 1, p);
   await shot('1-liste');
   // Time: a tap on the field keeps the popup open; a new time goes to time.set_value.
-  const tp = await spot('[data-casora-elpill]');
+  const tp = await spot('[data-hestara-elpill]');
   await tap(tp);
   await page.waitForTimeout(800);
   if (!view.mobile) await page.keyboard.press('Escape').catch(() => {});
   await page.waitForTimeout(400);
-  const stillOpen = await page.evaluate(() => !!window.__pierce('casora-popup').find((x) => x.hasAttribute('open')));
+  const stillOpen = await page.evaluate(() => !!window.__pierce('hestara-popup').find((x) => x.hasAttribute('open')));
   if (view.mobile) await check(tag + ': tapping the time keeps the popup open', stillOpen, stillOpen);
   if (!stillOpen) { await tap(t); await info((v) => v && v.rows === members.length); }
-  await page.evaluate((id) => { const pop = window.__pierce('casora-popup').find((x) => x.hasAttribute('open'));
-    const el = window.__pierce('input[data-casora-el="' + id + '"]', pop.shadowRoot)[0];
+  await page.evaluate((id) => { const pop = window.__pierce('hestara-popup').find((x) => x.hasAttribute('open'));
+    const el = window.__pierce('input[data-hestara-el="' + id + '"]', pop.shadowRoot)[0];
     el.value = '07:45'; el.dispatchEvent(new Event('change')); }, E.times[0]);
   let calls = await page.evaluate(() => window.__qaCalls.slice());
   await check(tag + ': new time → time.set_value 07:45:00', calls.some((c) => c[0] === 'time' && c[1] === 'set_value' && c[2].time === '07:45:00'
@@ -163,7 +163,7 @@ const run = async (view) => {
   await page.waitForTimeout(700);
   calls = await page.evaluate(() => window.__qaCalls.slice());
   await check(tag + ': tapping a switch row toggles it', calls.some((c) => c[0] === 'homeassistant' && c[1] === 'toggle' && c[3].entity_id === E.bools[0]), calls);
-  await page.evaluate(() => window.casoraPopup.close());
+  await page.evaluate(() => window.hestaraPopup.close());
   await page.waitForTimeout(900);
 
   // ── Mehr ──
@@ -176,14 +176,14 @@ const run = async (view) => {
   p = await info((v) => v && v.back && v.rows === members.length);
   await check(tag + ': the list opens in the same popup with ‹', p && p.back && p.title === 'QA Liste' && p.rows === members.length, p);
   await shot('3-unterseite');
-  await tap(await page.evaluate(() => { const pop = window.__pierce('casora-popup').find((x) => x.hasAttribute('open'));
+  await tap(await page.evaluate(() => { const pop = window.__pierce('hestara-popup').find((x) => x.hasAttribute('open'));
     const b = pop.shadowRoot.querySelector('.header-back').getBoundingClientRect(); return { x: b.x + b.width / 2, y: b.y + b.height / 2 }; }));
   p = await info((v) => v && !v.back && v.rows === 2);
   await check(tag + ': ‹ returns to Mehr', p && !p.back && p.rows === 2 && p.title === 'Mehr', p);
   await tap(await spot('.hui-srow', '^Temperatur'));
   p = await info((v) => v && v.back && v.chart);
   await check(tag + ': the chart opens with ‹', p && p.back && p.chart && p.title === 'Temperatur', p);
-  await page.evaluate(() => window.casoraPopup.close());
+  await page.evaluate(() => window.hestaraPopup.close());
   await page.context().browser().close();
 };
 

@@ -3,16 +3,16 @@
 // limit and the Studio switches (on unless false). Runs the real module, the real Updates and battery code and the
 // real templates without a browser; the house is invented.
 //   node dev/unit/system_card.mjs
-// @deckt: custom_components/casora/scripts/local/57-system.js custom_components/casora/scripts/local/08-weich-kompakt.js#_casoraSoftUpd,_casoraSoftBat custom_components/casora/scripts/local/03-popups.js#_casoraUpdX dashboards/casora/button_card_templates.json#casora_system,casora_popup_system,casora_badge_system,casora_room,casora_mobile_filter_badges custom_components/casora/panel/casora-panel-types.js#CASORA_TILE_TYPES custom_components/casora/panel/casora-panel.js#BADGE_ORDER_IDS
+// @deckt: custom_components/hestara/scripts/local/57-system.js custom_components/hestara/scripts/local/08-weich-kompakt.js#_hestaraSoftUpd,_hestaraSoftBat custom_components/hestara/scripts/local/03-popups.js#_hestaraUpdX dashboards/hestara/button_card_templates.json#hestara_system,hestara_popup_system,hestara_badge_system,hestara_room,hestara_mobile_filter_badges custom_components/hestara/panel/hestara-panel-types.js#HESTARA_TILE_TYPES custom_components/hestara/panel/hestara-panel.js#BADGE_ORDER_IDS
 import fs from 'node:fs';
 import assert from 'node:assert/strict';
 
 const read = (f) => fs.readFileSync(new URL('../../' + f, import.meta.url), 'utf8');
-const core = read('custom_components/casora/scripts/casora-core.js');
-const popups = read('custom_components/casora/scripts/local/03-popups.js');
-const soft = read('custom_components/casora/scripts/local/08-weich-kompakt.js');
-const sys = read('custom_components/casora/scripts/local/57-system.js');
-const T = JSON.parse(read('dashboards/casora/button_card_templates.json'));
+const core = read('custom_components/hestara/scripts/hestara-core.js');
+const popups = read('custom_components/hestara/scripts/local/03-popups.js');
+const soft = read('custom_components/hestara/scripts/local/08-weich-kompakt.js');
+const sys = read('custom_components/hestara/scripts/local/57-system.js');
+const T = JSON.parse(read('dashboards/hestara/button_card_templates.json'));
 
 const NOW = Date.now(), H = 3600000;
 const iso = (ms) => new Date(ms).toISOString();
@@ -69,23 +69,23 @@ const hass = {
 // Pump: the switch is gone for 4 hours, the diagnostic „last seen“ stays – the device counts as offline.
 
 const doc = { querySelector: (q) => (q === 'home-assistant' ? { hass } : null), addEventListener: () => {} };
-const w = { addEventListener: () => {}, document: doc, casoraLocale: () => 'de', innerWidth: 1400 };
+const w = { addEventListener: () => {}, document: doc, hestaraLocale: () => 'de', innerWidth: 1400 };
 w.window = w;
 const ls = { getItem: () => null, setItem: () => {} };
 const run = (code) => new Function('window', 'document', 'setTimeout', 'setInterval', 'clearInterval', 'localStorage', code)(w, doc, () => 0, () => 0, () => {}, ls);
 const between = (src, a, b) => { const i = src.indexOf(a), j = src.indexOf(b, i); assert.ok(i >= 0 && j > i, a); return src.slice(i, j); };
 const block = (src, start) => { const i = src.indexOf(start); assert.ok(i >= 0, start); return src.slice(i, src.indexOf('\n})();', i) + 6); };
-run(between(core, '// casora-battery:start', '// casora-battery:end'));
-run(between(core, '// casora-offline:start', '// casora-offline:end'));
-run(block(popups, '(function () {\n  if (window._casoraUpdX) return;'));
-run(block(soft, '(function () {\n  if (window._casoraSoftBat) return;'));
+run(between(core, '// hestara-battery:start', '// hestara-battery:end'));
+run(between(core, '// hestara-offline:start', '// hestara-offline:end'));
+run(block(popups, '(function () {\n  if (window._hestaraUpdX) return;'));
+run(block(soft, '(function () {\n  if (window._hestaraSoftBat) return;'));
 run(sys);
-const S = w._casoraSystem;
+const S = w._hestaraSystem;
 assert.ok(S && S.scan && S.sec && S.popup, 'module loaded');
 
 const REPAIRS = [{ domain: 'test_power', issue_id: 'low_voltage', severity: 'critical', title: 'QA critical repair', source: 'Test Power', urgent: true }];
 let repairs = REPAIRS;
-w.casoraRepairs = { list: () => repairs, count: () => repairs.length, urgent: () => 1, watch: () => {} };
+w.hestaraRepairs = { list: () => repairs, count: () => repairs.length, urgent: () => 1, watch: () => {} };
 
 // ── Counting and words ──
 let s = S.scan(hass, states, {});
@@ -127,9 +127,9 @@ const UI = {
   stage: (kind, o) => { UI.last = o; return '(' + o.text + ')'; }, empty: (o) => '(' + o.text + ')', more: (id, html) => html, icon: () => '',
   popupNames: () => (x) => x,
 };
-w._casoraUI = UI;
+w._hestaraUI = UI;
 let lay = null;
-w._casoraSoftKit = { secCard: (watch, code) => ({ watch, code }), layout: (o) => { lay = o; return { type: 'layout' }; } };
+w._hestaraSoftKit = { secCard: (watch, code) => ({ watch, code }), layout: (o) => { lay = o; return { type: 'layout' }; } };
 const C = { o: S.opts({}), backupLast: 'sensor.backup_last', backupState: 'sensor.backup_state' };
 S.popup(states, hass, {});
 assert.deepEqual(lay.right, ['prob', 'upd', 'bat', 'off', 'sys'], 'order: Probleme, Updates, Batterien, Offline, System');
@@ -175,14 +175,14 @@ assert.ok(!/Speicherplatz|Prozessor/.test(S.sec('sys', C, states, noMon)), 'no S
 // ── Templates ──
 const body = (x) => String(x).replace(/^\s*\[\[\[/, '').replace(/\]\]\]\s*$/, '');
 const evalT = (src, variables = {}) => new Function('states', 'entity', 'hass', 'variables', 'window', 'user', body(src))(states, null, hass, variables, w, hass.user);
-w.casoraEsc = String;
-const tile = T.casora_system, pop = T.casora_popup_system, badge = T.casora_badge_system;
-assert.deepEqual(tile.template, ['casora_entity', 'casora_popup_system']);
+w.hestaraEsc = String;
+const tile = T.hestara_system, pop = T.hestara_popup_system, badge = T.hestara_badge_system;
+assert.deepEqual(tile.template, ['hestara_entity', 'hestara_popup_system']);
 assert.equal(evalT(tile.state_display, {}), '1 Problem · 2 Updates');
 assert.equal(evalT(tile.variables.active_override, {}), true);
-const cp = pop.tap_action.casora_popup;
+const cp = pop.tap_action.hestara_popup;
 assert.equal(cp.variant, 'v3', 'popup v3');
-assert.ok(/_casoraSystem\.popup\(states, hass, variables\)/.test(cp.content));
+assert.ok(/_hestaraSystem\.popup\(states, hass, variables\)/.test(cp.content));
 assert.equal(evalT(badge.styles.card[0].display, { enabled: true }), 'inline-grid', 'badge shown with problems and updates');
 assert.equal(evalT(badge.styles.card[0].display, { enabled: false }), 'none', 'badge off');
 assert.ok(/1 Problem · 2 Updates/.test(evalT(badge.name, {})), 'badge text');
@@ -192,38 +192,38 @@ assert.equal(new Function('states', 'entity', 'hass', 'variables', 'window', bod
   'none', 'badge hidden when only batteries and offline devices are left');
 repairs = REPAIRS;
 // Wired into Home's badges (desktop and phone) behind show_system, ordered with the others.
-for (const t of ['casora_room', 'casora_mobile_filter_badges']) {
+for (const t of ['hestara_room', 'hestara_mobile_filter_badges']) {
   const cards = T[t].custom_fields.badges.card.cards;
-  const b = cards.find((c) => c && c.template === 'casora_badge_system');
+  const b = cards.find((c) => c && c.template === 'hestara_badge_system');
   assert.ok(b && /show_system/.test(b.variables.enabled), t + ': System badge behind show_system');
-  const card = (T[t].styles.card || []).find((e) => e['--casora-badge-order-system']);
+  const card = (T[t].styles.card || []).find((e) => e['--hestara-badge-order-system']);
   assert.ok(card, t + ': badge order variable for system');
 }
 
 // ── Studio: tile catalog entry with the switches; badge order ──
-const types = read('custom_components/casora/panel/casora-panel-types.js');
-const entry = types.slice(types.indexOf('{ id: "casora_system"'), types.indexOf('{ id: "casora_co"'));
-assert.ok(/template: "casora_system"/.test(entry) && /noEntity: true/.test(entry), 'Studio: System in the tile catalog');
+const types = read('custom_components/hestara/panel/hestara-panel-types.js');
+const entry = types.slice(types.indexOf('{ id: "hestara_system"'), types.indexOf('{ id: "hestara_co"'));
+assert.ok(/template: "hestara_system"/.test(entry) && /noEntity: true/.test(entry), 'Studio: System in the tile catalog');
 for (const k of ['system_problems', 'system_updates', 'system_batteries', 'system_offline', 'system_info']) {
   assert.ok(new RegExp('key: "' + k + '", label: "[^"]+", type: "bool", boolDefault: true').test(entry), 'Studio switch ' + k + ' (on by default)');
 }
 assert.ok(/key: "battery_limit", label: "[^"]+", type: "number"/.test(entry), 'Studio: battery limit');
-const panel = read('custom_components/casora/panel/casora-panel.js');
+const panel = read('custom_components/hestara/panel/hestara-panel.js');
 assert.ok(/const BADGE_ORDER_IDS = \[[^\]]*"updates", "system"\]/.test(panel), 'badge order knows system');
 assert.ok(/toggleFn === "systemBadge"/.test(panel) && /bid: "system"/.test(panel), 'Studio: System badge switch');
-assert.ok(/'57-system'/.test(read('custom_components/casora/scripts/casora-local.js')), 'module loaded with the others');
+assert.ok(/'57-system'/.test(read('custom_components/hestara/scripts/hestara-local.js')), 'module loaded with the others');
 // „Alle“ installs updates: its moon is orange (warn) also when a problem makes the ring red. The stage gives the action
 // its own tone and moonHtml writes it as --dl-col on that moon only.
 {
-  const core = read('custom_components/casora/scripts/casora-core.js');
+  const core = read('custom_components/hestara/scripts/hestara-core.js');
   const i = core.indexOf('function moonHtml(it, deg, cls) {');
   const fn = core.slice(i, core.indexOf('\n  }\n', i) + 4);
   const esc = (t) => String(t).replace(/"/g, '&quot;');
   const html = new Function('esc', 'moonAt', 'moonWordCls', 'stAttrs', 'stGlyph', 'moonIcon', 'moonWordFit', 'moonFitWord', 'moonMenuHtml',
     fn + '\nreturn moonHtml;')(esc, () => 'left:1%;', () => '', () => '', () => '', (x) => x, () => '', () => null, () => '');
-  assert.ok(/--dl-col:var\(--casora-color-orange/.test(html({ text: 'Alle', col: 'var(--casora-color-orange, #FF9F0A)' }, 25, 'go')), 'moon with its own colour');
+  assert.ok(/--dl-col:var\(--hestara-color-orange/.test(html({ text: 'Alle', col: 'var(--hestara-color-orange, #FF9F0A)' }, 25, 'go')), 'moon with its own colour');
   assert.ok(!/--dl-col/.test(html({ text: 'Suchen' }, 25, '')), 'other moons keep the stage colour');
   assert.ok(/col: act\.tone && TONE\[act\.tone\]/.test(core), 'the stage passes the action tone to its moon');
-  assert.ok(/A\.action === A\.act \? \{ tone: 'warn' \}/.test(read('custom_components/casora/scripts/local/57-system.js')), 'System: „Alle“ is warn');
+  assert.ok(/A\.action === A\.act \? \{ tone: 'warn' \}/.test(read('custom_components/hestara/scripts/local/57-system.js')), 'System: „Alle“ is warn');
 }
 console.log('system_card: ok');

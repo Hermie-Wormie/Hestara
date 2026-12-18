@@ -1,4 +1,4 @@
-// @deckt: custom_components/casora/scripts/local/38-search.js#open,close
+// @deckt: custom_components/hestara/scripts/local/38-search.js#open,close
 // Room search (38-search.js): opening the sheet adds resize/scroll listeners to visualViewport and close() removes
 // them. An open while the sheet is already open added a second pair and forgot the first, which then stayed for
 // the page's life. Expected: at most one pair at any time, none after close.
@@ -7,7 +7,7 @@ import assert from 'node:assert/strict';
 import fs from 'node:fs';
 import vm from 'node:vm';
 
-const src = fs.readFileSync(new URL('../../custom_components/casora/scripts/local/38-search.js', import.meta.url), 'utf8');
+const src = fs.readFileSync(new URL('../../custom_components/hestara/scripts/local/38-search.js', import.meta.url), 'utf8');
 // A small element stand-in: enough for the sheet to be built, shown and removed.
 const mk = (tag) => {
   const e = {
@@ -39,7 +39,7 @@ const box = {
 box.window = box;
 vm.createContext(box);
 vm.runInContext(src, box);
-const S = box._casoraSearch;
+const S = box._hestaraSearch;
 const cfg = { views: [{ path: 'home', title: 'Home', cards: [] }] };
 
 assert.equal(S.open({ config: cfg }), true, 'the sheet opens');

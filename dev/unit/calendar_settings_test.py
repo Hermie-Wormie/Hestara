@@ -12,13 +12,13 @@ from unittest.mock import AsyncMock, patch
 
 sys.path.insert(0, str(Path(__file__).resolve().parents[2]))
 
-from custom_components.casora import settings, share
+from custom_components.hestara import settings, share
 
 
 class CalendarSettingsTest(unittest.IsolatedAsyncioTestCase):
     def test_dashboard_export_leaves_calendar_filter_out(self):
         data = share.build_export(
-            title="Mock home", url_path="casora-mock", config={"views": []}, mobile_url=None, mobile=None,
+            title="Mock home", url_path="hestara-mock", config={"views": []}, mobile_url=None, mobile=None,
             settings={"calendar_filter": "Termin-bbbbbb ffffff, Termin-hhhhhh", "calendars": [{"entity": "calendar.mock_day"}]}, photos={},
             version="26.11.26", exported="2026-11-13T10:00:00Z",
         )
@@ -32,7 +32,7 @@ class CalendarSettingsTest(unittest.IsolatedAsyncioTestCase):
             data = value
 
         store = SimpleNamespace(async_save=save, async_load=AsyncMock(side_effect=lambda: data))
-        hass = SimpleNamespace(data={"casora": {"settings_store": store}})
+        hass = SimpleNamespace(data={"hestara": {"settings_store": store}})
         results = []
         connection = SimpleNamespace(send_result=lambda mid, result: results.append(result))
         command = inspect.unwrap(settings.ws_set)
@@ -52,7 +52,7 @@ class CalendarSettingsTest(unittest.IsolatedAsyncioTestCase):
             data = value
 
         store = SimpleNamespace(async_save=save, async_load=AsyncMock(side_effect=lambda: data))
-        hass = SimpleNamespace(data={"casora": {"settings_store": store}})
+        hass = SimpleNamespace(data={"hestara": {"settings_store": store}})
         connection = SimpleNamespace(send_result=lambda mid, result: None)
         command = inspect.unwrap(settings.ws_set)
         await command(hass, connection, {"id": 1, "settings": {"calendar_filter": "alpha", "calendar_filter_screensaver": "naam vrij"}})
@@ -71,7 +71,7 @@ class CalendarSettingsTest(unittest.IsolatedAsyncioTestCase):
             data = value
 
         store = SimpleNamespace(async_save=save, async_load=AsyncMock(side_effect=lambda: data))
-        hass = SimpleNamespace(data={"casora": {"settings_store": store}})
+        hass = SimpleNamespace(data={"hestara": {"settings_store": store}})
         results = []
         connection = SimpleNamespace(send_result=lambda mid, result: results.append(result))
         command = inspect.unwrap(settings.ws_set)
@@ -88,7 +88,7 @@ class CalendarSettingsTest(unittest.IsolatedAsyncioTestCase):
         }})
         self.assertEqual((await settings.async_load_settings(hass))["calendar_options"], {"timed_first": False})
 
-    async def test_stored_calendar_options_survive_a_save_by_casora_26_11_37(self):
+    async def test_stored_calendar_options_survive_a_save_by_hestara_26_11_37(self):
         # Rollback test B. The save path of 26.11.37 is the same code as today (git diff v26.11.37 is empty for
         # settings.py except the SECTIONS tuple, which lacked calendar_options). The tuple below is the 26.11.37 one,
         # frozen, so the merge of stored keys outside SECTIONS runs as that release ran it.
@@ -101,7 +101,7 @@ class CalendarSettingsTest(unittest.IsolatedAsyncioTestCase):
             data = value
 
         store = SimpleNamespace(async_save=save, async_load=AsyncMock(side_effect=lambda: data))
-        hass = SimpleNamespace(data={"casora": {"settings_store": store}})
+        hass = SimpleNamespace(data={"hestara": {"settings_store": store}})
         connection = SimpleNamespace(send_result=lambda mid, result: None)
         command = inspect.unwrap(settings.ws_set)
         with patch.object(settings, "SECTIONS", frozen_sections_26_11_37):
@@ -118,7 +118,7 @@ class CalendarSettingsTest(unittest.IsolatedAsyncioTestCase):
             data = value
 
         store = SimpleNamespace(async_save=save, async_load=AsyncMock(side_effect=lambda: data))
-        hass = SimpleNamespace(data={"casora": {"settings_store": store}})
+        hass = SimpleNamespace(data={"hestara": {"settings_store": store}})
         connection = SimpleNamespace(send_result=lambda mid, result: None)
         command = inspect.unwrap(settings.ws_set)
         entry = {"words": ["textil"], "color": "#AF52DE", "icon": "mdi:tshirt-crew"}
@@ -136,10 +136,10 @@ class CalendarSettingsTest(unittest.IsolatedAsyncioTestCase):
             data = value
 
         store = SimpleNamespace(async_save=save, async_load=AsyncMock(side_effect=lambda: data))
-        hass = SimpleNamespace(data={"casora": {"settings_store": store}})
+        hass = SimpleNamespace(data={"hestara": {"settings_store": store}})
         connection = SimpleNamespace(send_result=lambda mid, result: None)
         command = inspect.unwrap(settings.ws_set)
-        good = {"words": ["textil"], "color": "var(--casora-color-pink, #ff4d70)", "icon": "mdi:tshirt-crew"}
+        good = {"words": ["textil"], "color": "var(--hestara-color-pink, #ff4d70)", "icon": "mdi:tshirt-crew"}
         sent = [
             good,
             # Bad colour and icon go, the words stay; unknown keys go.

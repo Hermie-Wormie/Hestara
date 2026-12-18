@@ -1,17 +1,17 @@
 // @zustand: arbeit
 // @parallel: ui
-// @deckt: custom_components/casora/scripts/local/18-ziele.js#openMeasure,_casoraZiele
+// @deckt: custom_components/hestara/scripts/local/18-ziele.js#openMeasure,_hestaraZiele
 // #399: a doorbell with a motion and a person sensor (both motion class) opened both sensor pages as „Doorbell“: the
 // title is the device (r530) and the motion stage shows no kind (owner 13.11.2026), so nothing said which sensor it
 // was. With more than one motion-class sensor on a device the title keeps the sensor's own name; a device with a
 // single motion sensor keeps the device as title. Made-up devices and entities, only in the browser; phone, dark.
-import { open, dashboard, casoraDashboard, fakeStates, check, need, finish, usePage } from './lib.mjs';
+import { open, dashboard, hestaraDashboard, fakeStates, check, need, finish, usePage } from './lib.mjs';
 
-const dash = await casoraDashboard();
-await need('ein Casora-Dashboard', dash);
+const dash = await hestaraDashboard();
+await need('ein Hestara-Dashboard', dash);
 const M = 'binary_sensor.qa_bell_motion', PE = 'binary_sensor.qa_bell_person', S = 'binary_sensor.qa_hall_motion';
 const ago = new Date(Date.now() - 16 * 60000).toISOString();
-const { page } = await open({ width: 393, height: 852, mobile: true, dark: true, theme: 'Casora' });
+const { page } = await open({ width: 393, height: 852, mobile: true, dark: true, theme: 'Hestara' });
 usePage(page);
 await dashboard(page, dash.url);
 await fakeStates(page, {
@@ -29,10 +29,10 @@ await page.evaluate(({ M, PE, S }) => {
   ha._updateHass({ devices, entities: ents });
 }, { M, PE, S });
 const pageOf = (id) => page.evaluate(async (id) => {
-  const Z = window._casoraZiele;
+  const Z = window._hestaraZiele;
   if (!Z || !Z.openMeasure(id, '24h', null)) return { err: 'open failed' };
   await new Promise((res) => setTimeout(res, 2000));
-  const p = window.casoraPopup, e = p.element, t = (el) => String((el && el.textContent) || '').replace(/​/g, '').replace(/\s+/g, ' ').trim();
+  const p = window.hestaraPopup, e = p.element, t = (el) => String((el && el.textContent) || '').replace(/​/g, '').replace(/\s+/g, ' ').trim();
   return { title: t(e && e._headerTitle), eyebrow: t(e && e._headerEyebrow) };
 }, id);
 const shot = process.env.R399_SHOT;

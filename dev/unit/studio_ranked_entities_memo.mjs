@@ -4,7 +4,7 @@
 // The order must stay the same: this room's devices first, then by name; config/diagnostic out except the
 // current one; a changed name or registry is picked up.
 //   node dev/unit/studio_ranked_entities_memo.mjs
-// @deckt: custom_components/casora/panel/casora-panel.js#_rankedEntityList,_entityList
+// @deckt: custom_components/hestara/panel/hestara-panel.js#_rankedEntityList,_entityList
 import assert from 'node:assert/strict';
 import { loadPanel } from './lib/testhaus.mjs';
 

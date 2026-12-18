@@ -1,17 +1,17 @@
 // @zustand: arbeit
 // Wunsch (04.10.2026, 1.0.5): Im Studio wählt man an der Szenen-Badge (Desktop/Tablet), welche
 // Szenen gezeigt werden. Am Handy zeigte der Leistenpunkt „Szenen“ trotzdem ALLE Szenen: die
-// Auswahl (scene_order/scene_exclude) ging beim Speichern an casora-nav, Szenen-Seite und
-// casora_scene_row, aber nicht an die Handy-Leiste (casora-mobile-nav).
+// Auswahl (scene_order/scene_exclude) ging beim Speichern an hestara-nav, Szenen-Seite und
+// hestara_scene_row, aber nicht an die Handy-Leiste (hestara-mobile-nav).
 // Erwartet: Badge auf 3 Szenen stellen + speichern → das Szenen-Menü der Handy-Leiste zeigt genau
 // diese 3 in derselben Reihenfolge. Auch ein Handy-Layout ohne die Schlüssel an der Leiste (wie vor
 // 1.0.5 gespeichert) zeigt die Auswahl (zur Laufzeit aus dem Desktop-Dashboard), und das nächste
 // Öffnen des Studios schreibt sie an die Leiste. Am Ende wird die alte Auswahl wieder gespeichert.
-import { open, usePage, studio, casoraDashboard, dashboard, check, need, finish } from './lib.mjs';
+import { open, usePage, studio, hestaraDashboard, dashboard, check, need, finish } from './lib.mjs';
 import { ws } from '../ws.mjs';
 
-const dash = await casoraDashboard();
-await need('Casora-Dashboard mit Handy-Gegenstück', dash && dash.phone);
+const dash = await hestaraDashboard();
+await need('Hestara-Dashboard mit Handy-Gegenstück', dash && dash.phone);
 
 const KEYS = ['scenes', 'scene_exclude', 'scene_order'];
 
@@ -55,9 +55,9 @@ const phoneMenu = async (want) => {
   const until = Date.now() + (want ? 20000 : 8400);
   for (let i = 0; Date.now() < until; i++) {
     out = await page.evaluate(() => {
-      const nav = window.__pierce('casora-mobile-nav')[0];
+      const nav = window.__pierce('hestara-mobile-nav')[0];
       if (!nav || !nav._hass) return null;
-      if (window._casoraFilter) window._casoraFilter.set('all');
+      if (window._hestaraFilter) window._hestaraFilter.set('all');
       nav._closeMenu && nav._closeMenu();
       nav._bScenes.click();
       const names = [...document.querySelectorAll('.hmn-menu .hmn-item')].map((b) => b.title);
@@ -85,14 +85,14 @@ try {
   // 1) Frisch gespeichert: die Leiste trägt die Auswahl.
   const c = await ws();
   const phone = await c.cmd({ type: 'lovelace/config', url_path: dash.phone.url });
-  const navCard = (phone.views[0].cards || []).find((x) => x && x.type === 'custom:casora-mobile-nav') || {};
+  const navCard = (phone.views[0].cards || []).find((x) => x && x.type === 'custom:hestara-mobile-nav') || {};
   await check('Handy-Leiste trägt die Badge-Auswahl', JSON.stringify(navCard.scene_order) === JSON.stringify(a.set.scene_order), navCard.scene_order);
   const shown = await phoneMenu(want);
   await check('Handy-Menü „Szenen“ zeigt genau die 3 Szenen der Badge', JSON.stringify(shown) === JSON.stringify(want), { shown, want });
 
   // 2) Wie vor 1.0.5 gespeichert: Leiste ohne Szenen-Schlüssel → Laufzeit liest das Desktop-Dashboard.
   const old = JSON.parse(JSON.stringify(phone));
-  old.views[0].cards.forEach((x) => { if (x && x.type === 'custom:casora-mobile-nav') KEYS.forEach((k) => delete x[k]); });
+  old.views[0].cards.forEach((x) => { if (x && x.type === 'custom:hestara-mobile-nav') KEYS.forEach((k) => delete x[k]); });
   await c.cmd({ type: 'lovelace/config/save', url_path: dash.phone.url, config: old });
   c.close();
   const shown2 = await phoneMenu(want);
@@ -107,7 +107,7 @@ try {
     const c2 = await ws();
     const phone3 = await c2.cmd({ type: 'lovelace/config', url_path: dash.phone.url });
     c2.close();
-    nav3 = (phone3.views[0].cards || []).find((x) => x && x.type === 'custom:casora-mobile-nav') || {};
+    nav3 = (phone3.views[0].cards || []).find((x) => x && x.type === 'custom:hestara-mobile-nav') || {};
     if (JSON.stringify(nav3.scene_order) === JSON.stringify(a.set.scene_order)) break;
   }
   await s.browser.close();

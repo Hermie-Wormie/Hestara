@@ -1,20 +1,20 @@
 // @zustand: arbeit
 // @parallel: ui
-// T01 (26.10.70): the switch on a lock tile (casora_lock) unlocked a door without asking, and on a tile over
+// T01 (26.10.70): the switch on a lock tile (hestara_lock) unlocked a door without asking, and on a tile over
 // several locks (variables.locks) it followed only the first lock while the state line showed the group
 // ("1 entriegelt", switch off → tap unlocked the locked front door; "klemmt" never showed).
 // Expected: the switch shows and acts on the whole group (lock all open ones at once, unlock all with one
 // question naming the count), unlocking always asks (also a single lock, without "Ask before switching"),
 // locking does not ask, a jammed lock reads "Klemmt". States and service calls only faked in the browser.
-import { open, casoraDashboard, dashboard, fakeStates, check, need, finish, usePage } from './lib.mjs';
+import { open, hestaraDashboard, dashboard, fakeStates, check, need, finish, usePage } from './lib.mjs';
 
-const dash = (await casoraDashboard((d) => d.url === 'qa-arbeit')) || (await casoraDashboard());
-await need('a Casora dashboard', dash);
+const dash = (await hestaraDashboard((d) => d.url === 'qa-arbeit')) || (await hestaraDashboard());
+await need('a Hestara dashboard', dash);
 
 const A = 'lock.qa_t01_front', B = 'lock.qa_t01_garage', C = 'lock.qa_t01_shed';
 const lk = (state, name) => ({ state, attributes: { friendly_name: name, supported_features: 0 } });
 
-const { page } = await open({ width: 1440, height: 900, dark: true, theme: 'Casora' });
+const { page } = await open({ width: 1440, height: 900, dark: true, theme: 'Hestara' });
 usePage(page);
 await dashboard(page, dash.url, 3);
 await fakeStates(page, { [A]: lk('locked', 'Front door'), [B]: lk('locked', 'Garage'), [C]: lk('locked', 'Shed') }, { sticky: true });
@@ -34,7 +34,7 @@ await page.evaluate(() => {
 await page.evaluate(({ A, B, C }) => window.loadCardHelpers().then((h) => {
   const host = document.querySelector('home-assistant').shadowRoot;
   const make = (cls, cfg, top) => {
-    const el = h.createCardElement({ type: 'custom:button-card', template: 'casora_lock', ...cfg });
+    const el = h.createCardElement({ type: 'custom:button-card', template: 'hestara_lock', ...cfg });
     el.classList.add(cls); el.hass = document.querySelector('home-assistant').hass;
     el.style.cssText = `position:fixed;left:40px;top:${top}px;width:200px;height:110px;z-index:99999;`;
     host.appendChild(el);
@@ -76,9 +76,9 @@ const tile = (cls) => page.evaluate((cls) => {
     svg: sw ? sw.outerHTML.slice(0, 400) : null,
     state: state ? state.textContent.replace(/\s+/g, ' ').trim() : null };
 }, cls);
-const ask = () => page.evaluate(() => { const h = document.querySelector('.casora-askfirst'); const r = h && (h.shadowRoot || h);
+const ask = () => page.evaluate(() => { const h = document.querySelector('.hestara-askfirst'); const r = h && (h.shadowRoot || h);
   return r ? { title: r.querySelector('h2').textContent, text: (r.querySelector('p') || {}).textContent || '', yes: r.querySelector('.yes').textContent } : null; });
-const answer = (cls) => page.evaluate((cls) => { const h = document.querySelector('.casora-askfirst'); const b = h && (h.shadowRoot || h).querySelector('.' + cls); if (b) b.click(); return !!b; }, cls);
+const answer = (cls) => page.evaluate((cls) => { const h = document.querySelector('.hestara-askfirst'); const b = h && (h.shadowRoot || h).querySelector('.' + cls); if (b) b.click(); return !!b; }, cls);
 const calls = () => page.evaluate(() => window.__qaCalls.splice(0));
 const tap = async (cls) => { const t = await tile(cls); await page.mouse.click(t.at.x, t.at.y); await page.waitForTimeout(700); };
 

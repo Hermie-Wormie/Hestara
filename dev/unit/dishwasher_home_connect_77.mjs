@@ -11,8 +11,8 @@
 import fs from 'node:fs';
 import assert from 'node:assert/strict';
 
-const src = fs.readFileSync(new URL('../../custom_components/casora/scripts/local/02-devices.js', import.meta.url), 'utf8');
-const finder = fs.readFileSync(new URL('../../custom_components/casora/scripts/local/00-finder.js', import.meta.url), 'utf8');
+const src = fs.readFileSync(new URL('../../custom_components/hestara/scripts/local/02-devices.js', import.meta.url), 'utf8');
+const finder = fs.readFileSync(new URL('../../custom_components/hestara/scripts/local/00-finder.js', import.meta.url), 'utf8');
 globalThis.window = globalThis;
 globalThis.document = { querySelector: () => null, addEventListener() {}, head: { appendChild() {} }, createElement: () => ({ style: {} }) };
 globalThis.addEventListener = () => {};
@@ -23,10 +23,10 @@ const block = (start, from = src) => {
   assert.ok(a > 0 && b > a, 'block found: ' + start);
   new Function(from.slice(a, b + 6))();
 };
-block('(function () {\n  if (window.casoraLaundryFind) return;', finder);
-block('(function () {\n  if (window._casoraLaundry) return;');
-block('(function () {\n  if (window._casoraDish || !window._casoraLaundry) return;');
-const D = globalThis._casoraDish;
+block('(function () {\n  if (window.hestaraLaundryFind) return;', finder);
+block('(function () {\n  if (window._hestaraLaundry) return;');
+block('(function () {\n  if (window._hestaraDish || !window._hestaraLaundry) return;');
+const D = globalThis._hestaraDish;
 
 // The reporter's entities (HA core, German), plus the neighbours HA core creates for a dishwasher.
 const P = 'dishcare_dishwasher_program_';
@@ -149,14 +149,14 @@ console.log('ok refills');
 
 // ── 6) Program choice, start part, device row ──
 const seen = [];
-globalThis._casoraUI = {
+globalThis._hestaraUI = {
   esc: (t) => String(t), segments: (items) => { seen.push(['seg', items.map((i) => i.label)]); return '[seg]'; },
   group: (rows, label) => { seen.push([label, rows]); return (label ? '<h>' + label + '</h>' : '') + rows.map((x) => '<div class="hui-row"><div class="hui-sub">' + (x.sub || '') + '</div>' + (x.value || '') + '</div>').join(''); },
 };
-globalThis._casoraSelRows = (h) => h;
+globalThis._hestaraSelRows = (h) => h;
 ({ reg, states } = house(true));
 const pick = D.progPick(c, states);
-assert.match(pick, /data-casora-more-tg=""/, 'program choice opens like „Mehr“');
+assert.match(pick, /data-hestara-more-tg=""/, 'program choice opens like „Mehr“');
 assert.match(pick, /class="hui-more dw-pick"/, 'closed at first');
 const head = seen.find((x) => x[0] === 'Programm');
 assert.equal(head[1].length, 1, 'one row for the chosen program');
@@ -188,16 +188,16 @@ assert.equal(seen.find((x) => x[0] === 'Start')[1][0].sub, 'Fernstart am Gerät 
 console.log('ok program choice + start');
 
 // ── 7) One electricity price for all dashboards (issue #77 follow-up) ──
-// window.casoraPriceKwh ignores a tile's old price_kwh; the Studio has no price field per tile any more.
-const pf = finder.indexOf('window.casoraPriceKwh = function');
+// window.hestaraPriceKwh ignores a tile's old price_kwh; the Studio has no price field per tile any more.
+const pf = finder.indexOf('window.hestaraPriceKwh = function');
 new Function(finder.slice(pf, finder.indexOf('\n};', pf) + 3))();
-globalThis.CASORA_PRICE_KWH = 0.30;
-assert.equal(globalThis.casoraPriceKwh('0.36'), 0.30, 'a tile price no longer wins over the settings');
-assert.equal(globalThis.casoraPriceKwh(), 0.30);
-delete globalThis.CASORA_PRICE_KWH;
-assert.equal(globalThis.casoraPriceKwh(0.36), null, 'without a central price: no costs, not the tile value');
-['../../custom_components/casora/panel/casora-panel-types.js', '../../custom_components/casora/panel/casora-panel.js'].forEach((f) => {
+globalThis.HESTARA_PRICE_KWH = 0.30;
+assert.equal(globalThis.hestaraPriceKwh('0.36'), 0.30, 'a tile price no longer wins over the settings');
+assert.equal(globalThis.hestaraPriceKwh(), 0.30);
+delete globalThis.HESTARA_PRICE_KWH;
+assert.equal(globalThis.hestaraPriceKwh(0.36), null, 'without a central price: no costs, not the tile value');
+['../../custom_components/hestara/panel/hestara-panel-types.js', '../../custom_components/hestara/panel/hestara-panel.js'].forEach((f) => {
   assert.doesNotMatch(fs.readFileSync(new URL(f, import.meta.url), 'utf8'), /key: "price_kwh"/, 'no Studio price field: ' + f);
 });
-assert.doesNotMatch(src, /casoraPriceKwh\(V+\.price_kwh\)/, 'device popups do not pass the card price');
+assert.doesNotMatch(src, /hestaraPriceKwh\(V+\.price_kwh\)/, 'device popups do not pass the card price');
 console.log('ok one price');

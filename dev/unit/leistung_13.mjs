@@ -3,14 +3,14 @@
 // Gemessen mit dev/qa/leistung.mjs (Bericht bugfixrunde-1010/leistung):
 //  1. layout-offsets.js lief je Takt (250 ms, nach Laden und nach jedem Raumwechsel ~5 s lang) sechsmal
 //     durch alle Shadow-DOMs (querySelectorAll('*')) – jetzt einmal.
-//  2. Am Handy holten Rückfrage (casora-core) und Szenenleiste (04-navigation) dieselbe ~2,5 MB große
-//     Desktop-Konfiguration zweimal – jetzt einmal (window._casoraCfgOnce, eine Minute geteilt).
+//  2. Am Handy holten Rückfrage (hestara-core) und Szenenleiste (04-navigation) dieselbe ~2,5 MB große
+//     Desktop-Konfiguration zweimal – jetzt einmal (window._hestaraCfgOnce, eine Minute geteilt).
 //  3. button-card meldete seinen „haptic“-Listener mit .bind(this) ab (neue Funktion, greift nie):
 //     jede je eingehängte Karte blieb im Speicher – jetzt eine feste gebundene Funktion je Karte.
 import fs from 'node:fs';
 import assert from 'node:assert/strict';
 
-const read = (p) => fs.readFileSync(new URL('../../custom_components/casora/scripts/' + p, import.meta.url), 'utf8');
+const read = (p) => fs.readFileSync(new URL('../../custom_components/hestara/scripts/' + p, import.meta.url), 'utf8');
 
 // ── 1. layout-offsets: ein Durchlauf je Takt ──────────────────────────────────
 {
@@ -26,8 +26,8 @@ const read = (p) => fs.readFileSync(new URL('../../custom_components/casora/scri
   } });
   const container = el('div', { id: 'container' });
   const badges = el('div', { id: 'badges_media', _container: container });
-  const row = el('casora-smart-row', { _scrollMode: false });
-  const bar = el('casora-nav-bar'); bar.shadowRoot = root({ all: [el('div')] }); bar.shadowRoot.querySelector = () => el('div');
+  const row = el('hestara-smart-row', { _scrollMode: false });
+  const bar = el('hestara-nav-bar'); bar.shadowRoot = root({ all: [el('div')] }); bar.shadowRoot.querySelector = () => el('div');
   const h1 = el('x-a'); h1.shadowRoot = root({ all: [container, badges] });
   const h2 = el('x-b'); h2.shadowRoot = root({ all: [row] });
   const docAll = [h1, h2, bar];
@@ -52,44 +52,44 @@ const read = (p) => fs.readFileSync(new URL('../../custom_components/casora/scri
 
 // ── 2. Partner-Konfiguration nur einmal holen ────────────────────────────────
 {
-  const core = read('casora-core.js');
-  const i = core.indexOf('(function () {\n  if (window.__casoraAskFirst)');
+  const core = read('hestara-core.js');
+  const i = core.indexOf('(function () {\n  if (window.__hestaraAskFirst)');
   const block = core.slice(i, core.indexOf('})();\n', i) + 6);
   const w = { addEventListener() {}, location: { pathname: '/x-mobile/home' } };
   const doc = { querySelector: () => null, addEventListener() {}, removeEventListener() {}, body: {}, createElement: () => ({}) };
   new Function('window', 'document', 'WeakSet', 'CustomEvent', 'setTimeout', block)(w, doc, WeakSet, class {}, () => {});
-  assert.equal(typeof w._casoraCfgOnce, 'function');
+  assert.equal(typeof w._hestaraCfgOnce, 'function');
   let calls = 0, fail = true;
   const hass = { callWS: (m) => { calls++; return fail ? Promise.reject(new Error('weg')) : Promise.resolve({ views: [m.url_path] }); } };
-  await w._casoraCfgOnce(hass, 'x').catch(() => {});
+  await w._hestaraCfgOnce(hass, 'x').catch(() => {});
   fail = false;
-  const [a, b] = await Promise.all([w._casoraCfgOnce(hass, 'x'), w._casoraCfgOnce(hass, 'x')]);
+  const [a, b] = await Promise.all([w._hestaraCfgOnce(hass, 'x'), w._hestaraCfgOnce(hass, 'x')]);
   assert.equal(calls, 2, 'Fehler wird nicht gemerkt, gleichzeitige Abrufe teilen sich einen');
   assert.equal(a, b);
-  await w._casoraCfgOnce(hass, 'x');
+  await w._hestaraCfgOnce(hass, 'x');
   assert.equal(calls, 2, 'innerhalb einer Minute aus dem Speicher');
-  await w._casoraCfgOnce(hass, 'y');
+  await w._hestaraCfgOnce(hass, 'y');
   assert.equal(calls, 3, 'andere Adresse wird geholt');
-  // 1.3: Partner nur noch als Auszug (casora/partner_info), ältere Integration: ganze Konfiguration.
+  // 1.3: Partner nur noch als Auszug (hestara/partner_info), ältere Integration: ganze Konfiguration.
   let pi = 0;
-  const hass2 = { callWS: (m) => { if (m.type === 'casora/partner_info') { pi++; return Promise.resolve({ confirm: { ids: ['lock.a'], names: {} }, scenes: {} }); } calls++; return Promise.resolve({ views: [] }); } };
-  const i1 = await w._casoraPartnerInfo(hass2, 'p');
-  await w._casoraPartnerInfo(hass2, 'p');
+  const hass2 = { callWS: (m) => { if (m.type === 'hestara/partner_info') { pi++; return Promise.resolve({ confirm: { ids: ['lock.a'], names: {} }, scenes: {} }); } calls++; return Promise.resolve({ views: [] }); } };
+  const i1 = await w._hestaraPartnerInfo(hass2, 'p');
+  await w._hestaraPartnerInfo(hass2, 'p');
   assert.equal(pi, 1, 'partner_info eine Minute geteilt');
   assert.deepEqual(i1.confirm.ids, ['lock.a']);
   const c0 = calls;
-  const hass3 = { callWS: (m) => m.type === 'casora/partner_info' ? Promise.reject({ code: 'unknown_command' }) : (calls++, Promise.resolve({ views: [{ cards: [{ entity: 'lock.b', variables: { confirm_toggle: true } }] }] })) };
-  const i2 = await w._casoraPartnerInfo(hass3, 'q');
+  const hass3 = { callWS: (m) => m.type === 'hestara/partner_info' ? Promise.reject({ code: 'unknown_command' }) : (calls++, Promise.resolve({ views: [{ cards: [{ entity: 'lock.b', variables: { confirm_toggle: true } }] }] })) };
+  const i2 = await w._hestaraPartnerInfo(hass3, 'q');
   assert.equal(calls, c0 + 1, 'ältere Integration: Rückfall auf die ganze Konfiguration');
   assert.deepEqual(i2.confirm.ids, ['lock.b']);
   // 04-navigation nutzt denselben Weg.
-  assert.match(read('local/04-navigation.js'), /window\._casoraPartnerInfo\(this\._hass, desk\)/);
+  assert.match(read('local/04-navigation.js'), /window\._hestaraPartnerInfo\(this\._hass, desk\)/);
 }
 
 // ── 3. button-card „haptic“: feste gebundene Funktion je Karte ───────────────
 {
-  const core = read('casora-core.js');
-  const i = core.indexOf("(function () {\n  if (window.__casoraShadowRoom");
+  const core = read('hestara-core.js');
+  const i = core.indexOf("(function () {\n  if (window.__hestaraShadowRoom");
   assert.ok(i >= 0, 'button-card-Block');
   const block = core.slice(i, core.indexOf('})();\n', i) + 6);
   assert.match(block, /_hapticInterceptHandler/);

@@ -4,10 +4,10 @@
 import fs from 'node:fs';
 import assert from 'node:assert/strict';
 
-const read = (p) => fs.readFileSync(new URL('../../custom_components/casora/' + p, import.meta.url), 'utf8');
+const read = (p) => fs.readFileSync(new URL('../../custom_components/hestara/' + p, import.meta.url), 'utf8');
 const win = {};
-new Function('window', read('panel/casora-panel-b-ux.js'))(win);
-const U = win.__casoraStudioUx;
+new Function('window', read('panel/hestara-panel-b-ux.js'))(win);
+const U = win.__hestaraStudioUx;
 assert.ok(U && U.scopeOf && U.SCOPE && U.SUB, 'Bausteine fehlen');
 
 // ── V-01: Geltungsbereich ───────────────────────────────────────────────────────────
@@ -37,12 +37,12 @@ assert.deepEqual(pa({ sel: { group: 'rooms', key: 'Weather' } }), [], 'Dashboard
 assert.deepEqual(pa({ sel: { group: 'tiles', key: 'x' }, page: 'settings' }), [], 'Seite: kein Weg');
 
 // ── V-04: Kachelart vom Gerät her, Geräte-Suche ────────────────────────────────────
-const ids = new Set(['light', 'thermostat', 'media', 'cover', 'casora_switch', 'entity_actions', 'casora_washer']);
+const ids = new Set(['light', 'thermostat', 'media', 'cover', 'hestara_switch', 'entity_actions', 'hestara_washer']);
 assert.equal(U.typeFor('light.stehlampe', ids), 'light');
 assert.equal(U.typeFor('climate.bad', ids), 'thermostat');
-assert.equal(U.typeFor('switch.kaffee', ids), 'casora_switch');
+assert.equal(U.typeFor('switch.kaffee', ids), 'hestara_switch');
 assert.equal(U.typeFor('script.gute_nacht', ids), 'entity_actions', 'Skript: Gerät mit Tasten');
-assert.equal(U.typeFor('sensor.waschmaschine_status', ids, 'casora_washer'), 'casora_washer', 'Vorschlag des Assistenten zählt');
+assert.equal(U.typeFor('sensor.waschmaschine_status', ids, 'hestara_washer'), 'hestara_washer', 'Vorschlag des Assistenten zählt');
 assert.equal(U.typeFor('vacuum.x', new Set(['light'])), null, 'ohne passende Art: nichts');
 const devs = [
   { name: 'Deckenlicht', area: 'Küche', kind: 'Licht', words: 'licht lampe', fresh: false },
@@ -60,8 +60,8 @@ assert.ok(/\{room\}/.test(U.SUB.list) && /this dashboard/.test(U.SUB.dash) && /a
 
 // Akku-Hinweise an der Aquarium-Kachel: Auswahl Automatisch (nicht gespeichert) / Immer / Nie.
 {
-  const t = read('panel/casora-panel-types.js');
-  const i = t.indexOf('id: "casora_aquarium"');
+  const t = read('panel/hestara-panel-types.js');
+  const i = t.indexOf('id: "hestara_aquarium"');
   const f = t.slice(t.indexOf('key: "battery_hints"', i), t.indexOf('key: "battery_hints"', i) + 600);
   assert.ok(i > 0 && /type: "select"/.test(f), 'Feld battery_hints als Auswahl an der Aquarium-Kachel');
   assert.match(f, /options: \["", "always", "never"\]/, '„Automatisch“ = leer, wird nicht gespeichert');

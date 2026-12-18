@@ -1,4 +1,4 @@
-// „Aktuellen Zustand als Szene speichern“ (Studio, casora-panel-b-plus.js): welche Attribute je
+// „Aktuellen Zustand als Szene speichern“ (Studio, hestara-panel-b-plus.js): welche Attribute je
 // Domäne in die Szene kommen (nur, was HAs Szenen wiederherstellen), wie der Zustand lesbar
 // heißt („60 %, warm“), welche Geräte eines Bereichs angeboten werden und wie die Konfiguration
 // für config/scene/config/<id> aussieht.
@@ -7,10 +7,10 @@ import fs from 'node:fs';
 import assert from 'node:assert/strict';
 
 globalThis.window = globalThis;
-const src = fs.readFileSync(new URL('../../custom_components/casora/panel/casora-panel-b-plus.js', import.meta.url), 'utf8');
+const src = fs.readFileSync(new URL('../../custom_components/hestara/panel/hestara-panel-b-plus.js', import.meta.url), 'utf8');
 new Function(src)();
-const S = window.casoraSceneFromState;
-assert.ok(S, 'casoraSceneFromState fehlt');
+const S = window.hestaraSceneFromState;
+assert.ok(S, 'hestaraSceneFromState fehlt');
 
 const st = (entity_id, state, attributes = {}) => ({ entity_id, state, attributes });
 const DE = { Off: 'Aus', On: 'An', warm: 'warm', cool: 'kühl', neutral: 'neutral', blue: 'blau', Open: 'Offen',

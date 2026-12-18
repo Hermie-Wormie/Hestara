@@ -1,16 +1,16 @@
 // @zustand: arbeit
-// @deckt: custom_components/casora/scripts/local/05-standard-medien.js#_casoraVent,V.outSeries,V.sec,V.chartCfg,V.popup,V.pick custom_components/casora/scripts/local/27-chart.js#_casoraChartCard custom_components/casora/scripts/casora-chart.js
+// @deckt: custom_components/hestara/scripts/local/05-standard-medien.js#_hestaraVent,V.outSeries,V.sec,V.chartCfg,V.popup,V.pick custom_components/hestara/scripts/local/27-chart.js#_hestaraChartCard custom_components/hestara/scripts/hestara-chart.js
 // #235: the Raumklima popup on an outdoor room's page (a garden) showed the stage only – outdoor temperature and
 // humidity, no Verlauf, no lowest and highest. Expected on a copy of qa-arbeit with a view „Garten“ (deleted at the
 // end; the backend's outdoor readings faked in this browser only, pointing at two real sensors with a history):
 // the stage „Außenluft“, a Verlauf with temperature and humidity over a fixed 24 Std. (d03-09: no range switch in a
 // section), and „Höchster Wert“ / „Tiefster Wert“ of the temperature. Screenshots with R927_SHOT=<folder>.
-import { open, casoraDashboard, dashboard, stable, check, need, finish, usePage, fakeStates, atFinish } from './lib.mjs';
+import { open, hestaraDashboard, dashboard, stable, check, need, finish, usePage, fakeStates, atFinish } from './lib.mjs';
 import { ws } from '../ws.mjs';
 
 const SHOT = process.env.R927_SHOT || '';
-const dash = await casoraDashboard((d) => d.url === 'qa-arbeit' || (d.config.views || []).some((v) => v.path === 'schlafzimmer'));
-await need('Casora dashboard with a Schlafzimmer', dash && dash.config.views.some((v) => v.path === 'schlafzimmer'), dash && dash.url);
+const dash = await hestaraDashboard((d) => d.url === 'qa-arbeit' || (d.config.views || []).some((v) => v.path === 'schlafzimmer'));
+await need('Hestara dashboard with a Schlafzimmer', dash && dash.config.views.some((v) => v.path === 'schlafzimmer'), dash && dash.url);
 const URL = 'qa-raumklima-r927';
 const D = JSON.parse(JSON.stringify(dash.config));
 // The garden: the test house's own view, else the bedroom's under that name; the room climate tile first in its row.
@@ -20,10 +20,10 @@ if (!G) {
   G.path = 'garten'; G.title = 'Garten';
   D.views.push(G);
 }
-const head = G.cards.find((x) => [].concat(x.template || []).includes('casora_room'));
-await need('room view with a casora_room header', head);
+const head = G.cards.find((x) => [].concat(x.template || []).includes('hestara_room'));
+await need('room view with a hestara_room header', head);
 head.name = 'Garten';
-const sr = G.cards.find((x) => x.type === 'custom:casora-smart-row');
+const sr = G.cards.find((x) => x.type === 'custom:hestara-smart-row');
 await need('room view with a tile row', sr);
 const c = await ws();
 // A second tile with a sensor picked by hand (Studio „More outdoor sensors“): a temperature sensor outside the bedroom.
@@ -31,8 +31,8 @@ const all0 = await c.cmd({ type: 'get_states' });
 const hand = (all0.find((x) => /^sensor\./.test(x.entity_id) && x.attributes.device_class === 'temperature' && x.attributes.state_class === 'measurement'
   && isFinite(parseFloat(x.state)) && !/schlafzimmer/.test(x.entity_id)) || {}).entity_id;
 await need('test house: a second temperature sensor', hand, hand);
-sr.cards.unshift({ type: 'custom:button-card', template: 'casora_vent', name: 'Raumklima' },
-  { type: 'custom:button-card', template: 'casora_vent', name: 'Raumklima Hand', variables: { outdoor_sensors: [hand] } });
+sr.cards.unshift({ type: 'custom:button-card', template: 'hestara_vent', name: 'Raumklima' },
+  { type: 'custom:button-card', template: 'hestara_vent', name: 'Raumklima Hand', variables: { outdoor_sensors: [hand] } });
 const list = await c.cmd({ type: 'lovelace/dashboards/list' });
 if (!list.some((d) => d.url_path === URL)) await c.cmd({ type: 'lovelace/dashboards/create', url_path: URL, title: 'QA Garten', mode: 'storage', show_in_sidebar: false, require_admin: false });
 await c.cmd({ type: 'lovelace/config/save', url_path: URL, config: D });
@@ -46,15 +46,15 @@ atFinish(async () => {
 });
 
 const popup = () => {
-  const p = window.__pierce('casora-popup').find((x) => x.hasAttribute('open'));
+  const p = window.__pierce('hestara-popup').find((x) => x.hasAttribute('open'));
   if (!p) return null;
   const all = [];
   (function walk(root) { root.querySelectorAll('*').forEach((n) => { all.push(n); if (n.shadowRoot) walk(n.shadowRoot); }); })(p.shadowRoot || p);
   const stage = all.find((n) => n.classList && (n.classList.contains('hui-dl-t') || n.classList.contains('hui-st-text')));
-  const ch = all.find((n) => n.localName === 'casora-chart');
+  const ch = all.find((n) => n.localName === 'hestara-chart');
   const slot = all.find((n) => n.classList && n.classList.contains('hp-chart-slot'));
   const title = slot && slot.previousElementSibling;
-  const segs = all.filter((n) => n.hasAttribute && n.hasAttribute('data-casora-vspan')).map((n) => ({ sp: n.getAttribute('data-casora-vspan'), on: n.classList.contains('on') }));
+  const segs = all.filter((n) => n.hasAttribute && n.hasAttribute('data-hestara-vspan')).map((n) => ({ sp: n.getAttribute('data-hestara-vspan'), on: n.classList.contains('on') }));
   const rows = all.filter((n) => n.classList && n.classList.contains('hui-srow')).map((r) => r.innerText.replace(/\s+/g, ' ').trim());
   const cc = ch && ch._c;
   return { stage: stage ? stage.innerText.replace(/\s+/g, ' ').trim() : '', title: title ? title.textContent.trim() : '', span: cc && cc.span,
@@ -64,15 +64,15 @@ const popup = () => {
       const box = ch.getBoundingClientRect(); return [...lg.children].every((x) => x.getBoundingClientRect().right <= box.right + 1); })(), lines: ch && ch.shadowRoot ? ch.shadowRoot.querySelectorAll('path').length : 0, segs, rows,
     text: (p.shadowRoot || p).textContent ? '' : '', all: all.filter((n) => n.classList && n.classList.contains('hui-plate')).map((n) => n.innerText.replace(/\s+/g, ' ').trim().slice(0, 60)) };
 };
-const tile = () => window.__pierce('button-card').filter((b) => [].concat((b._config || {}).template || []).includes('casora_vent'))
+const tile = () => window.__pierce('button-card').filter((b) => [].concat((b._config || {}).template || []).includes('hestara_vent'))
   .map((b) => { const r = b.getBoundingClientRect(); return { x: r.x + r.width / 2, y: r.y + r.height / 2, w: r.width }; }).filter((b) => b.w > 0);
 const run = async (pg, mobile, path, nth) => {
   usePage(pg);
   await dashboard(pg, URL + '/' + path, 1);
   // Two real sensors with a history stand in for the house's outdoor sensors.
-  const ids = await pg.evaluate(() => window._casoraVent.sensorsOf(document.querySelector('home-assistant').hass, 'schlafzimmer'));
+  const ids = await pg.evaluate(() => window._hestaraVent.sensorsOf(document.querySelector('home-assistant').hass, 'schlafzimmer'));
   await need('test house: a temperature and a humidity sensor with a history', ids.t.length && ids.rh.length, ids);
-  await fakeStates(pg, { 'sensor.casora_lueften': { state: 'ok', attributes: { rooms: [],
+  await fakeStates(pg, { 'sensor.hestara_lueften': { state: 'ok', attributes: { rooms: [],
     aussen: { t: 1.9, rh: 94, ah: 5.2, pm25: null, t_id: ids.t[0], rh_id: ids.rh[0] } } } }, { sticky: true });
   const t = await stable(pg, tile);
   await need('room climate tile on the garden page', t.length, t);
@@ -82,7 +82,7 @@ const run = async (pg, mobile, path, nth) => {
   return { p, ids };
 };
 
-const { page } = await open({ width: 1440, height: 900, dark: true, theme: 'Casora' });
+const { page } = await open({ width: 1440, height: 900, dark: true, theme: 'Hestara' });
 let { p, ids } = await run(page, false, 'garten');
 console.log('    popup', JSON.stringify(p));
 await need('popup of the garden', p, p);
@@ -109,11 +109,11 @@ if (SHOT) await page.screenshot({ path: SHOT + '/after-hand-desktop.png' });
 await page.keyboard.press('Escape');
 
 // Phone: the same on the garden's room page (stage → Verlauf → statistics), the range by finger.
-const ph = await open({ width: 393, height: 852, mobile: true, dark: true, theme: 'Casora' });
+const ph = await open({ width: 393, height: 852, mobile: true, dark: true, theme: 'Hestara' });
 usePage(ph.page);
 await dashboard(ph.page, URL + '/garten', 1);
-const idp = await ph.page.evaluate(() => window._casoraVent.sensorsOf(document.querySelector('home-assistant').hass, 'schlafzimmer'));
-await fakeStates(ph.page, { 'sensor.casora_lueften': { state: 'ok', attributes: { rooms: [],
+const idp = await ph.page.evaluate(() => window._hestaraVent.sensorsOf(document.querySelector('home-assistant').hass, 'schlafzimmer'));
+await fakeStates(ph.page, { 'sensor.hestara_lueften': { state: 'ok', attributes: { rooms: [],
   aussen: { t: 1.9, rh: 94, ah: 5.2, pm25: null, t_id: idp.t[0], rh_id: idp.rh[0] } } } }, { sticky: true });
 const tp = await stable(ph.page, tile);
 if (tp.length) {

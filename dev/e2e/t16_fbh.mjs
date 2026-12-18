@@ -1,13 +1,13 @@
 // Fußbodenheizung: Bosch über translation_keys gegen Registry-Erwartung (Gerät/Bereich); Hauptschalter + Heizdauer ohne feste IDs.
 import { open, ready } from './harness.mjs';
 const { browser, page, errors } = await open();
-await ready(page, '/dashboard-hemma/home', () => !!(window._casoraFbh && window.casoraDevice), 60000); // Adresse des Test-Dashboards
+await ready(page, '/dashboard-hemma/home', () => !!(window._hestaraFbh && window.hestaraDevice), 60000); // Adresse des Test-Dashboards
 await page.waitForTimeout(4000);
 const r = await page.evaluate(() => {
-  const h = document.querySelector('home-assistant').hass, S = h.states, F = window._casoraFbh;
+  const h = document.querySelector('home-assistant').hass, S = h.states, F = window._hestaraFbh;
   const grp = Object.keys(S).find((k) => k.startsWith('climate.') && Array.isArray(S[k].attributes.member_entities));
   const out = { gruppe: grp, raeume: [] };
-  const CD = window.casoraDevice, reg = h.entities || {}, D = h.devices || {};
+  const CD = window.hestaraDevice, reg = h.entities || {}, D = h.devices || {};
   // Erwartung unabhängig von F.info aus der Registry: Raumklima-Geschwister per translation_key,
   // Wandthermostat = anderes Gerät im selben Bereich mit child_lock (keine festen IDs, keine Namensmuster).
   const onDev = (d) => Object.keys(reg).filter((e) => reg[e].device_id === d && S[e]);
@@ -43,7 +43,7 @@ const r = await page.evaluate(() => {
 await page.waitForTimeout(3000);
 r.heizdauer7 = await page.evaluate(() => { const h = document.querySelector('home-assistant').hass, S = h.states;
   const grp = Object.keys(S).find((k) => k.startsWith('climate.') && Array.isArray(S[k].attributes.member_entities));
-  return window.casoraDevice.onHours(S[grp].attributes.member_entities.map((m) => window._casoraFbh.info(m, S, h).cfh).filter(Boolean), 7); });
+  return window.hestaraDevice.onHours(S[grp].attributes.member_entities.map((m) => window._hestaraFbh.info(m, S, h).cfh).filter(Boolean), 7); });
 console.log('FBH:', JSON.stringify(r, null, 1));
 console.log('Browser-Fehler:', errors.filter((e) => !/addEventListener|404/.test(e)).slice(0, 6));
 await browser.close();

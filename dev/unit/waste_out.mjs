@@ -1,6 +1,6 @@
-// @deckt: custom_components/casora/scripts/local/50-waste-out.js dashboards/casora/button_card_templates.json#casora_trash
+// @deckt: custom_components/hestara/scripts/local/50-waste-out.js dashboards/hestara/button_card_templates.json#hestara_trash
 // Issue #211: on the pickup day (tile active) a tap on the waste tile's icon confirms „put out“; the tile then hides
-// until the next pickup, on every device (list kept by the integration, casora/waste_out/*). The popup has the same
+// until the next pickup, on every device (list kept by the integration, hestara/waste_out/*). The popup has the same
 // as a switch row „Rausgestellt“ (also the way back). Before or after that, the icon does what a tile tap does.
 //   node dev/unit/waste_out.mjs
 import fs from 'node:fs';
@@ -8,7 +8,7 @@ import assert from 'node:assert/strict';
 import { loadDayWord } from './lib/day_word.mjs';
 
 const read = (p) => fs.readFileSync(new URL('../../' + p, import.meta.url), 'utf8');
-const TPL = JSON.parse(read('dashboards/casora/button_card_templates.json')).casora_trash;
+const TPL = JSON.parse(read('dashboards/hestara/button_card_templates.json')).hestara_trash;
 const body = (s) => s.replace(/^\s*\[\[\[/, '').replace(/\]\]\]\s*$/, '');
 
 const store = {};
@@ -19,17 +19,17 @@ globalThis.localStorage = { getItem: (k) => store[k] ?? null, setItem: (k, v) =>
 globalThis.document = { querySelector: () => null };
 window.addEventListener = (type, fn) => { (listeners[type] = listeners[type] || []).push(fn); };
 const kicks = [];
-window.casoraKickAll = (reason, filter) => kicks.push({ reason, filter });
+window.hestaraKickAll = (reason, filter) => kicks.push({ reason, filter });
 const notices = [];
-window.casoraNotice = (d) => notices.push(d);
-window._casoraUI = { group: (rows) => '<div class="hui-row">' + rows.map((r) => r.label + '|' + r.sub + '|' + r.endHtml).join('') + '</div>' };
+window.hestaraNotice = (d) => notices.push(d);
+window._hestaraUI = { group: (rows) => '<div class="hui-row">' + rows.map((r) => r.label + '|' + r.sub + '|' + r.endHtml).join('') + '</div>' };
 let W = null;
-window.casoraDevice = { waste: () => W };
-// The shared tap helper from casora-core (loaded before the modules in the dashboard).
-const core = read('custom_components/casora/scripts/casora-core.js');
-new Function('window', core.slice(core.indexOf('// casora-tap:start'), core.indexOf('// casora-tap:end')))(window);
-new Function(read('custom_components/casora/scripts/local/50-waste-out.js'))();
-const O = window._casoraWasteOut;
+window.hestaraDevice = { waste: () => W };
+// The shared tap helper from hestara-core (loaded before the modules in the dashboard).
+const core = read('custom_components/hestara/scripts/hestara-core.js');
+new Function('window', core.slice(core.indexOf('// hestara-tap:start'), core.indexOf('// hestara-tap:end')))(window);
+new Function(read('custom_components/hestara/scripts/local/50-waste-out.js'))();
+const O = window._hestaraWasteOut;
 
 // Fake connection: records sent messages, keeps the subscriber to push from the "server".
 const sent = [];
@@ -57,24 +57,24 @@ const vars = {};
 const iconAction = () => new Function('hass', 'variables', body(TPL.icon_tap_action.action))(hass, vars);
 const hidden = () => new Function('hass', 'variables', body(TPL.hidden))(hass, vars);
 assert.equal(iconAction(), 'javascript', 'pickup day: the icon confirms');
-assert.equal(sent[0] && sent[0].type, 'casora/waste_out/subscribe', 'subscribes to the shared list');
+assert.equal(sent[0] && sent[0].type, 'hestara/waste_out/subscribe', 'subscribes to the shared list');
 assert.equal(hidden(), false, 'not confirmed yet: tile visible');
 new Function('hass', 'variables', body(TPL.icon_tap_action.javascript))(hass, vars);
 await tick();
-assert.deepEqual(sent.filter((m) => m.type === 'casora/waste_out/set').pop(), { type: 'casora/waste_out/set', key: iso(0) + '|restmüll', out: true });
+assert.deepEqual(sent.filter((m) => m.type === 'hestara/waste_out/set').pop(), { type: 'hestara/waste_out/set', key: iso(0) + '|restmüll', out: true });
 assert.equal(hidden(), true, 'confirmed: tile hidden');
 assert.equal(iconAction(), 'none', 'confirmed: the icon opens the popup like the tile');
-assert.ok(kicks.length && kicks[kicks.length - 1].filter({ _config: { template: ['casora_trash'] } }), 'waste tiles redraw');
-assert.ok(!kicks[kicks.length - 1].filter({ _config: { template: 'casora_light' } }), 'other tiles do not');
+assert.ok(kicks.length && kicks[kicks.length - 1].filter({ _config: { template: ['hestara_trash'] } }), 'waste tiles redraw');
+assert.ok(!kicks[kicks.length - 1].filter({ _config: { template: 'hestara_light' } }), 'other tiles do not');
 const n = notices.pop();
 assert.equal(n.message, 'Müll ist rausgestellt');
 assert.equal(n.action.text, 'Rückgängig');
-assert.ok(JSON.parse(store.casora_waste_out).rows[iso(0) + '|restmüll'] > 0, 'cached for the first paint');
+assert.ok(JSON.parse(store.hestara_waste_out).rows[iso(0) + '|restmüll'] > 0, 'cached for the first paint');
 
 // ── undo from the notice ──
 n.action.action();
 await tick();
-assert.deepEqual(sent.filter((m) => m.type === 'casora/waste_out/set').pop().out, false);
+assert.deepEqual(sent.filter((m) => m.type === 'hestara/waste_out/set').pop().out, false);
 assert.equal(hidden(), false, 'undo: tile back');
 
 // ── another device confirmed: the push hides the tile here too ──
@@ -85,15 +85,15 @@ W = { days: 0, duty: null, next: { label: 'Papier', color: '#36f' }, bins: [] };
 assert.equal(hidden(), false, 'next pickup (other bin/date): tile visible again');
 W = { days: 0, duty: null, next: { label: 'Restmüll', color: '#888' }, bins: [] };
 
-// ── enabled: false and show_when still work (template hidden replaces casora_entity's) ──
+// ── enabled: false and show_when still work (template hidden replaces hestara_entity's) ──
 assert.equal(new Function('hass', 'variables', body(TPL.hidden))(hass, { enabled: false }), true, 'switched off tile stays hidden');
 push({ rows: {} });
 assert.equal(new Function('hass', 'variables', body(TPL.hidden))(hass, { show_when: 'active', idle: true }), true, 'show_when/idle kept');
 // Without the module (Studio preview) nothing hides.
-const keep = window._casoraWasteOut; delete window._casoraWasteOut;
+const keep = window._hestaraWasteOut; delete window._hestaraWasteOut;
 assert.equal(new Function('hass', 'variables', body(TPL.hidden))(hass, {}), false, 'no module: visible');
 assert.equal(new Function('hass', 'variables', body(TPL.icon_tap_action.action))(hass, {}), 'none', 'no module: icon like the tile');
-window._casoraWasteOut = keep;
+window._hestaraWasteOut = keep;
 
 // ── failed save: back to before, a notice says so ──
 failNext = true;
@@ -104,12 +104,12 @@ assert.equal(notices.pop().message, 'Hat nicht geklappt');
 
 // ── popup row: switch with the pickup's key, flips on tap ──
 const html = O.rowHtml(hass, W);
-assert.match(html, /data-casora-wasteout="[^"]*\|restmüll"/, 'switch carries the key');
+assert.match(html, /data-hestara-wasteout="[^"]*\|restmüll"/, 'switch carries the key');
 assert.match(html, /Rausgestellt\|Restmüll · Heute\|/, 'row: label and pickup');
 assert.match(html, /aria-checked="false"/);
 assert.equal(O.rowHtml(hass, { ...W, days: 3 }), '', 'nothing due: no row');
-const sw = { nodeType: 1, hasAttribute: (a) => a === 'data-casora-wasteout', getAttribute: () => iso(0) + '|restmüll', classList: { contains: () => false } };
-const box = { nodeType: 1, innerHTML: '', classList: { contains: () => false }, hasAttribute: (a) => a === 'data-casora-wasteout-box',
+const sw = { nodeType: 1, hasAttribute: (a) => a === 'data-hestara-wasteout', getAttribute: () => iso(0) + '|restmüll', classList: { contains: () => false } };
+const box = { nodeType: 1, innerHTML: '', classList: { contains: () => false }, hasAttribute: (a) => a === 'data-hestara-wasteout-box',
   getAttribute: () => JSON.stringify({ label: 'Restmüll', color: '#888', days: 0 }) };
 document.querySelector = () => ({ hass });
 let stopped = false;
@@ -144,11 +144,11 @@ await tick();
 assert.equal(hidden(), false, 'Enter flips it back');
 
 // ── template: the popup places the row before the bins, the module is loaded ──
-const content = TPL.tap_action.casora_popup.content;
+const content = TPL.tap_action.hestara_popup.content;
 assert.match(content, /WO\.rowHtml\(hass, W\)/);
 assert.match(content, /\['down', 'wtoday', 'out', 'right'/, 'phone: right under today');
 assert.match(content, /\['down', 'wday', 'out', 'right'/, 'desktop: under the day card');
-assert.match(read('custom_components/casora/scripts/casora-local.js'), /'50-waste-out'/, 'module loaded');
-const en = JSON.parse(read('custom_components/casora/translations/dashboard/phrases/en.json')).exact;
+assert.match(read('custom_components/hestara/scripts/hestara-local.js'), /'50-waste-out'/, 'module loaded');
+const en = JSON.parse(read('custom_components/hestara/translations/dashboard/phrases/en.json')).exact;
 for (const k of ['Rausgestellt', 'Müll ist rausgestellt', 'Kachel bis zur nächsten Abholung ausgeblendet']) assert.ok(en[k], 'en: ' + k);
 console.log('waste_out: ok');

@@ -1,11 +1,11 @@
-// CasoraPopup focus on open: a tile tap calls open() twice (the second within ~100 ms, while already open). That
+// HestaraPopup focus on open: a tile tap calls open() twice (the second within ~100 ms, while already open). That
 // second call bumps _openGen and starts no new _focusIn, so the focus-in retries must not stop on it.
 //   node dev/unit/popup_focus_in_reopen.mjs
-// @deckt: custom_components/casora/scripts/casora-core.js#_focusIn,close
+// @deckt: custom_components/hestara/scripts/hestara-core.js#_focusIn,close
 import fs from 'node:fs';
 import assert from 'node:assert/strict';
 
-const src = fs.readFileSync(new URL('../../custom_components/casora/scripts/casora-core.js', import.meta.url), 'utf8');
+const src = fs.readFileSync(new URL('../../custom_components/hestara/scripts/hestara-core.js', import.meta.url), 'utf8');
 const a = src.indexOf('    _focusIn() {');
 const b = src.indexOf('    _owns(n) {', a);
 assert.ok(a > 0 && b > a, '_focusIn found');

@@ -4,7 +4,7 @@
     python3 dev/stress/stress_fixture.py <ziel/stress.json>
 
 Erfunden und neutral – nichts aus dem echten Testhaus. Die Mock-Integration
-(dev/casora_mock) liest stress.json nur, wenn die Datei neben fixture.json liegt;
+(dev/hestara_mock) liest stress.json nur, wenn die Datei neben fixture.json liegt;
 das macht allein `dev/haus.sh stress`. In arbeit/frisch/demo gibt es sie nicht.
 
 Enthält: 15 Räume (lange Namen, Umlaute), 36 Szenen (einige mit langen Namen, per
@@ -80,7 +80,7 @@ def build() -> dict:
 
     def ent(eid, state, attrs, area=None, device=None, **kw):
         e = {"entity_id": eid, "state": state, "attributes": attrs, "area": area, "device": device,
-             "platform": "casora_mock", "name": None, "original_name": attrs.get("friendly_name"),
+             "platform": "hestara_mock", "name": None, "original_name": attrs.get("friendly_name"),
              "device_class": attrs.get("device_class"), "unit": attrs.get("unit_of_measurement"),
              "icon": attrs.get("icon"), "entity_category": None, "hidden": False}
         e.update(kw)

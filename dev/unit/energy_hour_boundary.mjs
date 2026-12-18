@@ -1,4 +1,4 @@
-// @deckt: custom_components/casora/scripts/local/48-energie-verlauf.js#EV.window,EV.asOf,EV.load,periodText
+// @deckt: custom_components/hestara/scripts/local/48-energie-verlauf.js#EV.window,EV.asOf,EV.load,periodText
 // Energy popup, owner 07.12.2026: on a Monday the week read 4.1 kWh grid import and the day 4.6. The week was loaded
 // at 12:58 (statistics up to 12:00), the day at 13:01 (HA had written the hour 12 to 13). Day, week and month now
 // share one cache window that starts after HA's hourly compile, and every range says up to which hour it reads.
@@ -7,11 +7,11 @@ import assert from 'node:assert/strict';
 import fs from 'node:fs';
 import vm from 'node:vm';
 
-const src = fs.readFileSync(new URL('../../custom_components/casora/scripts/local/48-energie-verlauf.js', import.meta.url), 'utf8');
+const src = fs.readFileSync(new URL('../../custom_components/hestara/scripts/local/48-energie-verlauf.js', import.meta.url), 'utf8');
 const window = { innerWidth: 1200 };
 const ctx = vm.createContext({ window, Date, Math, Intl, console, setTimeout, Promise, Number, String, Object, Array, isFinite });
 vm.runInContext(src, ctx);
-const EV = window._casoraEnergyHist || Object.values(window).find((v) => v && typeof v.plan === 'function' && typeof v.flows === 'function');
+const EV = window._hestaraEnergyHist || Object.values(window).find((v) => v && typeof v.plan === 'function' && typeof v.flows === 'function');
 assert.ok(EV, 'module loaded');
 
 const at = (h, m, s = 0) => new Date(2026, 11, 7, h, m, s).getTime(); // Monday 7 Dec 2026
@@ -29,8 +29,8 @@ let now = at(12, 58);
 const realNow = Date.now;
 Date.now = () => now;
 const calls = [];
-window.casoraEnergyPrefs = () => ({ energy_sources: [{ type: 'grid', stat_energy_from: 'sensor.g_in' }], device_consumption: [] });
-window.casoraChart = { hm: (t) => { const d = new Date(t); return String(d.getHours()).padStart(2, '0') + ':' + String(d.getMinutes()).padStart(2, '0'); }, uhr: (x) => x + ' Uhr', monLong: () => 'Dezember', nf: (v, d) => v.toFixed(d) };
+window.hestaraEnergyPrefs = () => ({ energy_sources: [{ type: 'grid', stat_energy_from: 'sensor.g_in' }], device_consumption: [] });
+window.hestaraChart = { hm: (t) => { const d = new Date(t); return String(d.getHours()).padStart(2, '0') + ':' + String(d.getMinutes()).padStart(2, '0'); }, uhr: (x) => x + ' Uhr', monLong: () => 'Dezember', nf: (v, d) => v.toFixed(d) };
 const hass = { states: {}, entities: {}, locale: { language: 'de', first_weekday: 'monday' }, callWS: (m) => { calls.push({ m, now }); return Promise.resolve({}); } };
 EV.load(hass, 'week');
 await new Promise((r) => setTimeout(r, 0));

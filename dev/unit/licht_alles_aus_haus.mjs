@@ -7,8 +7,8 @@ import fs from 'node:fs';
 import assert from 'node:assert/strict';
 import { loadLightCount } from './lib/light_popup_env.mjs';
 
-const src = fs.readFileSync(new URL('../../custom_components/casora/scripts/local/03-popups.js', import.meta.url), 'utf8');
-const a = src.lastIndexOf('(function () {', src.indexOf('if (window._casoraLightSoft) return;'));
+const src = fs.readFileSync(new URL('../../custom_components/hestara/scripts/local/03-popups.js', import.meta.url), 'utf8');
+const a = src.lastIndexOf('(function () {', src.indexOf('if (window._hestaraLightSoft) return;'));
 const b = src.indexOf('\n})();', a) + 6;
 const listeners = {};
 const calls = [];
@@ -19,7 +19,7 @@ globalThis.document = { querySelector: () => ({ hass }), documentElement: {} };
 globalThis.getComputedStyle = () => ({ getPropertyValue: () => 'soft' });
 new Function('window', 'document', src.slice(a, b))(window, document);
 loadLightCount(window);
-const S = window._casoraLightSoft;
+const S = window._hestaraLightSoft;
 assert.ok(S && S.render, 'Baustein fehlt');
 
 const L = (id, on) => { states[id] = { entity_id: id, state: on ? 'on' : 'off', attributes: { friendly_name: id, brightness: on ? 128 : null, supported_color_modes: ['brightness'] } }; };
@@ -34,11 +34,11 @@ const cfg = { gid: 'light.alle', init: -1, rooms: [
 
 // Sichtbarkeit: Gastraum ausgeblendet (nur mit rooms: true), light.w2 per „Wer sieht das?“ weg.
 const asked = [];
-window.casoraVisibleIdsNow = (ids, o) => { asked.push(o); return ids.filter((x) => x !== 'light.w2' && !(o && o.rooms && x === 'light.gast')); };
-window.casoraVisibleIds = (ids, o) => Promise.resolve(window.casoraVisibleIdsNow(ids, o));
+window.hestaraVisibleIdsNow = (ids, o) => { asked.push(o); return ids.filter((x) => x !== 'light.w2' && !(o && o.rooms && x === 'light.gast')); };
+window.hestaraVisibleIds = (ids, o) => Promise.resolve(window.hestaraVisibleIdsNow(ids, o));
 let answer = false;
 const dialogs = [];
-window.casoraAsk = (w) => { dialogs.push(w); return Promise.resolve(answer); };
+window.hestaraAsk = (w) => { dialogs.push(w); return Promise.resolve(answer); };
 
 // 1.3 Kopfzeile A: Hauptschalter im Kopf statt „Alles aus“-Knopf (S.head → S.headFor).
 S.render(cfg, 'hero', states, hass, null);
@@ -78,7 +78,7 @@ assert.equal(calls.length, 0);
 
 // Raum-Popup bleibt ohne Rückfrage.
 L('light.k1', true);
-window._casoraLF = { 'light.alle': 0 };
+window._hestaraLF = { 'light.alle': 0 };
 hs = S.headFor(cfg, hass);
 assert.ok(!hs.disabled, 'Raum: ohne Haus-Sperre');
 await tap();
@@ -86,13 +86,13 @@ assert.equal(dialogs.length, 0, 'Raum: keine Rückfrage');
 assert.deepEqual(calls, [['light', 'turn_off', ['light.k1']]]);
 
 // Englisch und Kern-Teile.
-const en = JSON.parse(fs.readFileSync(new URL('../../custom_components/casora/translations/dashboard/phrases/en.json', import.meta.url), 'utf8'));
+const en = JSON.parse(fs.readFileSync(new URL('../../custom_components/hestara/translations/dashboard/phrases/en.json', import.meta.url), 'utf8'));
 assert.equal(en.exact['1 Licht im Haus ausschalten?'], 'Turn off 1 light in the home?');
 const p = en.patterns.find((x) => new RegExp(x[0]).test('Alle 6 Lichter im Haus ausschalten?'));
 assert.ok(p && p[1] === 'Turn off all {1} lights in the home?', 'Mehrzahl englisch');
 assert.equal(en.exact['Ausschalten'], 'Turn off');
 
-const core = fs.readFileSync(new URL('../../custom_components/casora/scripts/casora-core.js', import.meta.url), 'utf8');
+const core = fs.readFileSync(new URL('../../custom_components/hestara/scripts/hestara-core.js', import.meta.url), 'utf8');
 const hm = core.match(/  function hiddenForUser\(cfg, entityId, uid, rooms\) \{[\s\S]*?\n  \}\n/);
 assert.ok(hm, 'hiddenForUser mit rooms fehlt');
 const hiddenForUser = new Function(hm[0] + ' return hiddenForUser;')();
@@ -100,7 +100,7 @@ const tile = { type: 'custom:button-card', entity: 'light.gast' };
 const hidView = { views: [{ path: 'home', cards: [] }, { path: 'gast', visible: false, cards: [tile] }] };
 assert.equal(hiddenForUser(hidView, 'light.gast', 'A'), false, 'ohne rooms wie bisher');
 assert.equal(hiddenForUser(hidView, 'light.gast', 'A', true), true, 'ausgeblendeter Raum (Desktop)');
-const hidRow = { views: [{ path: 'm', cards: [{ type: 'custom:casora-smart-row', visibility: [{ condition: 'user', users: [] }], cards: [tile] }] }] };
+const hidRow = { views: [{ path: 'm', cards: [{ type: 'custom:hestara-smart-row', visibility: [{ condition: 'user', users: [] }], cards: [tile] }] }] };
 assert.equal(hiddenForUser(hidRow, 'light.gast', 'A', true), true, 'ausgeblendeter Raum (Handy)');
-assert.ok(core.includes('window.casoraAsk = function (w)'), 'casoraAsk fehlt');
+assert.ok(core.includes('window.hestaraAsk = function (w)'), 'hestaraAsk fehlt');
 console.log('ok licht_alles_aus_haus');

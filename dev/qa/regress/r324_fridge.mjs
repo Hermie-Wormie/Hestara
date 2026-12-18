@@ -1,8 +1,8 @@
 // @zustand: arbeit
 // @parallel: allein
-// @deckt: custom_components/casora/scripts/local/30-fridge.js#COLOR,isId,alarmOn,blank,F.find,over,zone,setZone,setSuper,setMode custom_components/casora/scripts/local/00-finder.js dev/casora_mock/fridge.py
-// New (24.10.2026): the fridge card (casora_fridge) for Liebherr, Home Connect and generically named fridges.
-// The test house has a made-up Liebherr-like fridge-freezer ("Testfrost", dev/casora_mock/fridge.py).
+// @deckt: custom_components/hestara/scripts/local/30-fridge.js#COLOR,isId,alarmOn,blank,F.find,over,zone,setZone,setSuper,setMode custom_components/hestara/scripts/local/00-finder.js dev/hestara_mock/fridge.py
+// New (24.10.2026): the fridge card (hestara_fridge) for Liebherr, Home Connect and generically named fridges.
+// The test house has a made-up Liebherr-like fridge-freezer ("Testfrost", dev/hestara_mock/fridge.py).
 // Expected:
 //   - Studio: "Kachel hinzufügen" → "Kühlschrank" suggests the fridge as the matching device without any choice
 //     ("Passendes Gerät gefunden"), the new tile takes its zone sensor and shows "7 °C · −18 °C" (nothing saved)
@@ -11,12 +11,12 @@
 //     (SuperCool, SuperFrost, Nachtmodus, Partymodus as switch rows, #105); toggling SuperFrost switches it and the tile says
 //     "SuperFrost · …"; − on the dial sets the number. Desktop two columns, phone one column.
 //   Everything changed is put back at the end.
-// Pictures: CASORA_FRIDGE_BILDER=<folder> stores Studio, tile and popup pictures per view.
+// Pictures: HESTARA_FRIDGE_BILDER=<folder> stores Studio, tile and popup pictures per view.
 import fs from 'node:fs';
-import { open, studio, casoraDashboards, dashboard, check, need, finish, atFinish, stable, usePage } from './lib.mjs';
+import { open, studio, hestaraDashboards, dashboard, check, need, finish, atFinish, stable, usePage } from './lib.mjs';
 import { ws } from '../ws.mjs';
 
-const BILDER = process.env.CASORA_FRIDGE_BILDER || '';
+const BILDER = process.env.HESTARA_FRIDGE_BILDER || '';
 if (BILDER) fs.mkdirSync(BILDER, { recursive: true });
 const TOP = 'sensor.testfrost_top_zone';
 const FROST = 'switch.testfrost_bottom_zone_superfrost';
@@ -35,13 +35,13 @@ atFinish(async () => {
 });
 
 // ── Studio: add the tile without choosing anything ──
-const all = await casoraDashboards();
+const all = await hestaraDashboards();
 // The copies put the tile behind a recipe or batteries tile on the home page; the QA dashboard of the Studio flow
 // (qa-arbeit, listed first) has neither, so take the first dashboards that have one.
-const anchored = (d) => /"template":(?:\[[^\]]*)?"casora_(?:recipe|battery)"/.test(JSON.stringify((d.config.views || [])[0] || {}));
+const anchored = (d) => /"template":(?:\[[^\]]*)?"hestara_(?:recipe|battery)"/.test(JSON.stringify((d.config.views || [])[0] || {}));
 const desk = all.find((d) => !d.mobile && (d.config.views || []).length > 1 && anchored(d));
 const phone = all.find((d) => d.mobile && anchored(d));
-await need('Casora dashboards', desk && phone, all.map((d) => d.url));
+await need('Hestara dashboards', desk && phone, all.map((d) => d.url));
 {
   const o = await open({ width: 1600, height: 1000, dark: true });
   usePage(o.page);
@@ -52,15 +52,15 @@ await need('Casora dashboards', desk && phone, all.map((d) => d.url));
   const n0 = await H(() => { const p = window.__panel(); return p._state.compact.rooms[0].tiles.length; });
   // The add flow of the type list (as rf01): the dialog asks with the suggested device.
   const asked = H(async () => {
-    const p = window.__panel(), I = window.__casoraPanelInternals;
-    const type = I.TILE_TYPES.find((t) => t.id === 'casora_fridge');
+    const p = window.__panel(), I = window.__hestaraPanelInternals;
+    const type = I.TILE_TYPES.find((t) => t.id === 'hestara_fridge');
     const room = p._state.compact.rooms[0];
     window.__qaFridgeDone = await p._addTileAsk(room, type);
     p._renderForm && p._renderForm(); p._syncPreview && p._syncPreview();
   });
-  // The dialog says "Passendes Gerät gefunden" exactly when the first candidate is sure (casora-panel.js _addTileAsk).
-  const cand = await H(() => { const p = window.__panel(), I = window.__casoraPanelInternals;
-    const c = p._tileCandidates(I.TILE_TYPES.find((t) => t.id === 'casora_fridge'), p._state.compact.rooms[0]);
+  // The dialog says "Passendes Gerät gefunden" exactly when the first candidate is sure (hestara-panel.js _addTileAsk).
+  const cand = await H(() => { const p = window.__panel(), I = window.__hestaraPanelInternals;
+    const c = p._tileCandidates(I.TILE_TYPES.find((t) => t.id === 'hestara_fridge'), p._state.compact.rooms[0]);
     return c.map((x) => ({ id: x.id, sure: x.sure })); });
   await check('Studio: the fridge is the sure first match', cand[0] && cand[0].id === TOP && cand[0].sure, cand);
   const pick = await H(() => window.__pierce('*').filter((n) => n.getClientRects().length && /Testfrost/.test(n.textContent || '') && n.children.length === 0)
@@ -72,7 +72,7 @@ await need('Casora dashboards', desk && phone, all.map((d) => d.url));
   await asked;
   await o.page.waitForTimeout(1500);
   const t = await H(() => { const p = window.__panel(); const ts = p._state.compact.rooms[0].tiles; return { n: ts.length, last: ts[ts.length - 1] }; });
-  await check('Studio: tile added with the fridge\'s zone sensor', t.n === n0 + 1 && t.last.template === 'casora_fridge' && t.last.entity === TOP, t);
+  await check('Studio: tile added with the fridge\'s zone sensor', t.n === n0 + 1 && t.last.template === 'hestara_fridge' && t.last.entity === TOP, t);
   const shown = await stable(o.page, () => window.__pierce('.mstate').map((n) => n.textContent.trim()).filter((x) => /°C/.test(x)), null,
     { until: (v) => v && v.some((x) => /7 °C · −18 °C/.test(x)), max: 10000 });
   await check('Studio: preview shows "7 °C · −18 °C"', (shown || []).some((x) => /7 °C · −18 °C/.test(x)), shown);
@@ -85,7 +85,7 @@ await need('Casora dashboards', desk && phone, all.map((d) => d.url));
 }
 
 // ── Dashboards: copies with the tile on the home page (first tile list) ──
-const TILE = { type: 'custom:button-card', template: 'casora_fridge', entity: TOP, name: 'Kühlschrank', variables: { icon: 'fridge', size: 'auto' } };
+const TILE = { type: 'custom:button-card', template: 'hestara_fridge', entity: TOP, name: 'Kühlschrank', variables: { icon: 'fridge', size: 'auto' } };
 const withTile = (cfg) => {
   const o = JSON.parse(JSON.stringify(cfg));
   let done = false;
@@ -93,7 +93,7 @@ const withTile = (cfg) => {
     if (done || !x || typeof x !== 'object') return;
     if (Array.isArray(x)) {
       // Right behind a home-page tile both layouts show (recipe, else batteries), as r319.
-      const i = x.findIndex((y) => y && typeof y === 'object' && [].concat(y.template || []).some((n) => n === 'casora_recipe' || n === 'casora_battery'));
+      const i = x.findIndex((y) => y && typeof y === 'object' && [].concat(y.template || []).some((n) => n === 'hestara_recipe' || n === 'hestara_battery'));
       if (i >= 0) { x.splice(i + 1, 0, JSON.parse(JSON.stringify(TILE))); done = true; return; }
       x.forEach(walk);
       return;
@@ -123,7 +123,7 @@ atFinish(async () => {
 });
 const stateOf = async (id) => (await c.cmd({ type: 'get_states' })).find((s) => s.entity_id === id).state;
 
-const TILES = () => window.__pierce('button-card').filter((b) => [].concat((b._config || {}).template || []).includes('casora_fridge')
+const TILES = () => window.__pierce('button-card').filter((b) => [].concat((b._config || {}).template || []).includes('hestara_fridge')
   && b.getBoundingClientRect().width > 20).slice(0, 1).map((b) => {   // only the first: scrolling to a second fridge would move it
   b.scrollIntoView({ block: 'center', inline: 'center' });
   const sr = b.shadowRoot, r = b.getBoundingClientRect(), stt = sr && sr.querySelector('#state');
@@ -133,7 +133,7 @@ const POPUP = () => {
   const vis = (n) => n.getBoundingClientRect().height > 0;
   const labels = window.__pierce('.hui-slbl').filter(vis).map((n) => ({ t: n.textContent.trim(), x: n.getBoundingClientRect().left, y: n.getBoundingClientRect().top }));
   // v3: the status line is the head's (the frame lifts the content's line into it); the top zone's setpoint is the dial.
-  const pop = window.__pierce('casora-popup').find((x) => x.hasAttribute('open'));
+  const pop = window.__pierce('hestara-popup').find((x) => x.hasAttribute('open'));
   const st = window.__pierce('.hui-stage').find(vis), sr = st && st.getBoundingClientRect();
   const val = window.__pierce('.hui-stage .hui-st-n').find(vis);
   return { line: ((pop && pop._headerStatus && pop._headerStatus.textContent) || '').replace(/\s+/g, ' ').trim(), labels,
@@ -142,18 +142,18 @@ const POPUP = () => {
     rows: window.__pierce('.hui-srow').filter(vis).map((r) => { const sw = r.querySelector('[role="switch"]');
       return r.textContent.replace(/\s+/g, ' ').trim() + (sw ? ' [' + sw.getAttribute('aria-checked') + ']' : ''); }),
     segs: window.__pierce('.hui-sg').filter(vis).map((n) => n.textContent.trim()),
-    chart: window.__pierce('casora-chart').some(vis) };
+    chart: window.__pierce('hestara-chart').some(vis) };
 };
 const VIEWS = [
   ['Desktop dunkel', { width: 1440, height: 1000, scale: 1, dark: true }, 'qa-fridge', false, true],
   ['Handy dunkel', { width: 390, height: 844, mobile: true, safari: true, scale: 2, dark: true }, 'qa-fridge-mobile', true, false],
 ];
 for (const [tag, o, url, mobile, act] of VIEWS) {
-  const { page } = await open({ ...o, theme: 'Casora' });
+  const { page } = await open({ ...o, theme: 'Hestara' });
   usePage(page);
   await dashboard(page, url, 3);
   const file = (n) => BILDER + '/' + tag.toLowerCase().replace(/\s+/g, '-') + '-' + n + '.png';
-  const offen = () => page.evaluate(() => !!(window.casoraPopup && window.casoraPopup.surface)).catch(() => false);
+  const offen = () => page.evaluate(() => !!(window.hestaraPopup && window.hestaraPopup.surface)).catch(() => false);
   const tiles = await stable(page, TILES, null, { until: (v) => v && v.length && /°C/.test(v[0].state) });
   await need(tag + ': fridge tile on the page', tiles && tiles.length, tiles);
   await check(tag + ': tile "7 °C · −18 °C"', /7 °C · −18 °C/.test(tiles[0].state) || /7° · −18°/.test(tiles[0].state), tiles[0].state);
@@ -173,7 +173,7 @@ for (const [tag, o, url, mobile, act] of VIEWS) {
   // The plates' entrance (opacity + transform) replays after the reveal; on a busy machine (gate 26.11.2) „Modi“ was
   // measured mid-slide 8 px off. Positions are read once the entrance is over.
   await page.waitForFunction(() => {
-    const s = window.casoraPopup && window.casoraPopup.surface;
+    const s = window.hestaraPopup && window.hestaraPopup.surface;
     if (!s) return true;
     const run = (a) => a.animationName && a.playState === 'running';
     const roots = window.__pierce('*', s).filter((n) => n.shadowRoot).map((n) => n.shadowRoot);

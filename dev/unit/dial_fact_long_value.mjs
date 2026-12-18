@@ -2,14 +2,14 @@
 // weather warning read „Gebiet / Landkreis Musterberg N“ on the phone and the desktop, because every fact value was kept on
 // one line (white-space: nowrap) inside the clamped facts box. A short value still stays together („1.192 km“,
 // „vor 42 Tagen“), a long one may wrap at its spaces (richtlinien §4.8: facts at most two lines, nothing cut).
-// Renders the real DIAL_CSS and the facts markup from casora-core.js in Chromium at phone and desktop wheel sizes.
+// Renders the real DIAL_CSS and the facts markup from hestara-core.js in Chromium at phone and desktop wheel sizes.
 //   node dev/unit/dial_fact_long_value.mjs
 import fs from 'node:fs';
 import os from 'node:os';
 import path from 'node:path';
 import assert from 'node:assert/strict';
 
-const core = fs.readFileSync(new URL('../../custom_components/casora/scripts/casora-core.js', import.meta.url), 'utf8');
+const core = fs.readFileSync(new URL('../../custom_components/hestara/scripts/hestara-core.js', import.meta.url), 'utf8');
 
 // DIAL_CSS as the core builds it; its token objects become plain colours.
 const a = core.indexOf('  var DIAL_CSS = ');

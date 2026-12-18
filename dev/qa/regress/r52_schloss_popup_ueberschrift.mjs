@@ -9,12 +9,12 @@
 // v3 (01.11.2026): The popup no longer has its own „Schloss“ title row (#tlbl); the header comes from the
 // frame. The same overlap can still hit the list heading („Gerät“, .hui-slbl) over its plate, so the
 // test measures every visible list heading against the plate right below it.
-import { open, casoraDashboard, dashboard, check, need, finish } from './lib.mjs';
+import { open, hestaraDashboard, dashboard, check, need, finish } from './lib.mjs';
 
 // qa-arbeit hat eine Schloss-Kachel mit Gerät; importierte Kopien zeigen mangels Geräten oft keine Kacheln.
-const hasLock = (d) => !/importiert/.test(d.url) && JSON.stringify(d.config).includes('"casora_lock"');
-const dash = (await casoraDashboard((d) => d.url === 'qa-arbeit' && hasLock(d))) || (await casoraDashboard(hasLock));
-await need('Casora-Dashboard mit Schloss-Kachel', dash);
+const hasLock = (d) => !/importiert/.test(d.url) && JSON.stringify(d.config).includes('"hestara_lock"');
+const dash = (await hestaraDashboard((d) => d.url === 'qa-arbeit' && hasLock(d))) || (await hestaraDashboard(hasLock));
+await need('Hestara-Dashboard mit Schloss-Kachel', dash);
 
 async function measure(opts, url) {
   const { page } = await open(opts);
@@ -23,7 +23,7 @@ async function measure(opts, url) {
   for (const v of [null, ...(dash.config.views || []).map((x, i) => x.path || String(i))]) {
     if (v) await dashboard(page, dash.url + '/' + v, 3);
     at = await page.evaluate(() => {
-      const b = window.__pierce('button-card').find((x) => [].concat((x._config || {}).template || []).includes('casora_lock')
+      const b = window.__pierce('button-card').find((x) => [].concat((x._config || {}).template || []).includes('hestara_lock')
         && x.getBoundingClientRect().width > 40);
       if (!b) return null;
       b.scrollIntoView({ block: 'center' });
@@ -54,11 +54,11 @@ async function measure(opts, url) {
   });
 }
 
-const tab = await measure({ width: 1180, height: 820, touch: true, dark: false, theme: 'Casora',
+const tab = await measure({ width: 1180, height: 820, touch: true, dark: false, theme: 'Hestara',
   userAgent: 'Mozilla/5.0 (iPad; CPU OS 18_0 like Mac OS X) AppleWebKit/605.1.15 (KHTML, like Gecko) Version/18.0 Safari/605.1.15' }, dash.url);
 await need('Schloss-Popup mit Listen-Überschrift am Tablet', tab && tab.label && tab.nextTop != null, tab);
 await check('Tablet: Platte beginnt unter der Überschrift', tab.nextTop >= tab.labelBottom - 1, tab);
-const phone = await measure({ width: 390, height: 844, mobile: true, dark: false, theme: 'Casora' }, dash.url);
+const phone = await measure({ width: 390, height: 844, mobile: true, dark: false, theme: 'Hestara' }, dash.url);
 console.log("  info   phone", JSON.stringify(phone));
 if (phone && phone.label && phone.nextTop != null) await check('Handy: Platte beginnt unter der Überschrift', phone.nextTop >= phone.labelBottom - 1, phone);
 await finish();

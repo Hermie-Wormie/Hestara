@@ -1,4 +1,4 @@
-// @deckt: custom_components/casora/scripts/local/53-tv-remote.js custom_components/casora/scripts/local/00-finder.js#casoraTvRemoteFind
+// @deckt: custom_components/hestara/scripts/local/53-tv-remote.js custom_components/hestara/scripts/local/00-finder.js#hestaraTvRemoteFind
 // TV remote card (card request #269, scripts/local/53-tv-remote.js): the Android TV Remote remote found by its platform
 // (never by entity id), the ADB player Firemote drives found on the same device, tile text („An · Netflix“), app names,
 // Firemote's config (family by the device's maker, model, scale, the remote as android_tv_remote_entity, Studio fields
@@ -18,8 +18,8 @@ const sent = [];
 const doc = { querySelector: (s) => (s === 'home-assistant' ? { hass: { callService: (d, s2, data) => sent.push([d, s2, data]) } } : null) };
 const box = { window: win, document: doc, setTimeout, console, getComputedStyle: () => ({}), localStorage: { getItem: () => null } };
 vm.createContext(box);
-for (const f of ['00-finder.js', '53-tv-remote.js']) vm.runInContext(read('custom_components/casora/scripts/local/' + f), box);
-const T = win._casoraTvRemote, FIND = win.casoraTvRemoteFind;
+for (const f of ['00-finder.js', '53-tv-remote.js']) vm.runInContext(read('custom_components/hestara/scripts/local/' + f), box);
+const T = win._hestaraTvRemote, FIND = win.hestaraTvRemoteFind;
 const eq = (a, b, msg) => assert.deepEqual(JSON.parse(JSON.stringify(a)), b, msg);
 assert.ok(T && FIND, 'module and finder load');
 
@@ -102,17 +102,17 @@ assert.equal(T.hasCard(), false);
 
 // Popup v3 parts through a recording UI stub.
 const calls = [];
-win._casoraUI = { stage: (t, o) => { calls.push([t, o]); return 'S:' + t + ':' + (o.html || o.text || ''); }, line: (w, rest) => 'L:' + w + '|' + rest.join(),
+win._hestaraUI = { stage: (t, o) => { calls.push([t, o]); return 'S:' + t + ':' + (o.html || o.text || ''); }, line: (w, rest) => 'L:' + w + '|' + rest.join(),
   group: (rs, l) => ({ rows: rs, l }), more: () => 'MORE' };
 const mounted = [];
-win._casoraStageCard = (el, cfg) => mounted.push(cfg);
+win._hestaraStageCard = (el, cfg) => mounted.push(cfg);
 assert.equal(T.sec('line', { id: 'remote.a1' }, hass.states, hass), 'L:An|Netflix', 'head: state word and app');
 assert.equal(T.sec('line', { id: 'remote.b1' }, hass.states, hass), 'L:Aus|');
 const cfg = T.firemote(hass, 'remote.a1', {}, 900);
 let html = T.sec('stage', { id: 'remote.a1', cfg }, hass.states, hass, {});
 assert.equal(calls.pop()[0], 'content', 'Firemote in an S8 stage');
-assert.match(html, /data-casora-stage-card=""/, 'the stage has the slot the card is created into');
-assert.equal(mounted.pop(), cfg, 'the Firemote config goes to _casoraStageCard');
+assert.match(html, /data-hestara-stage-card=""/, 'the stage has the slot the card is created into');
+assert.equal(mounted.pop(), cfg, 'the Firemote config goes to _hestaraStageCard');
 assert.match(html, new RegExp('min-height:' + Math.round(600 * cfg.scale / 100) + 'px'), 'slot as high as the remote (nothing jumps)');
 html = T.sec('stage', { id: 'remote.b1', hint: 'adb' }, hass.states, hass, {});
 let [t, o] = calls.pop();
@@ -120,14 +120,14 @@ assert.equal(t, 'content');
 assert.equal(o.state, null, 'off: the pad stays usable');
 const keys = [...html.matchAll(/data-tvr-key="(\w+)"/g)].map((m) => m[1]);
 eq(keys, ['up', 'left', 'ok', 'right', 'down', 'back', 'home', 'play', 'voldown', 'mute', 'volup'], 'd-pad with OK, back, home, play/pause, volume');
-assert.match(html, /class="tvr" data-casora-nodismiss="">/, "off: keys enabled");
+assert.match(html, /class="tvr" data-hestara-nodismiss="">/, "off: keys enabled");
 assert.equal((html.match(/aria-label="/g) || []).length, keys.length, 'every key has a name for screen readers');
 assert.equal(mounted.length, 0, 'own remote: no card mounted');
 hass.states['remote.b1'] = st('unavailable', {});
 html = T.sec('stage', { id: 'remote.b1', hint: 'adb' }, hass.states, hass, {});
 [t, o] = calls.pop();
 assert.equal(o.state, 'na', 'unavailable: stage greyed');
-assert.match(html, /class="tvr" data-casora-nodismiss="" aria-disabled="true"/, 'unavailable: keys do nothing');
+assert.match(html, /class="tvr" data-hestara-nodismiss="" aria-disabled="true"/, 'unavailable: keys do nothing');
 hass.states['remote.b1'] = st('off', remoteAttrs(null));
 T.sec('stage', { id: 'remote.gone' }, hass.states, hass, {});
 assert.equal(calls.pop()[0], 'status', 'entity gone: S7 fallback, no TypeError');
@@ -176,8 +176,8 @@ assert.equal(T.sec('hint', { id: 'remote.a1' }, hass.states, hass), '', 'Firemot
 
 // The whole popup: Firemote alone in one column, the own remote with apps and the row right.
 const layouts = [];
-win._casoraSoftKit = { secCard: (watch, code) => ({ watch, code }), layout: (o) => { layouts.push(o); return o; } };
-win._casoraUI.soft = () => true;
+win._hestaraSoftKit = { secCard: (watch, code) => ({ watch, code }), layout: (o) => { layouts.push(o); return o; } };
+win._hestaraUI.soft = () => true;
 let p = T.popup(ent('remote.a1'), hass, {});
 eq([p.stage, p.right], ['stage', ['apps', 'hint']], 'no Firemote card: pad left, apps and hint right');
 assert.match(p.fields.stage.card.code, /"hint":"install"/);
@@ -189,43 +189,43 @@ assert.match(p.fields.stage.card.code, /"entity":"media_player.a2"/);
 p = T.popup(ent('remote.b1'), hass, {});
 eq(p.right, ['apps', 'hint'], 'Firemote without ADB player: own remote');
 assert.match(p.fields.stage.card.code, /"hint":"adb"/);
-win._casoraUI.soft = () => false;
+win._hestaraUI.soft = () => false;
 eq(T.popup(ent('remote.a1'), hass, {}).cards[0].type, 'custom:firemote-card', 'other looks: Firemote as it is');
 defined.delete('firemote-card');
 eq(T.popup(ent('remote.a1'), hass, {}).cards[0], { type: 'entities', entities: ['remote.a1'] }, 'other looks without Firemote: HA row');
 
 // Head switch: the TV on/off through the remote.
-const hook = win._casoraHeadSwitchHooks[win._casoraHeadSwitchHooks.length - 1];
-const r = hook({ _config: { template: ['casora_tv_remote'] }, _stateObj: { entity_id: 'remote.a1' } }, hass);
+const hook = win._hestaraHeadSwitchHooks[win._hestaraHeadSwitchHooks.length - 1];
+const r = hook({ _config: { template: ['hestara_tv_remote'] }, _stateObj: { entity_id: 'remote.a1' } }, hass);
 eq(r.entities, ['remote.a1']);
 const hsCalls = [];
 r.toggle(true, ['remote.a1'], { callService: (...a) => hsCalls.push(a) });
 r.toggle(false, ['remote.a1'], { callService: (...a) => hsCalls.push(a) });
 eq(hsCalls, [['remote', 'turn_off', { entity_id: ['remote.a1'] }], ['remote', 'turn_on', { entity_id: ['remote.a1'] }]]);
-assert.equal(hook({ _config: { template: ['casora_light'] }, _stateObj: { entity_id: 'light.x' } }, hass), null, 'other tiles untouched');
+assert.equal(hook({ _config: { template: ['hestara_light'] }, _stateObj: { entity_id: 'light.x' } }, hass), null, 'other tiles untouched');
 
 // Wiring.
-assert.ok(read('custom_components/casora/scripts/casora-local.js').includes("'53-tv-remote'"), 'module in MODULES');
-const tpl = JSON.parse(read('dashboards/casora/button_card_templates.json'));
-eq(tpl.casora_tv_remote.template, ['casora_entity', 'casora_popup_tv_remote']);
-eq([tpl.casora_tv_remote.variables.icon, tpl.casora_tv_remote.variables.mobile_filter_category], ['tv_remote', 'media']);
-assert.equal(tpl.casora_tv_remote.icon_tap_action.action, 'toggle', 'the symbol switches the TV');
-assert.equal(tpl.casora_tv_remote.icon_tap_action.haptic, 'light');
-assert.ok(fs.existsSync(new URL('custom_components/casora/assets/icons/tv_remote.svg', ROOT)), 'own icon');
-assert.match(tpl.casora_tv_remote.state_display, /return T \? fit\(T\.tileState\(entity\)\)/);
-assert.equal(tpl.casora_popup_tv_remote.tap_action.casora_popup.variant, 'v3');
-assert.match(tpl.casora_popup_tv_remote.tap_action.casora_popup.content, /window\._casoraTvRemote\.popup/);
-const built = JSON.parse(read('custom_components/casora/panel/casora-templates.json')).templates;
-eq([built.casora_tv_remote.template, !!built.casora_popup_tv_remote], [tpl.casora_tv_remote.template, true], 'templates built');
-const types = read('custom_components/casora/panel/casora-panel-types.js');
-assert.match(types, /id: "casora_tv_remote"[\s\S]{0,400}casoraTvRemoteFind\.present/, 'Studio: only offered with Android TV Remote');
-assert.match(types, /"tv_remote",\n/, 'icon in CASORA_EXTRA_ICONS');
-assert.match(read('custom_components/casora/panel/casora-panel.js'), /casora_tv_remote: \{ domain: "remote", anchors: [^\n]*casoraTvRemoteFind\.remotes/, 'main entity by platform');
-const mod = read('custom_components/casora/scripts/local/53-tv-remote.js');
+assert.ok(read('custom_components/hestara/scripts/hestara-local.js').includes("'53-tv-remote'"), 'module in MODULES');
+const tpl = JSON.parse(read('dashboards/hestara/button_card_templates.json'));
+eq(tpl.hestara_tv_remote.template, ['hestara_entity', 'hestara_popup_tv_remote']);
+eq([tpl.hestara_tv_remote.variables.icon, tpl.hestara_tv_remote.variables.mobile_filter_category], ['tv_remote', 'media']);
+assert.equal(tpl.hestara_tv_remote.icon_tap_action.action, 'toggle', 'the symbol switches the TV');
+assert.equal(tpl.hestara_tv_remote.icon_tap_action.haptic, 'light');
+assert.ok(fs.existsSync(new URL('custom_components/hestara/assets/icons/tv_remote.svg', ROOT)), 'own icon');
+assert.match(tpl.hestara_tv_remote.state_display, /return T \? fit\(T\.tileState\(entity\)\)/);
+assert.equal(tpl.hestara_popup_tv_remote.tap_action.hestara_popup.variant, 'v3');
+assert.match(tpl.hestara_popup_tv_remote.tap_action.hestara_popup.content, /window\._hestaraTvRemote\.popup/);
+const built = JSON.parse(read('custom_components/hestara/panel/hestara-templates.json')).templates;
+eq([built.hestara_tv_remote.template, !!built.hestara_popup_tv_remote], [tpl.hestara_tv_remote.template, true], 'templates built');
+const types = read('custom_components/hestara/panel/hestara-panel-types.js');
+assert.match(types, /id: "hestara_tv_remote"[\s\S]{0,400}hestaraTvRemoteFind\.present/, 'Studio: only offered with Android TV Remote');
+assert.match(types, /"tv_remote",\n/, 'icon in HESTARA_EXTRA_ICONS');
+assert.match(read('custom_components/hestara/panel/hestara-panel.js'), /hestara_tv_remote: \{ domain: "remote", anchors: [^\n]*hestaraTvRemoteFind\.remotes/, 'main entity by platform');
+const mod = read('custom_components/hestara/scripts/local/53-tv-remote.js');
 assert.ok(!/remote\.[a-z0-9_]{3,}/.test(mod.replace(/remote\.(turn_on|turn_off|send_command)/g, '')), 'no entity ids in the module');
 
 // English for every German text the module shows.
-const en = JSON.parse(read('custom_components/casora/translations/dashboard/phrases/en.json')).exact;
+const en = JSON.parse(read('custom_components/hestara/translations/dashboard/phrases/en.json')).exact;
 const texts = new Set(['Fernbedienung', 'Fernbedienung fehlt', 'Apps', 'Firemote', 'Startseite', 'An', 'Aus', 'Nicht verfügbar', 'Unbekannt']);
 for (const mm of mod.matchAll(/(?:label|sub|text): '([^']*[a-zäöüß][^']*)'(?! \+)/g)) texts.add(mm[1]);
 for (const mm of mod.matchAll(/(?:up|down|left|right|back|home|play|voldown|mute|volup): '([^']+)'/g)) if (!/^(mdi:|[A-Z_]+$)/.test(mm[1])) texts.add(mm[1]);

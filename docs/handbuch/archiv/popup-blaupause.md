@@ -4,9 +4,9 @@
 > weiter für Zeilen, Unterseiten, Einstellungen und Bausteine; wo sie dem v3-Aufbau widerspricht, gilt v3.
 
 Gilt seit 26.10.2026 (Entscheidung Maintainer: „Popup-Vorschläge komplett umsetzen“). Grundlage: Bestandsaufnahme aller
-62 Popup-Arten und der Vorschlag „Casora-Popups einheitlich“ mit den Regeln v2. Ergänzt
+62 Popup-Arten und der Vorschlag „Hestara-Popups einheitlich“ mit den Regeln v2. Ergänzt
 [blaupause-popup.md](blaupause-popup.md) (Dateien, Live-Karten, Pflicht-Zustände) um das **Was steht wo**: jedes Popup
-ist von oben nach unten gleich aufgebaut, aus denselben Bausteinen in `window._casoraUI` (`casora-core.js`).
+ist von oben nach unten gleich aufgebaut, aus denselben Bausteinen in `window._hestaraUI` (`hestara-core.js`).
 Abgesichert durch `dev/unit/popup_blaupause.mjs` (siehe unten).
 
 Umsetzung in drei Stufen: **1** Bausteine, diese Seite, Regeltest und die 47 kleinen Popups (b7) · **2** die 13 mittleren
@@ -49,7 +49,7 @@ Reihenfolge oben.
 5. **Abschnitte** in fester Folge Bedienung, Zustand, Verlauf, Einstellungen; Überschriften bleiben sprechend
    („Programm“). Ist der Verlauf der Hauptinhalt (Kamera, Klingel), kommt er gleich nach dem Hauptbereich.
 6. **Zeilen**: Schalter-Zeile (echter Schalter; gesperrt: grau mit Grund) · Wert-Zeile · Weiter-Zeile › (Unterseite mit
-   ‹) · Weg-Zeile ↗ (verlässt Casora) · Aktions- und Auswahl-Zeile ohne Pfeil (gewählt: hinterlegt, Symbol in Farbe). In
+   ‹) · Weg-Zeile ↗ (verlässt Hestara) · Aktions- und Auswahl-Zeile ohne Pfeil (gewählt: hinterlegt, Symbol in Farbe). In
    Sammel-Popups: Schalter schaltet, Zeile öffnet. **› heißt immer: öffnet eine Seite mit ‹.**
 7. **Unterseiten** im selben Popup, ‹ links, Etikett = Seite davor, kurzer Titel (nie die Gerätekennung), kein fremder
    Hauptschalter, höchstens 2 Ebenen. Bearbeiten ist eine Unterseite mit „Speichern“.
@@ -65,7 +65,7 @@ Reihenfolge oben.
     Hell, dunkel, Blatt- und Glas-Popups: dieselben Teile, nur Farben und Platten wechseln.
 12. **Symmetrie zweier Spalten** (Desktop): beide Spalten beginnen auf derselben Höhe. Hat nur eine Spalte oben eine
     Überschrift, hält die andere deren Höhe frei, damit die ersten Platten auf einer Linie stehen. Jedes
-    Zwei-Spalten-Layout meldet sein Spaltenpaar mit `UI.colsMark(a, b)` an; `casora-core` gleicht nach dem Öffnen und
+    Zwei-Spalten-Layout meldet sein Spaltenpaar mit `UI.colsMark(a, b)` an; `hestara-core` gleicht nach dem Öffnen und
     bei Größenänderung aus (`UI.alignCols`). Am Handy (eine Spalte) passiert nichts.
 
 ## 3. Entscheidungen des Maintainers (26.10.2026, verbindlich)
@@ -98,30 +98,30 @@ Offene Punkte aus Stufe 1 (nächster Wert der Nachbarn, bis entschieden): das We
 („dichte Zeilen“). Die Messwertseite hat seit Stufe 2 denselben Zeitraum-Umschalter wie das Diagramm-Popup.
 
 Bleibende Altlasten nach Stufe 2 (in der Ausnahmeliste mit „bleibt“): das Blättern im Abfall-Monatsraster (›) und
-der eigene Kopf des Licht-Popups im Standard-Design (ohne Casora-Theme gibt es keinen Rahmen-Kopf). Medien-Fernseher
+der eigene Kopf des Licht-Popups im Standard-Design (ohne Hestara-Theme gibt es keinen Rahmen-Kopf). Medien-Fernseher
 schalten über den Hauptschalter im Kopf (Entscheidung 2), die Alarmanlage zeigt ihren Zustand in der Statuszeile.
 
-## 5. Bausteine (`window._casoraUI`, `casora-core.js`)
+## 5. Bausteine (`window._hestaraUI`, `hestara-core.js`)
 
 | Baustein | Aufruf | Was er tut |
 |---|---|---|
-| Kopf | Rahmen (`casoraPopup.open`), `cfg.ring = { icon, hue }` für Seiten ohne Kachel | Symbol-Kachel, Raum-Etikett, Titel, Statuszeile (erste `UI.line`), Hauptschalter, X |
-| Unterseite | `casoraPopup.sub(cfg)` | ‹ zurück zur Seite davor, Etikett = deren Titel, kein fremder Hauptschalter (`head_switch: false`) |
+| Kopf | Rahmen (`hestaraPopup.open`), `cfg.ring = { icon, hue }` für Seiten ohne Kachel | Symbol-Kachel, Raum-Etikett, Titel, Statuszeile (erste `UI.line`), Hauptschalter, X |
+| Unterseite | `hestaraPopup.sub(cfg)` | ‹ zurück zur Seite davor, Etikett = deren Titel, kein fremder Hauptschalter (`head_switch: false`) |
 | Modul-Unterseite | `UI.page(name, fn)` + Zeile `{ page: 'name|arg' }` | Weiter-Zeile ›, die eine eigene Seite des Moduls öffnet (z. B. `dish-care`, `klingel-hist`, `bat-all`, `devices`) |
-| Aktionen | `UI.actions([{ text, sub, icon, svc, primary, danger, confirm, disabled, attrs }])` | 1–3 Pillen, 52 hoch; `primary` in `--casora-popup-accent` mit dunkler Schrift; `danger` nie gefüllt, fragt immer (`svc.confirm`) |
-| Abschnitt | `UI.section('control' \| 'state' \| 'history' \| 'settings', rows \| html, label?)` | Überschrift außen (Standardwort Bedienung/Zustand/Verlauf/Einstellungen oder sprechend), `data-casora-sec` |
+| Aktionen | `UI.actions([{ text, sub, icon, svc, primary, danger, confirm, disabled, attrs }])` | 1–3 Pillen, 52 hoch; `primary` in `--hestara-popup-accent` mit dunkler Schrift; `danger` nie gefüllt, fragt immer (`svc.confirm`) |
+| Abschnitt | `UI.section('control' \| 'state' \| 'history' \| 'settings', rows \| html, label?)` | Überschrift außen (Standardwort Bedienung/Zustand/Verlauf/Einstellungen oder sprechend), `data-hestara-sec` |
 | Schalter-Zeile | `UI.row.toggle({ icon, label, on, entity \| svc, confirm, disabled, reason })` | echter Schalter rechts (`UI.switchHtml`), aktiv hinterlegt; gesperrt grau mit Grund |
 | Wert-Zeile | `UI.row.value({ icon, label, value })` | Wert rechts, nichts zum Tippen |
-| Weiter-Zeile | `UI.row.next({ …, entity })` bzw. `{ page }` | Wert + ›, öffnet eine Seite mit ‹ (Messwert-/Geräteseite über `casoraRoute`) |
-| Weg-Zeile | `UI.row.out({ …, url })` bzw. Zeile `out: true` | ↗ statt ›, verlässt Casora |
+| Weiter-Zeile | `UI.row.next({ …, entity })` bzw. `{ page }` | Wert + ›, öffnet eine Seite mit ‹ (Messwert-/Geräteseite über `hestaraRoute`) |
+| Weg-Zeile | `UI.row.out({ …, url })` bzw. Zeile `out: true` | ↗ statt ›, verlässt Hestara |
 | Aktions-/Auswahl-Zeile | `UI.row.action({ …, svc })`, `UI.row.select({ …, selected })` | ohne Pfeil; gewählt = hinterlegt |
 | Weitere Einstellungen | `UI.settingsRow(ids, { sub })`, `UI.settings(ids, rows?)`; Layout-Option `settings` in `HH.layout` (02-devices) und `K.layout` (05-weich-mehr) | letzte Zeile bzw. letzter Abschnitt; mehrere Geräte → erst die Auswahl (`devices`), dann die Geräteseite |
 | Mehr | `UI.more(id, html, { count, hint })` | „Mehr (n) ⌄“; `hint` = Unterzeile mit dem Inhalt („Lautstärke, Klingel, LED …“) |
 | Leer-Zeile | `UI.empty({ icon, text, sub, action \| entity \| studio \| out })` | eine Zeile mit Symbol, Satz und höchstens einer Aktion (Studio nur für Admins) |
-| Spaltenpaar | `UI.colsMark(a, b)` im Wrapper eines Zwei-Spalten-Layouts | `casora-core` richtet die beiden Spalten nach dem Öffnen auf eine Höhe aus (Regel 12) |
-| Breite | `UI.width('one' \| 'two' \| 'image')`, in Vorlagen `window.casoraPopupWidth(…)` | 552 bzw. 900; `style` gewinnt über die 900/920 aus `popup_styles` |
+| Spaltenpaar | `UI.colsMark(a, b)` im Wrapper eines Zwei-Spalten-Layouts | `hestara-core` richtet die beiden Spalten nach dem Öffnen auf eine Höhe aus (Regel 12) |
+| Breite | `UI.width('one' \| 'two' \| 'image')`, in Vorlagen `window.hestaraPopupWidth(…)` | 552 bzw. 900; `style` gewinnt über die 900/920 aus `popup_styles` |
 | KI-Karte | `UI.kiCard({ title, body, foot, btnText, btnSvc, primary })` | gemeinsamer Baustein für Lüftungs-Coach, Pflanzen-Doktor, Rad-Check, KI-Blick |
-| Namen | `window.casoraCleanName(name, keepKind)` | ohne Gerätekennung („shellyswitch25-C45BB…“) für Zeilen und Seitentitel |
+| Namen | `window.hestaraCleanName(name, keepKind)` | ohne Gerätekennung („shellyswitch25-C45BB…“) für Zeilen und Seitentitel |
 
 Beispiel (Geräte-Popup im Soft-Layout):
 
@@ -143,15 +143,15 @@ UI.actions([{ text: 'Alle verriegeln', primary: true, svc: lockAll },
 
 `dev/unit/popup_blaupause.mjs` (läuft mit allen `dev/unit/*.mjs` im Gate) prüft statisch:
 
-1. die Bausteine sind da (`UI.section/row/settingsRow/settings/actions/empty/width/page`, `casoraPopup.sub`, 552/900,
-   feste Abschnittsfolge, Markierungen `data-casora-sec`/`data-casora-bp`);
-2. Breiten nur 552/900/920 (sonst `casoraPopupWidth`);
+1. die Bausteine sind da (`UI.section/row/settingsRow/settings/actions/empty/width/page`, `hestaraPopup.sub`, 552/900,
+   feste Abschnittsfolge, Markierungen `data-hestara-sec`/`data-hestara-bp`);
+2. Breiten nur 552/900/920 (sonst `hestaraPopupWidth`);
 3. „Weitere Einstellungen“ nicht als eigene Zeile, sondern über `UI.settingsRow`/`UI.settings`;
 4. jedes migrierte Geräte-Popup hat den Abschnitt „Weitere Einstellungen“ (Liste `geraete.migriert`, offen mit Grund);
 5. kein eigener Kopf im Inhalt (28 px/800);
 6. kein eigener ›-Pfeil (SVG, `mdi:chevron-right`);
-7. keine Hauptaktion in fester Farbe (`--casora-soft-primary` ohne Gerätefarbe davor);
-8. Symmetrie (Regel 12): `colsMark`/`alignCols` in `casora-core`, nach `casoraPopup.open` ausgeführt, und die
+7. keine Hauptaktion in fester Farbe (`--hestara-soft-primary` ohne Gerätefarbe davor);
+8. Symmetrie (Regel 12): `colsMark`/`alignCols` in `hestara-core`, nach `hestaraPopup.open` ausgeführt, und die
    Zwei-Spalten-Layouts in `02-devices.js`, `05-weich-mehr.js`, `05-standard-medien.js` melden ihr Paar an.
 
 Altlasten stehen in `dev/unit/popup_blaupause_ausnahmen.json` mit Anzahl und Grund (Sperrklinke): mehr ist rot, weniger
@@ -165,9 +165,9 @@ auch – dann die Zahl senken. `node dev/unit/popup_blaupause.mjs --stand` zeigt
 - [ ] Hauptschalter nur, wenn die Kachel schaltet; kein zweites Aus/An im Inhalt
 - [ ] Hauptaktion mit `UI.actions` oben, Gefährliches mit `danger`
 - [ ] Abschnitte über `UI.section` bzw. `UI.group(rows, 'Überschrift')` in der festen Folge
-- [ ] Zeilen nach Art: echter Schalter, › nur für Unterseiten, ↗ für „verlässt Casora“, Auswahl ohne Pfeil
+- [ ] Zeilen nach Art: echter Schalter, › nur für Unterseiten, ↗ für „verlässt Hestara“, Auswahl ohne Pfeil
 - [ ] Geräte-Popup: `settings` im Layout (oder `UI.settings`) – „Weitere Einstellungen“ als letzter Abschnitt
 - [ ] Seltenes in einem `UI.more` mit `count` und `hint`; Leeres als `UI.empty`
-- [ ] Breite über `casoraPopupWidth`: 552 einspaltig, 900 zweispaltig oder Bild
+- [ ] Breite über `hestaraPopupWidth`: 552 einspaltig, 900 zweispaltig oder Bild
 - [ ] Zwei Spalten: Paar mit `UI.colsMark` angemeldet, erste Platten stehen auf einer Linie
 - [ ] `node dev/unit/popup_blaupause.mjs` grün, Ausnahmeliste nicht länger geworden

@@ -4,7 +4,7 @@
 
 Reported 02.11.2026: an integration update whose release notes only said "restart Home Assistant after
 updating" was marked "Handeln" and locked until confirmed. Every integration update needs a restart, and
-Casora shows it itself ("Wartet auf Neustart"). The prompt listed "Neustart" as a reason for "action".
+Hestara shows it itself ("Wartet auf Neustart"). The prompt listed "Neustart" as a reason for "action".
 """
 
 import os
@@ -14,7 +14,7 @@ import sys
 import yaml
 
 ROOT = os.path.dirname(os.path.dirname(os.path.dirname(os.path.abspath(__file__))))
-doc = yaml.safe_load(open(os.path.join(ROOT, "custom_components", "casora", "ki", "update.yaml"), encoding="utf-8"))
+doc = yaml.safe_load(open(os.path.join(ROOT, "custom_components", "hestara", "ki", "update.yaml"), encoding="utf-8"))
 
 
 def strings(x):

@@ -1,4 +1,4 @@
-"""Assist shows the matching Casora popup (assist_show.py): HA's own agent and LLM agents, against the real HA package.
+"""Assist shows the matching Hestara popup (assist_show.py): HA's own agent and LLM agents, against the real HA package.
 
   uv run --python 3.14 --with homeassistant --with hassil --with home-assistant-intents --with gazetteer-matcher python dev/unit/assist_show_ha_test.py
 
@@ -6,14 +6,14 @@ HA assumptions (docs/ha-annahmen.md "Assist zeigt das passende Popup"): a "conve
 through helpers.trigger (async_validate_trigger_config + async_initialize_triggers) is matched by HA's default agent
 before its own intents; the trigger variables carry id, slots (wildcards), sentence and user_input (language,
 context.user_id); a ScriptRunResult the action returns is the spoken answer. llm.async_register_api registers an
-API whose tool gets llm_context.context and .language. Casora's chat then fetches the target with
-casora/assist/take, once. A small real HA: registries, conversation set up without http (no server, no pip).
+API whose tool gets llm_context.context and .language. Hestara's chat then fetches the target with
+hestara/assist/take, once. A small real HA: registries, conversation set up without http (no server, no pip).
 
 Review fixes: answers only see entities exposed to Assist (homeassistant.async_should_expose, "conversation"), a
 request without a user (a satellite) included; the sentences follow the dashboards' switch (re-read on
 lovelace_updated; the dashboards themselves are dashboards_state(), tested in assist_show_test.py); "lights in the
-house" is one trigger; no Casora sentence is one HA's own intents understand ("show me the weather" stays HA's); a
-broken part of the setup never fails Casora's setup.
+house" is one trigger; no Hestara sentence is one HA's own intents understand ("show me the weather" stays HA's); a
+broken part of the setup never fails Hestara's setup.
 """
 
 from __future__ import annotations
@@ -39,7 +39,7 @@ from homeassistant.helpers import entity_registry as er  # noqa: E402
 from homeassistant.helpers import llm  # noqa: E402
 from homeassistant.setup import async_setup_component  # noqa: E402
 
-from custom_components.casora import assist_show as A  # noqa: E402
+from custom_components.hestara import assist_show as A  # noqa: E402
 
 logging.basicConfig(level=logging.CRITICAL)
 
@@ -101,11 +101,11 @@ class AssistShow(unittest.IsolatedAsyncioTestCase):
         return res.response.speech.get("plain", {}).get("speech", "")
 
     def take(self):
-        """casora/assist/take as the chat calls it, for self.user."""
+        """hestara/assist/take as the chat calls it, for self.user."""
         out = {}
         conn = SimpleNamespace(user=SimpleNamespace(id=self.user), send_result=lambda i, r: out.update(r=r))
-        handler = self.hass.data["websocket_api"]["casora/assist/take"][0]
-        handler(self.hass, conn, {"id": 1, "type": "casora/assist/take"})
+        handler = self.hass.data["websocket_api"]["hestara/assist/take"][0]
+        handler(self.hass, conn, {"id": 1, "type": "hestara/assist/take"})
         return out["r"]["target"]
 
     async def test_warmest_room(self) -> None:
@@ -136,7 +136,7 @@ class AssistShow(unittest.IsolatedAsyncioTestCase):
         self.assertEqual(await self.say("show me the lights in the whole house", "en"), "1 of 2 lights are on.")
 
     def test_no_sentence_fits_two_triggers(self) -> None:
-        # HA runs every trigger whose sentence matches; Casora's must not overlap (hassil, as HA's default agent).
+        # HA runs every trigger whose sentence matches; Hestara's must not overlap (hassil, as HA's default agent).
         from hassil import Intents, WildcardSlotList, recognize_all
 
         intents = Intents.from_dict({"language": "de", "intents": {
@@ -172,33 +172,33 @@ class AssistShow(unittest.IsolatedAsyncioTestCase):
                          "Am wärmsten ist es gerade im Raum Wohnzimmer mit 21 °C.")
         ctx = llm.LLMContext(platform="test", context=satellite, language="en", assistant="conversation", device_id=None)
         api = await llm.async_get_api(hass, A.API_ID, ctx)
-        out = await api.async_call_tool(llm.ToolInput(tool_name="casora_show", tool_args={"view": "camera", "name": "haustür"}))
+        out = await api.async_call_tool(llm.ToolInput(tool_name="hestara_show", tool_args={"view": "camera", "name": "haustür"}))
         self.assertEqual(getattr(out, "data", out)["shown"], False, "the LLM gets no unexposed camera")
 
     async def test_who_sees_this(self) -> None:
-        # Casora's "Who sees this?" of a tile limits the answer too.
+        # Hestara's "Who sees this?" of a tile limits the answer too.
         self.dash = (True, {"light.deckenlicht": {"someone-else"}})
-        self.hass.bus.async_fire("lovelace_updated", {"url_path": "casora"})
+        self.hass.bus.async_fire("lovelace_updated", {"url_path": "hestara"})
         await self.hass.async_block_till_done()
         self.assertEqual(await self.say("Zeig mir alle Lichter"), "0 von 1 Lichtern sind an.")
 
     async def test_switch_turns_sentences_off(self) -> None:
-        # Review: the Studio switch (or no Casora dashboard with the Assist button) removes the sentences from HA's
+        # Review: the Studio switch (or no Hestara dashboard with the Assist button) removes the sentences from HA's
         # Assist for everyone; switching it on again (a dashboard save) brings them back.
         self.dash = (False, {})
-        self.hass.bus.async_fire("lovelace_updated", {"url_path": "casora"})
+        self.hass.bus.async_fire("lovelace_updated", {"url_path": "hestara"})
         await self.hass.async_block_till_done()
         self.assertNotEqual(await self.say("Wo ist es gerade am wärmsten?"),
                             "Am wärmsten ist es gerade im Raum Badezimmer mit 23,4 °C.")
         self.assertIsNone(self.take())
         self.dash = (True, {})
-        self.hass.bus.async_fire("lovelace_updated", {"url_path": "casora"})
+        self.hass.bus.async_fire("lovelace_updated", {"url_path": "hestara"})
         await self.hass.async_block_till_done()
         self.assertEqual(await self.say("Wo ist es gerade am wärmsten?"),
                          "Am wärmsten ist es gerade im Raum Badezimmer mit 23,4 °C.")
 
     async def test_weather_stays_ha(self) -> None:
-        # "show me the weather" is HA's HassGetWeather: Casora does not take it over.
+        # "show me the weather" is HA's HassGetWeather: Hestara does not take it over.
         self.assertTrue(await async_setup_component(self.hass, "weather", {}))
         self.hass.states.async_set("weather.home", "sunny", {"temperature": 10, "friendly_name": "Home"})
         self.assertFalse((await self.say("show me the weather", "en")).startswith("It is"))
@@ -218,12 +218,12 @@ class AssistShow(unittest.IsolatedAsyncioTestCase):
             self.assertEqual(await self.say("Zeig mir alle Lichter"), "1 von 2 Lichtern sind an.", "sentences still work")
             orig_ws = A._register_ws
             A._register_ws = broken
-            self.hass.data["casora"].pop("assist_ws", None)
+            self.hass.data["hestara"].pop("assist_ws", None)
             try:
                 await A.async_setup_assist_show(self.hass, None)   # does not raise
             finally:
                 A._register_ws = orig_ws
-                self.hass.data["casora"]["assist_ws"] = True
+                self.hass.data["hestara"]["assist_ws"] = True
         finally:
             A._api = orig
 
@@ -234,8 +234,8 @@ class AssistShow(unittest.IsolatedAsyncioTestCase):
     async def test_llm_tool(self) -> None:
         ctx = llm.LLMContext(platform="test", context=self.ctx, language="en", assistant="conversation", device_id=None)
         api = await llm.async_get_api(self.hass, A.API_ID, ctx)
-        self.assertEqual([t.name for t in api.tools], ["casora_show"])
-        out = await api.async_call_tool(llm.ToolInput(tool_name="casora_show",
+        self.assertEqual([t.name for t in api.tools], ["hestara_show"])
+        out = await api.async_call_tool(llm.ToolInput(tool_name="hestara_show",
                                                       tool_args={"view": "lights", "area": "wohnzimmer"}))
         data = getattr(out, "data", out)
         self.assertEqual(data, {"answer": "1 of 2 lights are on in Wohnzimmer.", "shown": True})

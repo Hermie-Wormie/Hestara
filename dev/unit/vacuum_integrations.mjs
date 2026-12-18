@@ -18,13 +18,13 @@ const reg = (domain, key, unit, state) => {
 };
 const window = {};
 globalThis.document = { querySelector: (s) => (s === 'home-assistant' ? { hass } : null) };
-new Function('window', 'document', read('custom_components/casora/scripts/local/00-finder.js'))(window, globalThis.document);
-const geraete = read('custom_components/casora/scripts/local/02-devices.js');
+new Function('window', 'document', read('custom_components/hestara/scripts/local/00-finder.js'))(window, globalThis.document);
+const geraete = read('custom_components/hestara/scripts/local/02-devices.js');
 const str = (states, e) => { const s = e && states[e] && states[e].state; return !s || ['unknown', 'unavailable', 'none', 'off'].includes(s) ? null : s; };
 const num = (states, e) => { const v = e && states[e] ? parseFloat(states[e].state) : NaN; return Number.isFinite(v) ? v : null; };
-window._casoraLaundry = { util: { str, num, DIM: {} } };
-new Function('window', 'document', cut(geraete, '// ── Robot vacuum (casora_vacuum', '// ── Notifications'))(window, globalThis.document);
-const V = window._casoraVac;
+window._hestaraLaundry = { util: { str, num, DIM: {} } };
+new Function('window', 'document', cut(geraete, '// ── Robot vacuum (hestara_vacuum', '// ── Notifications'))(window, globalThis.document);
+const V = window._hestaraVac;
 
 const vac = { entity_id: 'vacuum.example_robot', state: 'docked', attributes: {} };
 hass.entities['vacuum.example_robot'] = { entity_id: 'vacuum.example_robot', device_id: 'robot' };
@@ -115,7 +115,7 @@ hass.states[tank.lowWater].state = 'tank_not_installed';
 assert.equal(V.todo(c, hass.states)[0].label, 'Frischwassertank fehlt');
 hass.states[tank.lowWater].state = 'no_warning';
 
-// Error: the integration's text first, its hint below; status words Casora does not know fall back to the vacuum state.
+// Error: the integration's text first, its hint below; status words Hestara does not know fall back to the vacuum state.
 const err = reg('sensor', 'error', null, 'forward_suffocate');
 hass.states[err].attributes = { value: 18, faults: [18], description: 'The robot may be trapped or stuck.' };
 hass.formatEntityState = (s) => (s.entity_id === err ? 'The robot is stuck, or cannot go forward' : s.state);
@@ -167,8 +167,8 @@ c = V.resolve(vac, {}, hass.states, hass);
 for (const [k, id] of Object.entries(e)) assert.equal(c[k], id, 'Ecovacs ' + k);
 assert.equal(numIn(hass.states, e.time, 'min'), 30, 'Ecovacs cleaning time in minutes');
 
-// Option words: Casora's, with an English phrase each.
-const en = JSON.parse(read('custom_components/casora/translations/dashboard/phrases/en.json')).exact;
+// Option words: Hestara's, with an English phrase each.
+const en = JSON.parse(read('custom_components/hestara/translations/dashboard/phrases/en.json')).exact;
 for (const w of ['Saugen & wischen', 'Erst saugen, dann wischen', 'Leicht feucht', 'Feucht', 'Nass', 'Häufig', 'Selten', 'Sehr hoch', 'Mopp-Pad']) {
   assert.ok(geraete.includes(`'${w}'`), 'label in the code: ' + w);
   assert.ok(en[w], 'English phrase: ' + w);

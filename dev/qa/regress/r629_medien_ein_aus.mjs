@@ -1,8 +1,8 @@
 // @zustand: arbeit
 // @parallel: ui
-// @deckt: custom_components/casora/scripts/local/05-standard-medien.js#_casoraMediaHead custom_components/casora/scripts/casora-core.js#_syncHeadSwitch,headSwitchIds
+// @deckt: custom_components/hestara/scripts/local/05-standard-medien.js#_hestaraMediaHead custom_components/hestara/scripts/hestara-core.js#_syncHeadSwitch,headSwitchIds
 // Issue #239 (carsten862, Yamaha MusicCast receiver, states off/playing …, supported_features with TURN_ON and
-// TURN_OFF, no device class): Casora had no full on/off path for a player that can be switched.
+// TURN_OFF, no device class): Hestara had no full on/off path for a player that can be switched.
 //   1. Tile (desktop, toggle and progress ring on): off it showed the switch to turn on; once playing the progress ring
 //      (pause) took the corner and nothing turned the player off.
 //   2. Media popup: neither on nor off – the head switch was kept for TVs and receivers by device class only.
@@ -14,10 +14,10 @@
 // stays as it was: no tile switch, the ring while playing, no head switch.
 // The test house's speakers are found by class (no ids here); states are faked in the browser only and service calls are
 // recorded, not sent.
-import { open, casoraDashboard, dashboard, check, need, finish, usePage, fakeStates } from './lib.mjs';
+import { open, hestaraDashboard, dashboard, check, need, finish, usePage, fakeStates } from './lib.mjs';
 
-const dash = await casoraDashboard();
-await need('ein Casora-Dashboard', dash);
+const dash = await hestaraDashboard();
+await need('ein Hestara-Dashboard', dash);
 
 // PAUSE 1, VOLUME_SET 4, VOLUME_MUTE 8, PREVIOUS 16, NEXT 32, TURN_ON 128, TURN_OFF 256, VOLUME_STEP 1024,
 // SELECT_SOURCE 2048, STOP 4096, PLAY 16384.
@@ -26,10 +26,10 @@ const POWER = BASE | 128 | 256, ON_ONLY = BASE | 128, NONE = BASE;
 
 const tile = (page, id) => page.evaluate(async (id) => {
   const ha = document.querySelector('home-assistant');
-  try { window.casoraPopup && window.casoraPopup.close(); } catch (e) { /* closed */ }
+  try { window.hestaraPopup && window.hestaraPopup.close(); } catch (e) { /* closed */ }
   ha.shadowRoot.getElementById('qa-r629')?.remove();
   const h = await window.loadCardHelpers();
-  const el = h.createCardElement({ type: 'custom:button-card', template: 'casora_media', entity: id, name: 'Mediaplayer',
+  const el = h.createCardElement({ type: 'custom:button-card', template: 'hestara_media', entity: id, name: 'Mediaplayer',
     variables: { show_toggle: true, show_progress: true } });
   el.id = 'qa-r629'; el.hass = ha.hass;
   el.style.cssText = 'position:fixed;left:20px;top:300px;width:200px;height:140px;z-index:99990;';
@@ -38,7 +38,7 @@ const tile = (page, id) => page.evaluate(async (id) => {
   const R = el.shadowRoot, vis = (n) => !!n && getComputedStyle(n).display !== 'none' && n.getBoundingClientRect().width > 0;
   const tg = R && R.getElementById('toggle'), pr = R && R.getElementById('progress');
   const r = tg && tg.getBoundingClientRect();
-  return { toggle: vis(tg), ring: vis(pr), on: window['_casora_toggle_' + id], at: r ? [r.left + r.width / 2, r.top + r.height / 2] : null };
+  return { toggle: vis(tg), ring: vis(pr), on: window['_hestara_toggle_' + id], at: r ? [r.left + r.width / 2, r.top + r.height / 2] : null };
 }, id);
 
 const popup = async (page) => {
@@ -46,20 +46,20 @@ const popup = async (page) => {
   for (let i = 0; i < 30; i++) {
     await page.waitForTimeout(300);
     const s = await page.evaluate(() => {
-      const p = window.casoraPopup && window.casoraPopup.element;
+      const p = window.hestaraPopup && window.hestaraPopup.element;
       if (!p || !p.hasAttribute('open') || !p._headerSwitch) return null;
       const b = p._headerSwitch;
       return { soft: p.hasAttribute('soft'), hs: !b.hidden && b.getBoundingClientRect().width > 0, checked: b.getAttribute('aria-checked'), disabled: b.disabled };
     });
-    if (s) { await page.waitForTimeout(500); return page.evaluate(() => { const b = window.casoraPopup.element._headerSwitch; return { hs: !b.hidden && b.getBoundingClientRect().width > 0, checked: b.getAttribute('aria-checked'), disabled: b.disabled }; }); }
+    if (s) { await page.waitForTimeout(500); return page.evaluate(() => { const b = window.hestaraPopup.element._headerSwitch; return { hs: !b.hidden && b.getBoundingClientRect().width > 0, checked: b.getAttribute('aria-checked'), disabled: b.disabled }; }); }
   }
   return null;
 };
 const calls = (page) => page.evaluate(() => window.__qaCalls.splice(0));
-const close = (page) => page.evaluate(async () => { try { window.casoraPopup.close(); } catch (e) { /* closed */ } await new Promise((r) => setTimeout(r, 500)); });
+const close = (page) => page.evaluate(async () => { try { window.hestaraPopup.close(); } catch (e) { /* closed */ } await new Promise((r) => setTimeout(r, 500)); });
 
 for (const [dev, size] of [['Desktop', { width: 1440, height: 900 }], ['Handy', { width: 393, height: 852, mobile: true }]]) {
-  const { page } = await open({ ...size, dark: false, theme: 'Casora' });
+  const { page } = await open({ ...size, dark: false, theme: 'Hestara' });
   usePage(page);
   await dashboard(page, dash.url, 3);
   const ids = await page.evaluate(() => {
@@ -89,7 +89,7 @@ for (const [dev, size] of [['Desktop', { width: 1440, height: 900 }], ['Handy', 
   await check(`${dev} Receiver aus: Popup-Kopf hat den Ein-Schalter`, p && p.hs && p.checked === 'false' && !p.disabled, p);
   if (p && p.hs) {
     await calls(page);
-    await page.evaluate(() => window.casoraPopup.element._headerSwitch.click());
+    await page.evaluate(() => window.hestaraPopup.element._headerSwitch.click());
     await page.waitForTimeout(500);
     const c = await calls(page);
     await check(`${dev} Receiver aus: Kopfschalter schaltet ein (turn_on)`, c.includes('turn_on'), c);
@@ -103,7 +103,7 @@ for (const [dev, size] of [['Desktop', { width: 1440, height: 900 }], ['Handy', 
   await check(`${dev} Receiver spielt: Popup-Kopf hat den Aus-Schalter (an)`, p && p.hs && p.checked === 'true', p);
   if (p && p.hs) {
     await calls(page);
-    await page.evaluate(() => window.casoraPopup.element._headerSwitch.click());
+    await page.evaluate(() => window.hestaraPopup.element._headerSwitch.click());
     await page.waitForTimeout(500);
     const c = await calls(page);
     await check(`${dev} Receiver spielt: Kopfschalter schaltet aus (turn_off)`, c.includes('turn_off'), c);

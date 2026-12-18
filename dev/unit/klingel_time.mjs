@@ -1,11 +1,11 @@
 // Doorbell time-check lifecycle without HA, images, real timers or garbage collection.
-// @deckt: custom_components/casora/scripts/local/24-klingel.js#KL.timeCheck
+// @deckt: custom_components/hestara/scripts/local/24-klingel.js#KL.timeCheck
 import fs from 'node:fs';
 import vm from 'node:vm';
 import assert from 'node:assert/strict';
 import { test } from 'node:test';
 
-const source = fs.readFileSync(new URL('../../custom_components/casora/scripts/local/24-klingel.js', import.meta.url), 'utf8');
+const source = fs.readFileSync(new URL('../../custom_components/hestara/scripts/local/24-klingel.js', import.meta.url), 'utf8');
 function setup() {
   const intervals = new Map(), refs = [];
   let serial = 0, draws = 0, kicks = 0, failKick = false;
@@ -19,14 +19,14 @@ function setup() {
   const context = { document, console, Date, WeakRef: Ref,
     setInterval(fn, delay) { assert.equal(delay, 10000); intervals.set(++serial, fn); return serial; },
     clearInterval(id) { assert.ok(intervals.delete(id), 'clear the registered interval'); },
-    casoraKick(card) {
+    hestaraKick(card) {
       kicks++;
       if (failKick) throw new Error('injected render failure');
       register(card); // Only the real render confirms the displayed value.
     } };
   context.window = context;
   vm.runInNewContext(source, context);
-  const KL = context._casoraKlingel;
+  const KL = context._hestaraKlingel;
   const card = { isConnected: true, getClientRects: () => [{}] };
   const draw = (target) => { assert.equal(target, card); draws++; return output; };
   const register = (target = card) => KL.timeCheck(target, draw, output.value, output.needed);

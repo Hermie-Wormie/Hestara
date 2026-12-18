@@ -1,18 +1,18 @@
 // Owner, 01.11.2026: list rows in popups drop the leading word(s) every name of the list shares („Jalousie Bad“,
 // „Jalousie Küche“ → „Bad“, „Küche“). Display only, never an empty name or a bare number, never for one row, only
-// for rows that name a device (entity or sub page). Used by UI.group (casora-core.js) and the light popup's lamp list.
+// for rows that name a device (entity or sub page). Used by UI.group (hestara-core.js) and the light popup's lamp list.
 //   node dev/unit/list_common_prefix.mjs
 import fs from 'node:fs';
 import assert from 'node:assert/strict';
 
 const rd = (p) => fs.readFileSync(new URL('../../' + p, import.meta.url), 'utf8');
-const core = rd('custom_components/casora/scripts/casora-core.js');
-const a = core.indexOf('  window.casoraDropCommonPrefix = function');
+const core = rd('custom_components/hestara/scripts/hestara-core.js');
+const a = core.indexOf('  window.hestaraDropCommonPrefix = function');
 assert.ok(a > 0, 'helper exists');
 const b = core.indexOf('  function group(rows, label', a);
 const window = {};
 const dropRowPrefix = new Function('window', core.slice(a, b) + '\nreturn dropRowPrefix;')(window);
-const D = window.casoraDropCommonPrefix;
+const D = window.hestaraDropCommonPrefix;
 
 assert.deepEqual(D(['Jalousie Bad', 'Jalousie Küche']), ['Bad', 'Küche']);
 assert.deepEqual(D(['Jalousie Bad links', 'Jalousie Bad rechts']), ['Links', 'Rechts'], 'several shared words, the rest starts with a capital (#283)');
@@ -32,6 +32,6 @@ assert.deepEqual(dropRowPrefix([{ page: 'x|1', label: 'Sensor Flur' }, { page: '
 assert.ok(/function group\(rows, label, labelAction, opts\) \{\n(?:    \/\/.*\n)*    rows = opts && opts\.keepNames \? \(rows \|\| \[\]\) : dropRowPrefix\(rows \|\| \[\]\);/.test(core),
   'UI.group uses it, unless the caller shortened the names itself (keepNames)');
 
-const pop = rd('custom_components/casora/scripts/local/03-popups.js');
+const pop = rd('custom_components/hestara/scripts/local/03-popups.js');
 assert.equal((pop.match(/= lampNamesOf\(/g) || []).length, 2, 'light popup: both lamp lists use it');
 console.log('list_common_prefix: ok');

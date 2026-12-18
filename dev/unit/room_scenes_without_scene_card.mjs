@@ -1,12 +1,12 @@
 // Phone room page on a dashboard without any scene card (setup wizard's dashboard: no scene row on the start page):
-// the scene list window._casoraSC is defined only by a card built on casora_scene_core, so the room page waited for
+// the scene list window._hestaraSC is defined only by a card built on hestara_scene_core, so the room page waited for
 // it forever and never showed its scenes (gate 02.11.2026, r396 on qa-arbeit). Now the room page builds one hidden
 // scene card outside the page to define it, and removes it once the list is there.
 //   node dev/unit/room_scenes_without_scene_card.mjs
 import fs from 'node:fs';
 import assert from 'node:assert/strict';
 
-const fo = fs.readFileSync(new URL('../../custom_components/casora/scripts/filter-overlay.js', import.meta.url), 'utf8');
+const fo = fs.readFileSync(new URL('../../custom_components/hestara/scripts/filter-overlay.js', import.meta.url), 'utf8');
 const m = /\n    _primeSceneList\(roomMode\) \{([\s\S]*?)\n    \}\n/.exec(fo);
 assert.ok(m, '_primeSceneList found in filter-overlay.js');
 // The late-scene branch of _ensureAutoSections asks for it.
@@ -33,7 +33,7 @@ const st = { p: null };
 
 run();
 assert.equal(made.length, 1, 'one hidden scene card built');
-assert.deepEqual([].concat(made[0].cfg.template), ['casora_scene_row'], 'built on the scene template (casora_scene_core)');
+assert.deepEqual([].concat(made[0].cfg.template), ['hestara_scene_row'], 'built on the scene template (hestara_scene_core)');
 assert.equal(made[0].cfg.variables.room, 'Bad');
 assert.equal(made[0].hass, self._hass, 'gets hass, so it renders');
 const box = body.kids[0];
@@ -42,7 +42,7 @@ assert.match(box.style.cssText, /opacity:0/); assert.match(box.style.cssText, /p
 run();
 assert.equal(made.length, 1, 'a second room page reuses it');
 // The list arrives: the hidden card goes away.
-window._casoraSC = { list: () => [] };
+window._hestaraSC = { list: () => [] };
 timers.filter(([, ms]) => ms === 300).forEach(([f]) => f());
 assert.equal(body.kids.length, 0, 'removed once the scene list is there');
 // With the list already there nothing is built.

@@ -24,7 +24,7 @@ sys.path.insert(0, ROOT)
 
 import yaml  # noqa: E402
 
-from custom_components.casora import ki, sensor  # noqa: E402
+from custom_components.hestara import ki, sensor  # noqa: E402
 
 FAILS: list[str] = []
 
@@ -90,11 +90,11 @@ def fake_hass(items):
 # ── Verdrahtung ───────────────────────────────────────────────────────────────
 for key, svc in (("aquarium", "aquarium_doktor"), ("ebike", "ebike_check")):
     check(ki.FEATURES.get(key, {}).get("service") == svc, f"FEATURES[{key}] fehlt/falsch")
-    check(ki.FEATURES[key]["object"] == f"casora_{key}_ki", f"Sensorname {key}")
+    check(ki.FEATURES[key]["object"] == f"hestara_{key}_ki", f"Sensorname {key}")
     check(key in ki.LEGACY and ki.LEGACY[key][0] == f"hemma_{key}_ki", f"LEGACY[{key}] fehlt")
     check(key in sensor.NAMES, f"sensor.NAMES[{key}] fehlt")
     check(hasattr(sensor.KiSensor, "_on_" + key), f"Sensor-Handler _on_{key} fehlt")
-base = os.path.join(ROOT, "custom_components", "casora")
+base = os.path.join(ROOT, "custom_components", "hestara")
 services = yaml.safe_load(open(os.path.join(base, "services.yaml"), encoding="utf-8"))
 umb = json.load(open(os.path.join(base, "panel", "umbenennung.json"), encoding="utf-8"))["eigene"]
 for key, f in ki.FEATURES.items():
@@ -166,7 +166,7 @@ async def fake_ask(h, e, task, instructions, structure, **kw):
 
 ki._stats, ki._history, ki.ask_ai = fake_stats, fake_history, fake_ask
 asyncio.run(ki.run_aquarium(hass, entry, aq_schema(popup_aq)))
-ev = [e for e in hass.bus.events if e[0] == "casora_aquarium_ai_result"]
+ev = [e for e in hass.bus.events if e[0] == "hestara_aquarium_ai_result"]
 check([e[1]["status"] for e in ev] == ["running", "done"], f"Aquarium-Events: {ev}")
 check(all(e[1].get("temp") == "sensor.becken_temperatur" for e in ev), "Aquarium-Event ohne Becken-Schlüssel")
 t = asked.get("text", "")
@@ -202,7 +202,7 @@ check("2026-07-03" in ctx, "E-Bike-Prompt ohne Service-Datum")
 check(ki.ebike_context(hass, ["sensor.rad_soc"]) is None, "E-Bike ohne Werte sollte None liefern")
 ki.ask_ai = fake_ask
 asyncio.run(ki.run_ebike(hass, entry, {"entities": [s.entity_id for s in items]}))
-ev = [e[1] for e in hass.bus.events if e[0] == "casora_ebike_ai_result"]
+ev = [e[1] for e in hass.bus.events if e[0] == "hestara_ebike_ai_result"]
 check([e["status"] for e in ev] == ["running", "done"], f"E-Bike-Events: {ev}")
 hass.bus.events.clear()
 asyncio.run(ki.run_ebike(hass, entry, {"entities": ["sensor.rad_soc"]}))

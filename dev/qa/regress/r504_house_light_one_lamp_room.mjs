@@ -1,16 +1,16 @@
 // @zustand: arbeit
 // @parallel: ui
-// @deckt: custom_components/casora/scripts/local/03-popups.js#S.oneLampOf,_casoraLF,_casoraBackNext,_casoraSuppressDismiss custom_components/casora/scripts/casora-core.js#casora-popup
+// @deckt: custom_components/hestara/scripts/local/03-popups.js#S.oneLampOf,_hestaraLF,_hestaraBackNext,_hestaraSuppressDismiss custom_components/hestara/scripts/hestara-core.js#hestara-popup
 // Issue #118 (maintainer, 02.11.2026): house light popup (ZUHAUSE · Beleuchtung) → a room with ONE lamp opened the
 // room's page with just that lamp's row – a page almost the same as the lamp's. Expected: the tap opens the lamp's page
 // straight away (kicker = room, title = lamp, ‹ visible); ‹ goes back to the house's room list. Covers a room light
 // group with one member (its member is the lamp). Rooms of two lamps or more keep their room page (r503).
 // Phone 393×852 and desktop 1440×900. States only in the browser, nothing is switched or saved.
-import { open, casoraDashboard, dashboard, check, need, finish, usePage, shot, fakeStates } from './lib.mjs';
+import { open, hestaraDashboard, dashboard, check, need, finish, usePage, shot, fakeStates } from './lib.mjs';
 
 const multi = (d) => (d.config.views || []).length > 1;
-const dash = await casoraDashboard((d) => d.url === 'test-neu' && multi(d)) || await casoraDashboard(multi);
-await need('Casora dashboard with a phone layout', dash && dash.phone, dash && dash.url);
+const dash = await hestaraDashboard((d) => d.url === 'test-neu' && multi(d)) || await hestaraDashboard(multi);
+await need('Hestara dashboard with a phone layout', dash && dash.phone, dash && dash.url);
 const shots = process.env.R504_SHOTS;
 const LAMP = 'light.qa_r504_mirror', LAMP_NAME = 'Spiegelleuchte';
 
@@ -18,15 +18,15 @@ for (const [label, size, url] of [
   ['phone', { width: 393, height: 852, mobile: true, safari: true }, dash.phone && dash.phone.url + '/home'],
   ['desktop', { width: 1440, height: 900 }, dash.url],
 ]) {
-  const ph = await open({ ...size, dark: false, theme: 'Casora' });
+  const ph = await open({ ...size, dark: false, theme: 'Hestara' });
   const pg = ph.page; usePage(pg);
   await dashboard(pg, url, 2);
-  await pg.evaluate(() => window._casoraFilter && window._casoraFilter.set('all'));
+  await pg.evaluate(() => window._hestaraFilter && window._hestaraFilter.set('all'));
   await pg.waitForTimeout(1500);
 
   const tap = async (p) => { if (size.mobile) await pg.touchscreen.tap(p.x, p.y); else await pg.mouse.click(p.x, p.y); };
   const head = () => pg.evaluate(() => {
-    const e = window.casoraPopup && window.casoraPopup.element; if (!e || !e.hasAttribute('open')) return null;
+    const e = window.hestaraPopup && window.hestaraPopup.element; if (!e || !e.hasAttribute('open')) return null;
     const vis = (x) => x && x.getBoundingClientRect().width > 0;
     const rooms = window.__pierce('.lps-row[data-lps-tap]', e.shadowRoot).filter(vis)
       .filter((r) => /"a":"room"/.test(r.getAttribute('data-lps-tap'))).length;
@@ -36,13 +36,13 @@ for (const [label, size, url] of [
       lbl: window.__pierce('.lps-lbl', e.shadowRoot).filter(vis).map((x) => x.textContent.trim()), rooms };
   });
   const until = async (fn) => { let h = null; for (let i = 0; i < 25; i++) { await pg.waitForTimeout(250); h = await head(); if (h && fn(h)) break; } await pg.waitForTimeout(400); return head(); };
-  const close = () => pg.evaluate(async () => { if (window.casoraPopup && window.casoraPopup.close) window.casoraPopup.close(); await new Promise((r) => setTimeout(r, 700)); });
+  const close = () => pg.evaluate(async () => { if (window.hestaraPopup && window.hestaraPopup.close) window.hestaraPopup.close(); await new Promise((r) => setTimeout(r, 700)); });
 
   // House light popup (as r503): phone taps the badge, desktop holds it (or a house badge made in the browser).
   const openHouse = async () => {
     await close();
     let at = await pg.evaluate(() => {
-      const b = window.__pierce('button-card').find((x) => /casora_badge_light_group\b/.test([].concat((x._config || {}).template || []).join(' ')) && x.getBoundingClientRect().width > 20);
+      const b = window.__pierce('button-card').find((x) => /hestara_badge_light_group\b/.test([].concat((x._config || {}).template || []).join(' ')) && x.getBoundingClientRect().width > 20);
       if (!b) return null; b.scrollIntoView({ block: 'center' }); const r = b.getBoundingClientRect(); return { x: r.x + r.width / 2, y: r.y + r.height / 2 };
     });
     if (!at) {
@@ -51,7 +51,7 @@ for (const [label, size, url] of [
         let el = ha.shadowRoot.getElementById('qa-r504-badge');
         if (!el) {
           const h = await window.loadCardHelpers();
-          el = h.createCardElement({ type: 'custom:button-card', template: 'casora_badge_light_group', entity: 'input_select.casora_expanded_row',
+          el = h.createCardElement({ type: 'custom:button-card', template: 'hestara_badge_light_group', entity: 'input_select.hestara_expanded_row',
             variables: { enabled: true, light_rooms_auto: true } });
           el.id = 'qa-r504-badge'; el.style.cssText = 'position:fixed;left:300px;top:300px;z-index:99990;';
           ha.shadowRoot.appendChild(el);
@@ -72,7 +72,7 @@ for (const [label, size, url] of [
   await need(label + ': house light popup lists rooms', house && house.rooms > 0, house);
   // A room standing for an HA light group: make that group one of a single member (only in the browser).
   const room = await pg.evaluate(() => {
-    const c = window._casoraLightSoft && window._casoraLightSoft.cur;
+    const c = window._hestaraLightSoft && window._hestaraLightSoft.cur;
     const r = c && c.rooms && c.rooms.find((x) => x.rid);
     return r ? { name: r.name, rid: r.rid } : null;
   });
@@ -86,7 +86,7 @@ for (const [label, size, url] of [
   await need(label + ': house light popup again', house && house.rooms > 0, house);
 
   const rr = await pg.evaluate((name) => {
-    const e = window.casoraPopup.element; const vis = (x) => x && x.getBoundingClientRect().width > 0;
+    const e = window.hestaraPopup.element; const vis = (x) => x && x.getBoundingClientRect().width > 0;
     const r = window.__pierce('.lps-row[data-lps-tap]', e.shadowRoot).filter(vis).find((x) => {
       try { const d = JSON.parse(x.getAttribute('data-lps-tap')); return d.a === 'room' && d.name === name; } catch (err) { return false; }
     });

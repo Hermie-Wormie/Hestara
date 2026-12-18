@@ -1,28 +1,28 @@
 // @zustand: arbeit
 // @parallel: ui
-// @deckt: custom_components/casora/scripts/filter-overlay.js#_dashExtrasFrame,_ensureDashboardHeader,_hideChromePill, custom_components/casora/scripts/local/04-navigation.js#_syncDock
+// @deckt: custom_components/hestara/scripts/filter-overlay.js#_dashExtrasFrame,_ensureDashboardHeader,_hideChromePill, custom_components/hestara/scripts/local/04-navigation.js#_syncDock
 // Issue #221 (Android, Companion app): in a room, switching to another HA page and coming back with "back" left the
 // phone bar without its tools: the room name showed in the bar, bell, chat and the dots menu were gone.
 // Expected: after leaving the dashboard from a room and coming back, the capsule (bell etc.) sits in the phone bar again.
-process.env.CASORA_THEME = process.env.CASORA_THEME || 'Casora';
-import { open, usePage, casoraDashboard, dashboard, check, need, finish } from './lib.mjs';
+process.env.HESTARA_THEME = process.env.HESTARA_THEME || 'Hestara';
+import { open, usePage, hestaraDashboard, dashboard, check, need, finish } from './lib.mjs';
 
-const d = (await casoraDashboard((x) => x.url === 'qa-arbeit')) || (await casoraDashboard());
-await need('Casora dashboard with a phone twin', d && d.phone, d && d.url);
+const d = (await hestaraDashboard((x) => x.url === 'qa-arbeit')) || (await hestaraDashboard());
+await need('Hestara dashboard with a phone twin', d && d.phone, d && d.url);
 
 const read = (page) => page.evaluate(() => {
   const bar = document.querySelector('.hmn-bar');
-  const bell = window.__pierce('button-card').find((x) => [].concat(x._config?.template || []).includes('casora_notifications_button'));
+  const bell = window.__pierce('button-card').find((x) => [].concat(x._config?.template || []).includes('hestara_notifications_button'));
   let docked = false;
   for (let u = bell; u; u = u.parentNode || u.host) if (u.classList && u.classList.contains('hmn-dock')) docked = true;
   return { bars: document.querySelectorAll('.hmn-bar').length, act: !!(bar && bar.classList.contains('hmn-act')),
     dockCard: !!(bar && bar.querySelector('.hmn-dock button-card')), bellDocked: docked,
-    filter: window._casoraFilter && window._casoraFilter.get(), path: location.pathname };
+    filter: window._hestaraFilter && window._hestaraFilter.get(), path: location.pathname };
 });
 const go = (page, u) => page.evaluate((u) => { history.pushState(null, '', u);
   window.dispatchEvent(new CustomEvent('location-changed', { detail: { replace: false } })); }, u);
 
-const { page, browser } = await open({ width: 393, height: 852, mobile: true, touch: true, scale: 2, theme: 'Casora' });
+const { page, browser } = await open({ width: 393, height: 852, mobile: true, touch: true, scale: 2, theme: 'Hestara' });
 usePage(page);
 await dashboard(page, d.phone.url, 3);
 await page.waitForFunction(() => !!document.querySelector('.hmn-bar.hmn-act .hmn-dock button-card'), null, { timeout: 30000 }).catch(() => {});

@@ -15,7 +15,7 @@ from types import SimpleNamespace
 ROOT = os.path.dirname(os.path.dirname(os.path.dirname(os.path.abspath(__file__))))
 sys.path.insert(0, ROOT)
 
-from custom_components.casora import ki  # noqa: E402
+from custom_components.hestara import ki  # noqa: E402
 
 assert ki.model_rank("open_router", "anthropic/claude-sonnet-4.5") == (245, "Claude Sonnet 4.5")
 assert ki.model_rank("open_router", "openai/gpt-5")[0] > 0

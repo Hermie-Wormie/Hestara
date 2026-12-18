@@ -1,6 +1,6 @@
 // @zustand: arbeit
 // @parallel: ui
-// @deckt: custom_components/casora/scripts/smart-row.js#_casoraEdges,_casoraFade,_casoraPaging
+// @deckt: custom_components/hestara/scripts/smart-row.js#_hestaraEdges,_hestaraFade,_hestaraPaging
 // Test round 26.11.2026 (d02-08): tablet 1024×768 landscape with touch (WebKit), Home of qa-arbeit. The tile row showed
 // two page dots and a white veil over the right half of its last tile, although all tiles fit (last tile's right edge
 // at 987 of 1024) and swiping moved nothing. Expected: a row whose tiles all fit has no dots and no edge fade.
@@ -8,11 +8,11 @@
 // right (the last one past the edge) and did not measure again after they landed: animationend stays inside the
 // tile's shadow root. The row now waits for the entrance animations and measures then.
 // Home's tile row is cut to its first three tiles for the test (as in the report) and written back afterwards.
-import { open, casoraDashboard, dashboard, check, need, finish, usePage, atFinish } from './lib.mjs';
+import { open, hestaraDashboard, dashboard, check, need, finish, usePage, atFinish } from './lib.mjs';
 import { ws } from '../ws.mjs';
 
-const dash = await casoraDashboard((d) => d.url === (process.env.CASORA_QA_DASH || 'qa-arbeit')) || await casoraDashboard((d) => (d.config.views || []).length > 1);
-await need('Casora dashboard with rooms', dash);
+const dash = await hestaraDashboard((d) => d.url === (process.env.HESTARA_QA_DASH || 'qa-arbeit')) || await hestaraDashboard((d) => (d.config.views || []).length > 1);
+await need('Hestara dashboard with rooms', dash);
 const c0 = await ws();
 const saved = await c0.cmd({ type: 'lovelace/config', url_path: dash.url });
 c0.close();
@@ -34,7 +34,7 @@ const o = await open({ width: 1024, height: 768, safari: true, mobile: true, tou
 const pg = o.page; usePage(pg);
 await dashboard(pg, dash.url + '/' + (dash.config.views[0].path || '0'), 3);
 await pg.waitForTimeout(2500);
-const rows = await pg.evaluate(() => window.__pierce('casora-smart-row').filter((r) => r.getBoundingClientRect().width > 100).map((r) => {
+const rows = await pg.evaluate(() => window.__pierce('hestara-smart-row').filter((r) => r.getBoundingClientRect().width > 100).map((r) => {
   const box = r.getBoundingClientRect();
   const kids = (r._wrappers || []).filter((w) => w.style.display !== 'none' && w.getBoundingClientRect().width > 0);
   const last = kids.length ? Math.max(...kids.map((w) => w.getBoundingClientRect().right)) : null;
@@ -42,8 +42,8 @@ const rows = await pg.evaluate(() => window.__pierce('casora-smart-row').filter(
   const dots = r.shadowRoot && r.shadowRoot.getElementById('dots');
   const nDots = dots ? [...dots.children].filter((d) => d.getBoundingClientRect().width > 0).length : 0;
   const cs = getComputedStyle(r);
-  return { mode: r.getAttribute('casora-row-mode'), n: kids.length, left: box.left, right: box.right, first, last,
-    sw: r.scrollWidth, cw: r.clientWidth, sl: r.scrollLeft, ox: cs.overflowX, moreR: r.hasAttribute('casora-more-r'),
+  return { mode: r.getAttribute('hestara-row-mode'), n: kids.length, left: box.left, right: box.right, first, last,
+    sw: r.scrollWidth, cw: r.clientWidth, sl: r.scrollLeft, ox: cs.overflowX, moreR: r.hasAttribute('hestara-more-r'),
     mask: r.style.getPropertyValue('mask-image') || r.style.getPropertyValue('-webkit-mask-image') || '', dots: nDots };
 }));
 console.log(JSON.stringify(rows, null, 1));

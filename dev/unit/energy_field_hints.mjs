@@ -3,12 +3,12 @@
 // them in and lost the second one, and could not tell which way "Battery power" counts or what "Battery today"
 // means. Each of these fields now has a hint (the today field also says "discharged" in its label), in every language.
 //   node dev/unit/energy_field_hints.mjs
-// @deckt: custom_components/casora/panel/casora-panel.js#TILE_TYPES
+// @deckt: custom_components/hestara/panel/hestara-panel.js#TILE_TYPES
 import fs from 'node:fs';
 import assert from 'node:assert/strict';
 
-const read = (p) => fs.readFileSync(new URL('../../custom_components/casora/' + p, import.meta.url), 'utf8');
-const src = read('panel/casora-panel.js');
+const read = (p) => fs.readFileSync(new URL('../../custom_components/hestara/' + p, import.meta.url), 'utf8');
+const src = read('panel/hestara-panel.js');
 // The field's object literal, from its key to the closing brace.
 const field = (key) => {
   const i = src.indexOf('{ key: "' + key + '"');

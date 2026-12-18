@@ -5,10 +5,10 @@
 // one continuous 14 px bar rounded only at its ends, the states one gradient in time order with soft borders, short
 // states at least 1.2 % wide, no glow, read out by an aria-label from the legend durations; the legend only from
 // two states up. Made-up Pulse entity and history, only in the browser; desktop and phone.
-import { open, dashboard, casoraDashboard, fakeStates, check, need, finish, usePage } from './lib.mjs';
+import { open, dashboard, hestaraDashboard, fakeStates, check, need, finish, usePage } from './lib.mjs';
 
-const dash = await casoraDashboard();
-await need('ein Casora-Dashboard', dash);
+const dash = await hestaraDashboard();
+await need('ein Hestara-Dashboard', dash);
 const id = 'sensor.qa_pulse_status', H = 3600e3;
 const CASES = {
   viele: { state: 'check', rows: [['ok', -24 * H], ['watch', -20 * H], ['check', -15 * H], ['failed', -7 * H], ['watch', -2 * H], ['check', -0.3 * H]] },
@@ -25,7 +25,7 @@ const widths = (g) => {
   return out;
 };
 for (const [label, size] of [['Desktop', { width: 1440, height: 1000 }], ['Handy', { width: 393, height: 852, mobile: true }]]) {
-  const { page } = await open({ ...size, dark: false, theme: 'Casora' });
+  const { page } = await open({ ...size, dark: false, theme: 'Hestara' });
   usePage(page);
   await dashboard(page, dash.url);
   for (const [name, c] of Object.entries(CASES)) {
@@ -34,17 +34,17 @@ for (const [label, size] of [['Desktop', { width: 1440, height: 1000 }], ['Handy
       const ha = document.querySelector('home-assistant');
       const ents = { ...ha.hass.entities }; ents[id] = { ...(ents[id] || {}), entity_id: id, platform: 'pulse' };
       ha._updateHass({ entities: ents });
-      const Z = window._casoraZiele;
-      if (!Z || !window._casoraPulse) return { err: 'no Pulse module' };
+      const Z = window._hestaraZiele;
+      if (!Z || !window._hestaraPulse) return { err: 'no Pulse module' };
       if (!Z.__qaOrig) Z.__qaOrig = Z.history;
       Z.history = function (h, eid) { return eid === id ? c.rows.map(([s, t]) => ({ s, t: Date.now() + t })) : Z.__qaOrig.apply(this, arguments); };
       if (!Z.openMeasure(id, '24h', null)) return { err: 'open failed' };
       await new Promise((res) => setTimeout(res, 2500));
-      const band = window.__pierce('.cz-band', window.casoraPopup.surface)[0];
+      const band = window.__pierce('.cz-band', window.hestaraPopup.surface)[0];
       if (!band) return { err: 'no band' };
       const cs = getComputedStyle(band), bb = band.getBoundingClientRect(), raw = band.getAttribute('style') || '';
       // The legend dots carry the same colour strings as the gradient stops: word -> colour.
-      const leg = window.__pierce('.cz-leg', window.casoraPopup.surface);
+      const leg = window.__pierce('.cz-leg', window.hestaraPopup.surface);
       const dots = leg[0] ? [...leg[0].querySelectorAll('.cz-dot')].map((d) => ({ word: d.parentElement.textContent.trim(), c: ((d.getAttribute('style') || '').match(/background:([^;]*);/) || [])[1] || '' })) : [];
       const ok = raw.match(/--cz-rib:\s*(.*?);?\s*$/);
       return { ribbon: band.classList.contains('st'), h: Math.round(bb.height), w: bb.width, r: parseFloat(cs.borderTopLeftRadius),

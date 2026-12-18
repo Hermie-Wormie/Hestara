@@ -1,11 +1,11 @@
 // @zustand: arbeit
 // @parallel: ui
-// @deckt: custom_components/casora/scripts/local/14-pulse.js
-// Neu (09.10.2026, Casora 1.2.x): Pulse-Kachel (casora_pulse) und Pulse-Popup (casora_popup_pulse) aus den
+// @deckt: custom_components/hestara/scripts/local/14-pulse.js
+// Neu (09.10.2026, Hestara 1.2.x): Pulse-Kachel (hestara_pulse) und Pulse-Popup (hestara_popup_pulse) aus den
 // Entitäten der Integration „Pulse“. Das Testhaus hat kein Pulse – die Pulse-Entitäten werden im Browser
 // künstlich eingespielt (Registry-Einträge mit platform 'pulse' + translation_key, Geräte, Zustände; alles
-// erfunden). Auf Kopien der Casora-Dashboards (qa-pulse, qa-pulse-mobile) steht die Kachel auf der Startseite.
-// Erwartet am Desktop und Handy (hell + dunkel, Theme Casora):
+// erfunden). Auf Kopien der Hestara-Dashboards (qa-pulse, qa-pulse-mobile) steht die Kachel auf der Startseite.
+// Erwartet am Desktop und Handy (hell + dunkel, Theme Hestara):
 //   - alles ok: Kachel „Alles ok“, nicht hinterlegt; nur „bald fällig“: „N bald fällig“, hinterlegt (1.4)
 //   - Probleme: „3 Probleme · 1 Batterie bald fällig · 1 beobachten“ (seit 1.4.2 Batterie getrennt), hinterlegt, Symbol rot
 //   - Popup (v3 since 26.11, 99683cfc): status stage „3 Probleme“ with „1 Ausgefallen“/„2 Prüfen“ instead of subline
@@ -14,20 +14,20 @@
 //     (one column on the phone), the time in the subline („seit 2 Tagen“), battery as a badge at the icon's bottom
 //     right, „Alles ok“ collapsed (count centred), no way out into the Pulse panel any more (guidelines v3 §8)
 //   - ✓ „Batterie gewechselt“ → Bestätigen → pulse.mark_replaced mit der device_id des Geräts, danach ein Hinweis
-// Bilder fürs Ergebnis: CASORA_PULSE_BILDER=<ordner> legt dort je Ansicht Kachel- und Popup-Bilder ab.
+// Bilder fürs Ergebnis: HESTARA_PULSE_BILDER=<ordner> legt dort je Ansicht Kachel- und Popup-Bilder ab.
 import fs from 'node:fs';
-import { open, casoraDashboards, dashboard, check, need, finish, atFinish, stable } from './lib.mjs';
+import { open, hestaraDashboards, dashboard, check, need, finish, atFinish, stable } from './lib.mjs';
 import { ws } from '../ws.mjs';
 
-const BILDER = process.env.CASORA_PULSE_BILDER || '';
+const BILDER = process.env.HESTARA_PULSE_BILDER || '';
 if (BILDER) fs.mkdirSync(BILDER, { recursive: true });
 
 // ── Prüf-Dashboards: Kopie mit Pulse-Kachel direkt hinter einer Haus-Kachel der Startseite ──
 // (Rezept, sonst Batterien – das Testhaus hat keine eigene Batterien-Kachel.)
-const ANCHOR = ['casora_recipe', 'casora_battery'];
+const ANCHOR = ['hestara_recipe', 'hestara_battery'];
 const tplOf = (x) => (x && typeof x === 'object' && !Array.isArray(x) ? [].concat(x.template || []) : []);
 const has = (d) => (d.config.views || []).some((v) => ANCHOR.some((a) => JSON.stringify(v).includes('"' + a + '"')));
-const all = await casoraDashboards();
+const all = await hestaraDashboards();
 const desk = all.find((d) => !d.mobile && has(d));
 const phone = all.find((d) => d.mobile && has(d));
 await need('Dashboards mit Rezept- oder Batterien-Kachel', desk && phone, all.map((d) => d.url));
@@ -42,7 +42,7 @@ const withPulse = (cfg) => {
       for (let i = 0; i < x.length && !done; i++) {
         if (tplOf(x[i]).some((t) => ANCHOR.includes(t))) {
           const card = JSON.parse(JSON.stringify(x[i]));
-          card.template = 'casora_pulse'; card.entity = PROBLEMS; card.name = 'Pulse';
+          card.template = 'hestara_pulse'; card.entity = PROBLEMS; card.name = 'Pulse';
           card.variables = { icon: 'pulse' };
           x.splice(i + 1, 0, card);
           done = true; view = vi;
@@ -54,7 +54,7 @@ const withPulse = (cfg) => {
     }
     Object.keys(x).forEach((k) => walk(x[k], vi));
   })(c.views, null);
-  c.views.forEach((v, i) => { if (view === null && JSON.stringify(v).includes('casora_pulse')) view = v.path || i; });
+  c.views.forEach((v, i) => { if (view === null && JSON.stringify(v).includes('hestara_pulse')) view = v.path || i; });
   return { config: c, view };
 };
 const c = await ws();
@@ -136,7 +136,7 @@ const inject = (pg, kind) => pg.evaluate((sc) => {
 }, scenario(kind));
 
 const TILE = () => {
-  const b = window.__pierce('button-card').find((x) => [].concat((x._config || {}).template || []).includes('casora_pulse')
+  const b = window.__pierce('button-card').find((x) => [].concat((x._config || {}).template || []).includes('hestara_pulse')
     && x.getBoundingClientRect().width > 20);
   if (!b) return null;
   b.scrollIntoView({ block: 'center' });
@@ -144,7 +144,7 @@ const TILE = () => {
   const st = sr.querySelector('#state'), cell = sr.querySelector('#img-cell');
   return { x: r.x + r.width / 2, y: r.y + r.height / 2, box: { l: r.left, t: r.top, w: r.width, h: r.height },
     state: st ? st.textContent.trim() : '', icon: cell ? getComputedStyle(cell).backgroundColor : null,
-    active: getComputedStyle(sr.querySelector('ha-card')).getPropertyValue('--casora-active-overlay-opacity').trim() === '1' };
+    active: getComputedStyle(sr.querySelector('ha-card')).getPropertyValue('--hestara-active-overlay-opacity').trim() === '1' };
 };
 const red = (c) => { const m = /(\d+),\s*(\d+),\s*(\d+)/.exec(c || ''); return !!m && +m[1] > 150 && +m[1] > +m[2] + 50; };
 const green = (c) => { const m = /(\d+),\s*(\d+),\s*(\d+)/.exec(c || ''); return !!m && +m[2] > +m[1] && +m[2] > +m[3]; };
@@ -156,7 +156,7 @@ const VIEWS = [
   ['Handy dunkel', { width: 393, height: 852, mobile: true, safari: true, scale: 2, dark: true }, 'qa-pulse-mobile', M.view, true],
 ];
 for (const [tag, o, url, view, mobile] of VIEWS) {
-  const { page } = await open({ ...o, theme: 'Casora' });
+  const { page } = await open({ ...o, theme: 'Hestara' });
   await dashboard(page, url + '/' + view, 3);
   const file = (n) => BILDER + '/' + tag.toLowerCase().replace(/\s+/g, '-') + '-' + n + '.png';
   const tileShot = async (n) => {
@@ -185,7 +185,7 @@ for (const [tag, o, url, view, mobile] of VIEWS) {
   if (BILDER && !mobile) await page.screenshot({ path: file('dashboard') });
 
   // Popup öffnen (unter Last bis zu 4 Mal, wie r81).
-  const offen = () => page.evaluate(() => !!(window.casoraPopup && window.casoraPopup.surface)).catch(() => false);
+  const offen = () => page.evaluate(() => !!(window.hestaraPopup && window.hestaraPopup.surface)).catch(() => false);
   for (let t = 0; t < 4 && !(await offen()); t++) {
     const at = (await page.evaluate(TILE)) || m;
     if (mobile) await page.touchscreen.tap(at.x, at.y); else await page.mouse.click(at.x, at.y);
@@ -202,7 +202,7 @@ for (const [tag, o, url, view, mobile] of VIEWS) {
     const row = (re) => rows.find((r) => re.test(r.textContent));
     const more = window.__pierce('.hui-more')[0];
     const mhd = more && more.querySelector('.hui-mhd'), mct = more && more.querySelector('.hui-mct'), mlb = more && more.querySelector('.hui-mlb');
-    const link = window.__pierce('[data-casora-go="/pulse"]')[0];
+    const link = window.__pierce('[data-hestara-go="/pulse"]')[0];
     const bar = window.__pierce('.pls-bar span').length;
     const stageEl = window.__pierce('.hui-dl-c, .hui-stage').find((n) => n.getBoundingClientRect().height > 0);
     const stageTxt = stageEl ? stageEl.textContent.replace(/\s+/g, ' ').trim() : '';
@@ -281,7 +281,7 @@ for (const [tag, o, url, view, mobile] of VIEWS) {
     });
     const at = await page.evaluate(() => {
       const row = window.__pierce('.hui-srow').find((r) => /Fenster Atelier/.test(r.textContent));
-      const act = row && [...row.querySelectorAll('[data-casora-arm]')].find((n) => /Batterie gewechselt/.test(n.getAttribute('aria-label') || ''));
+      const act = row && [...row.querySelectorAll('[data-hestara-arm]')].find((n) => /Batterie gewechselt/.test(n.getAttribute('aria-label') || ''));
       if (!act) return null;
       act.scrollIntoView({ block: 'center' });
       const q = act.getBoundingClientRect(), ab = act.querySelector('.hui-ab'), b = { width: ab.offsetWidth, height: ab.offsetHeight };

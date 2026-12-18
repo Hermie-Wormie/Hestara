@@ -1,4 +1,4 @@
-"""Assist shows the matching Casora popup: what a request resolves to (assist_show.resolve), without a running HA.
+"""Assist shows the matching Hestara popup: what a request resolves to (assist_show.resolve), without a running HA.
 
   uv run --python 3.14 --with homeassistant python dev/unit/assist_show_test.py
 
@@ -15,7 +15,7 @@ import sys
 ROOT = os.path.dirname(os.path.dirname(os.path.dirname(os.path.abspath(__file__))))
 sys.path.insert(0, ROOT)
 
-from custom_components.casora import assist_show as A  # noqa: E402
+from custom_components.hestara import assist_show as A  # noqa: E402
 
 FAILS: list[str] = []
 
@@ -118,24 +118,24 @@ def main() -> int:
     f = [{"entity_id": "sensor.f", "domain": "sensor", "device_class": "temperature", "state": "70", "unit": "°F", "area_id": "wz", "name": "F"}]
     check(A.room_temps({"areas": SNAP["areas"], "entities": f})["wz"]["value"] == 70, "°F reads like a room")
 
-    # Review: Casora's "Who sees this?" also limits what Assist tells; a satellite (no user) gets no limited entity.
+    # Review: Hestara's "Who sees this?" also limits what Assist tells; a satellite (no user) gets no limited entity.
     users = {"lock.tuer": {"u1"}}
     check(A.sees("lock.tuer", "u1", users) and not A.sees("lock.tuer", "u2", users), "who sees this")
     check(not A.sees("lock.tuer", None, users) and A.sees("light.a", None, users), "no user: unlimited only")
 
-    # Review: the sentences follow the Studio switch (and the Assist button) of Casora's dashboards.
+    # Review: the sentences follow the Studio switch (and the Assist button) of Hestara's dashboards.
     def dash(v, eu=None):
         var = dict(v)
         if eu:
-            var["casora_entity_users"] = eu
-        return {"views": [{"cards": [{"type": "custom:button-card", "template": "casora_room", "variables": var}]}]}
-    check(A.dashboards_state([dash({})])[0] is True, "a Casora dashboard: on by default")
+            var["hestara_entity_users"] = eu
+        return {"views": [{"cards": [{"type": "custom:button-card", "template": "hestara_room", "variables": var}]}]}
+    check(A.dashboards_state([dash({})])[0] is True, "a Hestara dashboard: on by default")
     check(A.dashboards_state([dash({"assist_popups": False})])[0] is False, "switch off")
     check(A.dashboards_state([dash({"show_assist": False})])[0] is False, "no Assist button")
     check(A.dashboards_state([dash({"assist_popups": False}), dash({})])[0] is True, "one dashboard on is enough")
-    check(A.dashboards_state([{"views": [{"cards": [{"type": "entities"}]}]}])[0] is False, "no Casora dashboard: off")
-    phone = {"views": [{"cards": [{"template": "casora_mobile_bg"}, {"type": "vertical-stack", "cards": [
-        {"template": "casora_mobile_weather", "variables": {"assist_popups": False}}]}]}]}
+    check(A.dashboards_state([{"views": [{"cards": [{"type": "entities"}]}]}])[0] is False, "no Hestara dashboard: off")
+    phone = {"views": [{"cards": [{"template": "hestara_mobile_bg"}, {"type": "vertical-stack", "cards": [
+        {"template": "hestara_mobile_weather", "variables": {"assist_popups": False}}]}]}]}
     check(A.dashboards_state([phone])[0] is False, "phone title card switch")
     _w, u = A.dashboards_state([dash({}, {"lock.tuer": ["u1", "u2"]}), dash({}, {"lock.tuer": ["u1"], "cam": []})])
     check(u == {"lock.tuer": {"u1"}}, f"user lists of several dashboards {u}")

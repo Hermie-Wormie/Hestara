@@ -21,7 +21,7 @@ sys.path.insert(0, ROOT)
 
 import asyncio  # noqa: E402
 
-from custom_components.casora.settings import read_umzug_phones, ws_backup  # noqa: E402
+from custom_components.hestara.settings import read_umzug_phones, ws_backup  # noqa: E402
 
 fails = []
 
@@ -92,13 +92,13 @@ def handler(hass, conn, msg):
     return run()
 
 with tempfile.TemporaryDirectory() as root:
-    msg = {"id": 1, "type": "casora/backup/dashboard", "name": "Hemma Neu", "data": {"url_path": "x", "config": {"views": []}}}
+    msg = {"id": 1, "type": "hestara/backup/dashboard", "name": "Hemma Neu", "data": {"url_path": "x", "config": {"views": []}}}
     conn = FakeConn()
     asyncio.run(handler(FakeHass(root), conn, dict(msg)))
     check("Sicherung geschrieben " + repr(conn.out), conn.out and conn.out[0][0] == "result"
           and os.path.exists(os.path.join(root, conn.out[0][1]["path"])))
 with tempfile.TemporaryDirectory() as root:
-    open(os.path.join(root, "casora_sicherungen"), "w").close()  # Datei statt Ordner: nicht beschreibbar
+    open(os.path.join(root, "hestara_sicherungen"), "w").close()  # Datei statt Ordner: nicht beschreibbar
     conn = FakeConn()
     asyncio.run(handler(FakeHass(root), conn, dict(msg)))
     check("nicht beschreibbar: backup_failed " + repr(conn.out), conn.out and conn.out[0][:2] == ("error", "backup_failed"))

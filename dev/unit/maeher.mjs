@@ -7,11 +7,11 @@ import assert from 'node:assert/strict';
 
 globalThis.window = globalThis;
 globalThis.document = { querySelector: () => null };
-const src = (p) => fs.readFileSync(new URL('../../custom_components/casora/scripts/local/' + p, import.meta.url), 'utf8');
+const src = (p) => fs.readFileSync(new URL('../../custom_components/hestara/scripts/local/' + p, import.meta.url), 'utf8');
 new Function(src('00-finder.js'))();
 new Function(src('16-maeher.js'))();
-const M = window._casoraMower;
-assert.ok(M && window.casoraDevice, 'Module geladen');
+const M = window._hestaraMower;
+assert.ok(M && window.hestaraDevice, 'Module geladen');
 
 // Gerät wie Gardena: Mäher mit Attributen, daneben Sensoren und Tasten (krumme IDs, Gerätename erfunden).
 const devices = { d_m: { id: 'd_m', name: 'Gartenzwerg', manufacturer: 'Gardena' } };
@@ -85,7 +85,7 @@ assert.equal(s.label, 'Nicht verfügbar');
 assert.equal(M.errorText(null), null); assert.equal(M.errorText('NO_MESSAGE'), null);
 
 // Popup: Tasten Zur Station · Mähen · Parken, Status-Zeilen
-window._casoraUI = {
+window._hestaraUI = {
   esc: (t) => String(t), tokens: { ink: '#fff', ink3: '#aaa', font: 'x' },
   hero: (o) => '<hero>' + o.value + '|' + (o.sub || '') + '</hero>',
   group: (rows, label) => '<group ' + label + '>' + rows.map((r) => r.label + '=' + (r.value || '')).join(';') + '</group>',
@@ -127,9 +127,9 @@ assert.equal(ses[1].end, t0 + 6 * H);
 assert.equal(M.total(ses), '3 Std. · 3 Fahrten');
 assert.equal(M.total([]), null);
 assert.equal(M.dur(25 * 60000), '25 Min.'); assert.equal(M.dur(90 * 60000), '1 Std. 30 Min.');
-window._casoraUI.label = (t) => '<div>' + t + '</div>';
-window._casoraUI.row = { out: (o) => Object.assign({}, o, { out: true }) };
-window._casoraUI.group = (rows) => rows.map((r) => '<row ' + r.label + (r.out ? ' go=' + r.url : '') + '>').join('');
+window._hestaraUI.label = (t) => '<div>' + t + '</div>';
+window._hestaraUI.row = { out: (o) => Object.assign({}, o, { out: true }) };
+window._hestaraUI.group = (rows) => rows.map((r) => '<row ' + r.label + (r.out ? ' go=' + r.url : '') + '>').join('');
 const hh = M.sec('hist', c, states, Object.assign({}, hass, { callApi: () => new Promise(() => {}) }), null);
 // „Ganzer Verlauf ↗“ is a row (blueprint rule 6) that goes to HA's history.
 assert.ok(/Wird geladen/.test(hh) && /<row Ganzer Verlauf go=\/history\?entity_id=lawn_mower\.gartenzwerg_lawn_mower&start_date=/.test(hh), hh);

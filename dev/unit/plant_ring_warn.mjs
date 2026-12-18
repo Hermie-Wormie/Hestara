@@ -5,8 +5,8 @@
 import fs from 'node:fs';
 import assert from 'node:assert/strict';
 
-const T = JSON.parse(fs.readFileSync(new URL('../../dashboards/casora/button_card_templates.json', import.meta.url), 'utf8'));
-const src = T.casora_popup_plant.tap_action.casora_popup.content;
+const T = JSON.parse(fs.readFileSync(new URL('../../dashboards/hestara/button_card_templates.json', import.meta.url), 'utf8'));
+const src = T.hestara_popup_plant.tap_action.hestara_popup.content;
 const cut = (from, to) => {
   const a = src.indexOf(from);
   assert.ok(a > 0, 'found: ' + from);
@@ -43,7 +43,7 @@ assert.equal(ok.ring, undefined, 'healthy: the usual ring');
 // A reading that is no percentage keeps the chart plate (no ring at all), also with a problem.
 assert.equal(call('problem', { problems: [{ sensor_type: 'moisture', status: 'high' }] }, 1200, 'µS/cm').ring, undefined);
 
-// The dial takes the ring's colour (casora-core.js, S6).
-const core = fs.readFileSync(new URL('../../custom_components/casora/scripts/casora-core.js', import.meta.url), 'utf8');
+// The dial takes the ring's colour (hestara-core.js, S6).
+const core = fs.readFileSync(new URL('../../custom_components/hestara/scripts/hestara-core.js', import.meta.url), 'utf8');
 assert.ok(core.includes('if (r6.color) ring.col = r6.color;'), 'S6 ring colour');
 console.log('ok plant_ring_warn');

@@ -1,6 +1,6 @@
 // @zustand: arbeit
 // @parallel: ui
-// @deckt: custom_components/casora/scripts/layout-offsets.js#initHeader,custom_components/casora/scripts/layout-offsets.js#heroPass,custom_components/casora/scripts/layout-offsets.js#heroSignature,custom_components/casora/scripts/layout-offsets.js#heroWatched,custom_components/casora/scripts/layout-offsets.js#setupHeaderObservers
+// @deckt: custom_components/hestara/scripts/layout-offsets.js#initHeader,custom_components/hestara/scripts/layout-offsets.js#heroPass,custom_components/hestara/scripts/layout-offsets.js#heroSignature,custom_components/hestara/scripts/layout-offsets.js#heroWatched,custom_components/hestara/scripts/layout-offsets.js#setupHeaderObservers
 // Measured on the test house (diagnosis of a stutter after a tab change): the Hero centering started a retry
 // series (every 250 ms, up to 20 runs) after the load and after every tab change, and a second one beside it
 // when a load pass or a turn came in. One tab change plus the load gave 39 runs and 354 ms of forced reflow.
@@ -8,14 +8,14 @@
 // a tile row that appears after a quiet second still gets the Hero fitted (the series waits for it, up to its cap).
 // Counted, not timed: every Hero calculation reads the box of the badge container about three times (its own
 // read and two visibility checks), so the limits are in reads: about 8 calculations pass, 22 or more do not.
-import { open, casoraDashboard, dashboard, check, need, finish } from './lib.mjs';
+import { open, hestaraDashboard, dashboard, check, need, finish } from './lib.mjs';
 
-const d = await casoraDashboard((x) => /casora_room/.test(JSON.stringify(x.config.views || [])));
-await need('Casora dashboard with room card', d, null);
+const d = await hestaraDashboard((x) => /hestara_room/.test(JSON.stringify(x.config.views || [])));
+await need('Hestara dashboard with room card', d, null);
 const views = (d.config.views || []).map((v, i) => v.path || String(i));
 await need('dashboard with two views', views.length >= 2, views);
 
-const { page, context } = await open({ width: 1440, height: 900, theme: 'Casora' });
+const { page, context } = await open({ width: 1440, height: 900, theme: 'Hestara' });
 await context.addInitScript(() => {
   let n = 0; window.__qaHero = () => n;
   const g = Element.prototype.getBoundingClientRect;
@@ -59,7 +59,7 @@ await check(`two location changes during a running series: at most 30 container 
 // gets fitted for it. The row is hidden from the script (its scroll mode reads as unknown) for 2.5 s, then shown.
 const settled2 = await heroTop();
 const mask = (on) => page.evaluate((m) => {
-  for (const row of window.__pierce('casora-smart-row')) {
+  for (const row of window.__pierce('hestara-smart-row')) {
     if (!row.__qaMask) {
       let real = row._scrollMode;
       row.__qaMask = { on: false };

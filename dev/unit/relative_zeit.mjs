@@ -3,16 +3,16 @@
 //   node dev/unit/relative_zeit.mjs
 import fs from 'node:fs';
 import assert from 'node:assert/strict';
-const read = (p) => fs.readFileSync(new URL('../../custom_components/casora/scripts/' + p, import.meta.url), 'utf8');
+const read = (p) => fs.readFileSync(new URL('../../custom_components/hestara/scripts/' + p, import.meta.url), 'utf8');
 const NOW = new Date(2026, 9, 6, 21, 0, 0).getTime();   // heute 21:00 Ortszeit
 const RealDate = Date;
 class FakeDate extends RealDate { constructor(...a) { super(...(a.length ? a : [NOW])); } static now() { return NOW; } static parse(x) { return RealDate.parse(x); } }
 const H = 3600000;
-// The modules' minute counts go through window.casoraAgoMin (casora-core.js); without it they round as before.
+// The modules' minute counts go through window.hestaraAgoMin (hestara-core.js); without it they round as before.
 globalThis.window = globalThis.window || {};
 const pick = (src, re) => { const m = src.match(re); assert.ok(m, String(re)); return m[0]; };
 
-const core = new Function('Date', pick(read('casora-core.js'), /  function ago\(ms\) \{[\s\S]*?\n  \}\n/) + ' return ago;')(FakeDate);
+const core = new Function('Date', pick(read('hestara-core.js'), /  function ago\(ms\) \{[\s\S]*?\n  \}\n/) + ' return ago;')(FakeDate);
 assert.equal(core(NOW - 36 * H), 'gestern', 'Statusmeldung: gestern 9 Uhr → gestern (D13, 1.2: klein wie mitten im Satz)');
 assert.equal(core(NOW - 5 * H), 'vor 5 Std.');
 assert.equal(core(NOW - 60 * H), 'vor 2 Tagen', 'vorgestern 9 Uhr → vor 2 Tagen');
@@ -31,18 +31,18 @@ assert.equal(since(new RealDate(NOW - 36 * H).toISOString()), '1 Tag', 'Dauer 36
 assert.equal(since(new RealDate(NOW - 5 * H).toISOString()), '5 Std.');
 console.log('ok relative_zeit');
 
-// Alle übrigen „vor X T.“/„vor X Tagen“ der Module rechnen über window.casoraDaysAgo (Kalendertage).
+// Alle übrigen „vor X T.“/„vor X Tagen“ der Module rechnen über window.hestaraDaysAgo (Kalendertage).
 {
-  const core = read('casora-core.js');
-  const def = pick(core, /  window\.casoraDaysAgo = function \(m\) \{[\s\S]*?\n  \};/);
+  const core = read('hestara-core.js');
+  const def = pick(core, /  window\.hestaraDaysAgo = function \(m\) \{[\s\S]*?\n  \};/);
   const w = {};
   new Function('window', 'Date', def)(w, FakeDate);
-  assert.equal(w.casoraDaysAgo(36 * 60), 1, '36 Std. → 1 Tag (gestern)');
-  assert.equal(w.casoraDaysAgo(24 * 60), 1);
-  assert.equal(w.casoraDaysAgo(60 * 60), 2, '60 Std. (vorgestern 9 Uhr) → 2');
+  assert.equal(w.hestaraDaysAgo(36 * 60), 1, '36 Std. → 1 Tag (gestern)');
+  assert.equal(w.hestaraDaysAgo(24 * 60), 1);
+  assert.equal(w.hestaraDaysAgo(60 * 60), 2, '60 Std. (vorgestern 9 Uhr) → 2');
   for (const f of ['04-navigation.js', '02-devices.js', '03-popups.js', '05-standard-medien.js', '08-weich-szenen.js', '08-weich-kompakt.js']) {
     const s = read('local/' + f);
-    assert.ok(!/[^:] Math\.round\(m \/ 1440\)/.test(s.replace(/window\.casoraDaysAgo \? window\.casoraDaysAgo\(m\) : Math\.round\(m \/ 1440\)/g, '')), f + ': noch 24-h-Rundung');
+    assert.ok(!/[^:] Math\.round\(m \/ 1440\)/.test(s.replace(/window\.hestaraDaysAgo \? window\.hestaraDaysAgo\(m\) : Math\.round\(m \/ 1440\)/g, '')), f + ': noch 24-h-Rundung');
   }
 }
 console.log('ok tage_ueberall');

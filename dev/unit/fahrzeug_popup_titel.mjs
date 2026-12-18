@@ -4,13 +4,13 @@
 import fs from 'node:fs';
 import assert from 'node:assert/strict';
 
-const T = JSON.parse(fs.readFileSync(new URL('../../dashboards/casora/button_card_templates.json', import.meta.url), 'utf8'));
+const T = JSON.parse(fs.readFileSync(new URL('../../dashboards/hestara/button_card_templates.json', import.meta.url), 'utf8'));
 const pops = [];
 (function walk(o) {
   if (!o || typeof o !== 'object') return;
-  if (o.casora_popup && typeof o.casora_popup.title === 'string') pops.push(o.casora_popup.title);
+  if (o.hestara_popup && typeof o.hestara_popup.title === 'string') pops.push(o.hestara_popup.title);
   Object.values(o).forEach(walk);
-})(T.casora_popup_car);
+})(T.hestara_popup_car);
 assert.ok(pops.length >= 1, 'Titel-Ausdruck nicht gefunden');
 
 const run = (code, { entity, variables = {}, hass }) => {

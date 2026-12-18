@@ -1,4 +1,4 @@
-// @deckt: custom_components/casora/scripts/local/00-finder.js#casoraLaundryFind, custom_components/casora/scripts/local/02-devices.js#_casoraLaundry
+// @deckt: custom_components/hestara/scripts/local/00-finder.js#hestaraLaundryFind, custom_components/hestara/scripts/local/02-devices.js#_hestaraLaundry
 // Washer/dryer popup content (owner 04.11.2026: „Die Popups sind langweilig, da fehlt Inhalt! Wann Wartung etc.“).
 // Roles by translation_key, never by names:
 //   WashData   maintenance_due (binary, due_tasks), profile_cycle_count (per programme: count, Ø length, Ø kWh),
@@ -12,8 +12,8 @@
 import fs from 'node:fs';
 import assert from 'node:assert/strict';
 
-const src = fs.readFileSync(new URL('../../custom_components/casora/scripts/local/02-devices.js', import.meta.url), 'utf8');
-const finder = fs.readFileSync(new URL('../../custom_components/casora/scripts/local/00-finder.js', import.meta.url), 'utf8');
+const src = fs.readFileSync(new URL('../../custom_components/hestara/scripts/local/02-devices.js', import.meta.url), 'utf8');
+const finder = fs.readFileSync(new URL('../../custom_components/hestara/scripts/local/00-finder.js', import.meta.url), 'utf8');
 globalThis.window = globalThis;
 globalThis.document = { querySelector: () => null, addEventListener() {}, head: { appendChild() {} }, createElement: () => ({ style: {} }) };
 globalThis.addEventListener = () => {};
@@ -24,15 +24,15 @@ const block = (start, from = src) => {
   assert.ok(a > 0 && b > a, 'block found: ' + start);
   new Function(from.slice(a, b + 6))();
 };
-block('(function () {\n  if (window.casoraLaundryFind) return;', finder);
-block('(function () {\n  if (window._casoraLaundry) return;');
-const LF = window.casoraLaundryFind;
-const L = window._casoraLaundry;
+block('(function () {\n  if (window.hestaraLaundryFind) return;', finder);
+block('(function () {\n  if (window._hestaraLaundry) return;');
+const LF = window.hestaraLaundryFind;
+const L = window._hestaraLaundry;
 
 // UI stub: groups as JSON, so the rows can be read back.
 const groups = (html) => [...String(html).replace(/<span class="hw-done"[^>]*>Erledigt<\/span>/g, 'ERLEDIGT')
   .matchAll(/<G>(.*?)<\/G>/g)].map((m) => JSON.parse(m[1]));
-window._casoraUI = {
+window._hestaraUI = {
   group: (rows, title) => '<G>' + JSON.stringify({ title: title || null, rows }) + '</G>',
   row: { toggle: (o) => o },
   esc: (t) => String(t),
@@ -186,7 +186,7 @@ assert.equal(st['Verbrauch insgesamt'].value, '41,5 kWh');
 assert.ok(st['Dieser Monat'], 'this month');
 
 // 9. Running (Soft/v3): the cycle's power now and its projected energy (WashData progress attributes).
-window._casoraHH = { on: () => true };
+window._hestaraHH = { on: () => true };
 const RS = { ...S, 'sensor.w1': { state: 'running', attributes: { current_program_guess: 'detecting...' }, last_changed: new Date().toISOString() },
   'sensor.w2': { state: '58', attributes: { unit_of_measurement: '%', projected_energy_kwh: 0.88, projected_cost: 0.31 } },
   'sensor.w10': { state: '160', attributes: { unit_of_measurement: 'W', device_class: 'power' } } };
@@ -199,6 +199,6 @@ assert.ok(/^Voraussichtlich · 0,31/.test(run['Verbrauch'].sub), run['Verbrauch'
 g = groups(L.inner('det', c, RS));
 const fix = g[0].rows.find((r) => r.label === 'Programm festlegen');
 assert.ok(fix && fix.sub === 'Programm nicht erkannt' && fix.page === 'laundry-prog|sensor.w1', JSON.stringify(g[0].rows));
-delete window._casoraHH;
+delete window._hestaraHH;
 
 console.log('ok laundry_content');

@@ -1,6 +1,6 @@
 // @zustand: arbeit
-// @deckt: custom_components/casora/scripts/local/16-maeher.js#COLOR,STATE,ACTIVITY,ERRORS,M.errorText,M.find,M.status,M.active,M.color,M.tileState
-// Community-Karte Mähroboter (1.5) am erfundenen Gardena-artigen „Testmäher“ (dev/casora_mock/maeher.py):
+// @deckt: custom_components/hestara/scripts/local/16-maeher.js#COLOR,STATE,ACTIVITY,ERRORS,M.errorText,M.find,M.status,M.active,M.color,M.tileState
+// Community-Karte Mähroboter (1.5) am erfundenen Gardena-artigen „Testmäher“ (dev/hestara_mock/maeher.py):
 //   1. Kachel: Zustand „Parkt bis zum nächsten Zeitplan“, ruhig; Popup mit Akku, Tasten Zur Station (aus) ·
 //      Mähen · Parken, Status Akku/Verbindung/Betriebsstunden.
 //   2. „Mähen“ im Popup → echter Dienst lawn_mower.start_mowing → Kachel „Mäht · 100 %“, hinterlegt.
@@ -9,23 +9,23 @@
 // Popup v3 (richtlinien §4.8, §8): the keys are moons around the battery dial (by name, any order), the status
 // keeps the battery; connection and operating hours are readings and left the popup on purpose (§8 clean).
 // MAEHER_BILDER=<ordner>: Bilder Desktop/Handy, hell/dunkel ablegen.
-import { open, casoraDashboard, dashboard, check, need, finish, atFinish, stable, fakeStates, call } from './lib.mjs';
+import { open, hestaraDashboard, dashboard, check, need, finish, atFinish, stable, fakeStates, call } from './lib.mjs';
 import { tokens } from '../ws.mjs';
 
 const ID = 'lawn_mower.testmaeher_lawn_mower';
-const dash = await casoraDashboard();
-await need('ein Casora-Dashboard', dash);
+const dash = await hestaraDashboard();
+await need('ein Hestara-Dashboard', dash);
 const OUT = process.env.MAEHER_BILDER;
 
 const run = async (view, dark, first) => {
-  const { page } = await open(Object.assign({ theme: 'Casora', dark }, view));
+  const { page } = await open(Object.assign({ theme: 'Hestara', dark }, view));
   await dashboard(page, dash.url, 3);
   await need('Testmäher im Testhaus (Mock)', await page.evaluate((id) => !!document.querySelector('home-assistant').hass.states[id], ID));
   // Kachel im Browser erzeugen (nicht gespeichert) und hass weiterreichen, solange sie lebt.
   await page.evaluate(async (id) => {
     const ha = document.querySelector('home-assistant');
     const h = await window.loadCardHelpers();
-    const el = h.createCardElement({ type: 'custom:button-card', template: 'casora_lawn_mower', entity: id, name: 'Mähroboter' });
+    const el = h.createCardElement({ type: 'custom:button-card', template: 'hestara_lawn_mower', entity: id, name: 'Mähroboter' });
     el.classList.add('qa-r263');
     el.hass = ha.hass;
     const phone = window.innerWidth < 600;
@@ -38,14 +38,14 @@ const run = async (view, dark, first) => {
     const c = el && el.shadowRoot && el.shadowRoot.querySelector('ha-card');
     if (!c) return null;
     const st = el.shadowRoot.querySelector('#state');
-    return { state: st ? st.textContent.trim() : '', active: getComputedStyle(c).getPropertyValue('--casora-active-overlay-opacity').trim() === '1' };
+    return { state: st ? st.textContent.trim() : '', active: getComputedStyle(c).getPropertyValue('--hestara-active-overlay-opacity').trim() === '1' };
   }, null, { max: 8000, quiet: 800 });
   const openPop = async () => {
     const at = await page.evaluate(() => { const r = document.querySelector('home-assistant').shadowRoot.querySelector('.qa-r263').getBoundingClientRect();
       return { x: r.x + r.width * 0.7, y: r.y + r.height * 0.75 }; });
     await page.mouse.click(at.x, at.y);
     return stable(page, () => {
-      const pop = window.__pierce('casora-popup').find((p) => p.hasAttribute('open'));
+      const pop = window.__pierce('hestara-popup').find((p) => p.hasAttribute('open'));
       if (!pop) return null;
       // Sichtbarer Text durch alle Shadow-DOMs, ohne Stylesheets.
       const parts = [];
@@ -57,14 +57,14 @@ const run = async (view, dark, first) => {
       });
       walk(pop.shadowRoot);
       const txt = parts.join(' ').replace(/\s+/g, ' ');
-      const btns = window.__pierce('.hm-b, .hh-pill, .hui-act-p', pop.shadowRoot).map((b) => ({ on: !b.classList.contains('dis'), svc: b.getAttribute('data-casora-svc') || '' }));
+      const btns = window.__pierce('.hm-b, .hh-pill, .hui-act-p', pop.shadowRoot).map((b) => ({ on: !b.classList.contains('dis'), svc: b.getAttribute('data-hestara-svc') || '' }));
       const moons = window.__pierce('.hui-moon', pop.shadowRoot).filter((b) => b.getBoundingClientRect().width > 0)
-        .map((b) => ({ name: b.getAttribute('aria-label') || b.textContent.trim(), on: !!b.getAttribute('data-casora-svc'), svc: b.getAttribute('data-casora-svc') || '' }));
+        .map((b) => ({ name: b.getAttribute('aria-label') || b.textContent.trim(), on: !!b.getAttribute('data-hestara-svc'), svc: b.getAttribute('data-hestara-svc') || '' }));
       return { txt: txt.slice(0, 900), btns, moons };
     }, null, { max: 10000, quiet: 1000 });
   };
   const close = async () => {
-    await page.evaluate(() => window.__pierce('casora-popup').forEach((p) => p.hasAttribute('open') && p.close()));
+    await page.evaluate(() => window.__pierce('hestara-popup').forEach((p) => p.hasAttribute('open') && p.close()));
     await page.waitForTimeout(600);
   };
   const tag = (view.mobile ? 'Handy' : 'Desktop') + (dark ? ' dunkel' : ' hell');
@@ -85,9 +85,9 @@ const run = async (view, dark, first) => {
     await check(tag + ': Tasten Zur Station (aus) · Mähen · Parken', p && p.btns.length === 3 && !p.btns[0].on && p.btns[1].on
       && /start_mowing/.test(p.btns[1].svc) && p.btns[2].on && /park_until_further_notice/.test(p.btns[2].svc), p && p.btns);
   }
-  // Verlauf (7 Tage) aus HAs Verlauf: der Testmäher hat Fahrten der letzten Tage (dev/casora_mock/maeher.py).
+  // Verlauf (7 Tage) aus HAs Verlauf: der Testmäher hat Fahrten der letzten Tage (dev/hestara_mock/maeher.py).
   const hv = await stable(page, () => {
-    const pop = window.__pierce('casora-popup').find((x) => x.hasAttribute('open'));
+    const pop = window.__pierce('hestara-popup').find((x) => x.hasAttribute('open'));
     const parts = [];
     const walk = (n) => n.childNodes.forEach((c) => {
       if (c.nodeType === 3) { if (c.parentNode && c.parentNode.nodeName !== 'STYLE') parts.push(c.textContent); return; }
@@ -104,8 +104,8 @@ const run = async (view, dark, first) => {
   if (first) {
     // Echter Dienst über die Taste im Popup.
     await page.evaluate(() => {
-      const pop = window.__pierce('casora-popup').find((x) => x.hasAttribute('open'));
-      (window.__pierce('.hui-moon[data-casora-svc*="start_mowing"]', pop.shadowRoot)[0] || window.__pierce('.hm-b.lg, .hh-pill.pri, .hui-act-p.pri', pop.shadowRoot)[0]).click();
+      const pop = window.__pierce('hestara-popup').find((x) => x.hasAttribute('open'));
+      (window.__pierce('.hui-moon[data-hestara-svc*="start_mowing"]', pop.shadowRoot)[0] || window.__pierce('.hm-b.lg, .hh-pill.pri, .hui-act-p.pri', pop.shadowRoot)[0]).click();
     });
     await page.waitForTimeout(1500);
     const st = await page.evaluate((id) => document.querySelector('home-assistant').hass.states[id].state, ID);
@@ -117,8 +117,8 @@ const run = async (view, dark, first) => {
     const ring = await page.evaluate(() => { const el = document.querySelector('home-assistant').shadowRoot.querySelector('.qa-r263');
       const c = el.shadowRoot.querySelector('ha-card'), p = el.shadowRoot.querySelector('#progress');
       const r = p && p.getBoundingClientRect();
-      return { pct: getComputedStyle(c).getPropertyValue('--casora-progress-pct').trim(), shown: !!(r && r.width > 10),
-        pause: !!(p && p.querySelector('.casora-progress-glyph')) }; });
+      return { pct: getComputedStyle(c).getPropertyValue('--hestara-progress-pct').trim(), shown: !!(r && r.width > 10),
+        pause: !!(p && p.querySelector('.hestara-progress-glyph')) }; });
     await check(tag + ': Kreis oben rechts mit Akku 100 und Pause', ring.shown && Number(ring.pct) === 100 && ring.pause, ring);
     await shot('3-maeht');
     const at = await page.evaluate(() => { const el = document.querySelector('home-assistant').shadowRoot.querySelector('.qa-r263');

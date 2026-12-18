@@ -1,9 +1,9 @@
-// The Studio preview clock follows the Dashboard's casora_time rule for the time text. A time sensor with a
+// The Studio preview clock follows the Dashboard's hestara_time rule for the time text. A time sensor with a
 // usable value shows its own time (whatever the profile says); Automatic with no usable sensor.time shows the
 // device clock in the profile's zone; a chosen sensor that is gone shows nothing. Both rules run on the same
 // inputs here: the real template from button_card_templates.json, and the real preview through _roomMap.
 //   node dev/unit/studio_clock_sensor.mjs
-// @deckt: custom_components/casora/panel/casora-panel.js#_roomMap,studioTimeText,studioClockLine,_liveRelevant dashboards/casora/button_card_templates.json#casora_time custom_components/casora/scripts/casora-core.js#casoraClockText,casoraClockHtml
+// @deckt: custom_components/hestara/panel/hestara-panel.js#_roomMap,studioTimeText,studioClockLine,_liveRelevant dashboards/hestara/button_card_templates.json#hestara_time custom_components/hestara/scripts/hestara-core.js#hestaraClockText,hestaraClockHtml
 import fs from 'node:fs';
 import assert from 'node:assert/strict';
 import { loadPanel } from './lib/testhaus.mjs';
@@ -21,25 +21,25 @@ assert.equal(new Date().getTimezoneOffset(), 300);
 
 const read = (f) => fs.readFileSync(new URL('../../' + f, import.meta.url), 'utf8');
 
-// The Dashboard side: the real casora_time template, evaluated with the core clock helpers it calls.
+// The Dashboard side: the real hestara_time template, evaluated with the core clock helpers it calls.
 const dashWin = {};
 const dashRoot = { hass: null };
 const dashDocument = { querySelector: () => dashRoot };
 loadCoreClock(dashWin, dashDocument);
-const tpl = JSON.parse(read('dashboards/casora/button_card_templates.json')).casora_time;
+const tpl = JSON.parse(read('dashboards/hestara/button_card_templates.json')).hestara_time;
 const js = (s) => s.trim().replace(/^\[\[\[/, '').replace(/\]\]\]$/, '');
 const tplText = (states, variables) => new Function('window', 'states', 'hass', 'variables', js(tpl.name))(dashWin, states, {}, variables);
-// The text the Dashboard shows: the device clock comes as a casora-clock element, whose text is the time.
+// The text the Dashboard shows: the device clock comes as a hestara-clock element, whose text is the time.
 const dashboardText = (hass, states, variables) => {
   dashRoot.hass = hass;
   const out = tplText(states, variables);
-  const m = out.match(/^<casora-clock[^>]*>([^<]*)<\/casora-clock>$/);
+  const m = out.match(/^<hestara-clock[^>]*>([^<]*)<\/hestara-clock>$/);
   return m ? m[1] : out;
 };
 
 // The Studio side: the real preview, drawn through _roomMap (as studio_clock_preview.mjs does).
 const { P, I } = await loadPanel();
-loadSaverClock(globalThis);   // the Studio's clock is casora-time.js, waited for by _load
+loadSaverClock(globalThis);   // the Studio's clock is hestara-time.js, waited for by _load
 class Element {
   constructor() {
     this.style = { setProperty() {} };

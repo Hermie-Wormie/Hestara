@@ -1,5 +1,5 @@
 // A room without tiles shows the hint "Noch keine Geräte – im Studio hinzufügen" (Weich). The visibility sweep of
-// casora-smart-row hid the whole row 500 ms after every state change because no tile wrapper was visible, and the
+// hestara-smart-row hid the whole row 500 ms after every state change because no tile wrapper was visible, and the
 // next change showed it again: the hint flickered. Expected: a shown hint keeps the row visible; without a shown
 // hint (other designs) an empty row still collapses as before.
 //   node dev/unit/empty_room_hint_sweep.mjs
@@ -19,9 +19,9 @@ const sandbox = {
   setTimeout: (fn, ms) => { timers.push({ fn, ms }); return timers.length; }, clearTimeout() {},
   ResizeObserver: class { observe() {} disconnect() {} },
 };
-const src = fs.readFileSync(new URL('../../custom_components/casora/scripts/smart-row.js', import.meta.url), 'utf8');
+const src = fs.readFileSync(new URL('../../custom_components/hestara/scripts/smart-row.js', import.meta.url), 'utf8');
 new Function(...Object.keys(sandbox), src)(...Object.values(sandbox));
-assert.ok(RowClass, 'casora-smart-row defined');
+assert.ok(RowClass, 'hestara-smart-row defined');
 
 const mk = (hint) => {
   const row = Object.create(RowClass.prototype);

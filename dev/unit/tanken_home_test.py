@@ -24,7 +24,7 @@ sys.path.insert(0, os.path.join(ROOT, "dev", "unit", "lib"))
 
 from tanken_fake import ent, make  # noqa: E402
 
-from custom_components.casora import tanken  # noqa: E402
+from custom_components.hestara import tanken  # noqa: E402
 
 os.environ["TZ"] = "Europe/Berlin"
 time.tzset()
@@ -47,7 +47,7 @@ def attrs(name, lat, fuels, updated="2026-11-28T19:45:50.287171"):
             "currency": "EUR", "last_updated": updated}
 
 
-def reg_ent(eid, platform="casora", domain="sensor", unique_id=None, device_id=None, translation_key=None):
+def reg_ent(eid, platform="hestara", domain="sensor", unique_id=None, device_id=None, translation_key=None):
     return SimpleNamespace(entity_id=eid, platform=platform, domain=domain, unique_id=unique_id,
                            device_id=device_id, disabled_by=None, translation_key=translation_key)
 
@@ -123,10 +123,10 @@ def main() -> None:
     tk._store, tk._hstore = Store(), Store()
     asyncio.run(tk.async_load())
 
-    asyncio.run(tk.async_set({"type": "casora/tanken/set", "home_fuels": ["diesel", "e10"]}))
+    asyncio.run(tk.async_set({"type": "hestara/tanken/set", "home_fuels": ["diesel", "e10"]}))
     check("set stores the list in fixed order", tk.payload()["home_fuels"] == ["e10", "diesel"])
     check("set is saved", tk._store.saved and tk._store.saved[-1]["home_fuels"] == ["e10", "diesel"])
-    asyncio.run(tk.async_set({"type": "casora/tanken/set", "home_fuels": []}))
+    asyncio.run(tk.async_set({"type": "hestara/tanken/set", "home_fuels": []}))
     check("an empty list switches all off", tk.payload()["home_fuels"] == [])
     tk._store.data = {"home_fuels": ["e5"]}
     asyncio.run(tk.async_load())
@@ -157,7 +157,7 @@ def main() -> None:
                 tanken.make_station("Tank A", "B", 54.31, HOME_LNG, True, {"e10": 1.699})],
                 "at": 1000.0, "due": 0.0, "used": 1000.0}]
         tk.attach(lambda new: added.extend(new))
-        home = [s for s in added if s.unique_id == "casora_tanken_home_e10"]
+        home = [s for s in added if s.unique_id == "hestara_tanken_home_e10"]
         check(f"{label}: one Home sensor for E10", len(home) == 1)
         if home:
             s = home[0]
@@ -173,9 +173,9 @@ def main() -> None:
     tk, reg, added = backend(ents + CAR_ENTS, {**states}, {"home_fuels": ["e10"]}, reg_ents=[])
     tk.attach(lambda new: added.extend(new))
     uids = sorted(s.unique_id for s in added)
-    check("car E10 and Home E10 give two sensors", uids == ["casora_tanken_CAR1_e10", "casora_tanken_home_e10"])
-    car = next(s for s in added if s.unique_id == "casora_tanken_CAR1_e10")
-    home = next(s for s in added if s.unique_id == "casora_tanken_home_e10")
+    check("car E10 and Home E10 give two sensors", uids == ["hestara_tanken_CAR1_e10", "hestara_tanken_home_e10"])
+    car = next(s for s in added if s.unique_id == "hestara_tanken_CAR1_e10")
+    home = next(s for s in added if s.unique_id == "hestara_tanken_home_e10")
     car.update_data()
     home.update_data()
     check("the car sensor follows the car (origin car)", car._data.get("origin") == "car")
@@ -189,10 +189,10 @@ def main() -> None:
 
     # ── 4) Switch off removes the sensor; history of an unwanted key goes after the 14-day window ───────
     ents, states = fuel_prices_source()
-    reg_now = [reg_ent("sensor.casora_tanken_zuhause_e10", unique_id="casora_tanken_home_e10")]
+    reg_now = [reg_ent("sensor.hestara_tanken_zuhause_e10", unique_id="hestara_tanken_home_e10")]
     tk, reg, added = backend(ents, states, {"home_fuels": ["e10"]}, reg_ents=reg_now)
     tk.attach(lambda new: added.extend(new))
-    check("switched on: the Home sensor exists", "casora_tanken_home_e10" in tk.sensors)
+    check("switched on: the Home sensor exists", "hestara_tanken_home_e10" in tk.sensors)
 
     now = dt_util.utcnow()
     tk.hist["home_e10"] = {}
@@ -203,8 +203,8 @@ def main() -> None:
 
     tk.cfg["home_fuels"] = []
     tk.sync_entities()
-    check("switched off: the Home sensor is removed", "casora_tanken_home_e10" not in tk.sensors
-          and "sensor.casora_tanken_zuhause_e10" in reg.removed)
+    check("switched off: the Home sensor is removed", "hestara_tanken_home_e10" not in tk.sensors
+          and "sensor.hestara_tanken_zuhause_e10" in reg.removed)
     check("switched off: history older than the window is removed", len(tk.hist.get("home_e10", {})) == 1)
     check("unwanted history older than the window is dropped entirely", "home_diesel" not in tk.hist)
     check("unwanted history inside the window stays for a switch back on",
@@ -213,18 +213,18 @@ def main() -> None:
     tk.cfg["home_fuels"] = ["e10"]
     tk.sync_entities()
     check("switched on again: the curve continues from the kept history",
-          "casora_tanken_home_e10" in tk.sensors and len(tk.hist["home_e10"]) == 1)
+          "hestara_tanken_home_e10" in tk.sensors and len(tk.hist["home_e10"]) == 1)
 
     # ── 4b) Source gone: the Home sensor stays with source null and no price, so the tile can say "No fuel price source" ──
     tk, reg, added = backend([], {}, {"home_fuels": ["e10"]})
     tk.attach(lambda new: added.extend(new))
-    gone = [s for s in added if s.unique_id == "casora_tanken_home_e10"]
+    gone = [s for s in added if s.unique_id == "hestara_tanken_home_e10"]
     check("source gone: the Home sensor stays", len(gone) == 1)
     if gone:
         gone[0].update_data()
         check("source gone: the sensor says no source", gone[0].extra_state_attributes.get("source") is None)
         check("source gone: the sensor has no price", gone[0].native_value is None)
-    check("source gone: a car sensor is still not kept", not any(s.unique_id.startswith("casora_tanken_CAR") for s in added))
+    check("source gone: a car sensor is still not kept", not any(s.unique_id.startswith("hestara_tanken_CAR") for s in added))
 
     # ── 5) The key source fetches for a Home fuel type, though no car is connected ──────────────────────
     ents, states = fuel_prices_source()
@@ -243,7 +243,7 @@ def main() -> None:
     tk._busy, tk._last_test, tk._rnd = False, 0.0, random.Random(1)
     asyncio.run(tk.async_tick())
     check("tick asks Tankerkoenig around home for a Home fuel type", fetched == [(HOME_LAT, HOME_LNG)])
-    home = next(s for s in added if s.unique_id == "casora_tanken_home_e10")
+    home = next(s for s in added if s.unique_id == "hestara_tanken_home_e10")
     home.update_data()
     check("the Home sensor gets its price from that request", home.native_value == 1.649)
 

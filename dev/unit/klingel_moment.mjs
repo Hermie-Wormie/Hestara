@@ -1,4 +1,4 @@
-// @deckt: custom_components/casora/scripts/local/52-klingel-moment.js custom_components/casora/scripts/local/46-screensaver.js#S.wake
+// @deckt: custom_components/hestara/scripts/local/52-klingel-moment.js custom_components/hestara/scripts/local/46-screensaver.js#S.wake
 // Doorbell moment (52-klingel-moment.js) without HA: what counts as a ring (event time, binary off → on, never against
 // the device's clock), the decision (setting, hidden for the user, hidden page, typing, Studio, edit mode, extend while
 // open, debounce against the last ring), the camera on the doorbell's device (Reolink live camera before the snapshot
@@ -9,10 +9,10 @@ import fs from 'node:fs';
 import assert from 'node:assert/strict';
 
 globalThis.window = globalThis;
-const read = (p) => fs.readFileSync(new URL('../../custom_components/casora/' + p, import.meta.url), 'utf8');
+const read = (p) => fs.readFileSync(new URL('../../custom_components/hestara/' + p, import.meta.url), 'utf8');
 // Pure part only: without a document the module stops before it watches anything.
 new Function(read('scripts/local/52-klingel-moment.js'))();
-const M = window._casoraKlingelMoment;
+const M = window._hestaraKlingelMoment;
 assert.ok(M && typeof M.decide === 'function', 'module loaded');
 
 const NOW = Date.parse('2026-11-26T18:00:00Z'), sec = (ms) => ms / 1000;
@@ -64,7 +64,7 @@ assert.equal(d({ last: NOW - M.RING_MS - 1000 }), 'open', 'a ring right after th
 assert.ok(M.RING_MS >= 60000 && M.RING_MS <= 180000, 'ring window between one and three minutes');
 
 // ── camOf / bells ──
-const ent = (device_id, translation_key, extra) => Object.assign({ device_id, translation_key, platform: 'casora_mock' }, extra || {});
+const ent = (device_id, translation_key, extra) => Object.assign({ device_id, translation_key, platform: 'hestara_mock' }, extra || {});
 const hass = {
   entities: {
     'binary_sensor.testklingel_visitor': ent('dk', 'visitor'),
@@ -106,15 +106,15 @@ assert.equal(M.camOf(hass, 'event.side_ding'), null, 'a hidden camera does not c
 assert.equal(M.camOf(hass, 'binary_sensor.nope'), null);
 assert.equal(M.camOf(hass, 'event.ring_ding'), 'camera.ring_door_live_view', 'Ring: the live view, never the last recording');
 assert.equal(M.camOf(hass, 'event.ring_old_ding'), null, 'Ring with only the last recording: no live picture, no moment');
-// casoraIsDoorbell stands in for 00-finder.js.
-window.casoraIsDoorbell = (h, id) => id === 'binary_sensor.testklingel_visitor' || (id.startsWith('event.') && h.states[id].attributes.device_class === 'doorbell');
+// hestaraIsDoorbell stands in for 00-finder.js.
+window.hestaraIsDoorbell = (h, id) => id === 'binary_sensor.testklingel_visitor' || (id.startsWith('event.') && h.states[id].attributes.device_class === 'doorbell');
 assert.deepEqual(M.bells(hass), { 'binary_sensor.testklingel_visitor': 'camera.testklingel_sub', 'event.front_door_ding': 'camera.front_door',
   'event.ring_ding': 'camera.ring_door_live_view' },
   'doorbells with a camera only');
 // With 24-klingel.js loaded, its liveCam decides for a Reolink doorbell.
-window._casoraKlingel = { liveCam: (h, id) => id === 'camera.testklingel_main' };
+window._hestaraKlingel = { liveCam: (h, id) => id === 'camera.testklingel_main' };
 assert.equal(M.camOf(hass, 'binary_sensor.testklingel_visitor'), 'camera.testklingel_main', 'Reolink liveCam wins');
-delete window._casoraKlingel;
+delete window._hestaraKlingel;
 
 // ── typing ──
 const el = (tagName, o) => Object.assign({ tagName }, o || {});
@@ -124,26 +124,26 @@ assert.equal(M.typing({ activeElement: el('INPUT', { type: 'checkbox' }) }), fal
 assert.equal(M.typing({ activeElement: el('TEXTAREA') }), true);
 assert.equal(M.typing({ activeElement: el('DIV', { isContentEditable: true }) }), true);
 const studioInput = el('INPUT', { type: 'search' });
-const panel = el('CASORA-PANEL', { shadowRoot: { activeElement: el('HA-TEXTFIELD', { shadowRoot: { activeElement: studioInput } }) } });
+const panel = el('HESTARA-PANEL', { shadowRoot: { activeElement: el('HA-TEXTFIELD', { shadowRoot: { activeElement: studioInput } }) } });
 assert.equal(M.typing({ activeElement: el('HOME-ASSISTANT', { shadowRoot: { activeElement: panel } }) }), true, 'through shadow roots (Studio)');
 assert.equal(M.typing(null), false);
 
 // ── the bell's switch ──
-const core = read('scripts/casora-core.js');
+const core = read('scripts/hestara-core.js');
 assert.ok(/_doorbellFront = V\.notify_doorbell_front !== false/.test(core), 'configureFrom reads notify_doorbell_front');
-assert.ok(/get doorbellFront\(\) \{ return _doorbellFront; \}/.test(core), '_casoraNotify.doorbellFront');
-const tpl = JSON.parse(fs.readFileSync(new URL('../../dashboards/casora/button_card_templates.json', import.meta.url), 'utf8'));
-assert.equal(tpl.casora_room.variables.notify_doorbell_front, true, 'on by default in the room card');
-const studio = read('panel/casora-panel.js');
+assert.ok(/get doorbellFront\(\) \{ return _doorbellFront; \}/.test(core), '_hestaraNotify.doorbellFront');
+const tpl = JSON.parse(fs.readFileSync(new URL('../../dashboards/hestara/button_card_templates.json', import.meta.url), 'utf8'));
+assert.equal(tpl.hestara_room.variables.notify_doorbell_front, true, 'on by default in the room card');
+const studio = read('panel/hestara-panel.js');
 assert.ok(/key: "notify_doorbell_front", sub: "safety"[^\n]*boolDefault: true/.test(studio), 'Studio switch, on by default');
 assert.ok(/when: \(\) => doorbellHere\(\)/.test(studio), 'Studio switch only with a doorbell');
 // „Wer sieht das?“: the rule is shared with the tile's guard and asked before the screensaver is woken.
-assert.ok(/window\.casoraHiddenForUser = hiddenForUser;/.test(core), 'casora-core.js shares the per-user rule');
+assert.ok(/window\.hestaraHiddenForUser = hiddenForUser;/.test(core), 'hestara-core.js shares the per-user rule');
 const mod = read('scripts/local/52-klingel-moment.js');
 const ringSrc = mod.slice(mod.indexOf('M.ring = function'), mod.indexOf('M.lastDecision = function'));
 assert.ok(ringSrc.indexOf('userHidden(') !== -1 && ringSrc.indexOf('userHidden(') < ringSrc.indexOf('open(id, cam)'),
   'ring asks the per-user rule before it opens (and wakes) anything');
 // The screensaver can be woken from outside.
 assert.ok(/S\.wake = function \((reason)?\)/.test(read('scripts/local/46-screensaver.js')), 'screensaver wake path');
-assert.ok(/'52-klingel-moment'/.test(read('scripts/casora-local.js')), 'module in the loader');
+assert.ok(/'52-klingel-moment'/.test(read('scripts/hestara-local.js')), 'module in the loader');
 console.log('klingel_moment: ok');

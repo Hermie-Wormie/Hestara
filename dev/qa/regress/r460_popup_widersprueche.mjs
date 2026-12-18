@@ -1,17 +1,17 @@
 // @zustand: arbeit
 // @parallel: allein
-// @deckt: custom_components/casora/scripts/casora-core.js custom_components/casora/scripts/local/18-ziele.js custom_components/casora/scripts/local/03-popups.js custom_components/casora/scripts/local/05-standard-medien.js custom_components/casora/scripts/local/09-weich-wiedergabe.js
+// @deckt: custom_components/hestara/scripts/hestara-core.js custom_components/hestara/scripts/local/18-ziele.js custom_components/hestara/scripts/local/03-popups.js custom_components/hestara/scripts/local/05-standard-medien.js custom_components/hestara/scripts/local/09-weich-wiedergabe.js
 // Popups that contradict themselves (01.11.2026, issues #103, #104, #106 and the media popup): one popup said
 // „Seit 15:25“ in the head and „Seit 18:14“ in the dial, „Geschlossen“ in the dial and „Geöffnet“ as the newest
 // history row, the same reading in the head and in the list, the eyebrow repeated the title, ring, bar and play
 // button of the media stage had three different colours.
 //
 // For every popup reachable in the test house (tile popups as dev/qa/popup-inhalt.mjs enumerates them, one per
-// template + domain, on every desktop view and every phone overlay of input_select.casora_mobile_filter; plus the
+// template + domain, on every desktop view and every phone overlay of input_select.hestara_mobile_filter; plus the
 // measure/history popup of one toggled and one untouched entity per two-state kind), desktop and phone:
 //   zustand   the state word of head, stage/dial, the tile it was opened from and the newest history row describe
-//             the same current state (words from window.casoraStateWord / the history's own word list); in any other
-//             popup head, stage and tile do not name two different Casora state words („Bereit“ vs „Fehlgeschlagen“)
+//             the same current state (words from window.hestaraStateWord / the history's own word list); in any other
+//             popup head, stage and tile do not name two different Hestara state words („Bereit“ vs „Fehlgeschlagen“)
 //   zeit      every „Seit …“/„vor N Min.“ in head and stage names the same moment, which is the entity's
 //             last_changed (after HA's start: no „Seit“ at all, the start is not a change)
 //   doppelt   a reading (number + unit) of the head line is not repeated in the stage or a list of the same popup;
@@ -24,15 +24,15 @@
 //
 // Known open findings: KNOWN below (issue number + popup/rule pattern). A known finding prints „bekannt #N“ and does
 // not fail the test; one that no longer occurs prints „bekannt #N nicht mehr gesehen – Eintrag entfernen“.
-// CASORA_QA_STRENG=1 treats known findings as failures. When the issue is fixed: delete its KNOWN entries, then the
+// HESTARA_QA_STRENG=1 treats known findings as failures. When the issue is fixed: delete its KNOWN entries, then the
 // rule is strict for those popups too.
 // Debugging: R460_NUR='<regex on popup name>', R460_VIEWS=desktop|handy, R460_DUMP=1 (snapshot of each popup as JSON).
-// Gate: CASORA_QA_DASH=qa-arbeit (the gate sets it); about 9 min.
-import { open, casoraDashboard, dashboard, check, need, finish, atFinish, BASE } from './lib.mjs';
+// Gate: HESTARA_QA_DASH=qa-arbeit (the gate sets it); about 9 min.
+import { open, hestaraDashboard, dashboard, check, need, finish, atFinish, BASE } from './lib.mjs';
 import { tokens } from '../ws.mjs';
 
 const KNOWN = [];
-const STRICT = process.env.CASORA_QA_STRENG === '1';
+const STRICT = process.env.HESTARA_QA_STRENG === '1';
 
 // ── REST ────────────────────────────────────────────────────────────────────
 let tok = null;
@@ -61,7 +61,7 @@ const KINDS = [
   ['licht', (x) => /^light\./.test(x.entity_id) && !Array.isArray(x.attributes.entity_id), 'on', 'off', null],
   ['schloss', (x) => /^lock\./.test(x.entity_id), 'unlocked', 'locked', null],
   ['rollo', (x) => /^cover\./.test(x.entity_id) && !Array.isArray(x.attributes.entity_id), 'open', 'closed', null],
-  ['helfer', (x) => /^input_boolean\./.test(x.entity_id) && !/casora_/.test(x.entity_id), 'on', 'off', null],
+  ['helfer', (x) => /^input_boolean\./.test(x.entity_id) && !/hestara_/.test(x.entity_id), 'on', 'off', null],
   ['person', (x) => /^person\./.test(x.entity_id), 'home', 'not_home', null],
   ['tracker', (x) => /^device_tracker\./.test(x.entity_id), 'home', 'not_home', null],
 ];
@@ -78,8 +78,8 @@ for (const [kind, fit, on, off, pref] of KINDS) {
 }
 await need('Zweizustands-Entitäten im Testhaus', picked.length >= 6, picked.map((p) => p.id));
 atFinish(async () => { for (const p of picked) await api('POST', 'states/' + p.id, p.orig).catch(() => {}); });
-// Tapping group badges expands rows (input_select.casora_*), back to how they were.
-const uiHelpers = all.filter((x) => /^input_(select|boolean)\.casora_/.test(x.entity_id)).map((x) => [x.entity_id, x.state]);
+// Tapping group badges expands rows (input_select.hestara_*), back to how they were.
+const uiHelpers = all.filter((x) => /^input_(select|boolean)\.hestara_/.test(x.entity_id)).map((x) => [x.entity_id, x.state]);
 atFinish(async () => {
   const now = Object.fromEntries((await api('GET', 'states')).map((x) => [x.entity_id, x.state]));
   for (const [id, st] of uiHelpers) {
@@ -89,13 +89,13 @@ atFinish(async () => {
   }
 });
 
-// HA's start: the minute most entities share as last_changed (Casora UI helpers left out, as casoraSinceMs does).
-// casoraSinceMs takes the start minute and the minutes around it (2 before, 3 after) for the start: on a fresh test HA
+// HA's start: the minute most entities share as last_changed (Hestara UI helpers left out, as hestaraSinceMs does).
+// hestaraSinceMs takes the start minute and the minutes around it (2 before, 3 after) for the start: on a fresh test HA
 // the toggles wait until that window is over, otherwise the test's own changes would read as HA's start.
 {
   const m = {};
   for (const x of all) {
-    if (/^input_\w+\.casora_/.test(x.entity_id)) continue;
+    if (/^input_\w+\.hestara_/.test(x.entity_id)) continue;
     const k = Math.floor(Date.parse(x.last_changed) / 60e3); m[k] = (m[k] || 0) + 1;
   }
   HA_START = +Object.entries(m).sort((a, b) => b[1] - a[1])[0][0] * 60e3;
@@ -139,10 +139,10 @@ const recStats = async (p, now) => {
 };
 
 // ── in the browser ────────────────────────────────────────────────────────────
-// Snapshot of the open Casora popup: head, stage, timeline, „Letzte 24 Std.“ rows, all visible texts of the content,
+// Snapshot of the open Hestara popup: head, stage, timeline, „Letzte 24 Std.“ rows, all visible texts of the content,
 // the media stage's colours, and the word list for the popup's entity.
 const SNAP = ([eid0, tileWord]) => {
-  const P = window.casoraPopup, s = P && P.surface, E = P && P.element;
+  const P = window.hestaraPopup, s = P && P.surface, E = P && P.element;
   if (!s || !E) return null;
   const h = document.querySelector('home-assistant').hass;
   const txt = (e) => (e ? String(e.textContent || '').replace(/[​]/g, '').replace(/\s+/g, ' ').trim() : '');
@@ -163,7 +163,7 @@ const SNAP = ([eid0, tileWord]) => {
     const since = [];
     q('.hui-st-facts > div').forEach((f) => { const l = txt(f.querySelector('small')); if (/^(seit|since)$/i.test(l)) since.push(l + ' ' + txt(f.querySelector('b'))); });
     q('.hui-dl-w2, .hui-st-sub, .hui-st-w').forEach((w) => { const t = txt(w); if (/\b(seit|since|vor \d+ min|gerade eben)/i.test(t)) since.push(t); });
-    stage = { main: txt(main), since, kind: stageEl.getAttribute('data-casora-stage') || '' };
+    stage = { main: txt(main), since, kind: stageEl.getAttribute('data-hestara-stage') || '' };
   }
   // timeline rows (newest first)
   const tl = els.filter((e) => e.classList && e.classList.contains('cz-dot') && vis(e)).map((d) => {
@@ -200,23 +200,23 @@ const SNAP = ([eid0, tileWord]) => {
   // entity + words
   const eid = eid0 || P.entity || (E._ringSrc && E._ringSrc._stateObj && E._ringSrc._stateObj.entity_id) || '';
   const cur = eid && h.states[eid];
-  const Z = window._casoraZiele;
+  const Z = window._hestaraZiele;
   const wordsOf = (state) => {
     if (!cur) return [];
     const st = { ...cur, state };
     const out = new Set();
-    try { const w = window.casoraStateWord(h, st); if (w) out.add(w); } catch (e) { /* none */ }
+    try { const w = window.hestaraStateWord(h, st); if (w) out.add(w); } catch (e) { /* none */ }
     try { if (Z && Z.stateWord) out.add(Z.stateWord({ ...h, states: { ...h.states, [eid]: st } }, eid, state)); } catch (e) { /* none */ }
-    try { if (window._casoraStateText) out.add(window._casoraStateText(h, st)); } catch (e) { /* none */ }
+    try { if (window._hestaraStateText) out.add(window._hestaraStateText(h, st)); } catch (e) { /* none */ }
     return [...out].filter((x) => x && x.length < 30);
   };
   const last = cur ? Date.parse(cur.last_changed) : NaN;
-  // Casora's own words for common raw states (any domain): two of them side by side in one popup contradict.
+  // Hestara's own words for common raw states (any domain): two of them side by side in one popup contradict.
   const RAWS = ['on', 'off', 'open', 'closed', 'locked', 'unlocked', 'home', 'not_home', 'idle', 'ready', 'playing', 'paused', 'failed',
     'finished', 'done', 'running', 'printing', 'standby', 'cleaning', 'docked', 'returning', 'mowing', 'heating', 'cooling', 'disarmed', 'triggered',
     'armed_home', 'armed_away', 'armed_night', 'charging', 'discharging', 'error', 'offline', 'online'];
-  const tr = (x) => (window.casoraTr ? window.casoraTr(x) : x);
-  const vocab = [...new Set(RAWS.map((r) => (window._casoraRawWord ? window._casoraRawWord(r) : r)).filter((w, i) => w && w !== RAWS[i]).map(tr))];
+  const tr = (x) => (window.hestaraTr ? window.hestaraTr(x) : x);
+  const vocab = [...new Set(RAWS.map((r) => (window._hestaraRawWord ? window._hestaraRawWord(r) : r)).filter((w, i) => w && w !== RAWS[i]).map(tr))];
   return { eid, state: cur ? cur.state : null, vocab, last, now: Date.now(), loading, head, stage, tl, stats, leaves, media, tileWord,
     words: cur ? Object.fromEntries([...new Set([cur.state, 'on', 'off', 'open', 'closed', 'locked', 'unlocked', 'home', 'not_home', 'playing', 'paused', 'idle'])].map((x) => [x, wordsOf(x)])) : {},
     group: !!(cur && Array.isArray((cur.attributes || {}).entity_id)) };
@@ -281,7 +281,7 @@ const evaluate = (popup, view, s, rec) => {
       if (!cur.has(n) && [...other].includes(n)) add('zustand', `neueste Verlaufszeile „${s.tl[0].title}“ (${s.tl[0].time}), Zustand ist ${s.state} (${[...cur][0] || '?'})`);
     }
   }
-  // zustand (any popup): head, stage and tile each name one of Casora's state words – they must be the same word
+  // zustand (any popup): head, stage and tile each name one of Hestara's state words – they must be the same word
   if (s.vocab && s.vocab.length && !(DOMAIN_STATES[dom] && !s.group)) {
     const V = new Map(s.vocab.map((w) => [norm(w), w]));
     const firstWord = (t) => { const p = norm(String(t || '').split('·')[0]); return V.has(p) ? p : null; };
@@ -301,8 +301,8 @@ const evaluate = (popup, view, s, rec) => {
     const a = parsed[0][2], b = parsed[i][2];
     if (b.hi < a.lo - 60e3 || b.lo > a.hi + 60e3) add('zeit', `${parsed[0][0]} „${parsed[0][1]}“ ≠ ${parsed[i][0]} „${parsed[i][1]}“`);
   }
-  // A Casora UI helper (expanded row, phone filter) is no device: its last change says nothing about the popup.
-  if (/^input_\w+\.casora_/.test(s.eid)) for (const [w, t] of parsed) add('zeit', `${w} „${t}“ ist die letzte Änderung des Bedien-Helfers ${s.eid}`);
+  // A Hestara UI helper (expanded row, phone filter) is no device: its last change says nothing about the popup.
+  if (/^input_\w+\.hestara_/.test(s.eid)) for (const [w, t] of parsed) add('zeit', `${w} „${t}“ ist die letzte Änderung des Bedien-Helfers ${s.eid}`);
   else if (isFinite(s.last) && !s.group && s.eid) {
     for (const [w, t, r] of parsed) {
       if (atStart) add('zeit', `${w} „${t}“ nennt HAs Start (${hm(HA_START)}) als Änderung`);
@@ -359,18 +359,18 @@ const evaluate = (popup, view, s, rec) => {
 
 // ── run ──────────────────────────────────────────────────────────────────────
 
-const dash = await casoraDashboard();
-await need('ein Casora-Dashboard', dash);
+const dash = await hestaraDashboard();
+await need('ein Hestara-Dashboard', dash);
 const VIEWS = { desktop: { width: 1440, height: 900 }, handy: { width: 393, height: 852, mobile: true, safari: true, scale: 3, phone: true } };
-const SKIP = /^casora_(badge_scene\b|notifications_button|scene|script|button|toggle|switch_tap|favorite|room|menu_icon|settings_button|nav|chip|assist_button|mobile_(nav|room|filter|header|chrome|weather))/;
-const popupKey = (t) => t.filter((x) => /^casora_/.test(x) && x !== 'casora_entity' && x !== 'casora_default').join('+');
+const SKIP = /^hestara_(badge_scene\b|notifications_button|scene|script|button|toggle|switch_tap|favorite|room|menu_icon|settings_button|nav|chip|assist_button|mobile_(nav|room|filter|header|chrome|weather))/;
+const popupKey = (t) => t.filter((x) => /^hestara_/.test(x) && x !== 'hestara_entity' && x !== 'hestara_default').join('+');
 let popups = 0;
 const popupNames = new Set();
 
-const popupOpen = (pg) => pg.evaluate(() => !!(window.casoraPopup && window.casoraPopup.surface)).catch(() => false);
+const popupOpen = (pg) => pg.evaluate(() => !!(window.hestaraPopup && window.hestaraPopup.surface)).catch(() => false);
 const closeAll = async (pg) => {
   for (let i = 0; i < 4 && await popupOpen(pg); i++) {
-    await pg.evaluate(() => window.casoraPopup && window.casoraPopup.close()).catch(() => {});
+    await pg.evaluate(() => window.hestaraPopup && window.hestaraPopup.close()).catch(() => {});
     await pg.waitForTimeout(450);
   }
 };
@@ -406,8 +406,8 @@ for (const vn of Object.keys(VIEWS).filter((v) => !process.env.R460_VIEWS || pro
   const dCfg = V.phone && dash.phone ? dash.phone.config : dash.config;
   const views = (dCfg.views || []).map((v, i) => v.path || String(i));
   const done = new Set();
-  // The phone dashboard has one view; its rooms and categories are overlays chosen by input_select.casora_mobile_filter.
-  const FILTER = 'input_select.casora_mobile_filter';
+  // The phone dashboard has one view; its rooms and categories are overlays chosen by input_select.hestara_mobile_filter.
+  const FILTER = 'input_select.hestara_mobile_filter';
   const filters = V.phone && dash.phone && byId[FILTER] ? byId[FILTER].attributes.options || [] : [null];
   const steps = V.phone && dash.phone ? filters.map((f) => [views[0], f]) : views.map((v) => [v, null]);
   let loaded = null;
@@ -421,7 +421,7 @@ for (const vn of Object.keys(VIEWS).filter((v) => !process.env.R460_VIEWS || pro
       const tiles = await page.evaluate(() => window.__pierce('button-card').map((b, i) => {
         const t = [].concat((b._config || {}).template || []); const r = b.getBoundingClientRect();
         return { i, t, e: (b._config || {}).entity || '', w: r.width, h: r.height };
-      }).filter((x) => x.w > 20 && x.h > 20 && x.t.some((y) => /^casora_/.test(y))));
+      }).filter((x) => x.w > 20 && x.h > 20 && x.t.some((y) => /^hestara_/.test(y))));
       const tile = tiles.map((x) => { const k0 = popupKey(x.t); return { ...x, k0, key: k0 + (x.e ? ':' + x.e.split('.')[0] : '') }; })
         .find((x) => x.k0 && !SKIP.test(x.k0) && !done.has(x.key) && !tried.has(x.key + '|' + x.e) && !(ONLY && !ONLY.test('kachel:' + x.key)));
       if (!tile) break;
@@ -451,21 +451,21 @@ for (const vn of Object.keys(VIEWS).filter((v) => !process.env.R460_VIEWS || pro
   for (const p of picked) {
     if (ONLY && !ONLY.test('verlauf:' + p.id)) continue;
     await closeAll(page);
-    const ok = await page.evaluate((id) => !!(window._casoraZiele && window._casoraZiele.openMeasure(id)), p.id).catch(() => false);
+    const ok = await page.evaluate((id) => !!(window._hestaraZiele && window._hestaraZiele.openMeasure(id)), p.id).catch(() => false);
     if (!ok) { findings.push({ popup: 'verlauf:' + p.id, view: vn, rule: 'öffnen', msg: 'Verlaufs-Popup ließ sich nicht öffnen' }); continue; }
     await page.waitForTimeout(600);
     await record('verlauf:' + p.id, vn, await settled(page, p.id, ''));
   }
   if (mediaId) {
     await closeAll(page);
-    await page.evaluate((id) => window.casoraPopup.moreInfo(id), mediaId).catch(() => {});
+    await page.evaluate((id) => window.hestaraPopup.moreInfo(id), mediaId).catch(() => {});
     for (let t1 = Date.now(); Date.now() - t1 < 6000 && !await popupOpen(page); ) await page.waitForTimeout(200);
     await record('medien:' + mediaId, vn, await settled(page, mediaId, ''));
   }
   for (const p of untouched) {
     if (ONLY && !ONLY.test('verlauf-alt:' + p.id)) continue;
     await closeAll(page);
-    if (!await page.evaluate((id) => !!(window._casoraZiele && window._casoraZiele.openMeasure(id)), p.id).catch(() => false)) continue;
+    if (!await page.evaluate((id) => !!(window._hestaraZiele && window._hestaraZiele.openMeasure(id)), p.id).catch(() => false)) continue;
     await page.waitForTimeout(600);
     await record('verlauf-alt:' + p.id, vn, await settled(page, p.id, ''));
   }

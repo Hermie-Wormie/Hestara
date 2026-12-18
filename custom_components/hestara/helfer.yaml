@@ -1,0 +1,121 @@
+# Helpers Hestara's cards need. The integration creates them on start (helfer.py) when they
+# do not exist yet, as normal UI helpers. The cards' actions are services (actions.py), the
+# former scripts are gone from here.
+# Formerly packages/hestara_helpers.yaml. Whoever still has the package keeps it; existing
+# entities are never touched.
+
+
+input_boolean:
+  hestara_dashboard_redirect:
+    name: Hestara Dashboard Redirect
+    initial: on
+
+  hestara_now_playing_minimized:
+    name: Hestara Now Playing Minimized
+    initial: off
+
+  hestara_thermostat_overlay:
+    name: Thermostat Overlay
+    initial: off
+
+  hestara_actions_overlay:
+    name: Entity Actions Overlay
+    initial: off
+
+  hestara_mobile_navigation:
+    name: Mobile Navigation
+    initial: off
+
+  hestara_lock_overlay:
+    name: Lock Overlay
+    initial: off
+
+  hestara_motion_badges:
+    name: Motion Badges
+    initial: on
+
+  hestara_restart_confirm_1:
+    name: Network Restart Confirm 1
+    initial: off
+
+  hestara_restart_confirm_2:
+    name: Network Restart Confirm 2
+    initial: off
+
+  hestara_restart_done_1:
+    name: Network Restart Done 1
+    initial: off
+
+  hestara_restart_done_2:
+    name: Network Restart Done 2
+    initial: off
+
+input_text:
+  # Which Now Playing source is pinned to the primary slot
+  hestara_now_playing_pinned:
+    name: "Hestara Now Playing - Pinned"
+    initial: ""
+    max: 32
+
+
+  hestara_thermostat_active_entity:
+    name: "Hestara Thermostat - Active Entity"
+    initial: ""
+
+  hestara_actions_active_entity:
+    name: "Hestara Entity Actions - Active Entity"
+    initial: ""
+
+input_datetime:
+  hestara_notifications_read:
+    name: "Hestara Notifications - Last Read"
+    has_date: true
+    has_time: true
+
+input_number:
+  # Einheit/Grenzen setzt helfer.py passend zum Einheitensystem (°C: 15–30, 0,5).
+  hestara_thermostat_target_temperature:
+    name: Thermostat Target Temperature
+    min: 68
+    max: 75
+    step: 1
+    unit_of_measurement: "°F"
+    mode: slider
+
+# Mobile badge filters
+input_select:
+  hestara_mobile_filter:
+    name: Mobile Dashboard Filter
+    options:
+      - all
+      - climate
+      - lights
+      - presence
+      - media
+      - security
+      - energy
+      - room_scenes
+    initial: all
+    # Raum-Einträge (room_…) ergänzt Hestara Studio beim Speichern.
+
+  # Badges row
+  hestara_expanded_row:
+    name: Expanded Badge Row
+    options:
+      - none
+      - climate
+      - presence
+      - media
+      - lights
+      - security
+      - energy
+      - scenes
+    initial: none
+
+  # Thermostat mode
+  hestara_thermostat_mode:
+    name: Thermostat Mode
+    options:
+      - heat
+      - cool
+    initial: heat

@@ -2,12 +2,12 @@
 // Gemeldet: Am Handy zeigte die Netzwerk-Kachel „10.0 Mbit/s Upload“ (Punkt), weitere Kacheln
 // und Popups formatierten Zahlen per toFixed ebenso. Erwartet bei deutscher Oberfläche:
 // Dezimalkomma in jeder angezeigten Zahl mit Einheit – auf Desktop und Handy.
-import { open, usePage, casoraDashboard, dashboard, fakeStates, check, need, finish } from './lib.mjs';
-// Hinweis: gespeicherte Dashboards tragen die Vorlagen der installierten Casora-Fassung. Im Gate
+import { open, usePage, hestaraDashboard, dashboard, fakeStates, check, need, finish } from './lib.mjs';
+// Hinweis: gespeicherte Dashboards tragen die Vorlagen der installierten Hestara-Fassung. Im Gate
 // wird qa-arbeit mit dem Checkout neu angelegt; gegen ältere Dashboards zeigt der Test deren Stand.
 
-const dash = await casoraDashboard(() => true);
-await need('Casora-Dashboard', dash);
+const dash = await hestaraDashboard(() => true);
+await need('Hestara-Dashboard', dash);
 console.log('  Dashboard: ' + dash.url + (dash.phone ? ' (+ Handy)' : ''));
 
 // Dezimalpunkt (1–2 Nachkommastellen; 1.234 wäre Tausenderpunkt) direkt vor einer Einheit.
@@ -26,7 +26,7 @@ const decimals = (page) => page.evaluate(() => {
     const v = V[dc] !== undefined ? V[dc] : /bit\/s$/.test(u) ? '10.04' : /°C$/.test(u) ? '21.46' : null;
     if (v) out[s.entity_id] = { state: v };
   });
-  if (out['input_number.casora_thermostat_target_temperature'] === undefined) out['input_number.casora_thermostat_target_temperature'] = { state: '21.5' };
+  if (out['input_number.hestara_thermostat_target_temperature'] === undefined) out['input_number.hestara_thermostat_target_temperature'] = { state: '21.5' };
   return out;
 });
 

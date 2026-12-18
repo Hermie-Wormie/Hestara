@@ -2,15 +2,15 @@
 // its hass setter rebuilt the whole chart on every state change in the house: one layout per state change on a Home
 // with a chart tile, all day. It is drawn once and looked at again after five minutes, like a chart with fetched data.
 //   node dev/unit/chart_no_redraw_per_hass.mjs
-// @deckt: custom_components/casora/scripts/casora-chart.js#_load,casora-chart
+// @deckt: custom_components/hestara/scripts/hestara-chart.js#_load,hestara-chart
 import fs from 'node:fs';
 import assert from 'node:assert/strict';
 
-const src = fs.readFileSync(new URL('../../custom_components/casora/scripts/casora-chart.js', import.meta.url), 'utf8');
+const src = fs.readFileSync(new URL('../../custom_components/hestara/scripts/hestara-chart.js', import.meta.url), 'utf8');
 let Chart = null;
-const win = { casoraLocale: () => 'de', casoraTr: (s) => s };
+const win = { hestaraLocale: () => 'de', hestaraTr: (s) => s };
 new Function('window', 'customElements', 'HTMLElement', src)(win, { get: () => null, define: (n, c) => { Chart = c; } }, class {});
-assert.ok(Chart, 'casora-chart defined');
+assert.ok(Chart, 'hestara-chart defined');
 
 const realNow = Date.now;
 let now = realNow();

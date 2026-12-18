@@ -1,9 +1,9 @@
-// Phrase tables of the dashboard translation as the browser gets them: casora-i18n.js carries only German,
+// Phrase tables of the dashboard translation as the browser gets them: hestara-i18n.js carries only German,
 // every other language is its own file (scripts/i18n/<lang>.json, built by tools/build-i18n.py) that the
-// runtime fetches. Tests hand them in up front: window.__casoraI18nPhrases = phrases().
+// runtime fetches. Tests hand them in up front: window.__hestaraI18nPhrases = phrases().
 import fs from 'node:fs';
 
-const DIR = new URL('../../../custom_components/casora/scripts/i18n/', import.meta.url);
+const DIR = new URL('../../../custom_components/hestara/scripts/i18n/', import.meta.url);
 
 export function phrases() {
   const out = {};

@@ -1,11 +1,11 @@
-"""Casora talks to AI only through public HA APIs (HACS review, hacs/default#12143, point 5).
+"""Hestara talks to AI only through public HA APIs (HACS review, hacs/default#12143, point 5).
 
   ~/.cache/ha-venv/<version>/bin/python dev/unit/ai_public_api_test.py
   uv run --python 3.14 --with homeassistant python dev/unit/ai_public_api_test.py
 
 Before, ki.py listed models through the SDK clients in other integrations' runtime_data and created
 AI tasks inside their config entries. Now: the model comes from the device registry (or a name the
-user typed), the call goes through the service ai_task.generate_data, and without a choice in Casora
+user typed), the call goes through the service ai_task.generate_data, and without a choice in Hestara
 HA's preferred AI task answers (entity_id left out).
 """
 
@@ -41,9 +41,9 @@ import homeassistant.components  # noqa: E402
 
 ROOT = os.path.dirname(os.path.dirname(os.path.dirname(os.path.abspath(__file__))))
 sys.path.insert(0, ROOT)
-from custom_components.casora import ki, options  # noqa: E402
+from custom_components.hestara import ki, options  # noqa: E402
 
-PKG = os.path.join(ROOT, "custom_components", "casora")
+PKG = os.path.join(ROOT, "custom_components", "hestara")
 COMPONENTS = os.path.dirname(homeassistant.components.__file__)
 logging.basicConfig(level=logging.CRITICAL)
 
@@ -75,7 +75,7 @@ class Static(unittest.TestCase):
     def test_no_runtime_data(self):
         hits = [f"{p}:{n}" for p, src in _py_sources() for n, line in enumerate(src.split("\n"), 1)
                 if re.search(r"\.runtime_data\b|getattr\([^)]*[\"']runtime_data[\"']", line)]
-        self.assertEqual(hits, [], "Casora must not use runtime_data (it has none; other entries' belong to them)")
+        self.assertEqual(hits, [], "Hestara must not use runtime_data (it has none; other entries' belong to them)")
 
     def test_no_foreign_ai_internals(self):
         bad = re.compile(r"homeassistant\.components\.(anthropic|openai_conversation|google_generative_ai_conversation"
@@ -133,8 +133,8 @@ class Real(unittest.IsolatedAsyncioTestCase):
         loader.async_setup(self.hass)
         self.hass.config_entries = config_entries.ConfigEntries(self.hass, {})
         await bootstrap.async_load_base_functionality(self.hass)
-        self.casora = _entry("casora")
-        self.hass.config_entries._entries[self.casora.entry_id] = self.casora
+        self.hestara = _entry("hestara")
+        self.hass.config_entries._entries[self.hestara.entry_id] = self.hestara
         self.calls: list[dict] = []
         self.preferred: str | None = None
         self.new_error = False  # HA 2026.11: ServiceValidationError with translation_key "no_entity"
@@ -171,7 +171,7 @@ class Real(unittest.IsolatedAsyncioTestCase):
         return ent.entity_id
 
     def opts(self, **kw):
-        self.hass.config_entries.async_update_entry(self.casora, options=kw)
+        self.hass.config_entries.async_update_entry(self.hestara, options=kw)
 
     # ── Model detection ─────────────────────────────────────────────────────────────────────────────
     async def test_model_from_device(self):
@@ -220,10 +220,10 @@ class Real(unittest.IsolatedAsyncioTestCase):
         self.assertEqual((m["ok"], m["label"]), (True, "Claude Sonnet 5.5"))
 
     async def test_test_ai_takes_picked_model(self):
-        """The test house's AI (casora_mock) is strong as long as nothing is picked; a picked model counts as that."""
-        self.assertEqual(ki.model_rank("casora_mock", None), (1, "Casora Test-KI"))
-        self.assertEqual(ki.model_rank("casora_mock", "claude-haiku-5-5"), (0, "Claude Haiku 5.5"))
-        self.assertGreater(ki.model_rank("casora_mock", "claude-opus-5-5")[0], 0)
+        """The test house's AI (hestara_mock) is strong as long as nothing is picked; a picked model counts as that."""
+        self.assertEqual(ki.model_rank("hestara_mock", None), (1, "Hestara Test-KI"))
+        self.assertEqual(ki.model_rank("hestara_mock", "claude-haiku-5-5"), (0, "Claude Haiku 5.5"))
+        self.assertGreater(ki.model_rank("hestara_mock", "claude-opus-5-5")[0], 0)
 
     async def test_config_entry_of_ai_task(self):
         """entry_id / subentry_id / entry_domain for the link "Change model" (HA's integration page of that entry).
@@ -251,10 +251,10 @@ class Real(unittest.IsolatedAsyncioTestCase):
         m = next(x for x in ki.ai_models(self.hass) if x["entity_id"] == "ai_task.loose")
         self.assertEqual((m["entry_id"], m["subentry_id"], m["entry_domain"]), (None, None, None))
 
-    async def test_casora_ki_from_before_still_found(self):
-        """An AI task the old "Set up Casora AI" button created stays an ordinary AI task with its device model."""
+    async def test_hestara_ki_from_before_still_found(self):
+        """An AI task the old "Set up Hestara AI" button created stays an ordinary AI task with its device model."""
         self.ai_task("anthropic", "weak", model="Claude Haiku 4.5", model_id="claude-haiku-4-5", name="Claude")
-        e = self.ai_task("anthropic", "casora", model="Claude Sonnet 4.5", model_id="claude-sonnet-4-5", name="Casora KI")
+        e = self.ai_task("anthropic", "hestara", model="Claude Sonnet 4.5", model_id="claude-sonnet-4-5", name="Hestara KI")
         best = next(m for m in ki.ai_models(self.hass) if m["ok"])
         self.assertEqual(best["entity_id"], e)
 
@@ -274,7 +274,7 @@ class Real(unittest.IsolatedAsyncioTestCase):
             options.build_options(self.hass, cur, {"ai_task_models": "gpt-5"})
 
     async def test_typed_models_need_no_reload(self):
-        from custom_components.casora import live_only
+        from custom_components.hestara import live_only
         self.assertTrue(live_only({}, {"ai_task_models": {"ai_task.x": "gpt-5"}}))
 
     # ── Calls through ai_task.generate_data ─────────────────────────────────────────────────────────
@@ -282,13 +282,13 @@ class Real(unittest.IsolatedAsyncioTestCase):
         self.ai_task("anthropic", "a")
         b = self.ai_task("anthropic", "b")
         self.opts(ai_task_entity=b)
-        res = await ki.ask_ai(self.hass, self.casora, "T", "I", {})
+        res = await ki.ask_ai(self.hass, self.hestara, "T", "I", {})
         self.assertEqual(self.calls[-1]["entity_id"], b)
         self.assertEqual(res["name"], "Suppe")
 
     async def test_ask_single(self):
         a = self.ai_task("ollama", "only")
-        await ki.ask_ai(self.hass, self.casora, "T", "I", {})
+        await ki.ask_ai(self.hass, self.hestara, "T", "I", {})
         self.assertEqual(self.calls[-1]["entity_id"], a)
 
     async def test_ask_preferred(self):
@@ -296,14 +296,14 @@ class Real(unittest.IsolatedAsyncioTestCase):
         self.ai_task("anthropic", "a")
         self.ai_task("anthropic", "b")
         self.preferred = "ai_task.b"
-        await ki.ask_ai(self.hass, self.casora, "T", "I", {})
+        await ki.ask_ai(self.hass, self.hestara, "T", "I", {})
         self.assertEqual(len(self.calls), 1)
         self.assertNotIn("entity_id", self.calls[0])
 
     async def test_ask_no_preference_falls_back(self):
         a = self.ai_task("anthropic", "a")
         self.ai_task("anthropic", "b")
-        await ki.ask_ai(self.hass, self.casora, "T", "I", {})
+        await ki.ask_ai(self.hass, self.hestara, "T", "I", {})
         self.assertEqual([c.get("entity_id") for c in self.calls], [None, a])
 
     async def test_ask_no_preference_falls_back_2026_11(self):
@@ -311,25 +311,25 @@ class Real(unittest.IsolatedAsyncioTestCase):
         self.new_error = True
         a = self.ai_task("anthropic", "a")
         self.ai_task("anthropic", "b")
-        await ki.ask_ai(self.hass, self.casora, "T", "I", {})
+        await ki.ask_ai(self.hass, self.hestara, "T", "I", {})
         self.assertEqual([c.get("entity_id") for c in self.calls], [None, a])
 
     async def test_ask_without_ai(self):
         with self.assertRaises(ValueError):
-            await ki.ask_ai(self.hass, self.casora, "T", "I", {})
-        self.assertFalse(ki.ai_available(self.hass, self.casora))
+            await ki.ask_ai(self.hass, self.hestara, "T", "I", {})
+        self.assertFalse(ki.ai_available(self.hass, self.hestara))
 
     async def run_flow(self, name: str, variables: dict) -> list:
-        """A ki/*.yaml flow through HA's script engine with Casora's service casora.ai_generate."""
+        """A ki/*.yaml flow through HA's script engine with Hestara's service hestara.ai_generate."""
         from homeassistant.helpers.script import Script
 
         ki.register_ai_generate(self.hass)
         fired = []
         # A @callback runs in the event loop in firing order. A plain lambda went to the executor: under load the
         # "running" append could land after "done"/"error" (gate 26.11.7: 'running' != 'error').
-        self.hass.bus.async_listen("casora_recipe_result", callback(lambda ev: fired.append(dict(ev.data))))
+        self.hass.bus.async_listen("hestara_recipe_result", callback(lambda ev: fired.append(dict(ev.data))))
         seqs = await ki._load_sequences(self.hass)
-        script = Script(self.hass, seqs[name], "test", "casora", script_mode="parallel")
+        script = Script(self.hass, seqs[name], "test", "hestara", script_mode="parallel")
         await script.async_run(run_variables=variables, context=None)
         await self.hass.async_block_till_done()
         # Under load the last event can follow a moment later: wait (max 3 s) until the flow left "running".
@@ -349,14 +349,14 @@ class Real(unittest.IsolatedAsyncioTestCase):
         fired = await self.run_flow("rezept", {**self.BASE, "ai_web_entity": b})
         self.assertEqual([c.get("entity_id") for c in self.calls], [b])
         call = self.calls[-1]
-        self.assertEqual(call["task_name"], "Casora Rezept der Woche")
+        self.assertEqual(call["task_name"], "Hestara Rezept der Woche")
         self.assertIn("Antworte auf Deutsch", call["instructions"])
         self.assertIn("ingredients", call["structure"])
         self.assertEqual(fired[-1]["status"], "done")
         self.assertEqual(fired[-1]["result"]["name"], "Suppe")
 
     async def test_yaml_flow_preferred(self):
-        """No AI chosen in Casora: entity_id stays out, HA's preferred AI task answers."""
+        """No AI chosen in Hestara: entity_id stays out, HA's preferred AI task answers."""
         self.ai_task("anthropic", "a")
         self.ai_task("anthropic", "b")
         self.preferred = "ai_task.b"
@@ -365,7 +365,7 @@ class Real(unittest.IsolatedAsyncioTestCase):
         self.assertEqual(fired[-1]["status"], "done")
 
     async def test_yaml_flow_no_preference_first_ai_task(self):
-        """Neither Casora nor HA name an AI: the first suitable AI task, as before (not an error)."""
+        """Neither Hestara nor HA name an AI: the first suitable AI task, as before (not an error)."""
         weak = self.ai_task("anthropic", "a0_no_data")
         self.hass.states.async_set(weak, "unknown", {"supported_features": 0})  # cannot generate data
         a = self.ai_task("anthropic", "b1")
@@ -379,8 +379,8 @@ class Real(unittest.IsolatedAsyncioTestCase):
         self.assertEqual(self.calls, [])
         self.assertEqual(fired[-1]["status"], "error")
 
-    def test_flows_use_casora_service(self):
-        """Every AI call in ki/*.yaml goes through casora.ai_generate (same fallback as ask_ai)."""
+    def test_flows_use_hestara_service(self):
+        """Every AI call in ki/*.yaml goes through hestara.ai_generate (same fallback as ask_ai)."""
         base = os.path.join(PKG, "ki")
         for name in os.listdir(base):
             if name.endswith(".yaml"):

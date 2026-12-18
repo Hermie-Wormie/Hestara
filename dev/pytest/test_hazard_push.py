@@ -25,14 +25,14 @@ try:
 except ImportError:  # HA 2026.10 and older
     from pytest_homeassistant_custom_component.common import async_fire_time_changed
 
-DOMAIN = "casora"
+DOMAIN = "hestara"
 PHONE = "notify.mobile_app_testphone"
 SMOKE = "binary_sensor.kitchen_smoke"
 
 
 def _entry(hass: HomeAssistant, targets: list[str] | None = None) -> MockConfigEntry:
     opts = {"gefahr_push": targets} if targets is not None else {}
-    entry = MockConfigEntry(domain=DOMAIN, title="Casora", data={}, options=opts, version=1, minor_version=2)
+    entry = MockConfigEntry(domain=DOMAIN, title="Hestara", data={}, options=opts, version=1, minor_version=2)
     entry.add_to_hass(hass)
     return entry
 
@@ -52,7 +52,7 @@ def _smoke(hass: HomeAssistant, state: str, eid: str = SMOKE, cls: str = "smoke"
 
 
 async def _start(hass: HomeAssistant, entry: MockConfigEntry):
-    from custom_components.casora.hazard_push import HazardPush  # noqa: PLC0415
+    from custom_components.hestara.hazard_push import HazardPush  # noqa: PLC0415
 
     p = HazardPush(hass, entry)
     await p.async_start()
@@ -130,7 +130,7 @@ async def test_flapping_continues_episode(hass: HomeAssistant) -> None:
 
 
 async def test_restart_with_detector_already_on_stays_silent(hass: HomeAssistant, hass_storage) -> None:
-    from custom_components.casora.hazard_push import STORE_KEY  # noqa: PLC0415
+    from custom_components.hestara.hazard_push import STORE_KEY  # noqa: PLC0415
 
     # Before the restart the detector was on (episode open); after it, it comes back on.
     hass_storage[STORE_KEY] = {"version": 1, "minor_version": 1, "key": STORE_KEY,
@@ -167,7 +167,7 @@ async def test_first_sight_on_stays_silent(hass: HomeAssistant) -> None:
 
 
 async def test_off_before_restart_on_after_alarms(hass: HomeAssistant, hass_storage) -> None:
-    from custom_components.casora.hazard_push import STORE_KEY  # noqa: PLC0415
+    from custom_components.hestara.hazard_push import STORE_KEY  # noqa: PLC0415
 
     hass_storage[STORE_KEY] = {"version": 1, "minor_version": 1, "key": STORE_KEY,
                                "data": {"known": {SMOKE: False}, "episodes": {}}}
@@ -246,8 +246,8 @@ async def test_alarm_panel_triggered(hass: HomeAssistant) -> None:
 
 
 async def test_texts_in_every_language_without_dashes() -> None:
-    from custom_components.casora.hazard_push import KINDS, TEXT  # noqa: PLC0415
-    from custom_components.casora.live_activity import LANGS  # noqa: PLC0415
+    from custom_components.hestara.hazard_push import KINDS, TEXT  # noqa: PLC0415
+    from custom_components.hestara.live_activity import LANGS  # noqa: PLC0415
 
     assert set(TEXT) == set(LANGS)
     for lang, t in TEXT.items():

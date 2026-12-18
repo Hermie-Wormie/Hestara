@@ -3,12 +3,12 @@
 // house (2358 of 2559 in the test house) and was redrawn, with a re-check of its row, on every state change anywhere.
 // The search now reads Home Assistant's own hass; the fridge found is read through the card's hass as before.
 //   node dev/unit/fridge_watch_list.mjs
-// @deckt: custom_components/casora/scripts/local/30-fridge.js#_casoraFridge
+// @deckt: custom_components/hestara/scripts/local/30-fridge.js#_hestaraFridge
 import fs from 'node:fs';
 import assert from 'node:assert/strict';
 
 const entities = {}, states = {}, devices = {};
-const add = (id, state, { key = null, platform = 'casora_mock', dev = 'd', attrs = {} } = {}) => {
+const add = (id, state, { key = null, platform = 'hestara_mock', dev = 'd', attrs = {} } = {}) => {
   entities[id] = { entity_id: id, platform, device_id: dev, translation_key: key, entity_category: null };
   states[id] = { entity_id: id, state: String(state), attributes: attrs, last_changed: new Date().toISOString() };
   if (!devices[dev]) devices[dev] = { id: dev, name: 'Device ' + dev };
@@ -29,10 +29,10 @@ const house = { states, entities, devices, areas: {} };
 
 globalThis.window = globalThis;
 globalThis.document = { querySelector: (s) => (s === 'home-assistant' ? { hass: house } : null) };
-const src = (p) => fs.readFileSync(new URL('../../custom_components/casora/scripts/local/' + p, import.meta.url), 'utf8');
+const src = (p) => fs.readFileSync(new URL('../../custom_components/hestara/scripts/local/' + p, import.meta.url), 'utf8');
 new Function(src('00-finder.js'))();
 new Function(src('30-fridge.js'))();
-const K = window._casoraFridge;
+const K = window._hestaraFridge;
 assert.ok(K && K.find, 'modules loaded');
 
 // The card's hass, as button-card hands it to a template: every state read is noted.

@@ -1,17 +1,17 @@
 // @zustand: arbeit
 // @parallel: ui
-// @deckt: custom_components/casora/panel/casora-panel.js#_chipPicker,chipDropIndex,chipMove custom_components/casora/panel/casora-panel-popups.js#_popupCardsRows
+// @deckt: custom_components/hestara/panel/hestara-panel.js#_chipPicker,chipDropIndex,chipMove custom_components/hestara/panel/hestara-panel-popups.js#_popupCardsRows
 // Issue #279: the entity chips in the Studio can be dragged into a new order. A tile gets three popup entities
 // (Tile › Popup › „Entities in popup“). Expected: dragging the first chip behind the last (real mouse, the chips may
 // wrap) gives the order 2, 3, 1 in the draft only; after saving, the stored tile and the dashboard's popup content
-// (casoraPopupExtras of the real tile) have that order, and so has the Studio's popup preview. Then the keyboard:
+// (hestaraPopupExtras of the real tile) have that order, and so has the Studio's popup preview. Then the keyboard:
 // Alt+ArrowLeft on the last chip moves it one place to the left (2, 1, 3), saved likewise. The × does not start a
 // drag. Writes the dashboard (test HA only) and restores it.
-import { open, usePage, studio, studioRetry, casoraDashboard, dashboard, check, need, finish, atFinish } from './lib.mjs';
+import { open, usePage, studio, studioRetry, hestaraDashboard, dashboard, check, need, finish, atFinish } from './lib.mjs';
 import { ws } from '../ws.mjs';
 
-const dash = await casoraDashboard((d) => (d.config.views || []).length > 1);
-await need('Casora dashboard with a room', dash);
+const dash = await hestaraDashboard((d) => (d.config.views || []).length > 1);
+await need('Hestara dashboard with a room', dash);
 const conf = async () => { const c = await ws(); const r = await c.cmd({ type: 'lovelace/config', url_path: dash.url }); c.close(); return r; };
 const d0 = await conf();
 let restored = false;
@@ -95,8 +95,8 @@ await page.mouse.down();
 await page.mouse.move(c0[0].x + 3, c0[0].y, { steps: 2 });
 await page.mouse.move(c0[2].right + 15, c0[2].y, { steps: 14 });
 await page.waitForTimeout(250);
-// Picture mid-drag: CASORA_R9600_BILD=<file.png>.
-if (process.env.CASORA_R9600_BILD) await page.screenshot({ path: process.env.CASORA_R9600_BILD });
+// Picture mid-drag: HESTARA_R9600_BILD=<file.png>.
+if (process.env.HESTARA_R9600_BILD) await page.screenshot({ path: process.env.HESTARA_R9600_BILD });
 await page.mouse.up();
 await page.waitForTimeout(700);
 await check('after the drag the draft is 2, 3, 1', JSON.stringify(await draft()) === JSON.stringify([B, C, A]), { got: await draft(), want: [B, C, A] });
@@ -112,7 +112,7 @@ const previewRows = () => page.evaluate(async () => {
   p._cpDismissed = null;
   if (p._cpSync) p._cpSync();
   for (let k = 0; k < 20; k++) {
-    const pop = p._cpLayer && p._cpLayer.querySelector('casora-popup');
+    const pop = p._cpLayer && p._cpLayer.querySelector('hestara-popup');
     if (pop) {
       const rows = window.__pierce('*', pop.shadowRoot || pop).filter((e) => /-entity-row$/.test(e.localName))
         .map((e) => (e.config || e._config || {}).entity).filter(Boolean);
@@ -144,14 +144,14 @@ await check('the moved chip keeps the focus', still === A, still);
 await need('saved again', await save());
 await check('saved tile: 2, 1, 3', JSON.stringify(await stored()) === JSON.stringify([B, A, C]), await stored());
 
-// The dashboard's popup content comes from the real tile (casoraPopupExtras), in the stored order.
+// The dashboard's popup content comes from the real tile (hestaraPopupExtras), in the stored order.
 const dp = await open({ dark: true, width: 1440, height: 1000 });
 usePage(dp.page);
 const view = (d0.views || []).find((v) => JSON.stringify(v).includes('"' + s.entity + '"'));
 await dashboard(dp.page, dash.url + '/' + ((view && view.path) || ''), 2);
 const extra = await dp.page.evaluate((entity) => {
   const b = window.__pierce('button-card').find((x) => x._config && x._config.entity === entity && x._config.variables && x._config.variables.qa_r9600);
-  const e = b && window.casoraPopupExtras && window.casoraPopupExtras(b);
+  const e = b && window.hestaraPopupExtras && window.hestaraPopupExtras(b);
   return e && e.cards && e.cards[0] ? e.cards[0].entities : null;
 }, s.entity);
 await check('dashboard popup: entities 2, 1, 3', JSON.stringify(extra) === JSON.stringify([B, A, C]), extra);

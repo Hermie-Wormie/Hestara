@@ -1,12 +1,12 @@
-// @deckt: custom_components/casora/scripts/casora-core.js#_casoraNotify
+// @deckt: custom_components/hestara/scripts/hestara-core.js#_hestaraNotify
 // After an HA restart the bell shows no "erkannt" row. The states are a real snapshot of the mock Test HA taken right
-// after a restart (dev/unit/fixtures/restart_snapshot.json), so casoraSinceMs runs on real timestamps.
+// after a restart (dev/unit/fixtures/restart_snapshot.json), so hestaraSinceMs runs on real timestamps.
 import assert from 'node:assert/strict';
 import './_detection_rule.mjs';
 import fs from 'node:fs';
 
-const core = fs.readFileSync(new URL('../../custom_components/casora/scripts/casora-core.js', import.meta.url), 'utf8');
-const start = core.indexOf('(function () {\n  if (window._casoraNotify) return;');
+const core = fs.readFileSync(new URL('../../custom_components/hestara/scripts/hestara-core.js', import.meta.url), 'utf8');
+const start = core.indexOf('(function () {\n  if (window._hestaraNotify) return;');
 const mod = core.slice(start, core.indexOf('\n})();', start) + 6);
 const snapshot = JSON.parse(fs.readFileSync(new URL('./fixtures/restart_snapshot.json', import.meta.url)));
 const sensor = 'binary_sensor.test_motion';
@@ -22,7 +22,7 @@ const run = async entries => {
     callWS: async message => message.type === 'logbook/get_events' ? entries : [],
   };
   globalThis.window = globalThis;
-  window.CASORA_SETTINGS = { cameras: [{ entity_id: 'camera.test', detection_triggers: [sensor] }] };
+  window.HESTARA_SETTINGS = { cameras: [{ entity_id: 'camera.test', detection_triggers: [sensor] }] };
   globalThis.localStorage = { getItem: () => null, setItem() {}, removeItem() {} };
   globalThis.document = {
     readyState: 'complete', hidden: false,
@@ -32,10 +32,10 @@ const run = async entries => {
   globalThis.addEventListener = () => {};
   globalThis.dispatchEvent = () => true;
   globalThis.setInterval = () => 0;
-  window.casoraSecurityIcon = () => 'camera';
-  delete window._casoraNotify;
+  window.hestaraSecurityIcon = () => 'camera';
+  delete window._hestaraNotify;
   new Function(mod)();
-  return (await window._casoraNotify.refresh()).filter(row => row.entity === sensor);
+  return (await window._hestaraNotify.refresh()).filter(row => row.entity === sensor);
 };
 
 assert.deepEqual(await run([

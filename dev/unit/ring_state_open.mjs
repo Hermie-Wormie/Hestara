@@ -2,23 +2,23 @@
 // open() set _ringSo = null, so the first state message after opening (pause → play) did not count as a change, and
 // ringOff() still read the old tile. Expected: open() remembers the tile's state, the next state repaints the ring.
 //   node dev/unit/ring_state_open.mjs
-// @deckt: casora-core.js#CasoraPopupHass,CasoraPopup
+// @deckt: hestara-core.js#HestaraPopupHass,HestaraPopup
 import fs from 'node:fs';
 import assert from 'node:assert/strict';
 
-const core = fs.readFileSync(new URL('../../custom_components/casora/scripts/casora-core.js', import.meta.url), 'utf8');
+const core = fs.readFileSync(new URL('../../custom_components/hestara/scripts/hestara-core.js', import.meta.url), 'utf8');
 
 // The two lines of open() that take the tile as the ring's source.
 const o0 = core.indexOf('      if (this._src) { this._ringSrc = this._src;');
-const o1 = core.indexOf('\n', core.indexOf('else if (data && data.__casoraRingSrc)', o0));
+const o1 = core.indexOf('\n', core.indexOf('else if (data && data.__hestaraRingSrc)', o0));
 assert.ok(o0 > 0 && o1 > o0, 'open(): ring source lines found');
 const openRing = new Function('data', core.slice(o0, o1));
 
-// The hass setter of casora-popup-hass, run with stand-ins.
-const c0 = core.indexOf('  class CasoraPopupHass extends HTMLElement {');
-const c1 = core.indexOf("  customElements.define('casora-popup-hass'", c0);
-assert.ok(c0 > 0 && c1 > c0, 'CasoraPopupHass found');
-const body = core.slice(c0, c1).replace('class CasoraPopupHass extends HTMLElement {', 'return class {');
+// The hass setter of hestara-popup-hass, run with stand-ins.
+const c0 = core.indexOf('  class HestaraPopupHass extends HTMLElement {');
+const c1 = core.indexOf("  customElements.define('hestara-popup-hass'", c0);
+assert.ok(c0 > 0 && c1 > c0, 'HestaraPopupHass found');
+const body = core.slice(c0, c1).replace('class HestaraPopupHass extends HTMLElement {', 'return class {');
 let tileOff = true; // the tile has not redrawn yet: it still reads „paused“
 const Cls = new Function('refreshLive', 'ringOff', '_liveHosts', 'setTimeout', 'clearTimeout', 'window', body)(
   () => {}, () => tileOff, new Set(), () => 0, () => {}, {});
@@ -31,7 +31,7 @@ function run(viaBack) {
     _src: viaBack ? null : tile, _ringStOff: true,
     hasAttribute: (n) => n === 'open', _paintSoft() { paints++; },
   };
-  openRing.call(pop, viaBack ? { __casoraRingSrc: tile } : {});
+  openRing.call(pop, viaBack ? { __hestaraRingSrc: tile } : {});
   assert.equal(pop._ringSrc, tile, 'ring source is the tile');
   const el = new Cls();
   el.getRootNode = () => ({ host: pop });

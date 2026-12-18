@@ -6,11 +6,11 @@ import fs from 'node:fs';
 import assert from 'node:assert/strict';
 
 const read = (p) => fs.readFileSync(new URL('../../' + p, import.meta.url), 'utf8');
-const src = read('custom_components/casora/scripts/local/06-kalender.js');
-const window = { casoraNum: (n, a, b) => Number(n).toLocaleString('de-DE', { minimumFractionDigits: a, maximumFractionDigits: b }) };
+const src = read('custom_components/hestara/scripts/local/06-kalender.js');
+const window = { hestaraNum: (n, a, b) => Number(n).toLocaleString('de-DE', { minimumFractionDigits: a, maximumFractionDigits: b }) };
 new Function('window', src.slice(src.indexOf('// ── Thermostat aktiv?'), src.indexOf('// ── Glocke')))(window);
-const T = JSON.parse(read('dashboards/casora/button_card_templates.json'));
-const body = T.casora_thermostat.state_display.trim().replace(/^\[\[\[/, '').replace(/\]\]\]$/, '');
+const T = JSON.parse(read('dashboards/hestara/button_card_templates.json'));
+const body = T.hestara_thermostat.state_display.trim().replace(/^\[\[\[/, '').replace(/\]\]\]$/, '');
 const tile = (entity, variables = {}, states = {}) =>
   new Function('states', 'entity', 'user', 'hass', 'variables', 'html', 'window', body)(states, entity, {}, {}, variables, undefined, window);
 
@@ -34,10 +34,10 @@ assert.equal(tile(trv, V, { 'sensor.example_room': { state: '21', attributes: { 
 assert.equal(tile(trv, { temp_sensor: 'sensor.gone' }, S), 'Heizt', 'missing sensor');
 
 // Studio preview: same order, English words, German through the panel patterns.
-const panel = read('custom_components/casora/panel/casora-panel.js');
+const panel = read('custom_components/hestara/panel/hestara-panel.js');
 assert.ok(/case "thermostat": \{[\s\S]{0,600}V\.temp_sensor[\s\S]{0,1600}return room \+ "Heating";[\s\S]{0,200}return room \+ "Ready";/.test(panel),
   'preview shows the sensor too');
-const pats = JSON.parse(read('custom_components/casora/translations/panel/de.json')).patterns.map(([re, rep]) => [new RegExp(re), rep]);
+const pats = JSON.parse(read('custom_components/hestara/translations/panel/de.json')).patterns.map(([re, rep]) => [new RegExp(re), rep]);
 const de = (s) => { for (const [re, rep] of pats) { const m = s.match(re); if (m) return rep.replace(/\{(\d+)\}/g, (_, i) => m[+i]); } return s; };
 assert.equal(de('21.3° · Heating'), '21.3° · Heizt');
 assert.equal(de('21.3° · Ready'), '21.3° · Bereit');

@@ -4,13 +4,13 @@
 // wie „3 Räume“ oder „Bereit“. Diese Wörter kommen deutsch aus den Dashboard-Skripten; das
 // Dashboard übersetzt sie, die Vorschau tat es nicht. Erwartet: „All secure“ in Vorschau (Desktop
 // und Handy) und Dashboard, kein bekanntes deutsches Wort mehr in der Vorschau.
-// Zustände werden nur im Browser untergeschoben (alles zu), Theme „Casora“. Raumnamen sind
+// Zustände werden nur im Browser untergeschoben (alles zu), Theme „Hestara“. Raumnamen sind
 // Nutzerdaten und bleiben, wie angelegt; eigene Kachelnamen übersetzt die Vorschau wie das Dashboard.
-import { open, casoraDashboards, studio, dashboard, fakeStates, stable, check, need, finish } from './lib.mjs';
+import { open, hestaraDashboards, studio, dashboard, fakeStates, stable, check, need, finish } from './lib.mjs';
 
-const dash = (await casoraDashboards()).find((d) => !d.mobile);
+const dash = (await hestaraDashboards()).find((d) => !d.mobile);
 await need('Desktop-Dashboard', dash);
-const { page } = await open({ width: 1600, height: 1000, dark: false, theme: 'Casora', lang: 'en', locale: 'en-US' });
+const { page } = await open({ width: 1600, height: 1000, dark: false, theme: 'Hestara', lang: 'en', locale: 'en-US' });
 
 const allClosed = async () => {
   const patch = await page.evaluate(() => { const S = document.querySelector('home-assistant').hass.states; const o = {};
@@ -26,7 +26,7 @@ const allClosed = async () => {
 };
 // Sichtbare Texte, die die Dashboard-Übersetzung kennt (also deutsch geblieben sind), und alle Texte.
 const texts = (inPanel) => {
-  const tr = window.casoraTr || ((x) => x); const left = new Set(), seen = new Set();
+  const tr = window.hestaraTr || ((x) => x); const left = new Set(), seen = new Set();
   // Raumnamen legt der Nutzer an (im Haus „arbeit“ deutsch) – sie zählen nicht als deutsche Reste.
   const rooms = new Set(inPanel ? ((window.__panel()._state || {}).compact || { rooms: [] }).rooms.map((r) => String(r.name || '').trim()) : []);
   // Gerätenamen ebenso (z. B. „HomePod Büro“ in der Wiedergabe – erscheint nur, wenn gerade etwas läuft,
@@ -35,7 +35,7 @@ const texts = (inPanel) => {
     const n = st.attributes && st.attributes.friendly_name; if (n) rooms.add(String(n).trim());
     // Calendar event titles are user data too (the Agenda tile: "Tomorrow 11:00 · Müllabfuhr", gate 06.12.2026).
     const m = st.entity_id && st.entity_id.startsWith('calendar.') && st.attributes && st.attributes.message; if (m) rooms.add(String(m).trim()); }
-  // A text joined with " · " counts by its parts: Casora's own words in it are known to the translation, so a part it
+  // A text joined with " · " counts by its parts: Hestara's own words in it are known to the translation, so a part it
   // leaves alone is user data (an event title like "Müllabfuhr" in "Tomorrow 11:00 · Müllabfuhr"); German stays flagged
   // when a part is still one the translation knows.
   const userOnly = (v) => rooms.has(v) || (v.includes(' · ') && v.split(' · ').every((part) => rooms.has(part.trim()) || tr(part.trim()) === part.trim()));
@@ -45,7 +45,7 @@ const texts = (inPanel) => {
       if (!(p.getBoundingClientRect && p.getBoundingClientRect().width > 0)) continue;
       seen.add(v); if (!userOnly(v) && (tr(v) !== v || /[äöüÄÖÜß]/.test(v))) left.add(v); }
     r.querySelectorAll('*').forEach((e) => { if (e.shadowRoot) walk(e.shadowRoot); }); })(inPanel ? window.__panel().shadowRoot : document);
-  return { tr: typeof window.casoraTr, german: [...left], secure: seen.has('All secure'), alles: seen.has('Alles sicher') };
+  return { tr: typeof window.hestaraTr, german: [...left], secure: seen.has('All secure'), alles: seen.has('Alles sicher') };
 };
 
 await studio(page, dash.url);
@@ -71,13 +71,13 @@ await check('Vorschau: Raumleiste übersetzt mindestens einen Raumnamen', prev &
 await check('Studio: eingegebene Raumnamen bleiben unübersetzt', prev && prev.raw.some((n) => /[äöüß]|zimmer|Küche|Flur|Büro/i.test(n)), prev && prev.raw);
 
 // Ohne Dashboard-Übersetzung nimmt die Vorschau eigene englische Überschriften – auch für Jalousien.
-const src = await page.evaluate(() => fetch('/casora_panel/casora-panel.js').then((r) => r.text()).catch(() => ''));
+const src = await page.evaluate(() => fetch('/hestara_panel/hestara-panel.js').then((r) => r.text()).catch(() => ''));
 await check('Vorschau: englischer Rückfall kennt „Blinds“', /covers: "Blinds"/.test(src));
 
 await dashboard(page, dash.url + '/' + (dash.config.views[0].path || '0'));
 await allClosed();
 const sec = await stable(page, () => window.__pierce('button-card')
-  .filter((b) => [].concat((b._config || {}).template || []).includes('casora_badge_security_group') && b.getBoundingClientRect().width > 0)
+  .filter((b) => [].concat((b._config || {}).template || []).includes('hestara_badge_security_group') && b.getBoundingClientRect().width > 0)
   .map((b) => b.shadowRoot.querySelector('ha-card').innerText.replace(/\s+/g, ' ').trim()));
 await check('Dashboard: Sicherheit „All secure“', sec && sec.length && sec.every((t) => /All secure/.test(t)), sec);
 await page.waitForFunction(() => window.__pierce('.route .label').length > 0, null, { timeout: 15000 }).catch(() => {});

@@ -1,13 +1,13 @@
-// Prüft den Markdown-Renderer des Studios (casora-panel-updates.js, window.casoraMarkdown):
+// Prüft den Markdown-Renderer des Studios (hestara-panel-updates.js, window.hestaraMarkdown):
 // gleiche Ausgabe wie release_notes.py für die üblichen Fälle, nie rohes HTML.
 //   node dev/unit/updates_markdown.mjs
 import fs from 'node:fs';
 
 globalThis.window = {};
 globalThis.customElements = { whenDefined: () => new Promise(() => {}) };
-const src = fs.readFileSync(new URL('../../custom_components/casora/panel/casora-panel-updates.js', import.meta.url), 'utf8');
+const src = fs.readFileSync(new URL('../../custom_components/hestara/panel/hestara-panel-updates.js', import.meta.url), 'utf8');
 new Function(src)();
-const md = window.casoraMarkdown;
+const md = window.hestaraMarkdown;
 
 let fails = 0;
 const check = (name, cond, info) => { if (cond) console.log('ok     ' + name); else { fails++; console.log('FEHLER ' + name, info || ''); } };

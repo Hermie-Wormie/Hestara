@@ -1,22 +1,22 @@
 // @zustand: arbeit
 // @parallel: ui
-// @deckt: custom_components/casora/scripts/casora-core.js
+// @deckt: custom_components/hestara/scripts/hestara-core.js
 // Owner (27.10.2026): on the phone popups sometimes opened all the way to the top instead of only as tall as their
-// content. Cause: the light popup's old browser_mod drawer fix wrote height/min-height inline onto Casora's shared
+// content. Cause: the light popup's old browser_mod drawer fix wrote height/min-height inline onto Hestara's shared
 // sheet (every later popup then opened full height), and its CSS min-height (!important) beat the Weich rule (a lamp's
-// sheet stood at the top with empty space below). Expected (Casora theme, iPhone 393 × 852): a single lamp's sheet is
+// sheet stood at the top with empty space below). Expected (Hestara theme, iPhone 393 × 852): a single lamp's sheet is
 // as tall as its content; after the house light popup the next short popup is short again; no inline size is left.
-import { open, casoraDashboard, dashboard, check, need, finish, usePage } from './lib.mjs';
+import { open, hestaraDashboard, dashboard, check, need, finish, usePage } from './lib.mjs';
 
-const dash = await casoraDashboard((d) => (d.config.views || []).length > 1);
-await need('Casora dashboard with its phone counterpart', dash && dash.phone);
-const { page } = await open({ width: 393, height: 852, mobile: true, safari: true, scale: 2, dark: false, theme: 'Casora' });
+const dash = await hestaraDashboard((d) => (d.config.views || []).length > 1);
+await need('Hestara dashboard with its phone counterpart', dash && dash.phone);
+const { page } = await open({ width: 393, height: 852, mobile: true, safari: true, scale: 2, dark: false, theme: 'Hestara' });
 usePage(page);
 await dashboard(page, dash.phone.url + '/home', 2);
 
 // Empty space under the last visible element of the open sheet, and the sheet's top.
 const sheet = () => page.evaluate(() => {
-  const s = window.casoraPopup && window.casoraPopup.surface;
+  const s = window.hestaraPopup && window.hestaraPopup.surface;
   if (!s) return null;
   const R = s.getBoundingClientRect();
   let bottom = R.top;
@@ -37,9 +37,9 @@ const sheet = () => page.evaluate(() => {
 const lamp = await page.evaluate(() => { const st = document.querySelector('home-assistant').hass.states;
   return Object.keys(st).find((k) => k.startsWith('light.') && !Array.isArray(st[k].attributes.entity_id) && st[k].state !== 'unavailable'); });
 await need('a single lamp in the test house', lamp);
-const openLamp = () => page.evaluate((id) => new Promise((res) => window._casoraNotifyOpenViaCard(id, res,
-  { type: 'custom:button-card', template: 'casora_light', entity: id, variables: { icon: 'light' } })), lamp);
-const close = async () => { await page.evaluate(() => window.casoraPopup.close()); await page.waitForTimeout(900); };
+const openLamp = () => page.evaluate((id) => new Promise((res) => window._hestaraNotifyOpenViaCard(id, res,
+  { type: 'custom:button-card', template: 'hestara_light', entity: id, variables: { icon: 'light' } })), lamp);
+const close = async () => { await page.evaluate(() => window.hestaraPopup.close()); await page.waitForTimeout(900); };
 
 await openLamp();
 await page.waitForTimeout(2500);
@@ -52,7 +52,7 @@ await close();
 // House light popup first, then a short popup: short again.
 const at = (t) => page.evaluate((t) => { const b = window.__pierce('button-card').find((x) => [].concat((x._config || {}).template || []).includes(t) && x.getBoundingClientRect().width > 20);
   if (!b) return null; b.scrollIntoView({ block: 'center', inline: 'center' }); const r = b.getBoundingClientRect(); return { x: r.x + r.width / 2, y: r.y + r.height / 2 }; }, t);
-const lg = await at('casora_badge_light_group');
+const lg = await at('hestara_badge_light_group');
 await need('phone Home has the light badge', lg);
 await page.touchscreen.tap(lg.x, lg.y);
 await page.waitForTimeout(2500);

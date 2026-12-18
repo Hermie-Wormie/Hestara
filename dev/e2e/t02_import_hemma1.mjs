@@ -1,10 +1,10 @@
-// @deckt: custom_components/casora/panel/casora-panel-import.js custom_components/casora/hemma_package.py custom_components/casora/umstellen.py
+// @deckt: custom_components/hestara/panel/hestara-panel-import.js custom_components/hestara/hemma_package.py custom_components/hestara/umstellen.py
 // Hemma-1-Import-Assistent: YAML-Dashboard (Raumkarte + layout-card) → neues Dashboard.
 import { open, ready, shot, BASE } from './harness.mjs';
 import { check, ende, echteFehler } from './ergebnis.mjs';
 
 const { browser, page, errors } = await open();
-await ready(page, '/casora-studio', () => { const p = window.__panel && window.__panel(); return p && p._state && p._hass; });
+await ready(page, '/hestara-studio', () => { const p = window.__panel && window.__panel(); return p && p._state && p._hass; });
 const step = async (name) => { await page.waitForTimeout(900); console.log('  📸', await shot(page, name)); };
 
 // Aufräumen: frühere Import-Ergebnisse löschen (nur Storage-Dashboards, nie das YAML-Original).
@@ -30,15 +30,15 @@ await step('h1_1_uebersicht');
 
 await page.getByText('Weiter', { exact: true }).click();
 await page.getByText('Ersatz auswählen').waitFor({ timeout: 10000 });
-// AB-13 (1.3): Studio-Auswahl (.combo.casora-pick) statt nativem <select>.
-const picks = await page.evaluate(() => window.__pierce('.casora-pick').map((s) => {
+// AB-13 (1.3): Studio-Auswahl (.combo.hestara-pick) statt nativem <select>.
+const picks = await page.evaluate(() => window.__pierce('.hestara-pick').map((s) => {
   const row = s.parentElement; const t = row.textContent.replace(/\s+/g, ' ').trim().slice(0, 70);
   const v = s._value(); return t + ' → [' + s._choices.map((o) => o.label).join(' | ') + '] gewählt: ' + (s._choices.find((o) => o.value === v) || {}).label;
 }));
 console.log('Schritt 2 – Ersatz:', picks);
 // Variante: erste Karte als eigene Karte behalten, zweite weglassen.
 if (process.env.VARIANT === 'custom') {
-  await page.evaluate(() => { const s = window.__pierce('.casora-pick');
+  await page.evaluate(() => { const s = window.__pierce('.hestara-pick');
     s[0]._choose('custom'); s[1]._choose('skip'); });
   console.log('Variante: 1. eigene Karte, 2. weglassen');
 }
@@ -56,12 +56,12 @@ await step('h1_4_fertig');
 const result = await page.evaluate(async () => {
   const h = document.querySelector('home-assistant').hass;
   const list = await h.callWS({ type: 'lovelace/dashboards/list' });
-  const mine = list.filter((d) => /imported|casora|hemma-1/i.test(d.url_path + d.title));
+  const mine = list.filter((d) => /imported|hestara|hemma-1/i.test(d.url_path + d.title));
   const out = [];
   for (const d of mine) {
     const cfg = await h.callWS({ type: 'lovelace/config', url_path: d.url_path });
     const views = cfg.views || [];
-    const tiles = views.map((v) => { const row = (v.cards || []).find((c) => c && c.type === 'custom:casora-smart-row'); return (v.path || '?') + ':' + (row ? (row.cards || []).length + ' ' + (row.cards || []).map((c) => [].concat(c.template || c.type).join('+').replace('casora_', '')).join(',') : '–'); });
+    const tiles = views.map((v) => { const row = (v.cards || []).find((c) => c && c.type === 'custom:hestara-smart-row'); return (v.path || '?') + ':' + (row ? (row.cards || []).length + ' ' + (row.cards || []).map((c) => [].concat(c.template || c.type).join('+').replace('hestara_', '')).join(',') : '–'); });
     const tplNames = new Set(Object.keys(cfg.button_card_templates || {}));
     const missing = new Set();
     JSON.stringify(cfg.views, (k, v) => { if (k === 'template') [].concat(v).forEach((n) => { if (typeof n === 'string' && !tplNames.has(n)) missing.add(n); }); return v; });

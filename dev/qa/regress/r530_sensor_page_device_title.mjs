@@ -4,13 +4,13 @@
 // Pulse-Status“ – the device's name was nowhere. Handbook §3: label = room, title = the device's name without the
 // room; the kind of value („Pulse-Status“, „Leistung“) stays on the stage. Same for a number sensor of a device.
 // Made-up device and entities, only in the browser; desktop and phone.
-import { open, dashboard, casoraDashboard, fakeStates, check, need, finish, usePage } from './lib.mjs';
+import { open, dashboard, hestaraDashboard, fakeStates, check, need, finish, usePage } from './lib.mjs';
 
-const dash = await casoraDashboard();
-await need('ein Casora-Dashboard', dash);
+const dash = await hestaraDashboard();
+await need('ein Hestara-Dashboard', dash);
 const P = 'sensor.qa_washer_pulse_status', W = 'sensor.qa_washer_power';
 for (const [label, size] of [['Desktop', { width: 1440, height: 1000 }], ['Handy', { width: 393, height: 852, mobile: true }]]) {
-  const { page } = await open({ ...size, dark: false, theme: 'Casora' });
+  const { page } = await open({ ...size, dark: false, theme: 'Hestara' });
   usePage(page);
   await dashboard(page, dash.url);
   await fakeStates(page, {
@@ -30,10 +30,10 @@ for (const [label, size] of [['Desktop', { width: 1440, height: 1000 }], ['Handy
   await need(label + ': ein Bereich im Test-HA', room);
   for (const [id, kind] of [[P, 'Pulse-Status'], [W, 'Leistung']]) {
     const r = await page.evaluate(async (id) => {
-      const Z = window._casoraZiele;
+      const Z = window._hestaraZiele;
       if (!Z || !Z.openMeasure(id, '24h', null)) return { err: 'open failed' };
       await new Promise((res) => setTimeout(res, 2500));
-      const p = window.casoraPopup, e = p.element, t = (el) => String((el && el.textContent) || '').replace(/\u200B/g, '').replace(/\s+/g, ' ').trim();
+      const p = window.hestaraPopup, e = p.element, t = (el) => String((el && el.textContent) || '').replace(/\u200B/g, '').replace(/\s+/g, ' ').trim();
       const stage = window.__pierce('.hui-dl-t, .hui-dl-w2, .hui-dl-cap, .hui-st-cap, .hui-st-val', p.surface).map(t).join(' | ');
       return { title: t(e && e._headerTitle), eyebrow: t(e && e._headerEyebrow), stage };
     }, id);

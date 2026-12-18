@@ -1,14 +1,14 @@
 // Idle return and Idle close (Wall tablet): one pure function, idleDecision, in the Idle return block of
-// casora-core.js. A popup open pauses Idle return; Idle close counts from the later of the last touch and the
+// hestara-core.js. A popup open pauses Idle return; Idle close counts from the later of the last touch and the
 // moment the popup opened. Phones and Off change nothing.   node dev/unit/idle_decision.mjs
-// @deckt: custom_components/casora/scripts/casora-core.js#idleDecision
+// @deckt: custom_components/hestara/scripts/hestara-core.js#idleDecision
 import fs from 'node:fs';
 import assert from 'node:assert/strict';
 
 const root = new URL('../../', import.meta.url);
-const core = fs.readFileSync(new URL('custom_components/casora/scripts/casora-core.js', root), 'utf8');
+const core = fs.readFileSync(new URL('custom_components/hestara/scripts/hestara-core.js', root), 'utf8');
 const m = core.match(/\n\/\/ Return to Home after a spell[\s\S]*?\n\}\)\(\);\n/);
-assert.ok(m, 'Idle return block in casora-core.js');
+assert.ok(m, 'Idle return block in hestara-core.js');
 
 const MIN = 60000;
 const results = [];
@@ -29,8 +29,8 @@ function loadBlock({ pathname = '/dash/room', idle = '1', close = '0', tablet = 
   const window = {
     addEventListener() {},
     dispatchEvent() {},
-    casoraIsWallTablet: () => tablet,
-    casoraPopup: {
+    hestaraIsWallTablet: () => tablet,
+    hestaraPopup: {
       surface: popup,
       openedAt,
       closes: 0,
@@ -38,7 +38,7 @@ function loadBlock({ pathname = '/dash/room', idle = '1', close = '0', tablet = 
     },
   };
   const views = [
-    { path: 'home', cards: [{ variables: { casora_idle_home: idle, casora_idle_close: close } }] },
+    { path: 'home', cards: [{ variables: { hestara_idle_home: idle, hestara_idle_close: close } }] },
     { path: 'room', cards: [{}] },
   ];
   const hui = { lovelace: { editMode: false, config: { views } }, isConnected: true };
@@ -143,7 +143,7 @@ check('block: popup open for an hour, closed → Home at the next check', () => 
     env.tick();
   }
   assert.deepEqual(env.pushes, [], 'no Home while the popup is open');
-  env.window.casoraPopup.surface = null;
+  env.window.hestaraPopup.surface = null;
   clock = 60 * MIN + 10 * 1000;
   env.tick();
   assert.deepEqual(env.pushes, ['/dash/home'], 'Home at the first check after the popup closed');
@@ -153,24 +153,24 @@ check('block: light popup opened on Home, Idle close 1, no touch → closed at 1
   clock = 0;
   const env = loadBlock({ pathname: '/dash/home', idle: '0', close: '1', popup: true, openedAt: 0 });
   clock = 30 * 1000; env.tick();
-  assert.equal(env.window.casoraPopup.closes, 0, 'not after 30 s');
+  assert.equal(env.window.hestaraPopup.closes, 0, 'not after 30 s');
   clock = 60 * 1000; env.tick();
-  assert.equal(env.window.casoraPopup.closes, 1, 'closed at 60 s');
+  assert.equal(env.window.hestaraPopup.closes, 1, 'closed at 60 s');
 });
 check('block: Idle close 1 and Idle return 1 → popup closed and Home in the same check', () => {
   clock = 0;
   const env = loadBlock({ idle: '1', close: '1', popup: true, openedAt: 0 });
   clock = 60 * 1000; env.tick();
-  assert.equal(env.window.casoraPopup.closes, 1, 'popup closed');
+  assert.equal(env.window.hestaraPopup.closes, 1, 'popup closed');
   assert.deepEqual(env.pushes, ['/dash/home'], 'Home in the same check');
 });
 check('block: Ring popup opened at 20 min, Idle close 2 → not closed at 21:50, closed at 22:00', () => {
   clock = 0;
   const env = loadBlock({ idle: '0', close: '2', popup: true, openedAt: 20 * MIN });
   clock = 21 * MIN + 50 * 1000; env.tick();
-  assert.equal(env.window.casoraPopup.closes, 0, 'not at 21:50');
+  assert.equal(env.window.hestaraPopup.closes, 0, 'not at 21:50');
   clock = 22 * MIN; env.tick();
-  assert.equal(env.window.casoraPopup.closes, 1, 'closed at 22:00');
+  assert.equal(env.window.hestaraPopup.closes, 1, 'closed at 22:00');
 });
 
 Date.now = realNow;

@@ -32,7 +32,7 @@ assert schlank_wert("[[[\n  // c\n  return 1;\n]]]") == "[[[\nreturn 1;\n]]]"
 assert schlank_wert("kein [[[ ]]] Ausdruck am Rand x") == "kein [[[ ]]] Ausdruck am Rand x"
 
 # Ganzes Bündel: jeder Ausdruck bleibt gültiges JS (Node prüft beide Fassungen) und wird kürzer.
-src = json.load(open(os.path.join(ROOT, "dashboards/casora/button_card_templates.json"), encoding="utf-8"))
+src = json.load(open(os.path.join(ROOT, "dashboards/hestara/button_card_templates.json"), encoding="utf-8"))
 paare = []
 def walk(o):
     if isinstance(o, dict):

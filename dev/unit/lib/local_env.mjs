@@ -3,7 +3,7 @@
 //   loadLocal(file)   – runs the module on that window; returns window
 import fs from 'node:fs';
 
-const DIR = new URL('../../../custom_components/casora/scripts/local/', import.meta.url);
+const DIR = new URL('../../../custom_components/hestara/scripts/local/', import.meta.url);
 
 export function bareWindow() {
   globalThis.window = globalThis;

@@ -17,7 +17,7 @@ import tempfile
 
 ROOT = os.path.abspath(os.path.join(os.path.dirname(os.path.abspath(__file__)), "..", ".."))
 DRIVER = os.path.join(ROOT, "tools", "merge-templates.py")
-SOURCE = os.path.join(ROOT, "dashboards", "casora", "button_card_templates.json")
+SOURCE = os.path.join(ROOT, "dashboards", "hestara", "button_card_templates.json")
 DRIVER_CMD = "python3 tools/merge-templates.py %O %A %B"
 fails = []
 
@@ -93,11 +93,11 @@ with tempfile.TemporaryDirectory() as tmp:
 # 3. opt-in through git itself, with the .gitattributes line of this repo
 with tempfile.TemporaryDirectory() as tmp:
     repo = os.path.join(tmp, "repo")
-    os.makedirs(os.path.join(repo, "dashboards", "casora"))
+    os.makedirs(os.path.join(repo, "dashboards", "hestara"))
     os.makedirs(os.path.join(repo, "tools"))
     shutil.copy(os.path.join(ROOT, ".gitattributes"), repo)
     shutil.copy(DRIVER, os.path.join(repo, "tools"))
-    rel = os.path.join("dashboards", "casora", "button_card_templates.json")
+    rel = os.path.join("dashboards", "hestara", "button_card_templates.json")
 
     def git(*args, config=None, check=True):
         cmd = ["git", "-c", "user.name=Test", "-c", "user.email=test@example.com", "-c", "init.defaultBranch=main",
@@ -122,7 +122,7 @@ with tempfile.TemporaryDirectory() as tmp:
     if plain_merge.returncode == 0:
         fails.append("opt-in: git merges without the config line, expected a conflict")
     git("merge", "--abort")
-    driven = git("merge", "theirs", "-m", "merge", config="merge.casora-code.driver=" + DRIVER_CMD, check=False)
+    driven = git("merge", "theirs", "-m", "merge", config="merge.hestara-code.driver=" + DRIVER_CMD, check=False)
     if driven.returncode != 0 or read(os.path.join(repo, rel)) != MERGED:
         fails.append("opt-in: git merge with the config line is not clean: " + driven.stdout + driven.stderr)
 

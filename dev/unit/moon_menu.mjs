@@ -6,7 +6,7 @@
 import fs from 'node:fs';
 import assert from 'node:assert/strict';
 
-const core = fs.readFileSync(new URL('../../custom_components/casora/scripts/casora-core.js', import.meta.url), 'utf8');
+const core = fs.readFileSync(new URL('../../custom_components/hestara/scripts/hestara-core.js', import.meta.url), 'utf8');
 const cut = (start, end) => { const i = core.indexOf(start); assert.ok(i >= 0, start); const j = core.indexOf(end, i); assert.ok(j > i, end); return core.slice(i, j); };
 const src = cut('  // Positions of the moons (degrees', '  // The rings. ring = ');
 const esc = (t) => String(t ?? '').replace(/[&<>"']/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
@@ -14,7 +14,7 @@ const win = {};
 const { moons } = new Function('window', 'esc', 'dRound', 'stGlyph', 'stAttrs', 'T_', src + '\nreturn { moons };')(
   win, esc, (x) => Math.round(x * 10) / 10, (n, c) => '<i class="' + c + '" data-g="' + esc(n) + '"></i>',
   (a) => Object.keys(a || {}).map((k) => ' ' + k + '="' + esc(a[k]) + '"').join(''), (x) => x);
-assert.ok(win._casoraMoonMenu && typeof win._casoraMoonMenu.open === 'function', 'menu API');
+assert.ok(win._hestaraMoonMenu && typeof win._hestaraMoonMenu.open === 'function', 'menu API');
 
 const svc = (o) => ({ domain: 'vacuum', service: 'set_fan_speed', data: { fan_speed: o }, target: { entity_id: 'vacuum.robot' } });
 const items = ['Smart', 'Saugen', 'Saugen & wischen', 'Wischen', 'Intensiv'].map((t, i) => ({ icon: 'mdi:robot-vacuum', text: t, active: t === 'Wischen', svc: svc(t),
@@ -25,24 +25,24 @@ assert.equal(moonsHtml.length, 4, '3 moons + „Mehr (2)“');
 const all = moonsHtml[3];
 // Owner (01.11.2026, security popup): the menu lists only what is no moon; the moon counts its rows.
 assert.ok(/aria-label="Mehr \(2\)"/.test(all), 'Mehr (2), not Alle (5)');
-assert.ok(/data-casora-moonmenu=""/.test(all) && /aria-haspopup="menu"/.test(all), 'opens a menu');
-assert.ok(!/ data-casora-page="vacModes/.test(all.split('hui-mm-src')[0]), 'the moon itself is no page link');
-assert.ok(/data-casora-mm-page="vacModes\|vacuum\.robot"/.test(all), 'the page stays as the fallback');
+assert.ok(/data-hestara-moonmenu=""/.test(all) && /aria-haspopup="menu"/.test(all), 'opens a menu');
+assert.ok(!/ data-hestara-page="vacModes/.test(all.split('hui-mm-src')[0]), 'the moon itself is no page link');
+assert.ok(/data-hestara-mm-page="vacModes\|vacuum\.robot"/.test(all), 'the page stays as the fallback');
 assert.ok(/^ on/.test(all), 'a chosen hidden mode (Wischen) marks the moon');
-const rows = JSON.parse(all.match(/data-casora-mm="([^"]*)"/)[1].replace(/&quot;/g, '"').replace(/&amp;/g, '&'));
+const rows = JSON.parse(all.match(/data-hestara-mm="([^"]*)"/)[1].replace(/&quot;/g, '"').replace(/&amp;/g, '&'));
 assert.deepEqual(rows.map((r) => r.text), ['Wischen', 'Intensiv'], 'only the choices that are no moon, full names');
 assert.deepEqual(rows.map((r) => r.on), [true, false], 'the chosen row');
 // Proxies: one per row with the item's own service and attributes, hidden.
 assert.ok(/<div class="hui-mm-src" style="display:none !important;">/.test(all), 'proxies hidden');
-assert.ok(!/data-casora-mm-i="2"/.test(all), 'no proxy for a moon\'s own choice');
-for (let k = 0; k < 2; k++) assert.ok(new RegExp('<i data-casora-mm-i="' + k + '" data-casora-svc="').test(all), 'proxy ' + k);
-assert.ok(/data-casora-mm-i="1"[^>]*data-x="y"/.test(all), 'proxy keeps the item attributes (alarm: data-casora-alarm after the swap)');
+assert.ok(!/data-hestara-mm-i="2"/.test(all), 'no proxy for a moon\'s own choice');
+for (let k = 0; k < 2; k++) assert.ok(new RegExp('<i data-hestara-mm-i="' + k + '" data-hestara-svc="').test(all), 'proxy ' + k);
+assert.ok(/data-hestara-mm-i="1"[^>]*data-x="y"/.test(all), 'proxy keeps the item attributes (alarm: data-hestara-alarm after the swap)');
 // The chosen one among the moons: the moon is chosen, the „Mehr“ moon and its rows are not.
 {
   const it2 = items.map((x) => Object.assign({}, x, { active: x.text === 'Saugen' }));
   const mm = moons(it2, null, {}).html.split('<div class="hui-moon').slice(1);
   assert.ok(/^ on/.test(mm[1]) && !/^ on/.test(mm[3]), 'Saugen chosen as a moon, „Mehr“ not');
-  const r2 = JSON.parse(mm[3].match(/data-casora-mm="([^"]*)"/)[1].replace(/&quot;/g, '"').replace(/&amp;/g, '&'));
+  const r2 = JSON.parse(mm[3].match(/data-hestara-mm="([^"]*)"/)[1].replace(/&quot;/g, '"').replace(/&amp;/g, '&'));
   assert.ok(!r2.some((r) => r.on || r.text === 'Saugen'), 'no moon in the menu');
   // Seven choices: 3 moons + „Mehr (4)“.
   const seven = items.concat([{ icon: 'mdi:a', text: 'Sechs' }, { icon: 'mdi:b', text: 'Sieben' }]);
@@ -53,22 +53,22 @@ assert.ok(/data-casora-mm-i="1"[^>]*data-x="y"/.test(all), 'proxy keeps the item
 assert.ok(!/moonmenu/.test(moons(items.slice(0, 4), null, {}).html), 'no menu up to 4');
 
 // The click handler opens the menu before pages; the menu closes on Esc / the veil, stays in the window, hinterlegt.
-assert.ok(/t\.dataset\.casoraMoonmenu !== undefined[\s\S]{0,400}_casoraMoonMenu\.open\(t, ev\.detail === 0\)/.test(core), 'fire() opens the menu');
-assert.ok(core.indexOf('t.dataset.casoraMoonmenu !== undefined') < core.indexOf('if (t && t.dataset && t.dataset.casoraPage) {'), 'menu before the page handler');
+assert.ok(/t\.dataset\.hestaraMoonmenu !== undefined[\s\S]{0,400}_hestaraMoonMenu\.open\(t, ev\.detail === 0\)/.test(core), 'fire() opens the menu');
+assert.ok(core.indexOf('t.dataset.hestaraMoonmenu !== undefined') < core.indexOf('if (t && t.dataset && t.dataset.hestaraPage) {'), 'menu before the page handler');
 assert.ok(/ev\.key === 'Escape'/.test(src) && /\.veil'\)\.addEventListener\('click'/.test(src), 'Esc and a tap beside close');
 assert.ok(/var W = window\.innerWidth, H = window\.innerHeight, b = \{ left: 8, top: 8, right: W - 8, bottom: H - 8 \}/.test(src) && /max-width:min\(280px, calc\(100vw - 16px\)\)/.test(src), 'inside the window');
-assert.ok(/\.row\.on\{background:var\(--casora-soft-row-active/.test(src) && !/mdi:check/.test(src), 'chosen row hinterlegt, no check mark');
+assert.ok(/\.row\.on\{background:var\(--hestara-soft-row-active/.test(src) && !/mdi:check/.test(src), 'chosen row hinterlegt, no check mark');
 assert.ok(/px\.click\(\)/.test(src), 'a row clicks its proxy');
-// Rows like every Casora menu (design-regeln §0): 52 high, circle 36, pill 26, pane 34 (26 + 8 concentric).
-assert.ok(/\.row\{[^}]*min-height:var\(--casora-menu-row-h, 52px\)[^}]*border-radius:var\(--casora-menu-row-radius, 26px\)/.test(src), 'menu row 52 / 26');
-assert.ok(/\.ic\{[^}]*width:var\(--casora-ic-row, 36px\)/.test(src), 'circle 36');
-assert.ok(/border-radius:var\(--casora-menu-radius, 34px\)/.test(src), 'pane 34');
+// Rows like every Hestara menu (design-regeln §0): 52 high, circle 36, pill 26, pane 34 (26 + 8 concentric).
+assert.ok(/\.row\{[^}]*min-height:var\(--hestara-menu-row-h, 52px\)[^}]*border-radius:var\(--hestara-menu-row-radius, 26px\)/.test(src), 'menu row 52 / 26');
+assert.ok(/\.ic\{[^}]*width:var\(--hestara-ic-row, 36px\)/.test(src), 'circle 36');
+assert.ok(/border-radius:var\(--hestara-menu-radius, 34px\)/.test(src), 'pane 34');
 console.log('moon_menu: ok');
 
 // Placement (desktop, 01.11.2026: a long effects list opened upwards over the popup title): the menu stays inside
 // the popup below its head – below the moon, else above, else the larger side with a limited height that scrolls.
 {
-  const place = win._casoraMoonMenu.place;
+  const place = win._hestaraMoonMenu.place;
   assert.equal(typeof place, 'function', 'place API');
   const b = { left: 100, top: 160, right: 700, bottom: 900 }; // surface less 8, top = below the head
   const moon = (top) => ({ left: 380, width: 76, top, bottom: top + 76 });

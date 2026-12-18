@@ -9,9 +9,9 @@ globalThis.window = globalThis;
 globalThis.document = { querySelector: () => null, addEventListener() {}, head: { appendChild() {} }, createElement: () => ({ style: {} }) };
 globalThis.addEventListener = () => {};
 globalThis.customElements = { whenDefined: () => new Promise(() => {}), get: () => null, define() {} };
-const src = (p) => fs.readFileSync(new URL('../../custom_components/casora/' + p, import.meta.url), 'utf8');
-new Function(src('panel/casora-panel-assist.js'))();
-const A = window.casoraAssist;
+const src = (p) => fs.readFileSync(new URL('../../custom_components/hestara/' + p, import.meta.url), 'utf8');
+new Function(src('panel/hestara-panel-assist.js'))();
+const A = window.hestaraAssist;
 assert.ok(A.partsOf && A.defaultOn && A.kindOf, 'exports');
 
 const hass = { devices: {
@@ -34,7 +34,7 @@ const items = [
   it('z2', 'bar', 'Lichtleiste Zone 2', 'Büro'),
   // Without a room: not ticked (nowhere to build it).
   { id: 'tv', device: 'tv', name: 'Fernseher', room: null, type: 'media', entity: 'media_player.qa_tv' },
-  { id: 'wm', device: 'wm', name: 'Waschmaschine', room: 'Keller', type: 'casora_washer', entity: 'sensor.qa_wm' },
+  { id: 'wm', device: 'wm', name: 'Waschmaschine', room: 'Keller', type: 'hestara_washer', entity: 'sensor.qa_wm' },
 ];
 const parts = A.partsOf(hass, items);
 assert.deepEqual([...parts.keys()].sort(), ['area', 'ring', 's1', 's10', 'z1', 'z2'], 'parts');
@@ -53,6 +53,6 @@ assert.equal(A.kindOf('thermostat'), 'climate');
 assert.equal(A.kindOf('media'), 'media');
 assert.equal(A.kindOf('lock'), 'security');
 assert.equal(A.kindOf('cover'), 'blinds');
-assert.equal(A.kindOf('casora_washer'), 'household');
-assert.equal(A.kindOf('casora_football'), 'other');
+assert.equal(A.kindOf('hestara_washer'), 'household');
+assert.equal(A.kindOf('hestara_football'), 'other');
 console.log('ok assist_auswahl');

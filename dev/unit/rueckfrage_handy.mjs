@@ -1,12 +1,12 @@
 // Rückfrage am Handy (1.2.1).  node dev/unit/rueckfrage_handy.mjs
 // „Vor dem Schalten fragen“ stand an der Schloss-Kachel, am Handy entriegelte die Schloss-Ansicht
-// trotzdem sofort: Die Liste der Rückfrage-Entitäten (casora_confirm_entities) schreibt das Studio
+// trotzdem sofort: Die Liste der Rückfrage-Entitäten (hestara_confirm_entities) schreibt das Studio
 // nur in die Räume des Desktop-Dashboards. Jetzt zählen auch die Kacheln mit confirm_toggle im
 // offenen Dashboard und in seinem Partner (Desktop ↔ „-mobile“), ohne neu zu speichern.
 import fs from 'node:fs';
 import assert from 'node:assert/strict';
 
-const core = fs.readFileSync(new URL('../../custom_components/casora/scripts/casora-core.js', import.meta.url), 'utf8');
+const core = fs.readFileSync(new URL('../../custom_components/hestara/scripts/hestara-core.js', import.meta.url), 'utf8');
 const block = (start, end) => { const i = core.indexOf(start); assert.ok(i >= 0, start); return core.slice(i, core.indexOf(end, i) + end.length); };
 
 const states = {
@@ -17,24 +17,24 @@ const states = {
 };
 const tile = (template, entity, ask, extra) => ({ type: 'custom:button-card', template, entity, ...(extra || {}),
   variables: { ...(ask ? { confirm_toggle: true } : {}), ...((extra || {}).variables || {}) } });
-// Handy: Schloss mit Rückfrage in einer Raumreihe, Licht ohne; Kopf ohne casora_confirm_entities.
-const mobile = { views: [{ cards: [{ template: 'casora_mobile_shell' }, { type: 'custom:casora-smart-row', cards: [
-  { template: 'casora_mobile_room_header', name: 'Flur', variables: { show_security: true } },
-  { type: 'custom:casora-smart-row', cards: [
-    tile(['casora_lock', 'casora_popup_lock'], 'lock.test_haustuer', true, { name: 'Haustür' }),
-    tile('casora_light', 'light.test_decke', false),
-    { type: 'conditional', conditions: [], card: tile('casora_switch', 'switch.test_pumpe', true) },
+// Handy: Schloss mit Rückfrage in einer Raumreihe, Licht ohne; Kopf ohne hestara_confirm_entities.
+const mobile = { views: [{ cards: [{ template: 'hestara_mobile_shell' }, { type: 'custom:hestara-smart-row', cards: [
+  { template: 'hestara_mobile_room_header', name: 'Flur', variables: { show_security: true } },
+  { type: 'custom:hestara-smart-row', cards: [
+    tile(['hestara_lock', 'hestara_popup_lock'], 'lock.test_haustuer', true, { name: 'Haustür' }),
+    tile('hestara_light', 'light.test_decke', false),
+    { type: 'conditional', conditions: [], card: tile('hestara_switch', 'switch.test_pumpe', true) },
   ] },
-] }] }], button_card_templates: { casora_x: { variables: { confirm_toggle: true } } } };
+] }] }], button_card_templates: { hestara_x: { variables: { confirm_toggle: true } } } };
 // Desktop-Partner: Garagentor nur dort mit Rückfrage.
-const desktop = { views: [{ cards: [{ template: 'casora_room', variables: { show_security: true } }, {},
-  { type: 'custom:casora-smart-row', cards: [tile('casora_cover', 'cover.test_garage', true, { name: 'Garage' })] }] }] };
+const desktop = { views: [{ cards: [{ template: 'hestara_room', variables: { show_security: true } }, {},
+  { type: 'custom:hestara-smart-row', cards: [tile('hestara_cover', 'cover.test_garage', true, { name: 'Garage' })] }] }] };
 
 const shown = [];
 let host = null, calls = [];
-// Seit 1.3 fragt casora-core zuerst casora/partner_info; ältere Integration kennt den Befehl nicht →
+// Seit 1.3 fragt hestara-core zuerst hestara/partner_info; ältere Integration kennt den Befehl nicht →
 // wie bisher die ganze Konfiguration (dieser Weg prüft fromCfg, partner_info: dev/unit/partner_info_test.py).
-const hass = { states, callWS: (m) => { if (m.type === 'casora/partner_info') return Promise.reject({ code: 'unknown_command', message: 'Unknown command.' });
+const hass = { states, callWS: (m) => { if (m.type === 'hestara/partner_info') return Promise.reject({ code: 'unknown_command', message: 'Unknown command.' });
   calls.push(m.url_path); return m.url_path === 'test-zuhause' ? Promise.resolve(desktop) : Promise.reject(new Error('nf')); } };
 const doc = {
   querySelector: () => ({ hass }),
@@ -48,34 +48,34 @@ const doc = {
   },
 };
 let cfg = mobile;
-const w = { addEventListener() {}, casoraHaptic() {}, location: { pathname: '/test-zuhause-mobile/home' }, _casoraLovelaceCfg: () => cfg };
+const w = { addEventListener() {}, hestaraHaptic() {}, location: { pathname: '/test-zuhause-mobile/home' }, _hestaraLovelaceCfg: () => cfg };
 new Function('window', 'document', 'WeakSet', 'CustomEvent', 'setTimeout',
-  block('(function () {\n  var hassUser', '})();\n') + block('(function () {\n  if (window.__casoraAskFirst)', '})();\n'))(w, doc, WeakSet, class {}, () => {});
+  block('(function () {\n  var hassUser', '})();\n') + block('(function () {\n  if (window.__hestaraAskFirst)', '})();\n'))(w, doc, WeakSet, class {}, () => {});
 
-// Handy-Kopf setzt die Raumliste zurück (kein casora_confirm_entities) – das Dashboard zählt trotzdem.
-w.casoraEntityUsersFrom({ show_security: true });
-assert.deepEqual(w.__casoraConfirmIds, []);
-assert.equal(w.casoraAsksFirst('lock.test_haustuer'), true, 'Schloss-Kachel am Handy');
-assert.equal(w.casoraAsksFirst('switch.test_pumpe'), true, 'Kachel in conditional');
-assert.equal(w.casoraAsksFirst('light.test_decke'), false, 'ohne Rückfrage');
-assert.equal(w.casoraAsksFirst('casora_x'), false, 'Vorlagen zählen nicht');
+// Handy-Kopf setzt die Raumliste zurück (kein hestara_confirm_entities) – das Dashboard zählt trotzdem.
+w.hestaraEntityUsersFrom({ show_security: true });
+assert.deepEqual(w.__hestaraConfirmIds, []);
+assert.equal(w.hestaraAsksFirst('lock.test_haustuer'), true, 'Schloss-Kachel am Handy');
+assert.equal(w.hestaraAsksFirst('switch.test_pumpe'), true, 'Kachel in conditional');
+assert.equal(w.hestaraAsksFirst('light.test_decke'), false, 'ohne Rückfrage');
+assert.equal(w.hestaraAsksFirst('hestara_x'), false, 'Vorlagen zählen nicht');
 for (let i = 0; i < 10; i++) await Promise.resolve();  // Rückfall partner_info → lovelace/config ist asynchron
 assert.deepEqual(calls, ['test-zuhause'], 'Partner (Desktop) geholt');
 
 const tap = async (spec, yes) => {
   shown.length = 0; host = null;
-  const p = w.casoraConfirmSpec(spec);
+  const p = w.hestaraConfirmSpec(spec);
   for (let i = 0; i < 5 && !host; i++) await Promise.resolve();
   if (host) host.parts[yes ? '.yes' : '.no'].onclick();
   return { ok: await p, asked: shown.slice() };
 };
 {
-  // Schloss-Ansicht „Entriegeln“ (13-schloss.js: casoraConfirmSpec) – erster Tipp wartet auf den Partner.
+  // Schloss-Ansicht „Entriegeln“ (13-schloss.js: hestaraConfirmSpec) – erster Tipp wartet auf den Partner.
   const r = await tap({ domain: 'lock', service: 'unlock', target: { entity_id: 'lock.test_haustuer' } }, false);
   assert.equal(r.ok, false, 'Abbrechen → nicht entriegeln');
   assert.ok(r.asked.includes('h2=Haustür') && r.asked.includes('.yes=Entriegeln'), 'fragt mit Kachelnamen: ' + r.asked);
 }
-assert.equal(w.casoraAsksFirst('cover.test_garage'), true, 'Rückfrage vom Desktop gilt auch am Handy');
+assert.equal(w.hestaraAsksFirst('cover.test_garage'), true, 'Rückfrage vom Desktop gilt auch am Handy');
 {
   // Positions-Regler im Tor-Popup am Handy (Einstellung nur am Desktop).
   const r = await tap({ domain: 'cover', service: 'set_cover_position', target: { entity_id: 'cover.test_garage' }, data: { position: 100 } }, true);
@@ -87,9 +87,9 @@ assert.equal(w.casoraAsksFirst('cover.test_garage'), true, 'Rückfrage vom Deskt
   assert.ok(r.ok && !r.asked.length, 'Licht ohne Rückfrage schaltet direkt');
 }
 {
-  // Popup-Schalter (casoraConfirmSwitch) am Handy.
+  // Popup-Schalter (hestaraConfirmSwitch) am Handy.
   shown.length = 0; host = null;
-  const p = w.casoraConfirmSwitch('switch.test_pumpe', 'switch.toggle');
+  const p = w.hestaraConfirmSwitch('switch.test_pumpe', 'switch.toggle');
   assert.ok(host, 'Dialog sofort (Partner schon da)');
   host.parts['.no'].onclick();
   assert.equal(await p, false);
@@ -97,10 +97,10 @@ assert.equal(w.casoraAsksFirst('cover.test_garage'), true, 'Rückfrage vom Deskt
 // Rückfrage im Studio abgeschaltet und gespeichert: neue Konfiguration, Schloss fragt nicht mehr.
 cfg = JSON.parse(JSON.stringify(mobile));
 delete cfg.views[0].cards[1].cards[1].cards[0].variables.confirm_toggle;
-assert.equal(w.casoraAsksFirst('lock.test_haustuer'), false, 'abgeschaltet');
-// Kein Casora-Dashboard offen (Studio): nur die Raumvariablen wie bisher.
+assert.equal(w.hestaraAsksFirst('lock.test_haustuer'), false, 'abgeschaltet');
+// Kein Hestara-Dashboard offen (Studio): nur die Raumvariablen wie bisher.
 cfg = null;
-assert.equal(w.casoraAsksFirst('switch.test_pumpe'), false);
-w.casoraEntityUsersFrom({ show_security: true, casora_confirm_entities: ['switch.test_pumpe'] });
-assert.equal(w.casoraAsksFirst('switch.test_pumpe'), true, 'Studio-Vorschau/Desktop-Raumliste');
+assert.equal(w.hestaraAsksFirst('switch.test_pumpe'), false);
+w.hestaraEntityUsersFrom({ show_security: true, hestara_confirm_entities: ['switch.test_pumpe'] });
+assert.equal(w.hestaraAsksFirst('switch.test_pumpe'), true, 'Studio-Vorschau/Desktop-Raumliste');
 console.log('rueckfrage_handy: ok');

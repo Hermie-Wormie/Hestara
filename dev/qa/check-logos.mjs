@@ -1,12 +1,12 @@
 // Update-Logos einheitlich (14.10.2026): Jede Zeile, die ein Update-Logo (logoOf) als Bild trägt,
-// braucht logo: true – sonst zeichnet casora-core.js das alte runde Logo im eckigen Grund.
+// braucht logo: true – sonst zeichnet hestara-core.js das alte runde Logo im eckigen Grund.
 // 1.5 hatte das nur an einer von sechs Stellen; diese Prüfung verhindert, dass eine Liste rausfällt.
 //   node dev/qa/check-logos.mjs
 import fs from 'node:fs';
 import path from 'node:path';
 
-const dir = new URL('../../custom_components/casora/scripts/', import.meta.url).pathname;
-const files = [path.join(dir, 'casora-core.js'), ...fs.readdirSync(path.join(dir, 'local')).filter((f) => f.endsWith('.js')).map((f) => path.join(dir, 'local', f))];
+const dir = new URL('../../custom_components/hestara/scripts/', import.meta.url).pathname;
+const files = [path.join(dir, 'hestara-core.js'), ...fs.readdirSync(path.join(dir, 'local')).filter((f) => f.endsWith('.js')).map((f) => path.join(dir, 'local', f))];
 const bad = [];
 let n = 0;
 for (const f of files) {

@@ -9,9 +9,9 @@ globalThis.window = globalThis;
 globalThis.document = { querySelector: () => null };
 globalThis.addEventListener = () => {};
 globalThis.customElements = { whenDefined: () => new Promise(() => {}), get: () => null };
-new Function(fs.readFileSync(new URL('../../custom_components/casora/scripts/local/00-finder.js', import.meta.url), 'utf8'))();
-new Function(fs.readFileSync(new URL('../../custom_components/casora/scripts/local/14-pulse.js', import.meta.url), 'utf8'))();
-const P = window._casoraPulse;
+new Function(fs.readFileSync(new URL('../../custom_components/hestara/scripts/local/00-finder.js', import.meta.url), 'utf8'))();
+new Function(fs.readFileSync(new URL('../../custom_components/hestara/scripts/local/14-pulse.js', import.meta.url), 'utf8'))();
+const P = window._hestaraPulse;
 
 const entities = {}, states = {};
 const add = (id, key, device, state, attributes = {}) => {
@@ -29,9 +29,9 @@ assert.equal(s.soon, 0, 'nichts „beobachten“');
 
 // Popup-Gerüst: welche Abschnitte entstehen?
 const made = [];
-window._casoraSoftKit = { secCard: (w, code) => { made.push(code); return {}; }, layout: (o) => o };
+window._hestaraSoftKit = { secCard: (w, code) => { made.push(code); return {}; }, layout: (o) => o };
 // Since 26.10. the sections follow Pulse's status (Ausgefallen/Prüfen/Beobachten): the row is under „Prüfen“.
-window._casoraUI = { group: (rows) => '[' + rows.map((r) => r.label).join(',') + ']', line: () => '', more: () => '' };
+window._hestaraUI = { group: (rows) => '[' + rows.map((r) => r.label).join(',') + ']', line: () => '', more: () => '' };
 const lay = P.popup(states, hass);
 assert.ok(lay.fields.check, 'Abschnitt „Prüfen“ wird angelegt');
 assert.ok(!lay.fields.failed && !lay.fields.watch, 'keine leeren Abschnitte');
@@ -41,9 +41,9 @@ console.log('ok pulse_nur_batterie');
 
 // Kachel vor dem Laden des Moduls: Aktiv nach der Kachel-Entität (Pulse „Probleme“), nicht erst hinten.
 {
-  const tpl = JSON.parse(fs.readFileSync(new URL('../../custom_components/casora/panel/casora-templates.json', import.meta.url), 'utf8'));
-  const code = tpl.templates.casora_pulse.state[0].value.replace(/^\s*\[\[\[|\]\]\]\s*$/g, '');
-  const run = (P, state) => { const w = { _casoraPulse: P }; return new Function('window', 'entity', 'hass', 'states', code)(w, { state }, {}, {}); };
+  const tpl = JSON.parse(fs.readFileSync(new URL('../../custom_components/hestara/panel/hestara-templates.json', import.meta.url), 'utf8'));
+  const code = tpl.templates.hestara_pulse.state[0].value.replace(/^\s*\[\[\[|\]\]\]\s*$/g, '');
+  const run = (P, state) => { const w = { _hestaraPulse: P }; return new Function('window', 'entity', 'hass', 'states', code)(w, { state }, {}, {}); };
   assert.equal(run(undefined, '1'), true, 'ohne Modul: 1 Problem → aktiv');
   assert.equal(run(undefined, '0'), false, 'ohne Modul: 0 → nicht aktiv');
   assert.equal(run(undefined, 'unavailable'), false, 'ohne Modul: nicht verfügbar → nicht aktiv');

@@ -9,9 +9,9 @@ import os from 'node:os';
 import path from 'node:path';
 import assert from 'node:assert/strict';
 
-const tpl = JSON.parse(fs.readFileSync(new URL('../../dashboards/casora/button_card_templates.json', import.meta.url), 'utf8'));
-const dev = fs.readFileSync(new URL('../../custom_components/casora/scripts/local/02-devices.js', import.meta.url), 'utf8');
-const kompakt = fs.readFileSync(new URL('../../custom_components/casora/scripts/local/08-weich-kompakt.js', import.meta.url), 'utf8');
+const tpl = JSON.parse(fs.readFileSync(new URL('../../dashboards/hestara/button_card_templates.json', import.meta.url), 'utf8'));
+const dev = fs.readFileSync(new URL('../../custom_components/hestara/scripts/local/02-devices.js', import.meta.url), 'utf8');
+const kompakt = fs.readFileSync(new URL('../../custom_components/hestara/scripts/local/08-weich-kompakt.js', import.meta.url), 'utf8');
 
 // Every source string that writes a „Details ›“ link (class hp-det), with the <style> blocks in that same string.
 const sources = [];

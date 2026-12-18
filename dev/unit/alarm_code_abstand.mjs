@@ -1,17 +1,17 @@
 // u07-11: alarm with a code, disarmed – the round „Scharf schalten“ moon at the wheel's foot reached 3 px into the
 // „Code eingeben“ field right under the wheel. Expected: the field keeps the distance the pill under such a wheel keeps
-// (casora-core.js DIAL_CSS: .hui-stage.dial.mb > .hui-dl + .hui-st-act{margin-top:24px}), and no inline margin-top
+// (hestara-core.js DIAL_CSS: .hui-stage.dial.mb > .hui-dl + .hui-st-act{margin-top:24px}), and no inline margin-top
 // that would beat the rule.
 //   node dev/unit/alarm_code_abstand.mjs
 // @deckt: 07-weich-spezial.js#AL.code
 import assert from 'node:assert/strict';
 import fs from 'node:fs';
 
-const rd = (p) => fs.readFileSync(new URL('../../custom_components/casora/scripts/' + p, import.meta.url), 'utf8');
-const src = rd('local/07-weich-spezial.js'), core = rd('casora-core.js');
-const win = { CSS: null, addEventListener: () => {}, removeEventListener: () => {}, _casoraUI: { quick: () => '', page: () => {} } };
+const rd = (p) => fs.readFileSync(new URL('../../custom_components/hestara/scripts/' + p, import.meta.url), 'utf8');
+const src = rd('local/07-weich-spezial.js'), core = rd('hestara-core.js');
+const win = { CSS: null, addEventListener: () => {}, removeEventListener: () => {}, _hestaraUI: { quick: () => '', page: () => {} } };
 new Function('window', 'document', 'CSS', src)(win, { querySelector: () => null, addEventListener: () => {} }, null);
-const AL = win._casoraAlarmSoft;
+const AL = win._hestaraAlarmSoft;
 
 const html = AL.code({ st: 'disarmed', needArm: true, numeric: true });
 assert.ok(html, 'code field for a code alarm');

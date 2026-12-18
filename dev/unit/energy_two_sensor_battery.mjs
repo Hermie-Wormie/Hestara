@@ -2,21 +2,21 @@
 // goes out (to the house). HA's battery dialog takes those as "two sensors" (power_config stat_rate_from = discharge,
 // stat_rate_to = charge), makes a net power sensor itself (discharge minus charge, sensor.energy_battery_…_net_power)
 // and writes it into stat_rate. This is the prefs answer of HA 2026.11 for two such storages (checked in a test HA),
-// with made-up ids. Expected: Casora reads HA's net sensors (negative = charging), so with more solar than the house
+// with made-up ids. Expected: Hestara reads HA's net sensors (negative = charging), so with more solar than the house
 // takes the flow says "Akku lädt" and the dots run solar → battery and solar → house; with the storage's output
 // sensor alone as battery power (never negative) the battery only ever discharges.
 //   node dev/unit/energy_two_sensor_battery.mjs
-// @deckt: custom_components/casora/scripts/local/00-finder.js#casoraEnergyPowers,casoraEnergyUnits,casoraEnergyBatterySoc,custom_components/casora/scripts/local/05-weich-mehr.js#flowSources,flowValues,flowE1Model
+// @deckt: custom_components/hestara/scripts/local/00-finder.js#hestaraEnergyPowers,hestaraEnergyUnits,hestaraEnergyBatterySoc,custom_components/hestara/scripts/local/05-weich-mehr.js#flowSources,flowValues,flowE1Model
 import fs from 'node:fs';
 import assert from 'node:assert/strict';
 
 globalThis.window = globalThis;
 globalThis.document = { querySelector: () => null };
 globalThis.customElements = { whenDefined: () => new Promise(() => {}), get: () => null };
-const src = (p) => fs.readFileSync(new URL('../../custom_components/casora/scripts/local/' + p, import.meta.url), 'utf8');
+const src = (p) => fs.readFileSync(new URL('../../custom_components/hestara/scripts/local/' + p, import.meta.url), 'utf8');
 new Function(src('00-finder.js'))();
 new Function(src('05-weich-mehr.js'))();
-const E = window._casoraSoftEnergy;
+const E = window._hestaraSoftEnergy;
 
 const st = (v, unit, dc, name) => ({ state: String(v), attributes: { unit_of_measurement: unit, device_class: dc, friendly_name: name } });
 const net = (k) => 'sensor.energy_battery_storage_' + k + '_output_power_storage_' + k + '_input_power_net_power';
@@ -39,7 +39,7 @@ const two = (k) => battery(k, { power_config: { stat_rate_from: 'sensor.storage_
 const out = (k) => battery(k, { power_config: { stat_rate: 'sensor.storage_' + k + '_output_power' }, stat_rate: 'sensor.storage_' + k + '_output_power' });
 let prefs;
 const hass = { states, entities: {}, devices: {}, callWS: () => Promise.resolve(prefs) };
-const useP = async (p) => { prefs = p; await window.casoraEnergyPrefs.load(hass, true); };
+const useP = async (p) => { prefs = p; await window.hestaraEnergyPrefs.load(hass, true); };
 const flow = () => {
   const F = E.flowSources({ home: 'sensor.house_consumption' }, hass, states, true), v = E.flowValues(F, states), m = E.flowE1Model(v);
   const dots = {};
@@ -49,9 +49,9 @@ const flow = () => {
 
 // Two sensors per battery: HA's net sensors are the battery power.
 await useP({ energy_sources: [solar('a'), solar('b'), two('a'), two('b')], device_consumption: [] });
-assert.deepEqual(window.casoraEnergyPowers(hass).battery, [net('a'), net('b')], "the batteries' power: HA's net sensors");
-assert.deepEqual(window.casoraEnergyPowers(hass).solar, ['sensor.storage_a_input_power', 'sensor.storage_b_input_power']);
-assert.deepEqual(window.casoraEnergyUnits(hass, 'battery').map((u) => [u.name, u.power, u.soc]),
+assert.deepEqual(window.hestaraEnergyPowers(hass).battery, [net('a'), net('b')], "the batteries' power: HA's net sensors");
+assert.deepEqual(window.hestaraEnergyPowers(hass).solar, ['sensor.storage_a_input_power', 'sensor.storage_b_input_power']);
+assert.deepEqual(window.hestaraEnergyUnits(hass, 'battery').map((u) => [u.name, u.power, u.soc]),
   [['Storage A', net('a'), 'sensor.storage_a_level'], ['Storage B', net('b'), 'sensor.storage_b_level']], 'each battery with its level sensor');
 {
   const { v, m, dots } = flow();

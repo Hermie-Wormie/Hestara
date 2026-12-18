@@ -2,20 +2,20 @@
 //   node dev/unit/einheiten.mjs
 import fs from 'node:fs';
 import assert from 'node:assert/strict';
-// Templates take the escaper from window (casoraEsc) with a local fallback.
+// Templates take the escaper from window (hestaraEsc) with a local fallback.
 globalThis.window = globalThis.window || globalThis;
 const read = (p) => fs.readFileSync(new URL('../../' + p, import.meta.url), 'utf8');
 // Quelle statt Paket: das Paket ist seit 1.3 ohne Einrückung/Kommentare (tools/js_schlank.py), die
 // Ausschnitte unten suchen nach Einrückung.
-const T = JSON.parse(read('dashboards/casora/button_card_templates.json'));
+const T = JSON.parse(read('dashboards/hestara/button_card_templates.json'));
 const strings = (o) => typeof o === 'string' ? [o] : o && typeof o === 'object' ? Object.values(o).flatMap(strings) : [];
 const tpl = (name) => strings(T[name]).join('\n');
-const mod = (p) => read('custom_components/casora/scripts/local/' + p);
+const mod = (p) => read('custom_components/hestara/scripts/local/' + p);
 const st = (state, unit) => ({ state: String(state), attributes: unit ? { unit_of_measurement: unit } : {} });
 
 // B-JS-02: „Einspeisung gesamt“ – Zähler in kWh nicht noch einmal durch 1000 (Standard + Weich).
 {
-  const m = tpl('casora_popup_energy').match(/expTot = (num\(C\.exportTotal\) == null \? null : [^;]+);/);
+  const m = tpl('hestara_popup_energy').match(/expTot = (num\(C\.exportTotal\) == null \? null : [^;]+);/);
   assert.ok(m, 'Standard: Umrechnung vorhanden');
   const run = (s) => new Function('num', 'C', 'states', 'return ' + m[1])((id) => parseFloat(s.state), { exportTotal: 'x' }, { x: s }) / 1000;
   assert.equal(run(st(1234, 'kWh')), 1234, 'Standard: 1234 kWh bleibt 1234 kWh');
@@ -31,7 +31,7 @@ console.log('ok B-JS-02');
 
 // B-TPL-03: Energie-Popup – Leistung in kW/MW wird in W umgerechnet (Hauptwert, Stufe, Solar/Akku/Netz).
 {
-  const c = tpl('casora_popup_energy');
+  const c = tpl('hestara_popup_energy');
   const def = c.match(/const _sumW = \(id\) => \{[\s\S]*?n; \};/);
   assert.ok(def, '_sumW gefunden');
   const states = { p: st(2.5, 'kW'), w: st(800, 'W'), m: st(0.003, 'MW') };
@@ -41,14 +41,14 @@ console.log('ok B-JS-02');
   assert.ok(!/const power = powerId \? safeNum\(powerId\)/.test(c) && /const power = powerId \? _sumW\(powerId\)/.test(c), 'Hauptwert über _sumW');
   for (const k of ['solarPowerId', 'battPowerId', 'netzPowerId']) assert.ok(c.includes(`const p = _sumW(${k});`) && !c.includes(`const p = safeNum(${k});`), k);
   // The tier (statusLabel) reads the same power; its own copy for the nested cards (_powerScore) went with the
-  // renderer without window._casoraUI (HACS review 5).
+  // renderer without window._hestaraUI (HACS review 5).
   assert.ok(/const statusLabel = power >= tExtreme/.test(c) && !c.includes('_powerScore'), 'Stufe aus der umgerechneten Leistung');
 }
 console.log('ok B-TPL-03');
 
 // B-TPL-04: Energie-Badge – Wh-Zähler nicht 1000-fach zu groß, kW-Sensor nicht als W.
 {
-  const name = T.casora_badge_energy.name;
+  const name = T.hestara_badge_energy.name;
   const body = name.replace(/^\[\[\[/, '').replace(/\]\]\]\s*$/, '');
   const run = (state, unit, dc) => new Function('variables', 'entity', 'states', 'hass', body)(
     {}, { entity_id: 'sensor.x', state: String(state), attributes: { unit_of_measurement: unit, device_class: dc } }, {}, { locale: { language: 'de' } });
@@ -62,13 +62,13 @@ console.log('ok B-TPL-04');
 // B-JS-03: FBH-/Thermostat-Popup – Einheit und Standardbereich aus HA (°F), nicht fest °C / 5…30.
 {
   const src = mod('03-popups.js');
-  const a = src.indexOf('(function () {\n  if (window._casoraFbh) return;');
+  const a = src.indexOf('(function () {\n  if (window._hestaraFbh) return;');
   const b = src.indexOf('\n})();', a);
   const load = (unit) => {
-    const w = { addEventListener() {}, _casoraUI: { tokens: { font: 'x', ink: '#000', ink2: '#111', ink3: '#222' } } };
+    const w = { addEventListener() {}, _hestaraUI: { tokens: { font: 'x', ink: '#000', ink2: '#111', ink3: '#222' } } };
     const doc = { querySelector: () => ({ hass: { config: { unit_system: { temperature: unit } } } }) };
     new Function('window', 'document', src.slice(a, b + 6))(w, doc);
-    return w._casoraFbh;
+    return w._hestaraFbh;
   };
   const F = load('°F');
   const states = { 'climate.bad': { state: 'heat', attributes: { temperature: 70, current_temperature: 68 } } };
@@ -109,7 +109,7 @@ console.log('ok B-JS-05');
 
 // B-TPL-08: Wetter-Popup – Niederschlag in precipitation_unit, Windrichtung auf Englisch NE/SE.
 {
-  const c = tpl('casora_weather');
+  const c = tpl('hestara_weather');
   assert.ok(!/\) \+ ' mm' :/.test(c) && (c.match(/precipitation_unit \|\| 'mm'/g) || []).length === 2, 'Niederschlag mit Einheit');
   const wd = c.match(/const WD = [\s\S]*?\n    \|\| \[[^\]]+\];/);
   assert.ok(wd, 'WD je Sprache');
@@ -121,7 +121,7 @@ console.log('ok B-TPL-08');
 
 // B-TPL-03/04 (Nachtrag): Energie-Gruppenbadge und Weich-Energie-Popup rechnen kW → W.
 {
-  const name = T.casora_badge_energy_group.name;
+  const name = T.hestara_badge_energy_group.name;
   assert.ok(name.includes('const power = eid ? _toW(eid) : _sum;'), 'Gruppenbadge: einzelner Sensor über _toW');
   const run = (state, unit) => new Function('variables', 'entity', 'states', 'hass', name.replace(/^\s*\[\[\[/, '').replace(/\]\]\]\s*$/, ''))(
     { entity_power: 'sensor.p' }, { entity_id: 'sensor.p' }, { 'sensor.p': st(state, unit) }, { locale: { language: 'de' } });

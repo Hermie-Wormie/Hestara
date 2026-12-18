@@ -1,20 +1,20 @@
 // @zustand: arbeit
 // @parallel: allein
-// @deckt: custom_components/casora/scripts/local/00-finder.js#casoraOvenFind custom_components/casora/scripts/local/02-devices.js#_casoraOven dev/casora_mock/oven.py
+// @deckt: custom_components/hestara/scripts/local/00-finder.js#hestaraOvenFind custom_components/hestara/scripts/local/02-devices.js#_hestaraOven dev/hestara_mock/oven.py
 // Owner 04.11.2026: an oven reached a tile only via „Geschirrspüler“ or „Gerät mit Ablauf“ and showed a dishwasher
-// symbol. New tile type „Backofen“ (casora_oven). With the test ovens (dev/casora_mock/oven.py: „Testofen“ as Home
+// symbol. New tile type „Backofen“ (hestara_oven). With the test ovens (dev/hestara_mock/oven.py: „Testofen“ as Home
 // Connect Local, „Testbackofen“ as Home Connect in HA core):
 //   - Studio: „Kachel hinzufügen“ → „Backofen“ suggests the ovens as sure matches (nothing else), the new tile takes one
 //     of them and the preview says its state („Bereit“/„Aus“), not the raw „ready“.
 //   - dashboard (copies qa-oven / qa-oven-mobile with the Testofen tile on the home page), desktop 1440 and phone 393,
 //     light and dark: oven symbol; off „Aus“; running „Heizt auf 180 °C“ well below the target, at temperature
 //     „178 °C“, the time left only in the popup (rule 23.09.2026); tap opens the oven popup (one S4 stage with the cavity, the device plate); phone: nothing wider than 393.
-// Pictures: CASORA_OVEN_BILDER=<folder> stores tile pictures (off/running per view) and the Studio.
+// Pictures: HESTARA_OVEN_BILDER=<folder> stores tile pictures (off/running per view) and the Studio.
 import fs from 'node:fs';
-import { open, studio, casoraDashboards, dashboard, check, need, finish, atFinish, stable, usePage, fakeStates } from './lib.mjs';
+import { open, studio, hestaraDashboards, dashboard, check, need, finish, atFinish, stable, usePage, fakeStates } from './lib.mjs';
 import { ws } from '../ws.mjs';
 
-const BILDER = process.env.CASORA_OVEN_BILDER || '';
+const BILDER = process.env.HESTARA_OVEN_BILDER || '';
 if (BILDER) fs.mkdirSync(BILDER, { recursive: true });
 const WS = 'sensor.testofen_betriebszustand';
 const HC = 'sensor.testbackofen_betriebszustand';
@@ -24,11 +24,11 @@ const S0 = await c.cmd({ type: 'get_states' });
 await need('test ovens in the house', [WS, HC].every((id) => S0.some((s) => s.entity_id === id)));
 
 // ── Studio: add the tile ──
-const all = await casoraDashboards();
-const anchored = (d) => /"template":(?:\[[^\]]*)?"casora_(?:recipe|battery)"/.test(JSON.stringify((d.config.views || [])[0] || {}));
+const all = await hestaraDashboards();
+const anchored = (d) => /"template":(?:\[[^\]]*)?"hestara_(?:recipe|battery)"/.test(JSON.stringify((d.config.views || [])[0] || {}));
 const desk = all.find((d) => !d.mobile && (d.config.views || []).length > 1 && anchored(d));
 const phone = all.find((d) => d.mobile && anchored(d));
-await need('Casora dashboards', desk && phone, all.map((d) => d.url));
+await need('Hestara dashboards', desk && phone, all.map((d) => d.url));
 {
   const o = await open({ width: 1600, height: 1000, dark: true });
   usePage(o.page);
@@ -37,15 +37,15 @@ await need('Casora dashboards', desk && phone, all.map((d) => d.url));
   await H(async () => { const p = window.__panel(); p._room = 0; p._sel = null; p._renderTabs(); p._syncPreview();
     await new Promise((r) => setTimeout(r, 800)); });
   const n0 = await H(() => window.__panel()._state.compact.rooms[0].tiles.length);
-  const types = await H(() => window.__casoraPanelInternals.TILE_TYPES.filter((t) => t.id === 'casora_oven').map((t) => t.label));
-  await check('Studio: tile type „Backofen“ (casora_oven)', types.length === 1, types);
-  const cand = await H(() => { const p = window.__panel(), I = window.__casoraPanelInternals;
-    return p._tileCandidates(I.TILE_TYPES.find((t) => t.id === 'casora_oven'), p._state.compact.rooms[0]).map((x) => ({ id: x.id, sure: x.sure })); });
+  const types = await H(() => window.__hestaraPanelInternals.TILE_TYPES.filter((t) => t.id === 'hestara_oven').map((t) => t.label));
+  await check('Studio: tile type „Backofen“ (hestara_oven)', types.length === 1, types);
+  const cand = await H(() => { const p = window.__panel(), I = window.__hestaraPanelInternals;
+    return p._tileCandidates(I.TILE_TYPES.find((t) => t.id === 'hestara_oven'), p._state.compact.rooms[0]).map((x) => ({ id: x.id, sure: x.sure })); });
   await check('Studio: the two ovens as sure matches, nothing else', cand.length === 2 && cand.every((x) => x.sure)
     && cand.map((x) => x.id).sort().join() === [HC, WS].sort().join(), cand);
   const asked = H(async () => {
-    const p = window.__panel(), I = window.__casoraPanelInternals;
-    window.__qaOvenDone = await p._addTileAsk(p._state.compact.rooms[0], I.TILE_TYPES.find((t) => t.id === 'casora_oven'));
+    const p = window.__panel(), I = window.__hestaraPanelInternals;
+    window.__qaOvenDone = await p._addTileAsk(p._state.compact.rooms[0], I.TILE_TYPES.find((t) => t.id === 'hestara_oven'));
     p._renderForm && p._renderForm(); p._syncPreview && p._syncPreview();
   });
   const pick = await stable(o.page, () => window.__pierce('*').filter((n) => n.getClientRects().length && n.children.length === 0
@@ -58,7 +58,7 @@ await need('Casora dashboards', desk && phone, all.map((d) => d.url));
   await asked;
   await o.page.waitForTimeout(1500);
   const t = await H(() => { const ts = window.__panel()._state.compact.rooms[0].tiles; return { n: ts.length, last: ts[ts.length - 1] }; });
-  await check('Studio: oven tile added with an oven', t.n === n0 + 1 && t.last.template === 'casora_oven' && [HC, WS].includes(t.last.entity), t);
+  await check('Studio: oven tile added with an oven', t.n === n0 + 1 && t.last.template === 'hestara_oven' && [HC, WS].includes(t.last.entity), t);
   const want = t.last && t.last.entity === WS ? /^Aus$/ : /^Bereit$/;
   const shown = await stable(o.page, () => window.__pierce('.mstate').map((n) => n.textContent.trim()), null,
     { until: (v) => v && v.some((x) => /^(Aus|Bereit)$/.test(x)), max: 10000 });
@@ -72,14 +72,14 @@ await need('Casora dashboards', desk && phone, all.map((d) => d.url));
 }
 
 // ── Dashboards: copies with the Testofen tile on the home page ──
-const TILE = { type: 'custom:button-card', template: 'casora_oven', entity: WS, name: 'Backofen', variables: { icon: 'stove' } };
+const TILE = { type: 'custom:button-card', template: 'hestara_oven', entity: WS, name: 'Backofen', variables: { icon: 'stove' } };
 const withTile = (cfg) => {
   const o = JSON.parse(JSON.stringify(cfg));
   let done = false;
   (function walk(x) {
     if (done || !x || typeof x !== 'object') return;
     if (Array.isArray(x)) {
-      const i = x.findIndex((y) => y && typeof y === 'object' && [].concat(y.template || []).some((n) => n === 'casora_recipe' || n === 'casora_battery'));
+      const i = x.findIndex((y) => y && typeof y === 'object' && [].concat(y.template || []).some((n) => n === 'hestara_recipe' || n === 'hestara_battery'));
       if (i >= 0) { x.splice(i + 1, 0, JSON.parse(JSON.stringify(TILE))); done = true; return; }
       x.forEach(walk);
       return;
@@ -109,7 +109,7 @@ atFinish(async () => {
 });
 
 // The oven tiles on the page (the smart row also lays out a spare copy without an entity), the one in view first.
-const TILES = () => window.__pierce('button-card').filter((b) => [].concat((b._config || {}).template || []).includes('casora_oven')
+const TILES = () => window.__pierce('button-card').filter((b) => [].concat((b._config || {}).template || []).includes('hestara_oven')
   && (b._config || {}).entity && b.getBoundingClientRect().width > 20).map((b) => {
   const r0 = b.getBoundingClientRect();
   const inView = r0.left >= -1 && r0.right <= window.innerWidth + 1 && r0.top >= -1 && r0.bottom <= window.innerHeight + 1;
@@ -117,19 +117,19 @@ const TILES = () => window.__pierce('button-card').filter((b) => [].concat((b._c
   const sr = b.shadowRoot, r = b.getBoundingClientRect(), stt = sr && sr.querySelector('#state');
   const img = sr && sr.querySelector('img');
   const card = sr && sr.querySelector('ha-card');
-  const mask = card ? getComputedStyle(card).getPropertyValue('--casora-icon-mask-image') : '';
-  const stove = window.casoraIconUrl ? window.casoraIconUrl('stove') : 'stove';
-  const dish = window.casoraIconUrl ? window.casoraIconUrl('dishwasher') : 'dishwasher';
+  const mask = card ? getComputedStyle(card).getPropertyValue('--hestara-icon-mask-image') : '';
+  const stove = window.hestaraIconUrl ? window.hestaraIconUrl('stove') : 'stove';
+  const dish = window.hestaraIconUrl ? window.hestaraIconUrl('dishwasher') : 'dishwasher';
   return { x: r.x + r.width / 2, y: r.y + r.height / 2, box: { l: r.left, t: r.top, w: r.width, h: r.height }, state: stt ? stt.textContent.trim() : '',
     stove: (img && img.getAttribute('src') === stove) || mask.includes(stove), dish: (img && img.getAttribute('src') === dish) || mask.includes(dish),
     right: r.right, vw: window.innerWidth, inView };
 }).sort((a, b) => b.inView - a.inView);
 const POPUP = () => {
-  const s = window.casoraPopup && window.casoraPopup.surface;
+  const s = window.hestaraPopup && window.hestaraPopup.surface;
   if (!s) return null;
   const vis = (e) => { const r = e.getBoundingClientRect(); return r.width > 0 && r.height > 0; };
   const txt = (e) => (e ? e.textContent.replace(/\s+/g, ' ').trim() : '');
-  const stages = window.__pierce('[data-casora-stage]', s).filter(vis).map((e) => ({ code: e.getAttribute('data-casora-stage'), t: txt(e) }));
+  const stages = window.__pierce('[data-hestara-stage]', s).filter(vis).map((e) => ({ code: e.getAttribute('data-hestara-stage'), t: txt(e) }));
   const rows = window.__pierce('.hui-row', s).filter(vis).map(txt);
   const vw = window.innerWidth;
   const wide = window.__pierce('*', s).filter((e) => { if (!vis(e)) return false; const r = e.getBoundingClientRect(); return r.right > vw + 1 || r.left < -1; })
@@ -147,7 +147,7 @@ const VIEWS = [
   ['Handy dunkel', { width: 393, height: 852, mobile: true, safari: true, scale: 2, dark: true }, 'qa-oven-mobile', true],
 ];
 for (const [tag, o, url, mobile] of VIEWS) {
-  const { page } = await open({ ...o, theme: 'Casora' });
+  const { page } = await open({ ...o, theme: 'Hestara' });
   usePage(page);
   await dashboard(page, url, 3);
   const file = (n) => BILDER + '/' + tag.toLowerCase().replace(/\s+/g, '-') + '-' + n + '.png';
@@ -157,7 +157,7 @@ for (const [tag, o, url, mobile] of VIEWS) {
     await page.waitForTimeout(500);
     await page.screenshot({ path: file(n), clip: { x: Math.max(0, u.box.l - 16), y: Math.max(0, u.box.t - 16), width: u.box.w + 32, height: u.box.h + 32 } });
   };
-  const offen = () => page.evaluate(() => !!(window.casoraPopup && window.casoraPopup.surface)).catch(() => false);
+  const offen = () => page.evaluate(() => !!(window.hestaraPopup && window.hestaraPopup.surface)).catch(() => false);
   let tiles = await stable(page, TILES, null, { until: (v) => v && v.length && v[0].state === 'Aus' });
   await need(tag + ': oven tile on the page', tiles && tiles.length, tiles);
   await page.evaluate(() => window.__pierce('ha-toast').forEach((x) => x.remove()));

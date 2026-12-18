@@ -1,14 +1,14 @@
-// casora-chart heatmap (issue 100): rows of local days × 24 hours (the year: months × days), gaps, the running
+// hestara-chart heatmap (issue 100): rows of local days × 24 hours (the year: months × days), gaps, the running
 // hour, clock changes and the time zone – without a DOM.
 //   TZ=Europe/Berlin node dev/unit/chart_heatmap.mjs   (the gate also runs it with TZ=UTC)
 import fs from 'node:fs';
 import assert from 'node:assert/strict';
 process.env.TZ = process.env.TZ || 'Europe/Berlin';
 const BERLIN = process.env.TZ === 'Europe/Berlin';
-const src = fs.readFileSync(new URL('../../custom_components/casora/scripts/casora-chart.js', import.meta.url), 'utf8');
-const win = { casoraLocale: () => 'de', casoraTr: (s) => s };
+const src = fs.readFileSync(new URL('../../custom_components/hestara/scripts/hestara-chart.js', import.meta.url), 'utf8');
+const win = { hestaraLocale: () => 'de', hestaraTr: (s) => s };
 new Function('window', 'customElements', src)(win, undefined);
-const C = win.casoraChart;
+const C = win.hestaraChart;
 const H = 36e5, DAY = 864e5;
 const hour = (y, m, d, h) => new Date(y, m, d, h).getTime();
 // Hourly statistics from..to (bucket starts), value = f(t).

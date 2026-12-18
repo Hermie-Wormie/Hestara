@@ -1,7 +1,7 @@
 // @zustand: arbeit
-// @deckt: custom_components/casora/scripts/local/24-klingel.js#KL.opts,KL.camName,KL.view,KL.popup,disconnectedCallback,P._build,P._sync,P._mount,P._overlay,P._fit dev/casora_mock/klingel.py
+// @deckt: custom_components/hestara/scripts/local/24-klingel.js#KL.opts,KL.camName,KL.view,KL.popup,disconnectedCallback,P._build,P._sync,P._mount,P._overlay,P._fit dev/hestara_mock/klingel.py
 // Reolink-Türklingel (#23): großes Bild und zweite Kamera an der erfundenen Testklingel camera.testklingel_sub
-// mit der zweiten Testkamera camera.testhof (dev/casora_mock/klingel.py):
+// mit der zweiten Testkamera camera.testhof (dev/hestara_mock/klingel.py):
 //   1. Popup: Groß-Knopf auf dem Bild → großes Bild in der obersten Ebene (breiter als im Popup), Esc schließt nur
 //      das große Bild, das Popup bleibt offen.
 //   2. Umschalter „Klingel | Testhof“ auf dem Bild: wechselt das Live-Bild auf die zweite Kamera, Sprechen dort
@@ -10,12 +10,12 @@
 //   4. Wischen nach unten schließt nur das große Bild.
 //   5. Ohne Studio-Feld: kein Umschalter (unverändert).
 // Kacheln entstehen nur im Browser (nicht gespeichert).
-import { open, casoraDashboard, dashboard, check, need, finish, stable, fakeStates } from './lib.mjs';
+import { open, hestaraDashboard, dashboard, check, need, finish, stable, fakeStates } from './lib.mjs';
 
 const ID = 'camera.testklingel_sub', HOF = 'camera.testhof';
-const dash = await casoraDashboard();
-await need('ein Casora-Dashboard', dash);
-const { page } = await open({ width: 1180, height: 820, theme: 'Casora' });
+const dash = await hestaraDashboard();
+await need('ein Hestara-Dashboard', dash);
+const { page } = await open({ width: 1180, height: 820, theme: 'Hestara' });
 await dashboard(page, dash.url, 3);
 await need('Testklingel und Testhof im Testhaus (Mock)', await page.evaluate(([a, b]) => {
   const S = document.querySelector('home-assistant').hass.states;
@@ -24,7 +24,7 @@ await need('Testklingel und Testhof im Testhaus (Mock)', await page.evaluate(([a
 const tile = async (cls, variables) => page.evaluate(async ([id, cls, variables]) => {
   const ha = document.querySelector('home-assistant');
   const h = await window.loadCardHelpers();
-  const el = h.createCardElement({ type: 'custom:button-card', template: 'casora_reolink_doorbell', entity: id, name: 'Haustür', variables });
+  const el = h.createCardElement({ type: 'custom:button-card', template: 'hestara_reolink_doorbell', entity: id, name: 'Haustür', variables });
   el.classList.add(cls);
   el.hass = ha.hass;
   el.style.cssText = 'position:fixed;left:400px;top:300px;width:290px;height:200px;z-index:99990;';
@@ -35,8 +35,8 @@ const tile = async (cls, variables) => page.evaluate(async ([id, cls, variables]
 }, [ID, cls, variables]);
 // Zustand des Live-Bilds im offenen Popup (Shadow-DOM durchsucht).
 const live = (arg) => stable(page, () => {
-  const pop = window.__pierce('casora-popup').find((p) => p.hasAttribute('open'));
-  const el = pop && window.__pierce('casora-klingel-live', pop.shadowRoot)[0];
+  const pop = window.__pierce('hestara-popup').find((p) => p.hasAttribute('open'));
+  const el = pop && window.__pierce('hestara-klingel-live', pop.shadowRoot)[0];
   if (!el || !el.shadowRoot) return null;
   const r = el.shadowRoot, q = (s) => r.querySelector(s);
   const st = q('.st'), fs = q('.fs'), fr = q('.fr'), sg = q('.sg'), tb = q('.tlk'), nt = q('.nt');
@@ -51,7 +51,7 @@ const live = (arg) => stable(page, () => {
     vw: innerWidth };
 }, arg, { max: 8000, quiet: 600 });
 const click = async (r) => { await page.mouse.click(r.x + r.w / 2, r.y + r.h / 2); await page.waitForTimeout(500); };
-const closePop = async () => { await page.evaluate(() => window.__pierce('casora-popup').forEach((p) => p.hasAttribute('open') && p.close())); await page.waitForTimeout(600); };
+const closePop = async () => { await page.evaluate(() => window.__pierce('hestara-popup').forEach((p) => p.hasAttribute('open') && p.close())); await page.waitForTimeout(600); };
 
 const at = await tile('qa-r300', { camera2: HOF, talk: true });
 await page.mouse.click(at.x, at.y);
@@ -94,8 +94,8 @@ l = await live();
 await check('Mithören → automatisch groß', l && l.big && l.sndOn === 'true', l && { big: l.big, snd: l.sndOn });
 // Player markieren: nach dem Schließen muss es derselbe sein (kein neuer Stream, Ton bricht nicht ab).
 await page.evaluate(() => {
-  const pop = window.__pierce('casora-popup').find((p) => p.hasAttribute('open'));
-  const el = window.__pierce('casora-klingel-live', pop.shadowRoot)[0];
+  const pop = window.__pierce('hestara-popup').find((p) => p.hasAttribute('open'));
+  const el = window.__pierce('hestara-klingel-live', pop.shadowRoot)[0];
   if (el._card) el._card.__qaR300 = true;
 });
 await page.keyboard.press('Escape');

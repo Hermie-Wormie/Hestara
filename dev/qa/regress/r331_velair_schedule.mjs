@@ -1,8 +1,8 @@
 // @zustand: arbeit
 // @parallel: allein
-// @deckt: custom_components/casora/scripts/local/31-velair.js custom_components/casora/scripts/local/00-finder.js dev/casora_mock/velair.py
+// @deckt: custom_components/hestara/scripts/local/31-velair.js custom_components/hestara/scripts/local/00-finder.js dev/hestara_mock/velair.py
 // New (issue #32): the community card "Velair" – the thermostat tile with Velair's schedule in its popup. The test
-// house has a made-up air conditioner planned by a Velair-like scheduler (dev/casora_mock/velair.py: entities under
+// house has a made-up air conditioner planned by a Velair-like scheduler (dev/hestara_mock/velair.py: entities under
 // the platform velair, Velair's WebSocket commands and services).
 // Expected:
 //   - Studio: with the card added, "Velair" suggests the test air conditioner as the sure first match
@@ -13,13 +13,13 @@
 //   - editing: a slot of today +0,5° → Speichern → velair.set_daily_schedule changed that block; the toggle pauses
 //     the schedule (velair.pause_zone) and resumes it
 //   - Velair is optional: the plain thermostat's popup has no schedule (no "Velair", no "Woche", no Velair taps)
-//   Everything changed is put back at the end (casora_mock.velair_reset).
-// Pictures: CASORA_VELAIR_BILDER=<folder> stores Studio, Velair popup (with editor) and the plain thermostat per view.
+//   Everything changed is put back at the end (hestara_mock.velair_reset).
+// Pictures: HESTARA_VELAIR_BILDER=<folder> stores Studio, Velair popup (with editor) and the plain thermostat per view.
 import fs from 'node:fs';
-import { open, studio, casoraDashboards, dashboard, check, need, finish, atFinish, stable, usePage } from './lib.mjs';
+import { open, studio, hestaraDashboards, dashboard, check, need, finish, atFinish, stable, usePage } from './lib.mjs';
 import { ws } from '../ws.mjs';
 
-const BILDER = process.env.CASORA_VELAIR_BILDER || '';
+const BILDER = process.env.HESTARA_VELAIR_BILDER || '';
 if (BILDER) fs.mkdirSync(BILDER, { recursive: true });
 const AC = 'climate.testklimaanlage';
 const PLAIN = 'climate.testklima';
@@ -29,7 +29,7 @@ const c = await ws();
 const S0 = await c.cmd({ type: 'get_states' });
 const st0 = (id) => S0.find((s) => s.entity_id === id);
 await need('test air conditioner and plain thermostat in the house', st0(AC) && st0(PLAIN), [AC, PLAIN].map((x) => !!st0(x)));
-const reset = async (cc) => cc.cmd({ type: 'call_service', domain: 'casora_mock', service: 'velair_reset', service_data: {} });
+const reset = async (cc) => cc.cmd({ type: 'call_service', domain: 'hestara_mock', service: 'velair_reset', service_data: {} });
 await reset(c);
 atFinish(async () => { const c2 = await ws(); await reset(c2); c2.close(); });
 const sched = async () => c.cmd({ type: 'velair/get_schedule' });
@@ -37,24 +37,24 @@ const s0 = await sched();
 await need('Velair answers velair/get_schedule', s0 && s0.zones && s0.zones[AC], s0 && Object.keys(s0));
 
 // ── Studio: the card suggests the air conditioner ──
-const all = await casoraDashboards();
+const all = await hestaraDashboards();
 // The copies put the tile behind a recipe or batteries tile on the home page; the QA dashboard of the Studio flow
 // (qa-arbeit, listed first) has neither, so take the first dashboards that have one.
-const anchored = (d) => /"template":(?:\[[^\]]*)?"casora_(?:recipe|battery)"/.test(JSON.stringify((d.config.views || [])[0] || {}));
+const anchored = (d) => /"template":(?:\[[^\]]*)?"hestara_(?:recipe|battery)"/.test(JSON.stringify((d.config.views || [])[0] || {}));
 const desk = all.find((d) => !d.mobile && (d.config.views || []).length > 1 && anchored(d));
 const phone = all.find((d) => d.mobile && anchored(d));
-await need('Casora dashboards', desk && phone, all.map((d) => d.url));
+await need('Hestara dashboards', desk && phone, all.map((d) => d.url));
 {
   const o = await open({ width: 1600, height: 1000, dark: true });
   usePage(o.page);
   const H = (fn, a) => o.page.evaluate(fn, a);
   await studio(o.page, desk.url);
   const cand = await H(async () => {
-    window.casoraCommunityOn = new Set([...(window.casoraCommunityOn || []), 'casora_velair']);
-    const p = window.__panel(), I = window.__casoraPanelInternals;
-    const type = I.TILE_TYPES.find((t) => t.id === 'casora_velair');
+    window.hestaraCommunityOn = new Set([...(window.hestaraCommunityOn || []), 'hestara_velair']);
+    const p = window.__panel(), I = window.__hestaraPanelInternals;
+    const type = I.TILE_TYPES.find((t) => t.id === 'hestara_velair');
     if (!type) return null;
-    if (window.casoraVelairFind) await window.casoraVelairFind.load(p._hass);
+    if (window.hestaraVelairFind) await window.hestaraVelairFind.load(p._hass);
     return { offered: !type.onlyIf || type.onlyIf(p._hass),
       list: p._tileCandidates(type, p._state.compact.rooms[0]).map((x) => ({ id: x.id, sure: x.sure })) };
   });
@@ -62,10 +62,10 @@ await need('Casora dashboards', desk && phone, all.map((d) => d.url));
   await check('Studio: the air conditioner is the sure first match', cand && cand.list[0] && cand.list[0].id === AC && cand.list[0].sure, cand);
   if (BILDER) {
     const asked = H(async () => {
-      const p = window.__panel(), I = window.__casoraPanelInternals;
+      const p = window.__panel(), I = window.__hestaraPanelInternals;
       p._room = 0; p._sel = null; p._renderTabs(); p._syncPreview();
       await new Promise((r) => setTimeout(r, 600));
-      window.__qaVelairDone = await p._addTileAsk(p._state.compact.rooms[0], I.TILE_TYPES.find((t) => t.id === 'casora_velair'));
+      window.__qaVelairDone = await p._addTileAsk(p._state.compact.rooms[0], I.TILE_TYPES.find((t) => t.id === 'hestara_velair'));
     });
     await o.page.waitForTimeout(1500);
     await o.page.screenshot({ path: BILDER + '/studio-vorschlag.png' });
@@ -82,8 +82,8 @@ await need('Casora dashboards', desk && phone, all.map((d) => d.url));
 
 // ── Dashboards: copies with a Velair tile and a plain thermostat on the home page ──
 const TILES = [
-  { type: 'custom:button-card', template: 'casora_velair', entity: AC, name: 'Klimaanlage', variables: {} },
-  { type: 'custom:button-card', template: 'casora_thermostat', entity: PLAIN, name: 'Thermostat', variables: {} },
+  { type: 'custom:button-card', template: 'hestara_velair', entity: AC, name: 'Klimaanlage', variables: {} },
+  { type: 'custom:button-card', template: 'hestara_thermostat', entity: PLAIN, name: 'Thermostat', variables: {} },
 ];
 const withTiles = (cfg) => {
   const o = JSON.parse(JSON.stringify(cfg));
@@ -91,7 +91,7 @@ const withTiles = (cfg) => {
   (function walk(x) {
     if (done || !x || typeof x !== 'object') return;
     if (Array.isArray(x)) {
-      const i = x.findIndex((y) => y && typeof y === 'object' && [].concat(y.template || []).some((n) => n === 'casora_recipe' || n === 'casora_battery'));
+      const i = x.findIndex((y) => y && typeof y === 'object' && [].concat(y.template || []).some((n) => n === 'hestara_recipe' || n === 'hestara_battery'));
       if (i >= 0) { x.splice(i + 1, 0, ...JSON.parse(JSON.stringify(TILES))); done = true; return; }
       x.forEach(walk);
       return;
@@ -137,9 +137,9 @@ const POPUP = () => {
     // A switch row (issue 105: the week page's „Zeitplan“) ends in its switch's state „[an]“/„[aus]“.
     rows: window.__pierce('.hui-srow').filter(vis).map((r) => { const sw = r.querySelector('[role="switch"]');
       return r.textContent.replace(/\s+/g, ' ').trim() + (sw ? ' [' + (sw.getAttribute('aria-checked') === 'true' ? 'an' : 'aus') + ']' : ''); }),
-    days: window.__pierce('[data-casora-mi^="velair-day:"]').filter(vis).length,
-    velairTaps: window.__pierce('[data-casora-mi^="velair-"]').length,
-    editable: window.__pierce('[data-casora-mi^="velair-edit:"]').filter(vis).length,
+    days: window.__pierce('[data-hestara-mi^="velair-day:"]').filter(vis).length,
+    velairTaps: window.__pierce('[data-hestara-mi^="velair-"]').length,
+    editable: window.__pierce('[data-hestara-mi^="velair-edit:"]').filter(vis).length,
     moons: window.__pierce('.hui-stage .hui-moon').filter(vis).map((n) => n.getAttribute('aria-label') || ''),
     stage: (() => { const n = window.__pierce('.hui-stage').find(vis); return n ? box(n) : null; })(),
   };
@@ -153,18 +153,18 @@ const VIEWS = [
 // Pictures only: light desktop (preview images of the community card).
 if (BILDER) VIEWS.push(['Desktop hell', { width: 1440, height: 1000, scale: 2, dark: false }, 'qa-velair', false, false]);
 for (const [tag, o, url, mobile, act] of VIEWS) {
-  const { page } = await open({ ...o, theme: 'Casora' });
+  const { page } = await open({ ...o, theme: 'Hestara' });
   usePage(page);
   await dashboard(page, url, 3);
   const file = (n) => BILDER + '/' + tag.toLowerCase().replace(/\s+/g, '-') + '-' + n + '.png';
-  const offen = () => page.evaluate(() => !!(window.casoraPopup && window.casoraPopup.surface)).catch(() => false);
+  const offen = () => page.evaluate(() => !!(window.hestaraPopup && window.hestaraPopup.surface)).catch(() => false);
   const openTile = async (tpl) => {
     for (let t = 0; t < 10 && (await offen()); t++) {
-      await page.evaluate(() => { try { window.casoraPopup.close(); } catch (e) { /* closed */ } });
+      await page.evaluate(() => { try { window.hestaraPopup.close(); } catch (e) { /* closed */ } });
       await page.waitForTimeout(500);
     }
     await page.waitForTimeout(600);
-    const at = await stable(page, TILE, [tpl, tpl === 'casora_velair' ? AC : PLAIN], { until: (v) => v && v.state });
+    const at = await stable(page, TILE, [tpl, tpl === 'hestara_velair' ? AC : PLAIN], { until: (v) => v && v.state });
     if (!at) return false;
     await page.waitForTimeout(400);
     for (let t = 0; t < 4 && !(await offen()); t++) {
@@ -174,7 +174,7 @@ for (const [tag, o, url, mobile, act] of VIEWS) {
     return offen();
   };
   const tapMi = async (sel) => {
-    const pt = await page.evaluate((s) => { const n = window.__pierce('[data-casora-mi]').find((x) => x.getAttribute('data-casora-mi').indexOf(s) === 0
+    const pt = await page.evaluate((s) => { const n = window.__pierce('[data-hestara-mi]').find((x) => x.getAttribute('data-hestara-mi').indexOf(s) === 0
       && x.getBoundingClientRect().height > 0); if (!n) return null; n.scrollIntoView({ block: 'center' }); const b = n.getBoundingClientRect();
     return { x: b.x + b.width / 2, y: b.y + b.height / 2 }; }, sel);
     if (!pt) return false;
@@ -184,13 +184,13 @@ for (const [tag, o, url, mobile, act] of VIEWS) {
   };
 
   if (BILDER) {
-    const box = await page.evaluate(() => { const b = window.__pierce('button-card').find((x) => [].concat((x._config || {}).template || []).join(' ') === 'casora_velair'
+    const box = await page.evaluate(() => { const b = window.__pierce('button-card').find((x) => [].concat((x._config || {}).template || []).join(' ') === 'hestara_velair'
       && x.getBoundingClientRect().width > 20); if (!b) return null; b.scrollIntoView({ block: 'center', inline: 'center' }); const r = b.getBoundingClientRect();
     return { x: r.x, y: r.y, w: r.width, h: r.height }; });
     await page.waitForTimeout(600);
     if (box) await page.screenshot({ path: file('kachel'), clip: { x: Math.max(0, box.x - 40), y: Math.max(0, box.y - 30), width: box.w + 80, height: box.h + 60 } });
   }
-  await need(tag + ': Velair popup opens', await openTile('casora_velair'));
+  await need(tag + ': Velair popup opens', await openTile('hestara_velair'));
   await stable(page, POPUP, null, { until: (v) => v && v.rows.some((r) => /^Zeitplan.*An$/.test(r)) && v.moons.length >= 2, max: 12000 });
   // Then until nothing moves (the plates fly in).
   const p = await stable(page, POPUP, null, { quiet: 900 });
@@ -256,7 +256,7 @@ for (const [tag, o, url, mobile, act] of VIEWS) {
   }
 
   // Velair is optional: the plain thermostat keeps its popup without any schedule.
-  await need(tag + ': plain thermostat popup opens', await openTile('casora_thermostat'));
+  await need(tag + ': plain thermostat popup opens', await openTile('hestara_thermostat'));
   const q = await stable(page, POPUP, null, { until: (v) => v && v.stage && v.moons.length >= 2, max: 8000 });
   await check(tag + ': plain thermostat: no "Velair"/"Zeitplan"/"Woche", no Velair taps', q && !lab(q, 'Velair') && !lab(q, 'Zeitplan') && !lab(q, 'Woche')
     && !q.rows.some((r) => /^Zeitplan/.test(r)) && q.velairTaps === 0, q);

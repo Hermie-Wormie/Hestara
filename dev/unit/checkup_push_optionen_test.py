@@ -19,9 +19,9 @@ from types import SimpleNamespace
 ROOT = os.path.dirname(os.path.dirname(os.path.dirname(os.path.abspath(__file__))))
 sys.path.insert(0, ROOT)
 
-from custom_components.casora import lueften_push as lp  # noqa: E402
-from custom_components.casora import options  # noqa: E402
-from custom_components.casora import update_push as up  # noqa: E402
+from custom_components.hestara import lueften_push as lp  # noqa: E402
+from custom_components.hestara import options  # noqa: E402
+from custom_components.hestara import update_push as up  # noqa: E402
 
 fails: list[str] = []
 
@@ -88,12 +88,12 @@ p.entry = SimpleNamespace(options={up.OPT_UPDATE_PUSH: ["notify.handy"]})
 p.store = SimpleNamespace(async_delay_save=lambda fn, delay: saved.append(fn()))
 p.loaded = True
 p.notified = {f"99.{i}.0" for i in range(10)} | {f"0.0.{i}" for i in range(45)}
-real_entity = up.casora_update_entity
-up.casora_update_entity = lambda hass, entry: ("update.casora", "hacs")
+real_entity = up.hestara_update_entity
+up.hestara_update_entity = lambda hass, entry: ("update.hestara", "hacs")
 try:
     p.check()
 finally:
-    up.casora_update_entity = real_entity
+    up.hestara_update_entity = real_entity
 kept = saved[-1]["notified"] if saved else []
 check("10: gespeichert, höchstens 50", len(kept) == 50, len(kept))
 check("10: neueste bleibt (99.10.0 nach 99.9.0)", kept[-2:] == ["99.9.0", "99.10.0"], kept[-3:])

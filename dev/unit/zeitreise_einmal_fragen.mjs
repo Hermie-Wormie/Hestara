@@ -5,9 +5,9 @@ import fs from 'node:fs';
 import assert from 'node:assert/strict';
 
 const P = {};
-const window = { __casoraPanelInternals: { extractAny: (c) => c } };
+const window = { __hestaraPanelInternals: { extractAny: (c) => c } };
 const customElements = { whenDefined: () => Promise.resolve(), get: () => ({ prototype: P }) };
-const vsrc = fs.readFileSync(new URL('../../custom_components/casora/panel/casora-panel-versions.js', import.meta.url), 'utf8');
+const vsrc = fs.readFileSync(new URL('../../custom_components/hestara/panel/hestara-panel-versions.js', import.meta.url), 'utf8');
 new Function('window', 'customElements', 'document', 'localStorage', vsrc)(window, customElements, {}, { getItem: () => null, setItem() {} });
 await new Promise((r) => setTimeout(r, 0));
 assert.equal(typeof P._cvRestore, 'function', '_cvRestore fehlt');

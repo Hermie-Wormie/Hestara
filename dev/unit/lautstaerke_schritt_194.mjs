@@ -1,4 +1,4 @@
-// @deckt: custom_components/casora/scripts/local/22-halten.js#model,act custom_components/casora/scripts/local/00-finder.js#casoraVolumeStep dashboards/casora/button_card_templates.json#casora_media,casora_now_playing_chip,casora_now_playing_primary custom_components/casora/panel/casora-panel-personal.js
+// @deckt: custom_components/hestara/scripts/local/22-halten.js#model,act custom_components/hestara/scripts/local/00-finder.js#hestaraVolumeStep dashboards/hestara/button_card_templates.json#hestara_media,hestara_now_playing_chip,hestara_now_playing_primary custom_components/hestara/panel/hestara-panel-personal.js
 // #194: „Leiser“/„Lauter“ always changed the volume by the player's fixed 10 % (volume_down/volume_up). A step set in
 // the Studio (Settings › Home & devices › Music and players, media.volume_step: 1, 2, 5 or 10 %) now counts in the
 // quick menu (hold) and the media popup's keys; without one everything stays as it was.
@@ -18,19 +18,19 @@ const box = { window: win, document: doc, console, Intl, Date, Math, parseFloat,
   customElements: { define() {}, get: () => null, whenDefined: () => new Promise(() => {}) }, MutationObserver: class { observe() {} } };
 vm.createContext(box);
 win.document = doc;
-vm.runInContext(read('custom_components/casora/scripts/local/00-finder.js'), box);
-vm.runInContext(read('custom_components/casora/scripts/local/22-halten.js'), box);
-const H = win._casoraHold;
+vm.runInContext(read('custom_components/hestara/scripts/local/00-finder.js'), box);
+vm.runInContext(read('custom_components/hestara/scripts/local/22-halten.js'), box);
+const H = win._hestaraHold;
 const keys = () => H.model(player, {}).quick[0].items.filter((x) => /Leiser|Lauter/.test(x.t));
 const J = (x) => JSON.parse(JSON.stringify(x));
 
 // Without a step of one's own: the player's own volume_down / volume_up, as before.
-assert.equal(win.casoraVolumeStep(), null, 'nothing stored: no step');
+assert.equal(win.hestaraVolumeStep(), null, 'nothing stored: no step');
 assert.deepEqual(J(keys().map((x) => [x.svc, x.data])), [['media_player.volume_down', null], ['media_player.volume_up', null]], 'unchanged without a setting');
 
 // Step 5 %: volume_set by ±0.05 from the level now.
-win.CASORA_SETTINGS = { media: { volume_step: 5 } };
-assert.equal(win.casoraVolumeStep(), 0.05);
+win.HESTARA_SETTINGS = { media: { volume_step: 5 } };
+assert.equal(win.hestaraVolumeStep(), 0.05);
 assert.deepEqual(J(keys().map((x) => [x.t, x.svc, x.data])), [
   ['Leiser', 'media_player.volume_set', { volume_level: 0.35 }],
   ['Lauter', 'media_player.volume_set', { volume_level: 0.45 }]], 'step 5 %: volume_set with ∓0.05');
@@ -45,9 +45,9 @@ assert.deepEqual(J(calls), [['media_player.volume_set', { entity_id: 'media_play
 player.attributes = Object.assign({}, player.attributes, { volume_level: 0.98 });
 assert.equal(keys()[1].data.volume_level, 1, 'not above 100 %');
 player.attributes = Object.assign({}, player.attributes, { volume_level: 0.01 });
-win.CASORA_SETTINGS = { media: { volume_step: 2 } };
+win.HESTARA_SETTINGS = { media: { volume_step: 2 } };
 assert.equal(keys()[0].data.volume_level, 0, 'not below 0 %');
-win.CASORA_SETTINGS = { media: { volume_step: 1 } };
+win.HESTARA_SETTINGS = { media: { volume_step: 1 } };
 player.attributes = Object.assign({}, player.attributes, { volume_level: 0.14 });
 assert.equal(keys()[1].data.volume_level, 0.15, 'whole percent (0.14 + 0.01)');
 
@@ -57,19 +57,19 @@ assert.deepEqual(J(keys().map((x) => x.svc)), ['media_player.volume_down', 'medi
 player.attributes = { supported_features: 4 };
 assert.deepEqual(J(keys().map((x) => x.svc)), ['media_player.volume_down', 'media_player.volume_up'], 'no level reported');
 // Only the four offered steps count.
-win.CASORA_SETTINGS = { media: { volume_step: 7 } };
-assert.equal(win.casoraVolumeStep(), null, 'an unknown step is ignored');
+win.HESTARA_SETTINGS = { media: { volume_step: 7 } };
+assert.equal(win.hestaraVolumeStep(), null, 'an unknown step is ignored');
 
 // Media popup (Standard and Glass looks, older body): its keys use the same step, else 5 % as before.
-const T = JSON.parse(read('dashboards/casora/button_card_templates.json'));
-for (const name of ['casora_media', 'casora_now_playing_chip', 'casora_now_playing_primary']) {
-  const c = T[name].tap_action.casora_popup.content;
-  assert.ok(c.includes('const vStep = (window.casoraVolumeStep && window.casoraVolumeStep()) || 0.05;'), name + ': step from the settings');
+const T = JSON.parse(read('dashboards/hestara/button_card_templates.json'));
+for (const name of ['hestara_media', 'hestara_now_playing_chip', 'hestara_now_playing_primary']) {
+  const c = T[name].tap_action.hestara_popup.content;
+  assert.ok(c.includes('const vStep = (window.hestaraVolumeStep && window.hestaraVolumeStep()) || 0.05;'), name + ': step from the settings');
   assert.ok(c.includes('clamp(volLvl - vStep)') && c.includes('clamp(volLvl + vStep)') && !/clamp\(volLvl [+-] 0\.05\)/.test(c), name + ': both keys');
 }
 
 // Studio: Settings › Home & devices › Music and players offers 1, 2, 5 and 10 % (a draft like the rest).
-const personal = read('custom_components/casora/panel/casora-panel-personal.js');
+const personal = read('custom_components/hestara/panel/hestara-panel-personal.js');
 assert.ok(/row\(g, "Volume step", \[volChips\]/.test(personal) && /\[1, 2, 5, 10\]\.forEach/.test(personal) && /S\.media\.volume_step = v;/.test(personal),
   'Studio row with the four steps, written into the draft');
 console.log('ok lautstaerke_schritt_194');

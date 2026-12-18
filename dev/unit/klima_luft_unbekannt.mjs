@@ -2,19 +2,19 @@
 // temperature and humidity were there – the quality sensor reported none of the known words (unknown). §4.7: never an
 // empty stage. Expected: without a rated air quality the wheel falls back to temperature (then humidity); a working
 // quality sensor keeps the air quality wheel. Invented entities.   node dev/unit/klima_luft_unbekannt.mjs
-// @deckt: dashboards/casora/button_card_templates.json#casora_climate_popup
+// @deckt: dashboards/hestara/button_card_templates.json#hestara_climate_popup
 import assert from 'node:assert/strict';
 import fs from 'node:fs';
 
 const ROOT = new URL('../../', import.meta.url).pathname;
-const T = JSON.parse(fs.readFileSync(ROOT + 'dashboards/casora/button_card_templates.json', 'utf8'));
-const body = T.casora_climate_popup.tap_action.casora_popup.content.replace(/^\s*\[\[\[|\]\]\]\s*$/g, '');
+const T = JSON.parse(fs.readFileSync(ROOT + 'dashboards/hestara/button_card_templates.json', 'utf8'));
+const body = T.hestara_climate_popup.tap_action.hestara_popup.content.replace(/^\s*\[\[\[|\]\]\]\s*$/g, '');
 const S = (state, dc, unit) => ({ state: String(state), attributes: { device_class: dc, unit_of_measurement: unit, friendly_name: 'Wohnzimmer ' + dc } });
 const seen = [];
 const UI = { soft: () => true, v3: () => true, esc: String,
   stage: (t, o) => { seen.push([t, o]); return '<stage ' + t + '>'; }, line: (m, r) => m + (r.length ? ' · ' + r.join(' · ') : ''),
   hero: () => '<hero>', group: (rows, l) => l + ':' + rows.map((r) => r.entity).join(','), label: (t) => '<l>' + t, legend: () => '', more: () => '', note: () => '' };
-const win = { _casoraUI: UI, casoraLocale: () => 'de-DE', _casoraHH: { layout: (o) => o } };
+const win = { _hestaraUI: UI, hestaraLocale: () => 'de-DE', _hestaraHH: { layout: (o) => o } };
 const vars = { entity_temp: 'sensor.qa_temp', entity_humidity: 'sensor.qa_hum', entity_quality: 'sensor.qa_aq', sensors: [], room_name: 'Wohnzimmer' };
 const run = (aq) => {
   const states = { 'sensor.qa_temp': S(23.3, 'temperature', '°C'), 'sensor.qa_hum': S(43, 'humidity', '%'), 'sensor.qa_aq': { state: aq, attributes: {} } };

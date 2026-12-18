@@ -1,18 +1,18 @@
 // @zustand: arbeit
 // @parallel: ui
-// @deckt: custom_components/casora/scripts/casora-core.js dashboards/casora/button_card_templates.json
+// @deckt: custom_components/hestara/scripts/hestara-core.js dashboards/hestara/button_card_templates.json
 // Issue #116 (owner decision „Variante C“): blinds named „Jalousie Links“ / „Jalousie Rechts“ in the living room and in
-// the bedroom showed „Links · Rechts · Links · Rechts“ in the house popup (casoraDropCommonPrefix drops „Jalousie“).
+// the bedroom showed „Links · Rechts · Links · Rechts“ in the house popup (hestaraDropCommonPrefix drops „Jalousie“).
 // Expected: a cut name that would appear twice and lacks its room gets the room in front („Wohnzimmer Links“,
 // „Schlafzimmer Links“ …), and the sub page takes that name. Unchanged: unique names (the owner's production names
 // „Jalousie Küche“, „Jalousie Wohnzimmer Links“ … stay „Küche“, „Wohnzimmer Links“ …) and a room's popup („Links“, „Rechts“).
 // Names and areas are faked in the browser only; nothing saved.
-import { open, casoraDashboards, dashboard, check, need, finish, usePage, shot, fakeStates } from './lib.mjs';
+import { open, hestaraDashboards, dashboard, check, need, finish, usePage, shot, fakeStates } from './lib.mjs';
 
-const all = await casoraDashboards();
+const all = await hestaraDashboards();
 const desk = all.find((d) => !d.mobile && d.url === 'qa-arbeit') || all.find((d) => !d.mobile);
-await need('a Casora dashboard', desk, all.map((d) => d.url));
-const { page } = await open({ width: 1440, height: 900, theme: 'Casora' });
+await need('a Hestara dashboard', desk, all.map((d) => d.url));
+const { page } = await open({ width: 1440, height: 900, theme: 'Hestara' });
 usePage(page);
 await dashboard(page, desk.url);
 
@@ -42,22 +42,22 @@ const ok = await page.evaluate((AREA) => {
 }, AREA);
 await need('faked blinds in the browser', ok);
 
-const head = () => page.evaluate(() => { const e = window.casoraPopup.element; if (!e || !e.hasAttribute('open')) return null;
+const head = () => page.evaluate(() => { const e = window.hestaraPopup.element; if (!e || !e.hasAttribute('open')) return null;
   return { title: e._headerTitle ? e._headerTitle.textContent.replace(/​/g, '').trim() : null, back: !!(e._headerBack && !e._headerBack.hidden) }; });
-const rows = () => page.evaluate(() => { const s = window.casoraPopup && window.casoraPopup.surface; if (!s) return [];
-  return window.__pierce('.hui-row[data-casora-mi]', s).filter((r) => r.getBoundingClientRect().width > 20).map((r) => {
+const rows = () => page.evaluate(() => { const s = window.hestaraPopup && window.hestaraPopup.surface; if (!s) return [];
+  return window.__pierce('.hui-row[data-hestara-mi]', s).filter((r) => r.getBoundingClientRect().width > 20).map((r) => {
     const b = r.getBoundingClientRect(), l = r.querySelector('.hui-inner > div:nth-child(2) > div') || r;
-    return { id: r.getAttribute('data-casora-mi'), name: l.textContent.trim(), x: b.x + b.width / 3, y: b.y + b.height / 2 }; }); });
+    return { id: r.getAttribute('data-hestara-mi'), name: l.textContent.trim(), x: b.x + b.width / 3, y: b.y + b.height / 2 }; }); });
 
 // Opens a blinds tile (made in the browser like the dashboard's); with `tap` it taps that row and reads the sub page.
 async function popup(entity, covers, room, tag, tap) {
-  await page.evaluate(() => { if (window.casoraPopup && window.casoraPopup.close) window.casoraPopup.close(); });
+  await page.evaluate(() => { if (window.hestaraPopup && window.hestaraPopup.close) window.hestaraPopup.close(); });
   await page.waitForTimeout(600);
   const at = await page.evaluate(async ({ entity, covers, room }) => {
     const ha = document.querySelector('home-assistant');
     ha.shadowRoot.querySelectorAll('.qa-r488').forEach((x) => x.remove());
     const h = await window.loadCardHelpers();
-    const el = h.createCardElement({ type: 'custom:button-card', template: ['casora_cover', 'casora_popup_cover'], entity, name: 'Jalousien',
+    const el = h.createCardElement({ type: 'custom:button-card', template: ['hestara_cover', 'hestara_popup_cover'], entity, name: 'Jalousien',
       variables: { room_name: room, covers } });
     el.classList.add('qa-r488');
     el.hass = ha.hass;

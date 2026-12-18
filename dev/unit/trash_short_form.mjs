@@ -7,14 +7,14 @@ import fs from 'node:fs';
 import assert from 'node:assert/strict';
 import { loadDayWord } from './lib/day_word.mjs';
 
-const T = JSON.parse(fs.readFileSync(new URL('../../dashboards/casora/button_card_templates.json', import.meta.url), 'utf8'));
-const code = T.casora_trash.state_display.replace(/^\s*\[\[\[/, '').replace(/\]\]\]\s*$/, '');
+const T = JSON.parse(fs.readFileSync(new URL('../../dashboards/hestara/button_card_templates.json', import.meta.url), 'utf8'));
+const code = T.hestara_trash.state_display.replace(/^\s*\[\[\[/, '').replace(/\]\]\]\s*$/, '');
 const run = (next, days = 2) => {
   const calls = [];
   globalThis.window = {
-    _casoraTrashFetch: () => {},
-    casoraStateFit: (t, w, alt) => { calls.push([t, alt]); return t; },
-    casoraDevice: { waste: () => ({ days, next, bins: [{}], duty: true }) },
+    _hestaraTrashFetch: () => {},
+    hestaraStateFit: (t, w, alt) => { calls.push([t, alt]); return t; },
+    hestaraDevice: { waste: () => ({ days, next, bins: [{}], duty: true }) },
   };
   loadDayWord(globalThis.window);
   new Function('hass', 'variables', 'entity', code)({}, {}, null);
@@ -25,9 +25,9 @@ const many = run({ label: 'Altpapier -4 wö.- + Restabfall -2 wö.- + Restabfall
 assert.ok(many[1].startsWith('In 5 T. · '), 'days first: ' + many[1]);
 assert.equal(many[1], 'In 5 T. · Altpapier -4 wö.- +2', 'first bin and a counter');
 // The finder hands the template the first bin and the count.
-const finder = fs.readFileSync(new URL('../../custom_components/casora/scripts/local/00-finder.js', import.meta.url), 'utf8');
+const finder = fs.readFileSync(new URL('../../custom_components/hestara/scripts/local/00-finder.js', import.meta.url), 'utf8');
 assert.match(finder, /first: nextBins\[0\]\.label, count: nextBins\.length/, 'W.next.first / W.next.count');
-const en = JSON.parse(fs.readFileSync(new URL('../../custom_components/casora/translations/dashboard/phrases/en.json', import.meta.url), 'utf8'));
+const en = JSON.parse(fs.readFileSync(new URL('../../custom_components/hestara/translations/dashboard/phrases/en.json', import.meta.url), 'utf8'));
 const p = en.patterns.find((x) => x[0] === '^In (\\d+) T\\. · (.+)$');
 assert.ok(p && 'In 2 T. · Bio'.replace(new RegExp(p[0]), p[1].replace(/\{(\d)\}/g, '$$$1')) === 'In 2 d · Bio', 'English pattern');
 console.log('trash_short_form: ok');

@@ -1,4 +1,4 @@
-// @deckt: custom_components/casora/panel/casora-panel-basis.js#fillBadges
+// @deckt: custom_components/hestara/panel/hestara-panel-basis.js#fillBadges
 // The room setup suggests the room's own thermometer for the climate badge (temp_sensor_1), judged by HA's own
 // fields (translation_key, device, the device's other entities), not by words: room names are free text and
 // match no word list. The humidity suggestion is unchanged.
@@ -9,9 +9,9 @@ import assert from 'node:assert/strict';
 globalThis.window = globalThis;
 globalThis.document = { querySelector: () => null };
 globalThis.customElements = { whenDefined: () => new Promise(() => {}), get: () => null };
-window.__casoraPanelInternals = { TILE_TYPES: [], clone: (x) => JSON.parse(JSON.stringify(x)) };
-new Function(fs.readFileSync(new URL('../../custom_components/casora/panel/casora-panel-basis.js', import.meta.url), 'utf8'))();
-const B = window.casoraBasis;
+window.__hestaraPanelInternals = { TILE_TYPES: [], clone: (x) => JSON.parse(JSON.stringify(x)) };
+new Function(fs.readFileSync(new URL('../../custom_components/hestara/panel/hestara-panel-basis.js', import.meta.url), 'utf8'))();
+const B = window.hestaraBasis;
 
 // The mock has six areas (Keller, Dachboden, Waschküche, Garage, Garten, Mischraum). The seventh case (a helper
 // without a device that passes) runs in a second house, in the area Keller.

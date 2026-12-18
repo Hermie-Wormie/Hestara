@@ -1,12 +1,12 @@
 // Mitteilungszentrum: Schloss mit eigenem Türsensor + Kontaktsensor an derselben Tür meldeten
 // „Haustür ist offen“ doppelt (Hemma 2.2.0). Je Tür-Name nur eine Meldung; verschiedene Türen
-// bleiben getrennt. Ohne Browser: das Mitteilungs-Modul aus casora-core.js laden.
+// bleiben getrennt. Ohne Browser: das Mitteilungs-Modul aus hestara-core.js laden.
 //   node dev/unit/tuer_offen_einmal.mjs
 import fs from 'node:fs';
 import assert from 'node:assert/strict';
 
-const core = fs.readFileSync(new URL('../../custom_components/casora/scripts/casora-core.js', import.meta.url), 'utf8');
-const start = core.indexOf('(function () {\n  if (window._casoraNotify) return;');
+const core = fs.readFileSync(new URL('../../custom_components/hestara/scripts/hestara-core.js', import.meta.url), 'utf8');
+const start = core.indexOf('(function () {\n  if (window._hestaraNotify) return;');
 assert.ok(start > 0, 'Mitteilungs-Modul gefunden');
 const end = core.indexOf('\n})();', start);
 const mod = core.slice(start, end + 6);
@@ -40,16 +40,16 @@ globalThis.document = {
 globalThis.addEventListener = () => {};
 globalThis.dispatchEvent = () => true;
 globalThis.setInterval = () => 0;
-window.casoraSecurityIcon = () => 'door-open';
+window.hestaraSecurityIcon = () => 'door-open';
 globalThis.setTimeout = () => 0;
 new Function(mod)();
 
-const rows = await window._casoraNotify.refresh();
+const rows = await window._hestaraNotify.refresh();
 const open = rows.filter((r) => /ist offen$/.test(r.label));
 assert.deepEqual(open.map((r) => r.label).sort(), ['HWR Fenster ist offen', 'Haustür ist offen', 'Schlafzimmer Fenster ist offen', 'Terrassentür ist offen'],
   'Haustür nur einmal, Terrassentür und beide „Fenster“ (verschiedene Räume) eigene Meldung: ' + JSON.stringify(open.map((r) => r.label)));
 // Antippen öffnet „Türen & Fenster“ (Kontakte), nicht das Schloss-Popup (04.10.2026).
 for (const r of open) {
-  assert.deepEqual(r.opens, ['casora_badge_contact_group', 'casora_popup_contacts'], 'Ziel von ' + r.label + ': ' + JSON.stringify(r.opens));
+  assert.deepEqual(r.opens, ['hestara_badge_contact_group', 'hestara_popup_contacts'], 'Ziel von ' + r.label + ': ' + JSON.stringify(r.opens));
 }
 console.log('ok – „ist offen“ je Tür nur einmal, gleiche Namen in verschiedenen Räumen getrennt, Ziel Kontakte-Popup');

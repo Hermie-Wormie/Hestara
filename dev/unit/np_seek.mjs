@@ -2,16 +2,16 @@
 // media_player.media_seek, and the bar keeps the target until HA reports it; one accent from the cover for ring, bar,
 // knob glow and play button.
 //   node dev/unit/np_seek.mjs
-// Checks without a browser: (1) _casoraNPSeekMark (casora-np-progress) holds the target, runs on while playing, is not
+// Checks without a browser: (1) _hestaraNPSeekMark (hestara-np-progress) holds the target, runs on while playing, is not
 // pulled back by a stale report, clears on a report near the target or after the timeout; (2) the media popups'
-// body draws the slider with knob only with SEEK (bit 2) and a duration; (3) the seek block (casora-np-seek) calls
+// body draws the slider with knob only with SEEK (bit 2) and a duration; (3) the seek block (hestara-np-seek) calls
 // media_seek with seek_position from the keys (End, arrows) and paints the target; (4) the soft media CSS gives ring,
 // bar and play button the same cover colour.
 import fs from 'node:fs';
 import assert from 'node:assert/strict';
 
-const root = new URL('../../custom_components/casora/scripts/', import.meta.url);
-const core = fs.readFileSync(new URL('casora-core.js', root), 'utf8');
+const root = new URL('../../custom_components/hestara/scripts/', import.meta.url);
+const core = fs.readFileSync(new URL('hestara-core.js', root), 'utf8');
 const near = (x, y, msg) => assert.ok(Math.abs(x - y) < 0.01, msg + ': ' + x + ' vs ' + y);
 const block = (name) => {
   const a = core.indexOf('// ' + name + ':start'), b = core.indexOf('// ' + name + ':end');
@@ -22,38 +22,38 @@ const block = (name) => {
 // ── (1) pending seek ───────────────────────────────────────────────────────
 const w = { dispatchEvent: () => {} };
 w.window = w;
-new Function('window', 'CustomEvent', block('casora-np-progress'))(w, class {});
-assert.equal(typeof w._casoraNPSeekMark, 'function', '_casoraNPSeekMark');
-const P = w._casoraNPPos, E = 'media_player.qa';
+new Function('window', 'CustomEvent', block('hestara-np-progress'))(w, class {});
+assert.equal(typeof w._hestaraNPSeekMark, 'function', '_hestaraNPSeekMark');
+const P = w._hestaraNPPos, E = 'media_player.qa';
 const T0 = Date.parse('2026-11-01T12:00:00Z');
 const realNow = Date.now;
 let fake = T0;
 Date.now = () => fake;
 const at0 = new Date(T0 - 2000).toISOString();
 const states = { [E]: { attributes: { media_position: 11, media_position_updated_at: at0 } } };
-w._casoraNPSeekMark(E, 100, states);
+w._hestaraNPSeekMark(E, 100, states);
 // Same report as at the seek: the target, running on while it plays.
 near(P({ entity: E, pos: 11, dur: 129, posAt: at0, playing: true }, T0 + 1000).pos, 101, 'target runs on');
 // A periodic report from before the seek landed (old place): still the target, no jump back.
 near(P({ entity: E, pos: 12, dur: 129, posAt: T0 + 1500, playing: true }, T0 + 2000).pos, 102, 'stale report ignored');
 // Paused: the target stands.
-w._casoraNPSeekMark(E, 60, states);
+w._hestaraNPSeekMark(E, 60, states);
 near(P({ entity: E, pos: 11, dur: 129, posAt: at0, playing: false }, T0 + 3000).pos, 60, 'paused target');
 // HA reports a position near the target: HA's value wins from then on.
-w._casoraNPSeekMark(E, 100, states);
+w._hestaraNPSeekMark(E, 100, states);
 near(P({ entity: E, pos: 100.5, dur: 129, posAt: T0 + 500, playing: true }, T0 + 1000).pos, 101, 'reported near target');
-assert.equal(w._casoraNPSkips[E], undefined, 'pending cleared after the report');
+assert.equal(w._hestaraNPSkips[E], undefined, 'pending cleared after the report');
 // Nothing reported in time: after the timeout HA's (old) value comes back.
-w._casoraNPSeekMark(E, 100, states);
-near(P({ entity: E, pos: 11, dur: 129, posAt: T0, playing: false }, T0 + w._casoraNPSeekMs + 100).pos, 11, 'timeout');
+w._hestaraNPSeekMark(E, 100, states);
+near(P({ entity: E, pos: 11, dur: 129, posAt: T0, playing: false }, T0 + w._hestaraNPSeekMs + 100).pos, 11, 'timeout');
 // ⏮/⏭ keep their old rule (any new report counts).
-w._casoraNPSkipMark(E, states);
+w._hestaraNPSkipMark(E, states);
 near(P({ entity: E, pos: 11, dur: 129, posAt: at0, playing: false }, T0 + 500).pos, 0, 'skip restart');
 near(P({ entity: E, pos: 12, dur: 129, posAt: T0 + 400, playing: false }, T0 + 500).pos, 12, 'skip cleared by any report');
 Date.now = realNow;
 
 // ── (2) markup of the three media popups ─────────────────────────────────
-const tpl = JSON.parse(fs.readFileSync(new URL('../../dashboards/casora/button_card_templates.json', import.meta.url), 'utf8'));
+const tpl = JSON.parse(fs.readFileSync(new URL('../../dashboards/hestara/button_card_templates.json', import.meta.url), 'utf8'));
 const bodyOf = (outer) => {
   const i = outer.indexOf('custom_fields: { body: "[[[');
   assert.ok(i > 0, 'body field');
@@ -63,13 +63,13 @@ const bodyOf = (outer) => {
   return lit.replace(/^\[\[\[/, '').replace(/\]\]\]$/, '');
 };
 const esc = (t) => String(t == null ? '' : t).replace(/[&<>"']/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
-const win = { _casoraUI: { tokens: { font: 'x', ink: '#000', ink2: '#111', ink3: '#222', fill2: '#eee' }, esc: esc, soft: () => false },
-  _casoraNPPos: P, _casoraNPSeekMark: () => {}, casoraTr: (x) => x };
+const win = { _hestaraUI: { tokens: { font: 'x', ink: '#000', ink2: '#111', ink3: '#222', fill2: '#eee' }, esc: esc, soft: () => false },
+  _hestaraNPPos: P, _hestaraNPSeekMark: () => {}, hestaraTr: (x) => x };
 const run = (code, attrs, st) => new Function('window', 'entity', 'states', 'hass', 'variables', 'user', code)(win,
   { entity_id: E, state: st || 'playing', attributes: attrs }, {}, { states: {} }, {}, {});
 const base = { media_title: 'T', media_artist: 'A', media_duration: 129, media_position: 11, media_position_updated_at: new Date().toISOString(), volume_level: 0.4 };
-for (const k of ['casora_media', 'casora_now_playing_chip', 'casora_now_playing_primary']) {
-  const code = bodyOf(tpl[k].tap_action.casora_popup.content);
+for (const k of ['hestara_media', 'hestara_now_playing_chip', 'hestara_now_playing_primary']) {
+  const code = bodyOf(tpl[k].tap_action.hestara_popup.content);
   const seek = run(code, Object.assign({}, base, { supported_features: 2 | 1 | 16 | 32 | 4 | 16384 }));
   assert.match(seek, /<div class="hm-prog seek"><div class="hm-seek" role="slider" tabindex="0" aria-label="Wiedergabeposition"/, k + ': slider');
   assert.match(seek, /aria-valuemin="0" aria-valuemax="129" aria-valuenow="11"/, k + ': aria values');
@@ -99,9 +99,9 @@ const el = { dataset: { npSeek: E, npDur: '129' }, classList: cls(), isConnected
 el.classList.add('hm-seek');
 const doc = { addEventListener: (t, f) => { (L[t] = L[t] || []).push(f); },
   querySelector: (q) => (q === 'home-assistant' ? { hass: { states: {}, callService: (...x) => calls.push(x) } } : null) };
-const w2 = Object.assign({}, w, { _casoraNPSeekUI: false, casoraHaptic: () => {}, _casoraNPBarsFor: () => [], _casoraNPBarSync: () => {} });
+const w2 = Object.assign({}, w, { _hestaraNPSeekUI: false, hestaraHaptic: () => {}, _hestaraNPBarsFor: () => [], _hestaraNPBarSync: () => {} });
 w2.window = w2;
-new Function('window', 'document', block('casora-np-seek'))(w2, doc);
+new Function('window', 'document', block('hestara-np-seek'))(w2, doc);
 for (const t of ['pointerdown', 'pointermove', 'pointerup', 'touchstart', 'touchmove', 'touchend', 'keydown']) assert.ok(L[t] && L[t].length, 'listens to ' + t);
 const key = (k) => { let prevented = false; L.keydown[0]({ key: k, composedPath: () => [el], preventDefault: () => { prevented = true; }, stopPropagation: () => {} }); return prevented; };
 const timers = [];
@@ -124,18 +124,18 @@ globalThis.setTimeout = realST;
 
 // ── (4) one cover accent for ring, bar, knob and play button ─────────────
 const soft = fs.readFileSync(new URL('local/07-weich-spezial.js', root), 'utf8');
-const w3 = { _casoraNPSoft: { tintOf: () => 'hsl(270,60%,40%)' }, addEventListener: () => {}, _casoraAlarmTap: true };
+const w3 = { _hestaraNPSoft: { tintOf: () => 'hsl(270,60%,40%)' }, addEventListener: () => {}, _hestaraAlarmTap: true };
 w3.window = w3;
 new Function('window', 'CSS', soft)(w3, undefined);
-const css = w3._casoraMediaSoft.css('/pic.jpg');
-assert.ok(css.indexOf('.hui-stage{--casora-popup-accent:hsl(270,60%,40%);}') > -1, 'ring (dial) takes the cover colour');
+const css = w3._hestaraMediaSoft.css('/pic.jpg');
+assert.ok(css.indexOf('.hui-stage{--hestara-popup-accent:hsl(270,60%,40%);}') > -1, 'ring (dial) takes the cover colour');
 assert.ok(css.indexOf('.hm-wrap{--hm-acc:hsl(270,60%,40%);}') > -1, 'bar, knob and play take the cover colour');
 assert.ok(/\.hm-fill\{background:var\(--hm-acc\);\}/.test(css), 'bar fill uses the accent');
 assert.ok(/\.hm-b\.lg\{width:72px;height:72px;background:var\(--hm-acc\);/.test(css), 'play button uses the accent');
 assert.ok(!/\.hm-b\.lg\{background:hsl/.test(css), 'no separate play colour');
 // Contrast: a light cover colour turns the play icon dark, a dark one keeps it white.
-w3._casoraNPSoft.tintOf = () => 'hsl(60,70%,52%)';
-assert.ok(/\.hm-b\.lg > div\{background-color:var\(--casora-popup-ui-on-ink, #000\) !important;\}<\/style>$/.test(w3._casoraMediaSoft.css('/b.jpg')), 'dark icon on a light colour');
-w3._casoraNPSoft.tintOf = () => 'hsl(270,60%,40%)';
-assert.ok(!/#000\) !important;\}<\/style>$/.test(w3._casoraMediaSoft.css('/c.jpg')), 'white icon on a dark colour');
+w3._hestaraNPSoft.tintOf = () => 'hsl(60,70%,52%)';
+assert.ok(/\.hm-b\.lg > div\{background-color:var\(--hestara-popup-ui-on-ink, #000\) !important;\}<\/style>$/.test(w3._hestaraMediaSoft.css('/b.jpg')), 'dark icon on a light colour');
+w3._hestaraNPSoft.tintOf = () => 'hsl(270,60%,40%)';
+assert.ok(!/#000\) !important;\}<\/style>$/.test(w3._hestaraMediaSoft.css('/c.jpg')), 'white icon on a dark colour');
 console.log('ok np_seek');

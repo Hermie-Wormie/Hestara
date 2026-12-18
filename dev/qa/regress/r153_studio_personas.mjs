@@ -1,6 +1,6 @@
 // @zustand: arbeit
 // @parallel: ui
-// @deckt: custom_components/casora/panel/casora-panel.js custom_components/casora/panel/casora-panel-b-ux.js custom_components/casora/panel/casora-panel-b-mehr.js custom_components/casora/panel/casora-panel-b-plus.js
+// @deckt: custom_components/hestara/panel/hestara-panel.js custom_components/hestara/panel/hestara-panel-b-ux.js custom_components/hestara/panel/hestara-panel-b-mehr.js custom_components/hestara/panel/hestara-panel-b-plus.js
 // Gemeldet (Personas 10.10.2026), Studio – gespeichert wird nichts:
 //   per-03 Tablet 1024 mit angedockter HA-Seitenleiste: „Kachel hinzufügen“ („Was soll auf das Dashboard?“)
 //          lag halb unter der Seitenleiste. Erwartet: Kasten ganz rechts der Seitenleiste (auch die Suche ⌘K).
@@ -11,7 +11,7 @@
 import { open, usePage, studio, studioDashboard, check, need, finish } from './lib.mjs';
 
 const dash = await studioDashboard();
-await need('Casora-Dashboard fürs Studio', dash);
+await need('Hestara-Dashboard fürs Studio', dash);
 const IPAD_UA = 'Mozilla/5.0 (iPad; CPU OS 18_0 like Mac OS X) AppleWebKit/605.1.15 (KHTML, like Gecko) Version/18.0 Mobile/15E148 Safari/604.1';
 
 // ── Tablet 1024: Dialoge neben der Seitenleiste, Umbenennen, Verlassen ──
@@ -41,7 +41,7 @@ const IPAD_UA = 'Mozilla/5.0 (iPad; CPU OS 18_0 like Mac OS X) AppleWebKit/605.1
   // per-09: Umbenennen → Vorschau zeigt den neuen Namen.
   const NEU = 'Qa Werkstatt';
   const ren = await page.evaluate(async (neu) => {
-    const p = window.__panel(), I = window.__casoraPanelInternals;
+    const p = window.__panel(), I = window.__hestaraPanelInternals;
     const rooms = p._state.compact.rooms;
     const ri = rooms.findIndex((r) => !I.isHomeRoom(r));
     if (ri < 0) return null;
@@ -78,12 +78,12 @@ const IPAD_UA = 'Mozilla/5.0 (iPad; CPU OS 18_0 like Mac OS X) AppleWebKit/605.1
   await page.mouse.click(l1.x, l1.y);
   await page.waitForTimeout(1200);
   const a1 = await askOpen();
-  await check('per-08 Rückfrage statt stillem Verlassen (' + (a1 && a1.title) + ')', !!a1 && /casora-studio/.test(page.url()), { url: page.url(), a1 });
+  await check('per-08 Rückfrage statt stillem Verlassen (' + (a1 && a1.title) + ')', !!a1 && /hestara-studio/.test(page.url()), { url: page.url(), a1 });
   if (a1) {
     await page.evaluate(() => window.__panel().shadowRoot.querySelector('.askpane .askacts button.ghost').click());
     await page.waitForTimeout(800);
     const st = await page.evaluate(() => ({ url: location.pathname, dirty: window.__panel()._isDirty() }));
-    await check('per-08 „Abbrechen“: im Studio, Änderung noch da', /casora-studio/.test(st.url) && st.dirty, st);
+    await check('per-08 „Abbrechen“: im Studio, Änderung noch da', /hestara-studio/.test(st.url) && st.dirty, st);
     const l2 = await link();
     await page.mouse.click(l2.x, l2.y);
     await page.waitForTimeout(1200);

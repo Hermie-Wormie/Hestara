@@ -6,11 +6,11 @@
 // Symbol eine Stelle weiter vorn, das Mobil-Layout kennt den Raum, das Dashboard zeigt den Namen
 // in der Navigation. Danach „Raum löschen“ + sichern: Ansicht und Mobil-Abschnitt sind weg.
 // Schreibt ins Prüf-Dashboard – am Ende wird der vorherige Stand beider Dashboards zurückgeschrieben.
-import { open, studio, casoraDashboard, dashboard, check, need, finish, usePage, atFinish } from './lib.mjs';
+import { open, studio, hestaraDashboard, dashboard, check, need, finish, usePage, atFinish } from './lib.mjs';
 import { ws } from '../ws.mjs';
 
-const dash = await casoraDashboard();
-await need('Casora-Dashboard', dash);
+const dash = await hestaraDashboard();
+await need('Hestara-Dashboard', dash);
 const URLS = [dash.url, dash.phone && dash.phone.url].filter(Boolean);
 const saved0 = {};
 { const c = await ws(); for (const u of URLS) saved0[u] = await c.cmd({ type: 'lovelace/config', url_path: u }); c.close(); }
@@ -88,7 +88,7 @@ try {
   const desk = await cfgOf(dash.url);
   const vi = desk.views.findIndex((v) => v.path === d.path);
   const v = desk.views[vi] || {};
-  const roomCard = (v.cards || []).find((x) => [].concat(x.template || []).includes('casora_room')) || {};
+  const roomCard = (v.cards || []).find((x) => [].concat(x.template || []).includes('hestara_room')) || {};
   await check('HA: Ansicht mit neuem Namen und Symbol', roomCard.name === NAME && (roomCard.variables || {}).room_icon === 'console', { name: roomCard.name, icon: (roomCard.variables || {}).room_icon });
   await check('HA: Ansicht steht an der neuen Stelle', vi === d.i, { vi, erwartet: d.i });
   if (dash.phone) await check('HA: Mobil-Layout kennt den Raum', JSON.stringify(await cfgOf(dash.phone.url)).includes('"room":' + JSON.stringify(NAME)));

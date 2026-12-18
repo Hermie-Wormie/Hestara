@@ -1,15 +1,15 @@
 // @zustand: arbeit
 // @parallel: allein   (changes Home's cameras only in the browser, saves nothing)
-// @deckt: custom_components/casora/panel/casora-panel.js#_phoneMap,syncCamerasMobile
+// @deckt: custom_components/hestara/panel/hestara-panel.js#_phoneMap,syncCamerasMobile
 // Issue #204: on the phone, a room showed a "Cameras" tile with the home's cameras in its popup, and the Studio
-// offered no way to edit or remove it. Casora builds that tile itself from Home › Security › Cameras
-// (syncCamerasMobile, variables.casora_derived) and puts it into the room's section when all cameras are there (#339). It has
+// offered no way to edit or remove it. Hestara builds that tile itself from Home › Security › Cameras
+// (syncCamerasMobile, variables.hestara_derived) and puts it into the room's section when all cameras are there (#339). It has
 // no twin among the room tiles, so the phone preview marked it "phone layout only" and a tap led nowhere.
 // Expected: tapping the tile in the phone preview opens Home's Security badge, where the cameras are set.
-import { open, usePage, studio, casoraDashboard, check, need, finish } from './lib.mjs';
+import { open, usePage, studio, hestaraDashboard, check, need, finish } from './lib.mjs';
 
-const dash = await casoraDashboard();
-await need('Casora dashboard with a phone layout', dash && dash.phone);
+const dash = await hestaraDashboard();
+await need('Hestara dashboard with a phone layout', dash && dash.phone);
 
 const { page } = await open({ width: 1440, height: 900 });
 usePage(page);
@@ -29,7 +29,7 @@ const prep = await page.evaluate(async () => {
   const homeIdx = Math.max(0, rooms.findIndex((r) => r.path === 'home'));
   const home = rooms[homeIdx];
   const links = ((p._pair || {}).link || {}).links || [];
-  const isDerived = (t) => t && t.variables && t.variables.casora_derived === 'cameras';
+  const isDerived = (t) => t && t.variables && t.variables.hestara_derived === 'cameras';
   const withTile = (cams) => {
     home.variables = { ...(home.variables || {}), security_cameras: cams };
     delete home.variables.show_security;

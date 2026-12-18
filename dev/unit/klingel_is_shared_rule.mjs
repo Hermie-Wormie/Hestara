@@ -1,18 +1,18 @@
-// KL.is (Reolink doorbell, 24-klingel.js) asks the shared visitor rule of 00-finder.js (window.casoraIsReolinkVisitor)
+// KL.is (Reolink doorbell, 24-klingel.js) asks the shared visitor rule of 00-finder.js (window.hestaraIsReolinkVisitor)
 // for each entity of the camera's device. Made-up devices and names.   node dev/unit/klingel_is_shared_rule.mjs
-// @deckt: custom_components/casora/scripts/local/24-klingel.js#KL.is
-// @deckt: custom_components/casora/scripts/local/00-finder.js#isReolinkVisitor,casoraIsReolinkVisitor
+// @deckt: custom_components/hestara/scripts/local/24-klingel.js#KL.is
+// @deckt: custom_components/hestara/scripts/local/00-finder.js#isReolinkVisitor,hestaraIsReolinkVisitor
 import fs from 'node:fs';
 import assert from 'node:assert/strict';
 
-const src = (p) => fs.readFileSync(new URL('../../custom_components/casora/scripts/local/' + p, import.meta.url), 'utf8');
+const src = (p) => fs.readFileSync(new URL('../../custom_components/hestara/scripts/local/' + p, import.meta.url), 'utf8');
 globalThis.window = globalThis;
 globalThis.document = { querySelector: () => null, addEventListener: () => {} };
-globalThis.casoraLocale = () => 'de-DE';
+globalThis.hestaraLocale = () => 'de-DE';
 new Function(src('00-finder.js'))(); // the finder loads first (start module), so the shared rule exists
 new Function(src('24-klingel.js'))();
-const KL = window._casoraKlingel;
-assert.equal(typeof window.casoraIsReolinkVisitor, 'function', 'the finder exposes the shared Reolink visitor rule');
+const KL = window._hestaraKlingel;
+assert.equal(typeof window.hestaraIsReolinkVisitor, 'function', 'the finder exposes the shared Reolink visitor rule');
 
 const hass = {
   entities: {
@@ -29,21 +29,21 @@ assert.equal(KL.is(hass, 'camera.mock_gate_sub'), true, 'a Reolink camera with a
 // The same device without a visitor sensor is not.
 assert.equal(KL.is(hass, 'camera.mock_yard_sub'), false, 'a Reolink camera with only a motion sensor is not');
 // KL.is asks the shared rule: with the rule saying no, the camera is not a doorbell. The stub is restored in any case.
-const realRule = window.casoraIsReolinkVisitor;
+const realRule = window.hestaraIsReolinkVisitor;
 const asked = [];
 try {
-  window.casoraIsReolinkVisitor = (h, id) => { asked.push(id); return false; };
+  window.hestaraIsReolinkVisitor = (h, id) => { asked.push(id); return false; };
   assert.equal(KL.is(hass, 'camera.mock_gate_sub'), false, 'KL.is follows the shared rule');
   assert.ok(asked.includes('binary_sensor.mock_gate_visitor'), 'KL.is asks the shared rule about the sensor');
 } finally {
-  window.casoraIsReolinkVisitor = realRule;
+  window.hestaraIsReolinkVisitor = realRule;
 }
 // Without the finder's rule (it has not loaded), the fallback still finds the visitor sensor.
 try {
-  delete window.casoraIsReolinkVisitor;
+  delete window.hestaraIsReolinkVisitor;
   assert.equal(KL.is(hass, 'camera.mock_gate_sub'), true, 'fallback without the shared rule');
 } finally {
-  window.casoraIsReolinkVisitor = realRule;
+  window.hestaraIsReolinkVisitor = realRule;
 }
 // A camera without a platform field on a device with a Reolink visitor sensor is still a doorbell.
 const noPlatform = { entities: {

@@ -1,10 +1,10 @@
 // #214: the Studio preview clock drawn through _roomMap: the profile's time zone ("server" = Europe/Amsterdam
 // while the browser stands in New York), a leading zero in the 24-hour form, the dashboard's 12-hour form, the
 // dashboard language for the date (all nine), the suffix uppercased like the dashboard. The time is drawn at
-// once from the shared clock (casora-time.js); the date waits for the dashboard's language file – one import, one redraw when it
+// once from the shared clock (hestara-time.js); the date waits for the dashboard's language file – one import, one redraw when it
 // arrives, none and no error when it fails.
 //   node dev/unit/studio_clock_preview.mjs
-// @deckt: custom_components/casora/panel/casora-panel.js#_roomMap,studioClockLine
+// @deckt: custom_components/hestara/panel/hestara-panel.js#_roomMap,studioClockLine
 import assert from 'node:assert/strict';
 import fs from 'node:fs';
 import { loadPanel } from './lib/testhaus.mjs';
@@ -60,11 +60,11 @@ const draw = () => panel._roomMap().children[0].children[0].querySelector('.mini
 globalThis.dispatchEvent = () => {};
 globalThis.CustomEvent = class {};
 
-// The dashboard's language file, as a dashboard would have it (casoraLocale reads home-assistant's hass).
-// The shared clock (casora-time.js) is in, as _load makes sure before the first draw.
+// The dashboard's language file, as a dashboard would have it (hestaraLocale reads home-assistant's hass).
+// The shared clock (hestara-time.js) is in, as _load makes sure before the first draw.
 document.querySelector = (selector) => selector === 'home-assistant' ? { hass: panel._hass } : null;
-new Function(fs.readFileSync(new URL('../../custom_components/casora/scripts/casora-i18n.js', import.meta.url), 'utf8'))();
-assert.equal(typeof window.casoraLocale, 'function', 'the language file is there');
+new Function(fs.readFileSync(new URL('../../custom_components/hestara/scripts/hestara-i18n.js', import.meta.url), 'utf8'))();
+assert.equal(typeof window.hestaraLocale, 'function', 'the language file is there');
 
 // Server zone (Amsterdam): 06:05 with a leading zero, the date in Dutch underneath.
 const time = draw();
@@ -106,10 +106,10 @@ instant = '2026-01-15T05:05:00Z';
 panel._hass.locale.time_zone = 'local';
 
 // No language file yet: the time shows at once, the date waits for one import and one redraw.
-const locale = window.casoraLocale;
-delete window.casoraLocale;
+const locale = window.hestaraLocale;
+delete window.hestaraLocale;
 const pending = new Map();
-window.casoraImportScript = (path) => new Promise((resolve, reject) => pending.set(path, { resolve, reject }));
+window.hestaraImportScript = (path) => new Promise((resolve, reject) => pending.set(path, { resolve, reject }));
 let redraws = 0;
 panel._rebuildPreview = () => { redraws++; };
 panel._previewLocaleLoad = null;
@@ -117,10 +117,10 @@ const waiting = draw();
 assert.equal(waiting.textContent, '12:05 AM HOME', 'the time needs no script');
 assert.equal(waiting.children.length, 0, 'the date waits for the language');
 await Promise.resolve();
-assert.ok(pending.has('casora-i18n.js'), 'the language file is imported once');
+assert.ok(pending.has('hestara-i18n.js'), 'the language file is imported once');
 assert.equal(pending.size, 1, 'and nothing else is');
-window.casoraLocale = locale;
-pending.get('casora-i18n.js').resolve();
+window.hestaraLocale = locale;
+pending.get('hestara-i18n.js').resolve();
 await new Promise(resolve => setImmediate(resolve));
 assert.equal(redraws, 1, 'exactly one redraw when the language arrives');
 const arrived = draw();
@@ -128,14 +128,14 @@ assert.equal(arrived.textContent, '12:05 AM HOME');
 assert.equal(arrived.children[0].textContent, 'donderdag 15 januari', 'the date appears after the redraw');
 
 // A failed load: silent, no retry loop, the time stays and the date stays away.
-delete window.casoraLocale;
+delete window.hestaraLocale;
 panel._previewLocaleLoad = null;
 pending.clear();
 const failed = draw();
 assert.equal(failed.textContent, '12:05 AM HOME', 'the time still shows');
 assert.equal(failed.children.length, 0, 'the date stays absent');
 await Promise.resolve();
-pending.get('casora-i18n.js').reject(new Error('offline'));
+pending.get('hestara-i18n.js').reject(new Error('offline'));
 await new Promise(resolve => setImmediate(resolve));
 const after = draw();
 assert.equal(after.textContent, '12:05 AM HOME', 'no error, no fallback to another clock');

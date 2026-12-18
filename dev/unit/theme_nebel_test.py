@@ -1,8 +1,8 @@
-"""Casora Nebel (theme_nebel.yaml) ohne laufendes HA.
+"""Hestara Nebel (theme_nebel.yaml) ohne laufendes HA.
 
   uv run --python 3.14 --with homeassistant python dev/unit/theme_nebel_test.py
 
-Nebel baut auf Casora (Weich) auf: alles außer Farben kommt von dort, die Datei ist
+Nebel baut auf Hestara (Weich) auf: alles außer Farben kommt von dort, die Datei ist
 aktuell zu theme_weich.yaml, und nach dem Zusammensetzen ist kein warmer Ton übrig
 (außer dem Licht selbst im Licht-Popup).
 """
@@ -17,7 +17,7 @@ import sys
 ROOT = os.path.dirname(os.path.dirname(os.path.dirname(os.path.abspath(__file__))))
 sys.path.insert(0, ROOT)
 
-from custom_components.casora.theme import load_themes as _load_theme  # noqa: E402
+from custom_components.hestara.theme import load_themes as _load_theme  # noqa: E402
 
 spec = importlib.util.spec_from_file_location("nebel", os.path.join(ROOT, "tools/build-nebel-theme.py"))
 gen = importlib.util.module_from_spec(spec)
@@ -33,11 +33,11 @@ def check(cond, msg):
 
 
 themes = _load_theme()
-neb, weich = themes.get("Casora Nebel"), themes.get("Casora")
-check(neb is not None and weich is not None, "Casora und Casora Nebel geladen")
+neb, weich = themes.get("Hestara Nebel"), themes.get("Hestara")
+check(neb is not None and weich is not None, "Hestara und Hestara Nebel geladen")
 if neb and weich:
-    check("casora-theme-base" not in neb, "Steuerschlüssel casora-theme-base landet nicht im Theme")
-    check(neb.get("casora-popup-layout") == weich.get("casora-popup-layout") == "soft", "Nebel erbt den Weich-Aufbau")
+    check("hestara-theme-base" not in neb, "Steuerschlüssel hestara-theme-base landet nicht im Theme")
+    check(neb.get("hestara-popup-layout") == weich.get("hestara-popup-layout") == "soft", "Nebel erbt den Weich-Aufbau")
     check(neb.get("primary-color") == gen.PETROL, "Akzent Petrol")
     check(set(neb["modes"]) == {"light", "dark"}, "Nebel hat Hell und Dunkel")
     warm = []
@@ -47,7 +47,7 @@ if neb and weich:
                 warm.append(f"{sect}.{k}")
     check(not warm, f"keine warmen Reste: {warm[:5]}")
     # Signalfarben bleiben
-    for k in ("casora-color-yellow", "casora-color-orange", "casora-color-red", "state-light-on-color"):
+    for k in ("hestara-color-yellow", "hestara-color-orange", "hestara-color-red", "state-light-on-color"):
         check(neb.get(k) == weich.get(k), f"Signalfarbe {k} unverändert")
 
 r = subprocess.run([sys.executable, os.path.join(ROOT, "tools/build-nebel-theme.py"), "--check"], capture_output=True, text=True)

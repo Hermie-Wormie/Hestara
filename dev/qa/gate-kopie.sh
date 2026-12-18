@@ -6,13 +6,13 @@
 #   dev/qa/gate-kopie.sh --patch --kette     same options as gate.sh
 #   dev/qa/gate-kopie.sh --nachholen         after the version commit: only what was red
 #
-# The worktree (default ../casora-gate, CASORA_GATE_WT to change) is reused and set to the commit each time.
+# The worktree (default ../hestara-gate, HESTARA_GATE_WT to change) is reused and set to the commit each time.
 set -u
 REPO="$(cd "$(dirname "$0")/../.." && pwd)"
 cd "$REPO" || exit 2
 [ -n "$(git status --porcelain --untracked-files=no)" ] && { echo "✗ Uncommitted changes: the gate checks one commit, commit first." >&2; exit 2; }
 COMMIT="$(git rev-parse HEAD)"
-WT="${CASORA_GATE_WT:-$(dirname "$REPO")/casora-gate}"
+WT="${HESTARA_GATE_WT:-$(dirname "$REPO")/hestara-gate}"
 
 if [ -d "$WT/.git" ] || [ -f "$WT/.git" ]; then
   # -f: files an earlier gate rebuilt here (a red built-files step) must not block the next commit.

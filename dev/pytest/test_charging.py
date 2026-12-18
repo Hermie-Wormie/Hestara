@@ -20,7 +20,7 @@ from homeassistant.helpers import entity_registry as er
 from test_setup import _setup, http, panel  # noqa: F401 – fixtures for the full start
 from test_tanken import Clock, _ws
 
-DOMAIN = "casora"
+DOMAIN = "hestara"
 KEY = "12345678-abcd-4ef0-9876-0123456789ab"
 OTHER = "87654321-dcba-4fe0-6789-ba9876543210"
 
@@ -36,7 +36,7 @@ def _answer(lat: float = 50.0, lng: float = 8.0) -> list:
 
 
 async def _charging(hass: HomeAssistant, clock: Clock | None = None):
-    from custom_components.casora.charging import Charging  # noqa: PLC0415
+    from custom_components.hestara.charging import Charging  # noqa: PLC0415
 
     hass.config.latitude, hass.config.longitude = 50.0, 8.0
     ch = Charging(hass, now=clock or Clock())
@@ -64,7 +64,7 @@ async def test_without_a_key_nothing_is_asked(hass: HomeAssistant, aioclient_moc
 
 
 async def test_one_request_per_place_then_the_cache(hass: HomeAssistant, aioclient_mock) -> None:
-    from custom_components.casora.charging import API_URL, CACHE, MAX_RESULTS  # noqa: PLC0415
+    from custom_components.hestara.charging import API_URL, CACHE, MAX_RESULTS  # noqa: PLC0415
 
     aioclient_mock.get(API_URL, json=_answer())
     clock = Clock()
@@ -92,7 +92,7 @@ async def test_one_request_per_place_then_the_cache(hass: HomeAssistant, aioclie
 
 
 async def test_search_around_the_car_when_it_is_away(hass: HomeAssistant, aioclient_mock) -> None:
-    from custom_components.casora.charging import API_URL, MIN_GAP  # noqa: PLC0415
+    from custom_components.hestara.charging import API_URL, MIN_GAP  # noqa: PLC0415
 
     aioclient_mock.get(API_URL, json=_answer(51.0, 9.0))
     clock = Clock()
@@ -118,7 +118,7 @@ async def test_search_around_the_car_when_it_is_away(hass: HomeAssistant, aiocli
 
 async def test_no_home_location_asks_nobody(hass: HomeAssistant, aioclient_mock) -> None:
     """#375: the tile works without a car, so Home is the only centre; HA's default 0/0 is none."""
-    from custom_components.casora.charging import API_URL  # noqa: PLC0415
+    from custom_components.hestara.charging import API_URL  # noqa: PLC0415
     from homeassistant.core_config import Config  # noqa: PLC0415
 
     fresh = Config(hass, hass.config.config_dir)
@@ -139,7 +139,7 @@ async def test_no_home_location_asks_nobody(hass: HomeAssistant, aioclient_mock)
 
 
 async def test_a_failed_request_keeps_the_last_list(hass: HomeAssistant, aioclient_mock) -> None:
-    from custom_components.casora.charging import API_URL, CACHE  # noqa: PLC0415
+    from custom_components.hestara.charging import API_URL, CACHE  # noqa: PLC0415
 
     aioclient_mock.get(API_URL, json=_answer())
     clock = Clock()
@@ -155,36 +155,36 @@ async def test_a_failed_request_keeps_the_last_list(hass: HomeAssistant, aioclie
 
 
 async def test_key_never_in_log_state_or_answer(hass: HomeAssistant, http, panel, aioclient_mock, caplog) -> None:  # noqa: F811
-    from custom_components.casora import charging, settings  # noqa: PLC0415
+    from custom_components.hestara import charging, settings  # noqa: PLC0415
 
     caplog.set_level(logging.DEBUG)
     aioclient_mock.get(charging.API_URL, status=403, text="Invalid API key.")
     hass.config.latitude, hass.config.longitude = 50.0, 8.0
     await _setup(hass)
-    res = await _ws(hass, charging.ws_set, {"type": "casora/charging/set", "key": KEY})
+    res = await _ws(hass, charging.ws_set, {"type": "hestara/charging/set", "key": KEY})
     assert res["key_set"] is True and "key" not in res
-    lst = await _ws(hass, charging.ws_list, {"type": "casora/charging/list"})
+    lst = await _ws(hass, charging.ws_list, {"type": "hestara/charging/list"})
     assert lst["ready"] is True and lst["error"] == "key" and lst["stations"] == []
     hass.data[DOMAIN]["charging"]._last_request = 0.0
-    test = await _ws(hass, charging.ws_test, {"type": "casora/charging/test", "key": OTHER})
+    test = await _ws(hass, charging.ws_test, {"type": "hestara/charging/test", "key": OTHER})
     assert test["ok"] is False and test["code"] == "key"
-    got = await _ws(hass, charging.ws_get, {"type": "casora/charging/get"})
+    got = await _ws(hass, charging.ws_get, {"type": "hestara/charging/get"})
     assert got["status"]["ok"] is False
 
     log = "\n".join(r.getMessage() for r in caplog.records if not r.name.startswith("pytest_homeassistant"))
     blob = repr([s.as_dict() for s in hass.states.async_all()]) + repr(got) + repr(test) + repr(lst) + log
     assert KEY not in blob and OTHER not in blob
     assert "request failed" in log
-    assert KEY not in repr(await _ws(hass, settings.ws_get, {"type": "casora/settings/get"}))
+    assert KEY not in repr(await _ws(hass, settings.ws_get, {"type": "hestara/settings/get"}))
     # A wrong format is refused, removing the key turns it off.
-    bad = await _ws(hass, charging.ws_set, {"type": "casora/charging/set", "key": "nope"})
+    bad = await _ws(hass, charging.ws_set, {"type": "hestara/charging/set", "key": "nope"})
     assert "error" in bad
-    off = await _ws(hass, charging.ws_set, {"type": "casora/charging/set", "key": ""})
+    off = await _ws(hass, charging.ws_set, {"type": "hestara/charging/set", "key": ""})
     assert off["key_set"] is False
 
 
 async def test_test_request_from_the_studio(hass: HomeAssistant, aioclient_mock) -> None:
-    from custom_components.casora.charging import API_URL  # noqa: PLC0415
+    from custom_components.hestara.charging import API_URL  # noqa: PLC0415
 
     aioclient_mock.get(API_URL, json=_answer())
     clock = Clock()

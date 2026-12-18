@@ -1,5 +1,5 @@
 // Unschärfe auf iPhones mit iOS ≤ 17 (07.10.2026): HA 2026.10 hat bei ha-card, ha-dialog und dem
-// Bottom-Sheet -webkit-backdrop-filter gestrichen. casora-core.js (casora-webkit-blur) hängt die
+// Bottom-Sheet -webkit-backdrop-filter gestrichen. hestara-core.js (hestara-webkit-blur) hängt die
 // Zeile wieder an die Stile dieser Elemente – mit denselben Variablen wie die unpräfixte Zeile von HA.
 // Prüft: (1) jedes der drei Elemente bekommt genau ein Zusatz-Stylesheet, auch bei doppeltem Laden,
 // (2) jede Regel nutzt -webkit-backdrop-filter mit der Variable aus HAs eigener Regel,
@@ -8,9 +8,9 @@
 import fs from 'node:fs';
 import assert from 'node:assert/strict';
 
-const core = fs.readFileSync(new URL('../../custom_components/casora/scripts/casora-core.js', import.meta.url), 'utf8');
-const a = core.indexOf('// casora-webkit-blur:start'), b = core.indexOf('// casora-webkit-blur:end');
-assert.ok(a > 0 && b > a, 'Block casora-webkit-blur gefunden');
+const core = fs.readFileSync(new URL('../../custom_components/hestara/scripts/hestara-core.js', import.meta.url), 'utf8');
+const a = core.indexOf('// hestara-webkit-blur:start'), b = core.indexOf('// hestara-webkit-blur:end');
+assert.ok(a > 0 && b > a, 'Block hestara-webkit-blur gefunden');
 const mod = core.slice(a, b);
 
 class Sheet { replaceSync(t) { this.text = t; } }

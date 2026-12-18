@@ -4,10 +4,10 @@
 import fs from 'node:fs';
 import assert from 'node:assert/strict';
 
-const core = fs.readFileSync(new URL('../../custom_components/casora/scripts/casora-core.js', import.meta.url), 'utf8');
+const core = fs.readFileSync(new URL('../../custom_components/hestara/scripts/hestara-core.js', import.meta.url), 'utf8');
 const a = core.indexOf('  function dialSvg(ring) {');
 const b = core.indexOf('    if (ring.temp) {', a);
-assert.ok(a > 0 && b > a, 'dialSvg in casora-core.js');
+assert.ok(a > 0 && b > a, 'dialSvg in hestara-core.js');
 const dialSvg = new Function('DIAL', 'dPt', 'dArc', 'TONE', 'esc', 'dRound',
   'var dialSeq = 0;\n' + core.slice(a, b) + '\nreturn "";\n}\nreturn dialSvg;')(
   { a0: 135, span: 270, r: 169 }, () => [0, 0], (x, y) => 'M' + x + ' ' + y, { good: 'G', bad: 'R', warn: 'O', off: 'X' },

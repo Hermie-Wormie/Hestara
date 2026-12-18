@@ -1,21 +1,21 @@
-// Loads window.casoraCalendarWindow (00-finder.js, the calendar popup's request bounds) and the Display zone helpers it
-// needs (casora-time.js) into a vm context that runs 06-kalender.js. For the calendar tests that load the popup.
+// Loads window.hestaraCalendarWindow (00-finder.js, the calendar popup's request bounds) and the Display zone helpers it
+// needs (hestara-time.js) into a vm context that runs 06-kalender.js. For the calendar tests that load the popup.
 import fs from 'node:fs';
 import vm from 'node:vm';
 import assert from 'node:assert/strict';
 
 const read = (f) => fs.readFileSync(new URL('../../../' + f, import.meta.url), 'utf8');
-const finder = read('custom_components/casora/scripts/local/00-finder.js');
-const timeSource = read('custom_components/casora/scripts/casora-time.js');
+const finder = read('custom_components/hestara/scripts/local/00-finder.js');
+const timeSource = read('custom_components/hestara/scripts/hestara-time.js');
 
 export function calendarWindowBlock() {
-  const a = finder.indexOf('// casora-calendar-window:start'), b = finder.indexOf('// casora-calendar-window:end');
-  assert.ok(a > 0 && b > a, 'casora-calendar-window block found in 00-finder.js');
+  const a = finder.indexOf('// hestara-calendar-window:start'), b = finder.indexOf('// hestara-calendar-window:end');
+  assert.ok(a > 0 && b > a, 'hestara-calendar-window block found in 00-finder.js');
   return finder.slice(a, b);
 }
 
 export function loadCalendarWindowIn(ctx) {
   vm.runInContext(timeSource, ctx);
   vm.runInContext(calendarWindowBlock(), ctx);
-  return ctx.window.casoraCalendarWindow;
+  return ctx.window.hestaraCalendarWindow;
 }

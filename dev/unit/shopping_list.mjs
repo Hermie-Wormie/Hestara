@@ -1,6 +1,6 @@
 // Shopping list card (#82, 36-shopping.js): tile word, the list's open and done items from HA's to-do API, the
 // services a row calls (tick off / put back, clearing asks first), „Milch, 1 l“ as item and Bring specification;
-// popup v3 draws Casora's own list (S.popup), without v3 HA's own to-do list card.
+// popup v3 draws Hestara's own list (S.popup), without v3 HA's own to-do list card.
 import assert from 'node:assert/strict';
 import fs from 'node:fs';
 import vm from 'node:vm';
@@ -9,8 +9,8 @@ const ROOT = new URL('../../', import.meta.url).pathname;
 const win = {};
 const box = { window: win, setTimeout, console };
 vm.createContext(box);
-vm.runInContext(fs.readFileSync(ROOT + 'custom_components/casora/scripts/local/36-shopping.js', 'utf8'), box);
-const S = win._casoraShopping;
+vm.runInContext(fs.readFileSync(ROOT + 'custom_components/hestara/scripts/local/36-shopping.js', 'utf8'), box);
+const S = win._hestaraShopping;
 
 assert.equal(S.tileState({ state: '3' }), '3 offen');
 assert.equal(S.tileState({ state: '0' }), 'Alles eingekauft');
@@ -35,9 +35,9 @@ assert.deepEqual(JSON.parse(JSON.stringify(S.parse(' Milch, 1 l '))), { item: 'M
 assert.deepEqual(JSON.parse(JSON.stringify(S.parse('Brot'))), { item: 'Brot' });
 assert.equal(S.parse('  '), null);
 
-// The popup: without popup v3 (no Casora UI kit) HA's to-do list card for the tile's list, no empty popup.
-const T = JSON.parse(fs.readFileSync(ROOT + 'dashboards/casora/button_card_templates.json', 'utf8'));
-const cp = T.casora_popup_shopping.tap_action.casora_popup;
+// The popup: without popup v3 (no Hestara UI kit) HA's to-do list card for the tile's list, no empty popup.
+const T = JSON.parse(fs.readFileSync(ROOT + 'dashboards/hestara/button_card_templates.json', 'utf8'));
+const cp = T.hestara_popup_shopping.tap_action.hestara_popup;
 assert.equal(cp.variant, 'v3', 'v3 frame');
 const body = cp.content.replace(/^\[\[\[|\]\]\]\s*$/g, '');
 const card = new Function('entity', 'states', 'hass', 'window', body)({ entity_id: ID }, {}, hass, win);
@@ -46,12 +46,12 @@ assert.deepEqual(JSON.parse(JSON.stringify(new Function('entity', 'states', 'has
 // Popup v3 parts: open items with their food and specification, the ticked ones with „Erledigte löschen“ (asks first).
 const UIs = { esc: String, empty: (o) => 'EMPTY:' + o.text, group: (rows, label) => label + '|' + rows.map((r) => r.label + (r.sub ? '/' + r.sub : '') + (r.confirm ? '?' : '')).join(','),
   stage: (t, o) => t + ':' + o.html };
-win._casoraUI = UIs;
+win._hestaraUI = UIs;
 const st = S.innerHtml('stage', ID, hass);
 assert.match(st, /data-shop-add=/); assert.match(st, /Offen\|Milch\/1 l,Brot/); assert.ok(!/2 offen/.test(st), 'the count is the status line\'s, not the heading\'s (§3)');
 assert.equal(S.innerHtml('done', ID, hass), 'Erledigt|Kaffee,Erledigte löschen?');
 assert.ok(Array.isArray(cp.popup_styles), 'standard popup styles');
-assert.match(fs.readFileSync(ROOT + 'custom_components/casora/scripts/casora-local.js', 'utf8'), /'36-shopping'/, 'module is loaded');
+assert.match(fs.readFileSync(ROOT + 'custom_components/hestara/scripts/hestara-local.js', 'utf8'), /'36-shopping'/, 'module is loaded');
 // Status line (prod test 01.11.2026): words, never the raw count „0“; „Alles eingekauft“ only there, not on the plate.
 UIs.line = (m, r) => m + (r.length ? ' · ' + r.join(' · ') : '');
 assert.equal(S.innerHtml('line', ID, hass), '2 offen · 1 erledigt');
@@ -60,7 +60,7 @@ assert.equal(S.innerHtml('line', ID, hass), 'Alles eingekauft · 3 erledigt');
 assert.ok(!/Alles eingekauft/.test(S.innerHtml('stage', ID, hass)), 'the plate does not repeat the status word');
 // Layout: open and ticked items → two columns from the top; otherwise one column (552): stage, then „Erledigt“.
 UIs.v3 = () => true;
-win._casoraSoftKit = { secCard: (w, code) => ({ code }), layout: (o) => o };
+win._hestaraSoftKit = { secCard: (w, code) => ({ code }), layout: (o) => o };
 // (the list above is loaded: 0 open, 3 done → one column whatever the count says)
 assert.deepEqual(JSON.parse(JSON.stringify(S.popup({ entity_id: ID }, { [ID]: { state: '2' } }, hass))).top, ['line', 'stage', 'done']);
 push({ items: [{ uid: 'a', summary: 'Milch', status: 'needs_action' }] });

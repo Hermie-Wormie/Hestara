@@ -1,28 +1,28 @@
 // Eigene Kachelart: aus dem Kachelmenü anlegen (KI: Mock-Integration), Kachel umstellen, speichern,
-// Dashboard (Desktop + Handy) zeigt die eigene Art, die von Casoras Vorlage erbt. Zum Schluss
-// wieder aufräumen (Kachel zurück, Vorlage weg).   CASORA_QA_DASH (Standard qa-arbeit)
+// Dashboard (Desktop + Handy) zeigt die eigene Art, die von Hestaras Vorlage erbt. Zum Schluss
+// wieder aufräumen (Kachel zurück, Vorlage weg).   HESTARA_QA_DASH (Standard qa-arbeit)
 import assert from 'node:assert/strict';
 import { open, ready, BASE } from './harness.mjs';
 import { check, ende } from './ergebnis.mjs';
 
-const DASH = process.env.CASORA_QA_DASH || 'qa-arbeit';
+const DASH = process.env.HESTARA_QA_DASH || 'qa-arbeit';
 const { browser, page, errors } = await open({ width: 1440, height: 1000 });
-await ready(page, '/casora-studio?dash=' + DASH, () => { const p = window.__panel && window.__panel(); return p && p._state && p._hass && p._kaStart; });
+await ready(page, '/hestara-studio?dash=' + DASH, () => { const p = window.__panel && window.__panel(); return p && p._state && p._hass && p._kaStart; });
 const ws = (msg) => page.evaluate((m) => document.querySelector('home-assistant').hass.callWS(m), msg);
 
-// Ein Raum mit einer Kamera-Kachel (sonst irgendeiner Casora-Kachel mit Entität).
+// Ein Raum mit einer Kamera-Kachel (sonst irgendeiner Hestara-Kachel mit Entität).
 const pick = await page.evaluate(() => {
   const p = window.__panel();
   const rooms = p._state.compact.rooms;
-  let at = rooms.findIndex((r) => (r.tiles || []).some((t) => t.template === 'casora_camera' && t.entity));
-  if (at < 0) at = rooms.findIndex((r) => (r.tiles || []).some((t) => typeof t.template === 'string' && /^casora_/.test(t.template) && t.entity));
-  const tile = rooms[at].tiles.find((t) => (t.template === 'casora_camera' || /^casora_/.test(String(t.template))) && t.entity);
+  let at = rooms.findIndex((r) => (r.tiles || []).some((t) => t.template === 'hestara_camera' && t.entity));
+  if (at < 0) at = rooms.findIndex((r) => (r.tiles || []).some((t) => typeof t.template === 'string' && /^hestara_/.test(t.template) && t.entity));
+  const tile = rooms[at].tiles.find((t) => (t.template === 'hestara_camera' || /^hestara_/.test(String(t.template))) && t.entity);
   return { at, path: rooms[at].path, base: tile.template, entity: tile.entity, mobile: (p._pair || {}).mobileUrl || null };
 });
-assert.ok(pick.at >= 0, 'Raum mit Casora-Kachel');
-await ready(page, '/casora-studio?dash=' + DASH + '&room=' + pick.path, () => { const p = window.__panel && window.__panel(); return p && p._state && p._kaStart; });
+assert.ok(pick.at >= 0, 'Raum mit Hestara-Kachel');
+await ready(page, '/hestara-studio?dash=' + DASH + '&room=' + pick.path, () => { const p = window.__panel && window.__panel(); return p && p._state && p._kaStart; });
 await page.waitForTimeout(1500);
-await page.evaluate(() => localStorage.setItem('casora.aiCost.skip', '1'));
+await page.evaluate(() => localStorage.setItem('hestara.aiCost.skip', '1'));
 
 // Kachelmenü → „Als eigene Kachelart anlegen …“ (echte Klicks über die Kachelliste).
 const opened = await page.evaluate(async ([base, entity]) => {
@@ -70,11 +70,11 @@ await page.waitForTimeout(2500);
 
 // Vorlage in beiden Dashboards, erbt von der Grundlage, nur die Änderung als Überlagerung.
 const desk = await ws({ type: 'lovelace/config', url_path: DASH });
-const own = Object.entries(desk.button_card_templates || {}).find(([, t]) => t && t.variables && t.variables.casora_tile && t.variables.casora_tile.label === LABEL);
+const own = Object.entries(desk.button_card_templates || {}).find(([, t]) => t && t.variables && t.variables.hestara_tile && t.variables.hestara_tile.label === LABEL);
 assert.ok(own, 'eigene Vorlage im Desktop-Dashboard');
 const [NAME, TPL] = own;
 assert.match(NAME, /^own_/);
-assert.equal(TPL.template, pick.base, 'erbt von der Casora-Vorlage');
+assert.equal(TPL.template, pick.base, 'erbt von der Hestara-Vorlage');
 assert.ok(!TPL.custom_fields && !TPL.tap_action, 'nur die Änderung, keine Kopie');
 assert.ok(JSON.stringify(TPL.styles || {}).includes('FF453A'), 'Änderung der KI steht in der Überlagerung');
 if (pick.mobile) {
@@ -87,7 +87,7 @@ const saved = await page.evaluate(async (name) => {
   const p = window.__panel();
   const room = p._state.compact.rooms[p._room];
   const uses = room.tiles.filter((t) => t.template === name).length;
-  const typ = (window.__casoraPanelInternals.USER_TILE_TYPES || []).find((t) => t.template === name);
+  const typ = (window.__hestaraPanelInternals.USER_TILE_TYPES || []).find((t) => t.template === name);
   const ok = await p._save();
   return { uses, ok, typ: typ && { own: typ.own, label: typ.label, fields: (typ.fields || []).length } };
 }, NAME);
@@ -117,11 +117,11 @@ const [rr, gg] = (dash.color || '').match(/\d+/g).map(Number);
 assert.ok(rr > 200 && gg < 120, 'mit der Änderung der KI (rot): ' + dash.color);
 
 // Aufräumen: Kachel zurück, Vorlage weg.
-await ready(page, '/casora-studio?dash=' + DASH + '&room=' + pick.path, () => { const p = window.__panel && window.__panel(); return p && p._state && p._kaStart; });
+await ready(page, '/hestara-studio?dash=' + DASH + '&room=' + pick.path, () => { const p = window.__panel && window.__panel(); return p && p._state && p._kaStart; });
 await page.waitForTimeout(1500);
 const clean = await page.evaluate(async ([name, base]) => {
   const p = window.__panel();
-  window.casoraKachelart.lib.tilesUsing(p._kaRooms(), name).forEach((u) => { u.tile.template = base; });
+  window.hestaraKachelart.lib.tilesUsing(p._kaRooms(), name).forEach((u) => { u.tile.template = base; });
   await p._kaWrite({ [name]: null });
   p._markDirty();
   return p._save();

@@ -8,7 +8,7 @@
 //
 // Scanned: the dashboard scripts, the Studio panel and every [[[ … ]]] expression of the card templates.
 // A "card config" is an object literal with type: '<card type>' (custom:…, the stacks and HA's own cards) or with
-// template: 'casora_…'. Checked are
+// template: 'hestara_…'. Checked are
 //   - in every card config the text keys (name, label, state_display, title, icon, unit …) and everything inside
 //     variables, series, entities, tap_action/hold_action/double_tap_action/icon_tap_action (deeply),
 //   - in a custom field entry ({ card: { type: 'x' } } without its own type) of a card other than button-card:
@@ -20,8 +20,8 @@
 //   - code strings "[[[ … ]]]" whose inserted values are JSON.stringify(…) or safe,
 //   - an id-like name (entity, id, key, ref, idx …; entity ids and keys have no brackets), a constant (ALL_CAPS),
 //     markup (…Html, …Svg, …Css) or a translation of a literal (T('…')),
-//   - a call of a builder that returns Casora's own config or markup (see SAFE_CALLS),
-//   - wrapped in casoraNoEval(…) (casora-core.js: a "[[[" at the start gets a zero-width space, shown the same).
+//   - a call of a builder that returns Hestara's own config or markup (see SAFE_CALLS),
+//   - wrapped in hestaraNoEval(…) (hestara-core.js: a "[[[" at the start gets a zero-width space, shown the same).
 // Reviewed exceptions: tools/noeval-allow/*.txt, "file | expression | reason [| count]" as in html-escape-allow.
 // Exit code 1 when something is unguarded.
 import fs from 'node:fs';
@@ -30,8 +30,8 @@ import { fileURLToPath } from 'node:url';
 import { lex, matchIndex, exprText, lineOf, allowed } from './html-escape-check.mjs';
 
 const ROOT = fileURLToPath(new URL('../', import.meta.url));
-export const SCRIPT_DIRS = ['custom_components/casora/scripts', 'custom_components/casora/scripts/local', 'custom_components/casora/panel'];
-export const TEMPLATES = 'dashboards/casora/button_card_templates.json';
+export const SCRIPT_DIRS = ['custom_components/hestara/scripts', 'custom_components/hestara/scripts/local', 'custom_components/hestara/panel'];
+export const TEMPLATES = 'dashboards/hestara/button_card_templates.json';
 export const ALLOW_DIR = path.join(ROOT, 'tools/noeval-allow');
 
 const OPEN = { '(': ')', '[': ']', '{': '}' };
@@ -69,7 +69,7 @@ function closeOf(toks, i) {
 const HUI_TYPES = new Set(['vertical-stack', 'horizontal-stack', 'grid', 'picture-entity', 'picture-glance', 'picture', 'map', 'entities',
   'history-graph', 'statistics-graph', 'markdown', 'tile', 'todo-list', 'glance', 'gauge', 'conditional', 'iframe', 'media-control',
   'weather-forecast', 'alarm-panel', 'logbook', 'plant-status', 'shopping-list', 'heading']);
-const isCardType = (v) => /^custom:/.test(v) || /^casora-[\w-]+$/.test(v) || HUI_TYPES.has(v);
+const isCardType = (v) => /^custom:/.test(v) || /^hestara-[\w-]+$/.test(v) || HUI_TYPES.has(v);
 const isButtonType = (v) => v === 'custom:button-card';
 
 // Keys whose value button-card (or a nested card evaluated by it) shows or uses as text.
@@ -85,10 +85,10 @@ const ID_LIKE = /^(?:id|ids|eid|eids|entity|entities|entityId|entity_id|entityId
 const ID_SUFFIX = /(?:Sensor|Sensors|Id|_id|Ids|_ids|Entity|_entity|Entities|Key|_key|Keys|Idx|_idx|Count|_count|Pct|Ref|_ref|Slot|Px|Ms|Num|Index)$/;
 const CONST_NAME = /^[A-Z][A-Z0-9_]+$/;
 const MARKUP_NAME = /(?:Html|HTML|html|Svg|SVG|svg|Css|CSS|css|Style|Styles|style|styles|Markup|markup)\d*$/;
-// Calls whose result is Casora's own config, markup (starts with "<"), a number, a translation of a literal or guarded.
-export const SAFE_CALLS = /^(?:(?:window\.)?casoraNoEval|_casoraNoEval|noEval|own|own2|bare|secCard|K\.\w+|E\.kit\.\w+|(?:window\.)?_casoraSoftKit\.\w+|UI\.\w+|(?:window\.)?_casoraUI\.\w+|H\.\w+|L\.\w+|JSON\.stringify|Number|parseInt|parseFloat|Boolean|isFinite|Math\.\w+|Date\.now|encodeURIComponent|(?:window\.)?casoraIconUrl|(?:window\.)?casoraRunService|(?:window\.)?_casoraNPRef|(?:window\.)?_casoraCustomBadge\.ref|chartCard|metricCard|col|colCard|makeCol|fld|sec|gap|pill|stageCard|(?:window\.)?casoraPopupAction)$/;
-const ESCAPER = /^(?:(?:window\.)?casoraEsc|esc\d?|_esc|escAttr|escHtml|UI\.esc|(?:window\.)?_casoraUI\.esc)$/;
-const TR_CALL = /^(?:_t|t|tr|_tr|T|TR|casoraTr|window\.casoraTr)$/;
+// Calls whose result is Hestara's own config, markup (starts with "<"), a number, a translation of a literal or guarded.
+export const SAFE_CALLS = /^(?:(?:window\.)?hestaraNoEval|_hestaraNoEval|noEval|own|own2|bare|secCard|K\.\w+|E\.kit\.\w+|(?:window\.)?_hestaraSoftKit\.\w+|UI\.\w+|(?:window\.)?_hestaraUI\.\w+|H\.\w+|L\.\w+|JSON\.stringify|Number|parseInt|parseFloat|Boolean|isFinite|Math\.\w+|Date\.now|encodeURIComponent|(?:window\.)?hestaraIconUrl|(?:window\.)?hestaraRunService|(?:window\.)?_hestaraNPRef|(?:window\.)?_hestaraCustomBadge\.ref|chartCard|metricCard|col|colCard|makeCol|fld|sec|gap|pill|stageCard|(?:window\.)?hestaraPopupAction)$/;
+const ESCAPER = /^(?:(?:window\.)?hestaraEsc|esc\d?|_esc|escAttr|escHtml|UI\.esc|(?:window\.)?_hestaraUI\.esc)$/;
+const TR_CALL = /^(?:_t|t|tr|_tr|T|TR|hestaraTr|window\.hestaraTr)$/;
 const NUM_METHOD = /^(?:toFixed|toPrecision|length|indexOf|lastIndexOf|findIndex|getTime|valueOf|size|getHours|getMinutes|getDate|getMonth|getFullYear|charCodeAt|round|floor|ceil|test|includes|some|every|has|startsWith|endsWith)$/;
 const SAFE_KW = new Set(['true', 'false', 'null', 'undefined', 'this', 'NaN', 'Infinity']);
 
@@ -187,11 +187,11 @@ function safeOperand(src, toks, ctx) {
   }
   // new X(…)
   if (t.t === 'id' && t.v === 'new') return true;
-  // (window.casoraNoEval || <the same guard inline>)(x) – the templates' form; dev/unit/no_eval.mjs checks the inline guard.
+  // (window.hestaraNoEval || <the same guard inline>)(x) – the templates' form; dev/unit/no_eval.mjs checks the inline guard.
   if (t.t === 'p' && t.v === '(') {
     const k = closeOf(toks, 0);
     if (k > 0 && toks[k + 1] && toks[k + 1].v === '(' && closeOf(toks, k + 1) === toks.length - 1
-      && /^\(\s*window\.casoraNoEval\s*\|\|/.test(src.slice(t.s, toks[k].e))) return true;
+      && /^\(\s*window\.hestaraNoEval\s*\|\|/.test(src.slice(t.s, toks[k].e))) return true;
   }
   // Calls: callee(…) possibly followed by members.
   const callee = [];
@@ -285,7 +285,7 @@ const cardKind = (list) => {
   const tpl = list.find((p) => p.key === 'template');
   if (tpl) {
     const s = exprTextOf(tpl.valToks);
-    if (/['"]casora_/.test(s)) return 'button';
+    if (/['"]hestara_/.test(s)) return 'button';
   }
   return null;
 };

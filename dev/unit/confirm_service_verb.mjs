@@ -4,7 +4,7 @@
 import fs from 'node:fs';
 import assert from 'node:assert/strict';
 
-const core = fs.readFileSync(new URL('../../custom_components/casora/scripts/casora-core.js', import.meta.url), 'utf8');
+const core = fs.readFileSync(new URL('../../custom_components/hestara/scripts/hestara-core.js', import.meta.url), 'utf8');
 const block = (start, end) => { const i = core.indexOf(start); return core.slice(i, core.indexOf(end, i) + end.length); };
 const shown = [];
 let host = null;
@@ -27,13 +27,13 @@ const doc = {
       parts };
   },
 };
-const w = { addEventListener() {}, casoraHaptic() {} };
+const w = { addEventListener() {}, hestaraHaptic() {} };
 new Function('window', 'document', 'WeakSet', 'CustomEvent', 'setTimeout', 'setInterval', 'clearInterval',
-  block('(function () {\n  if (window.__casoraAskFirst)', '})();\n'))(w, doc, WeakSet, class {}, () => {}, () => 0, () => {});
-w.__casoraConfirmIds = [];
+  block('(function () {\n  if (window.__hestaraAskFirst)', '})();\n'))(w, doc, WeakSet, class {}, () => {}, () => 0, () => {});
+w.__hestaraConfirmIds = [];
 const ask = async (spec) => {
   shown.length = 0; host = null;
-  const p = w.casoraConfirmSpec(spec);
+  const p = w.hestaraConfirmSpec(spec);
   assert.ok(host, 'asks: ' + JSON.stringify(spec));
   host.parts['.no'].onclick();
   await p;

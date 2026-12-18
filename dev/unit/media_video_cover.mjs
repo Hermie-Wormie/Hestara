@@ -5,7 +5,7 @@ import fs from 'node:fs';
 import assert from 'node:assert/strict';
 
 const rd = (p) => fs.readFileSync(new URL('../../' + p, import.meta.url), 'utf8');
-const core = rd('custom_components/casora/scripts/casora-core.js');
+const core = rd('custom_components/hestara/scripts/hestara-core.js');
 const cut = (from, to) => { const a = core.indexOf(from), b = core.indexOf(to, a); assert.ok(a > 0 && b > a, from); return core.slice(a, b); };
 
 // 1. Detection.
@@ -77,8 +77,8 @@ assert.match(core, /\.hui-dl-cover\.video img\{[^}]*object-fit:cover;object-posi
 assert.ok(!/\.hui-dl-cover\.video[^{]*\{[^}]*animation/.test(core), 'video: no animation');
 
 // 4. Every media dial passes the flag.
-const T = JSON.parse(rd('dashboards/casora/button_card_templates.json'));
-for (const n of ['casora_media', 'casora_now_playing_chip', 'casora_now_playing_primary'])
-  assert.ok(T[n].tap_action.casora_popup.content.includes('video: !!(UI.mediaVideo && UI.mediaVideo(a, id))'), n + ': video flag');
-assert.ok(rd('custom_components/casora/scripts/local/32-media-badge.js').includes('video: !!(UI.mediaVideo && UI.mediaVideo(a, top.id))'), 'media badge');
+const T = JSON.parse(rd('dashboards/hestara/button_card_templates.json'));
+for (const n of ['hestara_media', 'hestara_now_playing_chip', 'hestara_now_playing_primary'])
+  assert.ok(T[n].tap_action.hestara_popup.content.includes('video: !!(UI.mediaVideo && UI.mediaVideo(a, id))'), n + ': video flag');
+assert.ok(rd('custom_components/hestara/scripts/local/32-media-badge.js').includes('video: !!(UI.mediaVideo && UI.mediaVideo(a, top.id))'), 'media badge');
 console.log('media_video_cover: ok');

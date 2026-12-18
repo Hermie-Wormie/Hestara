@@ -6,10 +6,10 @@
 // 2. Eigene Karten in der Kachelliste: oben ihr Name (eigener oder aus der Karte gelesen),
 //    darunter „Eigene Karte“. Ohne beides nur einmal „Eigene Karte“.
 // Alles nur im Speicher des Studios und mit untergeschobenen Zuständen – gespeichert wird nichts.
-import { open, usePage, studio, casoraDashboard, fakeStates, shot, check, need, finish } from './lib.mjs';
+import { open, usePage, studio, hestaraDashboard, fakeStates, shot, check, need, finish } from './lib.mjs';
 
-const dash = await casoraDashboard();
-await need('ein Casora-Dashboard', dash);
+const dash = await hestaraDashboard();
+await need('ein Hestara-Dashboard', dash);
 const { page } = await open();
 usePage(page);
 await studio(page, dash.url);
@@ -75,7 +75,7 @@ const W = 'sensor.qa_raum_leistung_beispiel';
 await fakeStates(page, { [W]: { state: '0', attributes: { device_class: 'power', unit_of_measurement: 'W', friendly_name: 'Beispiel Steckdose' } } }, { sticky: true });
 await H((w) => { const p = window.__panel(); const v = p._state.compact.rooms[p._room].variables;
   ['energy_usage_today', 'energy_usage_month', 'energy_cost_today', 'energy_cost_month'].forEach((k) => delete v[k]);
-  // The device list wins over the single sensor (as on the dashboard, _casoraPowerSum – loaded in the Studio since
+  // The device list wins over the single sensor (as on the dashboard, _hestaraPowerSum – loaded in the Studio since
   // r311): the room's own list goes, so the 0 W sensor is what counts.
   delete v.energy_entities;
   delete v.show_energy; v.energy_power_entity = w; p._renderForm(); }, W);
@@ -89,10 +89,10 @@ await check('ohne Leistungsmessung – keine echte Energie-Badge', !row.some((b)
 
 // Eigene Karten in der Kachelliste.
 const heads = await H(() => {
-  const p = window.__panel(); const I = window.__casoraPanelInternals;
+  const p = window.__panel(); const I = window.__hestaraPanelInternals;
   const r = p._state.compact.rooms[p._room];
   const ent = Object.keys(p._hass.states).find((e) => e.startsWith('sensor.') && p._hass.states[e].attributes.friendly_name);
-  const named = I.wrapCustomCard({ type: 'markdown', content: 'x' }, { casora_name: 'QA Notiz' });
+  const named = I.wrapCustomCard({ type: 'markdown', content: 'x' }, { hestara_name: 'QA Notiz' });
   r.tiles.unshift(I.wrapCustomCard({ type: 'markdown', content: 'x' }),
     I.wrapCustomCard({ type: 'entities', title: 'QA Titel', entities: [] }),
     I.wrapCustomCard({ type: 'tile', entity: ent }), named);

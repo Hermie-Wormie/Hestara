@@ -1,11 +1,11 @@
 // @zustand: arbeit
 // @parallel: ui
-// @deckt: custom_components/casora/scripts/casora-core.js
+// @deckt: custom_components/hestara/scripts/hestara-core.js
 // Gemeldet (Nutzerwunsch 11.10.2026, Raumleiste A am Tablet): „das scrollen ruckelt … das springt“.
 // Danach blätterte die Leiste seitenweise (nur ganze Namen) – Nutzerwunsch: „ich will nicht das die leiste
 // springt oder so also ganze räume anzeigt...sondern wenn ich nur ganz bisschen scrolle sollen auch
 // halbe räume angezeigt werden“.
-// Erwartet (Tablet 1180×820 quer und 820×1180 hochkant, iPad, Theme Casora, Chromium mit echtem
+// Erwartet (Tablet 1180×820 quer und 820×1180 hochkant, iPad, Theme Hestara, Chromium mit echtem
 // CDP-Touch): die Raumreihe (.rooms) scrollt nativ – während des Zugs folgt scrollLeft stetig dem
 // Finger; nach dem Loslassen (Finger stand still) bleibt die Reihe genau dort stehen, kein Einrasten
 // auf Seiten. Ein paar kräftige Wische führen ans Ende: scrollLeft === max, der letzte Raum schließt
@@ -13,16 +13,16 @@
 // fokussierbar; nach dem Wischen sichtbar. Zuhause und Leistenbreite bleiben fest.
 // Gegen das Seiten-Verhalten (bis 30b08914) rot: dort stand .rooms immer auf scrollLeft 0 (Schiene per
 // transform), ein Zug bewegte nichts und das Loslassen sprang auf eine Seite.
-process.env.CASORA_THEME = process.env.CASORA_THEME || 'Casora';
-import { open, usePage, ready, casoraDashboards, check, need, finish } from './lib.mjs';
+process.env.HESTARA_THEME = process.env.HESTARA_THEME || 'Hestara';
+import { open, usePage, ready, hestaraDashboards, check, need, finish } from './lib.mjs';
 
-const all = await casoraDashboards();
+const all = await hestaraDashboards();
 const dash = all.filter((d) => !d.mobile).sort((a, b) => (b.config.views || []).length - (a.config.views || []).length)[0];
-await need('Casora-Dashboard mit vielen Räumen', dash && (dash.config.views || []).length >= 8, all.map((d) => d.url));
+await need('Hestara-Dashboard mit vielen Räumen', dash && (dash.config.views || []).length >= 8, all.map((d) => d.url));
 const url = '/' + dash.url;
 const IPAD_UA = 'Mozilla/5.0 (iPad; CPU OS 18_0 like Mac OS X) AppleWebKit/605.1.15 (KHTML, like Gecko) Version/18.0 Mobile/15E148 Safari/604.1';
 
-const NAV = `window.__pierce('casora-nav-bar').filter((e) => e.getClientRects().length)[0]`;
+const NAV = `window.__pierce('hestara-nav-bar').filter((e) => e.getClientRects().length)[0]`;
 const state = (page) => page.evaluate((NAV) => {
   const nav = eval(NAV);
   if (!nav) return null;
@@ -45,9 +45,9 @@ const scrollLeft = (page) => page.evaluate((NAV) => eval(NAV).shadowRoot.querySe
 const toStart = (page) => page.evaluate((NAV) => { eval(NAV).shadowRoot.querySelector('.rooms').scrollLeft = 0; }, NAV);
 
 for (const [name, vp] of [['Tablet quer 1180', { width: 1180, height: 820 }], ['Tablet hochkant 820', { width: 820, height: 1180 }]]) {
-  const { page, context } = await open({ ...vp, mobile: true, touch: true, userAgent: IPAD_UA, dark: false, theme: 'Casora', scale: 1 });
+  const { page, context } = await open({ ...vp, mobile: true, touch: true, userAgent: IPAD_UA, dark: false, theme: 'Hestara', scale: 1 });
   usePage(page);
-  await ready(page, url, () => window.__pierce('casora-nav-bar').some((e) => e.getClientRects().length), 90000);
+  await ready(page, url, () => window.__pierce('hestara-nav-bar').some((e) => e.getClientRects().length), 90000);
   await page.waitForTimeout(3000);
   await toStart(page); await page.waitForTimeout(400);
   const s = await state(page);

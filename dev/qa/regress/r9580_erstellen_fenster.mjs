@@ -1,13 +1,13 @@
 // @zustand: arbeit
 // @parallel: ui
-// @deckt: custom_components/casora/panel/casora-panel-basis.js#_fillStep,_fillPreview custom_components/casora/panel/casora-panel.js#_flowScreen,_createForm
+// @deckt: custom_components/hestara/panel/hestara-panel-basis.js#_fillStep,_fillPreview custom_components/hestara/panel/hestara-panel.js#_flowScreen,_createForm
 // "Create dashboard…" from the Studio (Prüfrunde u01-08): step 1 opened as a sheet with X, step 2 ("Fill your rooms")
 // switched to the full page, and after "Back" step 1 stayed a full page without X; Escape did nothing. Now all
 // three steps stay a sheet over the Studio, Back returns to the same sheet, Escape closes it. Nothing is saved.
 import { open, studio, studioDashboard, check, need, shot, finish } from './lib.mjs';
 
 const { page } = await open({ width: 1440, height: 1000 });
-await studio(page, process.env.CASORA_QA_DASH || await studioDashboard());
+await studio(page, process.env.HESTARA_QA_DASH || await studioDashboard());
 const H = (fn, arg) => page.evaluate(fn, arg);
 await H(() => {
   const p = window.__panel();

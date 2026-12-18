@@ -4,24 +4,24 @@
 //   node dev/unit/jalousie_einzeln_ohne_zeile.mjs
 import fs from 'node:fs';
 import assert from 'node:assert/strict';
-const tpl = JSON.parse(fs.readFileSync(new URL('../../dashboards/casora/button_card_templates.json', import.meta.url), 'utf8'));
+const tpl = JSON.parse(fs.readFileSync(new URL('../../dashboards/hestara/button_card_templates.json', import.meta.url), 'utf8'));
 
 const cover = (state, pos) => ({ state, attributes: { current_position: pos, friendly_name: 'Cover' } });
 const run = (key, covers, auto) => {
-  const body = tpl[key].tap_action.casora_popup.content.trim().replace(/^\[\[\[/, '').replace(/\]\]\]$/, '');
+  const body = tpl[key].tap_action.hestara_popup.content.trim().replace(/^\[\[\[/, '').replace(/\]\]\]$/, '');
   const groups = [];
   let std = null;
   const window = {
     innerWidth: 1200,
-    casoraIconUrl: (n) => '/casora_assets/icons/' + n + '.svg',
-    casoraCoverRowWords: (W) => W,
-    casoraCoverControls: () => ({ attr: 'current_position', flip: false, open: 'Auf', close: 'Zu', shade: 50, shadeText: '50 %', scope: '', closedWord: '', shown: (x) => x }),
-    _casoraUI: {
+    hestaraIconUrl: (n) => '/hestara_assets/icons/' + n + '.svg',
+    hestaraCoverRowWords: (W) => W,
+    hestaraCoverControls: () => ({ attr: 'current_position', flip: false, open: 'Auf', close: 'Zu', shade: 50, shadeText: '50 %', scope: '', closedWord: '', shown: (x) => x }),
+    _hestaraUI: {
       group: (rows, label) => { groups.push({ rows, label }); return '<group>'; },
       slider: () => '<slider>', segments: () => '<segments>', label: (t) => t,
       soft: () => true, tokens: {},
     },
-    _casoraStd: (ui, o) => { std = o; return ui; },
+    _hestaraStd: (ui, o) => { std = o; return ui; },
   };
   const states = {};
   covers.forEach((id, i) => { states[id] = cover(i ? 'closed' : 'open', i ? 0 : 100); });
@@ -33,7 +33,7 @@ const run = (key, covers, auto) => {
   return { groups, std, fields };
 };
 
-for (const key of ['casora_cover', 'casora_popup_cover']) {
+for (const key of ['hestara_cover', 'hestara_popup_cover']) {
   let r = run(key, ['cover.a']);
   assert.equal(r.fields.k0, undefined, key + ': single cover lists itself');
   assert.ok(!r.groups.some(g => g.rows.some(x => x.entity === 'cover.a')), key + ': row for the cover itself');

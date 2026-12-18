@@ -3,13 +3,13 @@
 // mode, and every phone row is in scroll mode. Expected: a row without tiles gets the line on the phone too; a row
 // with tiles never does.
 //   node dev/unit/empty_hint_phone_row.mjs
-// @deckt: custom_components/casora/scripts/smart-row.js#_wantsEmptyHint,_init
+// @deckt: custom_components/hestara/scripts/smart-row.js#_wantsEmptyHint,_init
 import fs from 'node:fs';
 import assert from 'node:assert/strict';
 
 let RowClass = null;
 const win = { addEventListener() {}, removeEventListener() {}, matchMedia: () => ({ matches: false }), innerWidth: 393,
-  location: { pathname: '/casora-mobile/home' } };
+  location: { pathname: '/hestara-mobile/home' } };
 const sandbox = {
   window: win,
   document: { body: null, addEventListener() {}, documentElement: { style: { setProperty() {} } }, createElement: () => ({ style: {} }) },
@@ -19,9 +19,9 @@ const sandbox = {
   requestAnimationFrame: () => 0, cancelAnimationFrame() {}, setTimeout: () => 0, clearTimeout() {},
   ResizeObserver: class { observe() {} disconnect() {} },
 };
-const src = fs.readFileSync(new URL('../../custom_components/casora/scripts/smart-row.js', import.meta.url), 'utf8');
+const src = fs.readFileSync(new URL('../../custom_components/hestara/scripts/smart-row.js', import.meta.url), 'utf8');
 new Function(...Object.keys(sandbox), src)(...Object.values(sandbox));
-assert.ok(RowClass, 'casora-smart-row defined');
+assert.ok(RowClass, 'hestara-smart-row defined');
 
 // The phone decides scroll mode from the path (…-mobile); setConfig sets it as on the real dashboard.
 const row = (cards, cfg = {}) => { const r = Object.create(RowClass.prototype); r.setConfig({ cards, ...cfg }); return r; };

@@ -2,9 +2,9 @@
 
   uv run --python 3.14 --with homeassistant python dev/unit/template_bundle_shipped_test.py
 
-bundle_text used to rebuild the bundle in memory from dashboards/casora/casora.yaml.example plus
+bundle_text used to rebuild the bundle in memory from dashboards/hestara/hestara.yaml.example plus
 dashboards/templates/button_cards whenever both sat in the config folder and were newer than the
-shipped casora-templates.json. That is exactly what the old manual install told people to copy, so
+shipped hestara-templates.json. That is exactly what the old manual install told people to copy, so
 stale YAML templates (with fallbacks long fixed in the real source) replaced the shipped ones in the
 Studio and in the startup template refresh. Regression test: such copies must be ignored.
 """
@@ -19,7 +19,7 @@ import time
 ROOT = os.path.dirname(os.path.dirname(os.path.dirname(os.path.abspath(__file__))))
 sys.path.insert(0, ROOT)
 
-from custom_components.casora import templates as T  # noqa: E402
+from custom_components.hestara import templates as T  # noqa: E402
 
 fails = 0
 
@@ -55,18 +55,18 @@ MOBILE = """views:
     layout: {}
     cards:
       - type: custom:button-card
-      - type: custom:casora-smart-row
+      - type: custom:hestara-smart-row
         cards: []
 """
 
 with tempfile.TemporaryDirectory() as d:
     shipped = '{"version":"1","templates":{"shipped_tpl":{}},"scaffold":{"nav":{}},"mobile":{}}'
     old = time.time() - 3600
-    write(os.path.join(d, "custom_components/casora/panel/casora-templates.json"), shipped, old)
+    write(os.path.join(d, "custom_components/hestara/panel/hestara-templates.json"), shipped, old)
     tree = os.path.join(d, "dashboards/templates/button_cards")
     write(os.path.join(tree, "cards/stale.yaml"), "stale_yaml_tpl:\n  name: old\n")
-    write(os.path.join(d, "dashboards/casora/casora.yaml.example"), DESKTOP.format(tree=tree))
-    write(os.path.join(d, "dashboards/casora/casora_mobile.yaml.example"), MOBILE)
+    write(os.path.join(d, "dashboards/hestara/hestara.yaml.example"), DESKTOP.format(tree=tree))
+    write(os.path.join(d, "dashboards/hestara/hestara_mobile.yaml.example"), MOBILE)
 
     text = T.bundle_text(d)
     check("shipped bundle served although newer YAML copies sit in the config folder", text == shipped,

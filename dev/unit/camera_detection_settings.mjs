@@ -1,8 +1,8 @@
-// @deckt: custom_components/casora/panel/casora-panel-personal.js#global
+// @deckt: custom_components/hestara/panel/hestara-panel-personal.js#global
 import assert from 'node:assert/strict';
 import fs from 'node:fs';
 
-const source = fs.readFileSync(new URL('../../custom_components/casora/panel/casora-panel-personal.js', import.meta.url), 'utf8');
+const source = fs.readFileSync(new URL('../../custom_components/hestara/panel/hestara-panel-personal.js', import.meta.url), 'utf8');
 const noop = () => {};
 function element(tag) {
   return {
@@ -13,7 +13,7 @@ function element(tag) {
   };
 }
 const document = { createElement: element };
-const window = { casoraI18n: { t: text => text } };
+const window = { hestaraI18n: { t: text => text } };
 const Panel = function () {};
 const customElements = { get: () => Panel, whenDefined: () => ({ then: fn => fn() }) };
 new Function('window', 'document', 'customElements', source)(window, document, customElements);
@@ -37,29 +37,29 @@ panel._combo = (value, options, hint, onChange, opts) => {
 panel._entityList = domains => Object.keys(panel._hass.states).filter(id => domains.includes(id.split('.')[0]));
 panel._prettyEntity = id => panel._hass.states[id]?.attributes?.friendly_name || id;
 panel._csBar = noop;
-const draft = window.casoraPersonal.normalize({});
+const draft = window.hestaraPersonal.normalize({});
 assert.deepEqual(draft.cameras, [], 'camera list starts empty');
 const host = element('div');
-const render = () => { host.children = []; panel.combos = []; panel._casoraPersonalGroups(host, draft, ['cameras'], render); };
+const render = () => { host.children = []; panel.combos = []; panel._hestaraPersonalGroups(host, draft, ['cameras'], render); };
 render();
 panel.combos.find(c => c.hint === 'Add a camera').onChange('camera.test');
 assert.equal(draft.cameras[0].entity_id, 'camera.test');
 assert.ok(panel.combos.find(c => c.opts && c.opts.entity).options.includes('event.motion'), 'event entities remain available');
 panel.combos.find(c => c.opts && c.opts.entity).onChange('binary_sensor.person');
 assert.deepEqual(draft.cameras[0].detection_triggers, ['binary_sensor.person']);
-assert.deepEqual(window.casoraPersonal.prune(draft).cameras[0].detection_triggers, ['binary_sensor.person']);
-assert.equal(window.CASORA_SETTINGS, undefined, 'editing the list does not save the draft');
+assert.deepEqual(window.hestaraPersonal.prune(draft).cameras[0].detection_triggers, ['binary_sensor.person']);
+assert.equal(window.HESTARA_SETTINGS, undefined, 'editing the list does not save the draft');
 
-const settingsSource = fs.readFileSync(new URL('../../custom_components/casora/panel/casora-panel-settings.js', import.meta.url), 'utf8');
+const settingsSource = fs.readFileSync(new URL('../../custom_components/hestara/panel/hestara-panel-settings.js', import.meta.url), 'utf8');
 new Function('window', 'document', 'customElements', 'localStorage', settingsSource)(window, document, customElements, {});
 let stored = { scenes: { exclude: ['scene.test'] } };
 const writes = [];
 panel._hass.callWS = async message => {
-  if (message.type === 'casora/settings/get') return { stored: true, settings: structuredClone(stored) };
-  if (message.type === 'casora/settings/set') { writes.push(message); stored = structuredClone(message.settings); return { settings: stored }; }
-  if (message.type === 'casora/options/get') return { options: {} };
-  if (message.type === 'casora/tanken/get') return { cars: [] };
-  if (message.type === 'casora/charging/get') return {};
+  if (message.type === 'hestara/settings/get') return { stored: true, settings: structuredClone(stored) };
+  if (message.type === 'hestara/settings/set') { writes.push(message); stored = structuredClone(message.settings); return { settings: stored }; }
+  if (message.type === 'hestara/options/get') return { options: {} };
+  if (message.type === 'hestara/tanken/get') return { cars: [] };
+  if (message.type === 'hestara/charging/get') return {};
   throw new Error('not available');
 };
 panel.shadowRoot.querySelectorAll = () => [];

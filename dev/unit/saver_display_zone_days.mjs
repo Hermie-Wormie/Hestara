@@ -1,4 +1,4 @@
-// @deckt: custom_components/casora/scripts/local/46-screensaver.js#DRAW.woche,DRAW.kalender,DRAW.linie,DRAW.land,S.events,S.monthGrid,S.twoWeekGrid,S.spanText,S.sample,isNight,wakeNow custom_components/casora/scripts/casora-time.js#casoraDayStart
+// @deckt: custom_components/hestara/scripts/local/46-screensaver.js#DRAW.woche,DRAW.kalender,DRAW.linie,DRAW.land,S.events,S.monthGrid,S.twoWeekGrid,S.spanText,S.sample,isNight,wakeNow custom_components/hestara/scripts/hestara-time.js#hestaraDayStart
 // The screensaver's DAYS follow the Display zone too, not only its clock: the week view's columns and "today", the
 // month grid, the day line's hour ticks and the calendar request all count days and hours in Home Assistant's zone
 // when the profile says "server". One test process per browser zone (the zone must be set before any Date is made).
@@ -9,12 +9,12 @@ import { runPerZone } from './lib/zone_runner.mjs';
 // browser zone -> Home Assistant's zone
 const HA = { 'America/New_York': 'Europe/Amsterdam', UTC: 'Asia/Kolkata', 'Australia/Sydney': 'Europe/Amsterdam', 'Europe/Amsterdam': 'Europe/Amsterdam' };
 if (await runPerZone(import.meta.url, Object.keys(HA), 'saver_display_zone_days', { parallel: true })) process.exit(0);
-const browser = process.env.CASORA_ZONE_CHILD, haZone = HA[browser];
+const browser = process.env.HESTARA_ZONE_CHILD, haZone = HA[browser];
 const { loadDayWord } = await import('./lib/day_word.mjs');
 const { loadSaverClock } = await import('./lib/core_clock.mjs');
 const { loadSaver } = await import('./lib/saver_box.mjs');
 
-const win = { matchMedia: () => ({ matches: false }), casoraLocale: () => 'de-DE' };
+const win = { matchMedia: () => ({ matches: false }), hestaraLocale: () => 'de-DE' };
 loadDayWord(win);
 loadSaverClock(win);
 const S = loadSaver(win);
@@ -48,13 +48,13 @@ if (browser === 'America/New_York') {
 
   // Waste pickups: the tile counts days in the device zone (a pickup on Sunday is 1 day away on Saturday evening in
   // New York), the week view in the Display zone, where it is Sunday already: the pickup stands in today's column.
-  win.casoraDevice = { waste: () => ({ bins: [{ label: 'Restmuell', days: 1 }, { label: 'Papier', days: 3 }] }) };
+  win.hestaraDevice = { waste: () => ({ bins: [{ label: 'Restmuell', days: 1 }, { label: 'Papier', days: 3 }] }) };
   const binCols = (profile) => columns(S.html('woche', S.context({ hass: hass(profile), now: new Date(NOW), vars: {}, sun: null, rooms: [], events: [], hourly: [], media: null, energy: null, bell: [], people: [], cams: [], wx: null })));
   const withBins = (cs) => cs.map((c, i) => [i, c.times.length]).filter((x) => x[1]).map((x) => x[0]);
   assert.deepEqual(withBins(binCols('server')), [0, 2], 'server profile: Sunday (today) and Tuesday');
   assert.deepEqual(binCols('server')[0].times, ['Restmuell Abholung']);
   assert.deepEqual(withBins(binCols('local')), [1, 3], 'local profile: the device days count, no shift');
-  delete win.casoraDevice;
+  delete win.hestaraDevice;
 
   // Month grid: today's cell is the 6th, and the request starts at Amsterdam midnight.
   const month = S.html('kalender', ctx(h, NOW, { kind: 'kalender' }));

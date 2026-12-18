@@ -1,7 +1,7 @@
 // @zustand: arbeit
 // @parallel: ui
 // Neu (08.10.2026, 1.1.1): Fußball-Kachel aus einem Team-Tracker-Sensor. Im Testhaus gibt es einen erfundenen
-// Sensor (dev/casora_mock/fussball.py: FC Nordhafen gegen SV Lindenberg); der Studio-Assistent legt dafür eine
+// Sensor (dev/hestara_mock/fussball.py: FC Nordhafen gegen SV Lindenberg); der Studio-Assistent legt dafür eine
 // Fußball-Kachel auf die Startseite. ESPN (Tabelle, Form, nächstes Spiel) wird im Browser abgefangen und mit
 // festen Daten beantwortet (dev/qa/fussball-espn.mjs) – der Test braucht kein Internet.
 // Erwartet am Desktop und Handy (hell + dunkel): Wappen in der Kachel, Gegnerwappen am Kreis, Statustext in der
@@ -9,23 +9,23 @@
 // „Endstand“), Zustandszeile einzeilig; Antippen öffnet das Popup mit Wappen im Ring, Spielkasten, Tabelle
 // (eigenes Team markiert, „Ganze Tabelle“ ≥ 44 px) und Form (5 Spiele), darunter die letzten 5 Duelle mit dem
 // Gegner; am Desktop endet die rechte Spalte bündig mit der Tabelle (Wunsch 08.10.2026: unten rechts viel Luft).
-import { open, casoraDashboards, dashboard, check, need, finish, fakeStates, stable } from './lib.mjs';
+import { open, hestaraDashboards, dashboard, check, need, finish, fakeStates, stable } from './lib.mjs';
 import { espnRoute } from '../fussball-espn.mjs';
 
 const ID = 'sensor.fc_nordhafen';
-const all = await casoraDashboards();
-const has = (d) => JSON.stringify(d.config).includes('casora_football');
+const all = await hestaraDashboards();
+const has = (d) => JSON.stringify(d.config).includes('hestara_football');
 const desk = all.find((d) => !d.mobile && has(d));
 const phone = all.find((d) => d.mobile && has(d));
 await need('Dashboards mit Fußball-Kachel (Assistent)', desk && phone, all.map((d) => d.url));
 
 const viewOf = (d) => {
-  const v = (d.config.views || []).findIndex((x) => JSON.stringify(x).includes('casora_football'));
+  const v = (d.config.views || []).findIndex((x) => JSON.stringify(x).includes('hestara_football'));
   return (d.config.views[v] || {}).path || v;
 };
 // Kachel messen: Lage, Ecke, Wappen, Zustandszeile.
 const MEASURE = () => {
-  const b = window.__pierce('button-card').find((x) => [].concat((x._config || {}).template || []).includes('casora_football')
+  const b = window.__pierce('button-card').find((x) => [].concat((x._config || {}).template || []).includes('hestara_football')
     && x.getBoundingClientRect().width > 20);
   if (!b) return null;
   b.scrollIntoView({ block: 'center' });
@@ -46,7 +46,7 @@ const MEASURE = () => {
     state: st ? st.textContent.trim() : '', stateH: st ? st.getBoundingClientRect().height : 0,
     stateLine: st ? parseFloat(getComputedStyle(st).lineHeight) || 0 : 0, name: box(nm),
     haptic: ((b._config || {}).tap_action || {}).haptic || null,
-    active: getComputedStyle(sr.querySelector('ha-card')).getPropertyValue('--casora-active-overlay-opacity').trim() === '1',
+    active: getComputedStyle(sr.querySelector('ha-card')).getPropertyValue('--hestara-active-overlay-opacity').trim() === '1',
   };
 };
 const measure = (pg) => pg.evaluate(MEASURE);
@@ -68,7 +68,7 @@ const VIEWS = [
   ['Handy dunkel', { width: 390, height: 844, mobile: true, safari: true, scale: 2, dark: true }, phone, true],
 ];
 for (const [tag, o, d, mobile] of VIEWS) {
-  const { page, context } = await open({ ...o, theme: 'Casora' });
+  const { page, context } = await open({ ...o, theme: 'Hestara' });
   const calls = await espnRoute(context);
   await dashboard(page, d.url + '/' + viewOf(d), 3);
   // Vor dem Spiel (Mock: übermorgen) – Zustand fest unterschieben, damit der Test nicht von der Uhrzeit abhängt.
@@ -122,7 +122,7 @@ for (const [tag, o, d, mobile] of VIEWS) {
   if (!mobile) await check(tag + ': nach dem Spiel – Ecke ' + (sameDay ? '„Endstand“' : 'Wochentag'), sameDay ? /Endstand/.test(m.pillText) : /^(Mo|Di|Mi|Do|Fr|Sa|So)$/.test(m.pillText), m.pillText);
 
   // Popup: Antippen (unter Last bis zu 4 Mal, wie r80).
-  const offen = () => page.evaluate(() => !!(window.casoraPopup && window.casoraPopup.surface)).catch(() => false);
+  const offen = () => page.evaluate(() => !!(window.hestaraPopup && window.hestaraPopup.surface)).catch(() => false);
   for (let t = 0; t < 4 && !(await offen()); t++) {
     const at = (await measure(page)) || m;
     if (mobile) await page.touchscreen.tap(at.x, at.y); else await page.mouse.click(at.x, at.y);
@@ -130,12 +130,12 @@ for (const [tag, o, d, mobile] of VIEWS) {
   }
   await need(tag + ': Popup geöffnet', await offen());
   const p = await stable(page, () => {
-    const s = window.casoraPopup.surface, S = s.getBoundingClientRect();
+    const s = window.hestaraPopup.surface, S = s.getBoundingClientRect();
     const ring = window.__pierce('.header-ring .im')[0];
     const rows = window.__pierce('.cfb-r:not(.h)');
     const me = rows.find((r) => /FC Nordhafen/.test(r.textContent));
     const more = window.__pierce('.cfb-more')[0];
-    const hs = window.casoraPopup.element && window.casoraPopup.element._headerStatus;
+    const hs = window.hestaraPopup.element && window.hestaraPopup.element._headerStatus;
     return { surf: { l: S.left, r: S.right }, vw: innerWidth,
       head: hs ? hs.textContent.replace(/\s+/g, ' ').trim() : '', headPills: hs ? [...hs.querySelectorAll('.cfb-hf')].map((n) => n.textContent) : [],
       ring: ring ? ring.getAttribute('src').slice(0, 20) : null, ringOk: !!(ring && ring.complete && ring.naturalWidth > 0),
@@ -154,7 +154,7 @@ for (const [tag, o, d, mobile] of VIEWS) {
       t1: (window.__pierce('.cfb-r:not(.h)')[0] || { getBoundingClientRect: () => ({}) }).getBoundingClientRect().top,
       f1: (window.__pierce('.cfb-f:not(.d):not(.h)')[0] || { getBoundingClientRect: () => ({}) }).getBoundingClientRect().top,
       // Column tops: the table's plate (v3 stage) and the match box.
-      tt: ((window.__pierce('[data-casora-stage]').find((n) => n.querySelector && n.querySelector('.cfb-table')) || window.__pierce('.cfb-table > .cfb')[0]) || { getBoundingClientRect: () => ({}) }).getBoundingClientRect().top,
+      tt: ((window.__pierce('[data-hestara-stage]').find((n) => n.querySelector && n.querySelector('.cfb-table')) || window.__pierce('.cfb-table > .cfb')[0]) || { getBoundingClientRect: () => ({}) }).getBoundingClientRect().top,
       mt: (window.__pierce('.cfb-m')[0] || { getBoundingClientRect: () => ({}) }).getBoundingClientRect().top };
   }, null, { max: 10000, quiet: 900 });
   await check(tag + ': Popup – Wappen im Ring', p.ringOk && /^data:image/.test(p.ring || ''), p.ring);
@@ -175,7 +175,7 @@ for (const [tag, o, d, mobile] of VIEWS) {
   // columns start on one line (rule 12); the form's column heads no longer line up with the table's.
   if (!mobile) await check(tag + ': Popup – Tabelle und Spielkasten beginnen auf einer Linie',
     Math.abs(p.mt - p.tt) <= 1, { tabelle: p.tt, spiel: p.mt });
-  if (process.env.R81_BILD) await page.screenshot({ path: `${process.env.CASORA_OUT}/r81_${tag.replace(/[^a-z0-9]+/gi, '_')}.png` });
+  if (process.env.R81_BILD) await page.screenshot({ path: `${process.env.HESTARA_OUT}/r81_${tag.replace(/[^a-z0-9]+/gi, '_')}.png` });
   await check(tag + ': Popup im Fenster', p.surf.l >= -1 && p.surf.r <= p.vw + 1, p);
   await check(tag + ': ESPN nur abgefangen (kein Netz)', calls.length > 0 && calls.every((u) => /site\.api\.espn\.com/.test(u)), calls.length);
   await context.close();

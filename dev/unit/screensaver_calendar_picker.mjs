@@ -1,4 +1,4 @@
-// @deckt: custom_components/casora/panel/casora-panel-settings.js#_csSaverPreview
+// @deckt: custom_components/hestara/panel/hestara-panel-settings.js#_csSaverPreview
 import assert from 'node:assert/strict';
 import fs from 'node:fs';
 import vm from 'node:vm';
@@ -75,7 +75,7 @@ const context = {
   Number,
   JSON,
   location: { search: '', pathname: '/' },
-  __casoraPanelInternals: {},
+  __hestaraPanelInternals: {},
   URL,
   URLSearchParams,
   setTimeout,
@@ -83,13 +83,13 @@ const context = {
   clearInterval() {},
 };
 vm.createContext(context);
-vm.runInContext(read('custom_components/casora/scripts/local/46-screensaver.js'), context, { filename: '46-screensaver.js' });
-vm.runInContext(read('custom_components/casora/panel/casora-panel-settings.js'), context, { filename: 'casora-panel-settings.js' });
+vm.runInContext(read('custom_components/hestara/scripts/local/46-screensaver.js'), context, { filename: '46-screensaver.js' });
+vm.runInContext(read('custom_components/hestara/panel/hestara-panel-settings.js'), context, { filename: 'hestara-panel-settings.js' });
 // The shared expander row (.adv > .advsum) comes from the Studio's fold code.
-vm.runInContext(read('custom_components/casora/panel/casora-panel-b-ux.js'), context, { filename: 'casora-panel-b-ux.js' });
+vm.runInContext(read('custom_components/hestara/panel/hestara-panel-b-ux.js'), context, { filename: 'hestara-panel-b-ux.js' });
 await new Promise((resolve) => setImmediate(resolve));
 
-const SV = window._casoraSaver;
+const SV = window._hestaraSaver;
 SV.mount = () => ({ update() {}, destroy() {} });
 const makePreview = (variables = {}, states = {
   'calendar.example_a': { attributes: { friendly_name: 'A' } },
@@ -112,57 +112,57 @@ const foldOf = (box) => box.querySelectorAll('.adv').find((row) => row.querySele
 const greyOf = (box) => foldOf(box).querySelectorAll('.uxsum')[0].textContent;
 const lists = (box) => box.querySelectorAll('.cs-saver-list');
 const listFor = (box, key) => lists(box).find((list) => list.dataset.key === key);
-const calendarRow = (box, id) => listFor(box, 'casora_screensaver_calendars').children.find((row) => row.dataset.id === id);
-const rotationRow = (box, id) => listFor(box, 'casora_screensaver_mix').children.find((row) => row.dataset.id === id);
+const calendarRow = (box, id) => listFor(box, 'hestara_screensaver_calendars').children.find((row) => row.dataset.id === id);
+const rotationRow = (box, id) => listFor(box, 'hestara_screensaver_mix').children.find((row) => row.dataset.id === id);
 
 // The calendar list sits in the shared row: closed at first, the grey line names the choice.
-const rowed = makePreview({ casora_screensaver_calendars: ['calendar.example_b', 'calendar.gone'] });
+const rowed = makePreview({ hestara_screensaver_calendars: ['calendar.example_b', 'calendar.gone'] });
 assert.ok(foldOf(rowed.box), 'the calendars sit in the shared row');
 assert.ok(foldOf(rowed.box).querySelectorAll('.cs-saver-list').length === 1, 'the list is inside the row');
 assert.equal(foldOf(rowed.box).classList.contains('open'), false, 'the row starts closed');
 assert.equal(greyOf(rowed.box), '1 calendar', 'one calendar picked; one that is gone is not counted');
 assert.equal(greyOf(makePreview().box), 'All calendars', 'nothing picked means All calendars');
-assert.equal(greyOf(makePreview({ casora_screensaver_calendars: ['calendar.example_a', 'calendar.example_b'] }).box), '2 calendars');
+assert.equal(greyOf(makePreview({ hestara_screensaver_calendars: ['calendar.example_a', 'calendar.example_b'] }).box), '2 calendars');
 assert.equal(greyOf(makePreview({}, {}).box), 'Nothing to choose', 'nothing available says so, no count of 0');
-const aloneRow = makePreview({ casora_screensaver_kind: 'woche' });
+const aloneRow = makePreview({ hestara_screensaver_kind: 'woche' });
 const aloneParent = foldOf(aloneRow.box).parentNode;
 assert.equal(aloneParent.className, 'cs-saver-lists', 'picked alone: the row is below the mode choices');
 
 // Unset rotation uses SV.selected's real default: every kind is included.
-const defaults = makePreview({ casora_screensaver_calendars: ['calendar.example_b'] });
-assert.ok(listFor(defaults.box, 'casora_screensaver_calendars'), 'default rotation exposes the shared calendar picker');
+const defaults = makePreview({ hestara_screensaver_calendars: ['calendar.example_b'] });
+assert.ok(listFor(defaults.box, 'hestara_screensaver_calendars'), 'default rotation exposes the shared calendar picker');
 assert.equal(calendarRow(defaults.box, 'calendar.example_b').attributes['aria-pressed'], 'true');
 assert.equal(calendarRow(defaults.box, 'calendar.example_a').attributes['aria-pressed'], 'false');
 for (const kind of ['kalender', 'linie', 'woche']) {
   defaults.box.querySelectorAll('.cs-saver-chip').find((chip) => chip.dataset.kind === kind).onclick();
-  assert.ok(listFor(defaults.box, 'casora_screensaver_calendars'), `single ${kind} exposes the shared picker`);
+  assert.ok(listFor(defaults.box, 'hestara_screensaver_calendars'), `single ${kind} exposes the shared picker`);
 }
 defaults.box.querySelectorAll('.cs-saver-chip').find((chip) => chip.dataset.kind === 'kameras').onclick();
-assert.equal(listFor(defaults.box, 'casora_screensaver_calendars'), undefined, 'single Cameras does not expose the calendar picker');
+assert.equal(listFor(defaults.box, 'hestara_screensaver_calendars'), undefined, 'single Cameras does not expose the calendar picker');
 const empty = makePreview({}, {});
 assert.match(empty.box.textContent, /No calendar found\. The preview shows an example\./, 'no calendars keeps the example empty state');
 
 const severalCalendarKinds = makePreview({
-  casora_screensaver_mix: ['wort', 'kalender', 'linie', 'woche'],
+  hestara_screensaver_mix: ['wort', 'kalender', 'linie', 'woche'],
 });
 assert.equal(
-  lists(severalCalendarKinds.box).filter((list) => list.dataset.key === 'casora_screensaver_calendars').length,
+  lists(severalCalendarKinds.box).filter((list) => list.dataset.key === 'hestara_screensaver_calendars').length,
   1,
   'several calendar modes in rotation still show exactly one shared picker',
 );
 
 // With one non-calendar kind selected, the picker is hidden; enabling Calendar restores the same saved choice.
 const rotation = makePreview({
-  casora_screensaver_mix: ['wort'],
-  casora_screensaver_calendars: ['calendar.example_b'],
+  hestara_screensaver_mix: ['wort'],
+  hestara_screensaver_calendars: ['calendar.example_b'],
 });
-assert.equal(listFor(rotation.box, 'casora_screensaver_calendars'), undefined, 'rotation without calendar kinds hides the picker');
+assert.equal(listFor(rotation.box, 'hestara_screensaver_calendars'), undefined, 'rotation without calendar kinds hides the picker');
 rotationRow(rotation.box, 'kalender').onclick();
-assert.ok(listFor(rotation.box, 'casora_screensaver_calendars'), 'enabling Calendar in rotation restores the picker');
+assert.ok(listFor(rotation.box, 'hestara_screensaver_calendars'), 'enabling Calendar in rotation restores the picker');
 assert.equal(calendarRow(rotation.box, 'calendar.example_b').attributes['aria-pressed'], 'true', 'the saved calendar remains selected');
 rotationRow(rotation.box, 'kalender').onclick();
-assert.equal(listFor(rotation.box, 'casora_screensaver_calendars'), undefined, 'disabling the last calendar kind hides the picker');
-assert.deepEqual(rotation.variables.casora_screensaver_calendars, ['calendar.example_b'], 'hiding the picker retains the draft selection');
+assert.equal(listFor(rotation.box, 'hestara_screensaver_calendars'), undefined, 'disabling the last calendar kind hides the picker');
+assert.deepEqual(rotation.variables.hestara_screensaver_calendars, ['calendar.example_b'], 'hiding the picker retains the draft selection');
 rotationRow(rotation.box, 'kalender').onclick();
 assert.equal(calendarRow(rotation.box, 'calendar.example_b').attributes['aria-pressed'], 'true', 're-showing the picker restores the unchanged selection');
 assert.equal(calendarRow(rotation.box, 'calendar.example_a').attributes['aria-pressed'], 'false', 're-showing keeps the other calendar excluded');

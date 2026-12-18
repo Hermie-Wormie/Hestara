@@ -1,25 +1,25 @@
-// @deckt: custom_components/casora/scripts/local/05-weich-mehr.js#houseShare,houseIds,stage3,build
+// @deckt: custom_components/hestara/scripts/local/05-weich-mehr.js#houseShare,houseIds,stage3,build
 // Room energy popup (owner decision 04.11.2026, variant B): the stage is a dial whose ring is the room's share of the
-// house's consumption now („155 W“, „18 % vom Haus“). The house is HA's energy settings (casoraEnergyHouse). Without a
+// house's consumption now („155 W“, „18 % vom Haus“). The house is HA's energy settings (hestaraEnergyHouse). Without a
 // house value the ring is the room's 24 h peak (energy_room_peak.mjs), without statistics (as here) the plate; the ring follows room and house live (UI.dialPaint, no redraw); never above
 // 100 %; the house popup keeps its flow stage.
 import fs from 'node:fs';
 import assert from 'node:assert/strict';
 
-const src = fs.readFileSync(new URL('../../custom_components/casora/scripts/local/05-weich-mehr.js', import.meta.url), 'utf8');
-const core = fs.readFileSync(new URL('../../custom_components/casora/scripts/casora-core.js', import.meta.url), 'utf8');
+const src = fs.readFileSync(new URL('../../custom_components/hestara/scripts/local/05-weich-mehr.js', import.meta.url), 'utf8');
+const core = fs.readFileSync(new URL('../../custom_components/hestara/scripts/hestara-core.js', import.meta.url), 'utf8');
 globalThis.window = globalThis;
 let timers = [];
 globalThis.setTimeout = (fn) => { timers.push(fn); return 0; };
 const flush = () => { const t = timers; timers = []; t.forEach((f) => f()); };
 new Function(src)();
-const E = window._casoraSoftEnergy;
+const E = window._hestaraSoftEnergy;
 assert.equal(typeof E.houseShare, 'function', 'E.houseShare missing');
 
 const P = (v, u = 'W') => ({ state: String(v), attributes: { unit_of_measurement: u, device_class: 'power' } });
-// The house from HA's energy settings (00-finder.js casoraEnergyHouse): grid + solar.
+// The house from HA's energy settings (00-finder.js hestaraEnergyHouse): grid + solar.
 let prefs = true;
-window.casoraEnergyHouse = (h) => (prefs && h ? { ids: ['sensor.qa_grid', 'sensor.qa_pv'], grid: ['sensor.qa_grid'], solar: ['sensor.qa_pv'], battery: [] } : null);
+window.hestaraEnergyHouse = (h) => (prefs && h ? { ids: ['sensor.qa_grid', 'sensor.qa_pv'], grid: ['sensor.qa_grid'], solar: ['sensor.qa_pv'], battery: [] } : null);
 const hass = { states: {} };
 const S = (o) => { hass.states = o; return o; };
 
@@ -47,7 +47,7 @@ prefs = true;
 
 // The stage: a dial with the share, else the plate.
 const calls = [];
-window._casoraUI = {
+window._hestaraUI = {
   // Like the real dial, every build differs (its SVG filter gets a new id).
   stage: (t, o) => { calls.push({ t, o }); return '<stage ' + calls.length + '>'; },
   dialPct: (v, mn, mx) => Math.max(0, Math.min(100, (v - mn) / (mx - mn) * 100)),
@@ -58,7 +58,7 @@ const fakeSelf = () => {
   return { nodes, shadowRoot: { querySelector: (q) => (q === '.hui-st-n' ? nodes.n : q === '.hui-st-u' ? nodes.u
     : q === '.hui-stage .hui-dl .hui-st-w' ? nodes.w : q === '.hui-st-trend' ? nodes.trend : q === '.hui-stage .hui-dl' ? nodes.dl : null) } };
 };
-window._casoraUI.dialPaint = (el, pct) => el.painted.push(pct);
+window._hestaraUI.dialPaint = (el, pct) => el.painted.push(pct);
 const self = fakeSelf();
 st = S({ 'sensor.qa_room': P(155), 'sensor.qa_grid': P(560), 'sensor.qa_pv': P(300) });
 const out1 = E.stage3(C, st, hass, self);
@@ -108,9 +108,9 @@ assert.ok(/C\.room \? E\.houseIds\(ctx\.hass\) : \[\]/.test(src), 'stage watches
 assert.deepEqual(E.houseIds(hass), ['sensor.qa_grid', 'sensor.qa_pv']);
 assert.ok(/ring: memo\.sh \? \{ min: 0, max: memo\.sh\.max, value: memo\.sh\.room \} : null/.test(src), 'stage passes the ring');
 // The dial reads the ring's own value (r6.value) when the shown value is in another unit („1,2 kW“).
-assert.ok(/dialPct\(r6\.value != null \? r6\.value : parseFloat/.test(core), 'casora-core S6 dial: r6.value');
+assert.ok(/dialPct\(r6\.value != null \? r6\.value : parseFloat/.test(core), 'hestara-core S6 dial: r6.value');
 // English.
-const en = JSON.parse(fs.readFileSync(new URL('../../custom_components/casora/translations/dashboard/phrases/en.json', import.meta.url), 'utf8'));
+const en = JSON.parse(fs.readFileSync(new URL('../../custom_components/hestara/translations/dashboard/phrases/en.json', import.meta.url), 'utf8'));
 const pat = Object.values(en).find((v) => Array.isArray(v) && v.some((p) => p[0] === '^(\\d+) % vom Haus$'));
 assert.ok(pat, 'phrase „{n} % vom Haus“ in en.json');
 console.log('energy_room_share: ok');

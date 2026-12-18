@@ -1,6 +1,6 @@
 // @zustand: arbeit
 // @parallel: ui
-// @deckt: custom_components/casora/scripts/casora-core.js#_build,casora-nav-bar
+// @deckt: custom_components/hestara/scripts/hestara-core.js#_build,hestara-nav-bar
 // Gemeldet (Personas 10.10.2026, per-01): Raumleiste mit vielen Räumen läuft über, aber direkt nach
 // dem Laden fehlte der rechte Pfeil (.bar ohne more-r-on, Liste ohne fade-r); das Mausrad blätterte
 // die Leiste nicht – mit der Maus waren Räume ab „Küche“ unerreichbar (Desktop 1440 + Tablet 1024).
@@ -9,11 +9,11 @@
 // 1.3 (frei scrollend, 11.10.2026): keine Seiten mehr – die Raumreihe (.rooms) scrollt nativ. Der
 // Pfeil scrollt weich (smooth) um 60 % der Breite, das Mausrad stetig um seinen Ausschlag; vorher
 // sprang beides um eine ganze Seite (scrollLeft blieb 0, nur die Schiene wurde verschoben).
-import { open, usePage, ready, casoraDashboards, check, need, finish } from './lib.mjs';
+import { open, usePage, ready, hestaraDashboards, check, need, finish } from './lib.mjs';
 
-const all = await casoraDashboards();
+const all = await hestaraDashboards();
 const dash = all.filter((d) => !d.mobile).sort((a, b) => (b.config.views || []).length - (a.config.views || []).length)[0];
-await need('Casora-Dashboard mit vielen Räumen', dash && (dash.config.views || []).length >= 8, all.map((d) => d.url));
+await need('Hestara-Dashboard mit vielen Räumen', dash && (dash.config.views || []).length >= 8, all.map((d) => d.url));
 // Ohne Ansicht in der Adresse (wie aus der Seitenleiste): kein aktiver Raum beim Aufbau – genau dann fehlte der Pfeil.
 const url = '/' + dash.url;
 
@@ -23,7 +23,7 @@ const GERAETE = [
   ['Tablet 1024', { width: 1024, height: 768, mobile: true, touch: true, userAgent: IPAD_UA }],
 ];
 
-const NAV = `window.__pierce('casora-nav-bar').filter((e) => e.getClientRects().length)[0]`;
+const NAV = `window.__pierce('hestara-nav-bar').filter((e) => e.getClientRects().length)[0]`;
 const state = (page) => page.evaluate((NAV) => {
   const nav = eval(NAV);
   if (!nav) return null;
@@ -55,7 +55,7 @@ const rec = (page, on) => page.evaluate(([on, NAV]) => {
 for (const [name, dev] of GERAETE) {
   const { page } = await open(dev);
   usePage(page);
-  await ready(page, url, () => window.__pierce('casora-nav-bar').some((e) => e.getClientRects().length), 90000);
+  await ready(page, url, () => window.__pierce('hestara-nav-bar').some((e) => e.getClientRects().length), 90000);
   await page.waitForTimeout(2500);
   const s = await state(page);
   await need(name + ': Raumleiste da', s, s);

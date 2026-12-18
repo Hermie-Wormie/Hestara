@@ -3,15 +3,15 @@
 // sie sich nicht seitwärts schieben – am Desktop weder mit Mausrad/Trackpad noch per
 // Ziehen, am Handy nicht per Wischen. Erwartet: die Reihe bewegt sich.
 // Braucht eine Badge mit vielen Unter-Badges (Zustand „stress“; Szenen/Licht/Energie).
-import { open, usePage, casoraDashboard, dashboard, cards, check, need, finish } from './lib.mjs';
+import { open, usePage, hestaraDashboard, dashboard, cards, check, need, finish } from './lib.mjs';
 
-const GROUPS = [['casora_badge_scene_group', 'casora_badge_scene'], ['casora_badge_light_group', 'casora_badge_light'],
-  ['casora_badge_energy_group', 'casora_badge_energy'], ['casora_badge_climate_group', 'casora_badge_climate'],
-  ['casora_badge_security_group', 'casora_badge_security'], ['casora_badge_media_group', 'casora_badge_media']];
+const GROUPS = [['hestara_badge_scene_group', 'hestara_badge_scene'], ['hestara_badge_light_group', 'hestara_badge_light'],
+  ['hestara_badge_energy_group', 'hestara_badge_energy'], ['hestara_badge_climate_group', 'hestara_badge_climate'],
+  ['hestara_badge_security_group', 'hestara_badge_security'], ['hestara_badge_media_group', 'hestara_badge_media']];
 
 // Im Zustand „stress“ legt dev/qa/stress-setup.mjs „qa-stress“ an – das zuerst.
-const dash = (await casoraDashboard((d) => d.url === 'qa-stress')) || (await casoraDashboard());
-await need('Casora-Dashboard', dash);
+const dash = (await hestaraDashboard((d) => d.url === 'qa-stress')) || (await hestaraDashboard());
+await need('Hestara-Dashboard', dash);
 
 // Badge aufklappen, deren Unter-Badges über den Rand ragen. Rückgabe: [Gruppe, Unter-Vorlage] oder null.
 const tried = [];
@@ -38,7 +38,7 @@ async function openOverflowing(page, width) {
     const row = subs.length ? subs.filter((c) => Math.abs(c.y - subs[0].y) < 4) : [];
     if (row.length && Math.max(...row.map((c) => c.x + c.w)) > width + 4) return { grp, sub, y: row[0].y, h: row[0].h, x0: row[0].x };
     // Manche Badges öffnen ein Popup statt aufzuklappen (z. B. Klima am Handy): schließen.
-    const popup = await page.evaluate(() => { const p = window.casoraPopup; const open = !!(p && p.surface);
+    const popup = await page.evaluate(() => { const p = window.hestaraPopup; const open = !!(p && p.surface);
       try { if (open) p.close(); } catch (e) { /* schon zu */ } return open; });
     if (popup) { await page.keyboard.press('Escape'); await page.waitForTimeout(700); tried.push(grp + ': Popup'); continue; }
     tried.push(grp + ': ' + (subs.length ? row.length + ' Unter-Badges passen' : 'klappt nicht auf'));
@@ -88,12 +88,12 @@ const firstX = async (page, sub, y) => {
   const url = dash.phone ? dash.phone.url : dash.url;
   await dashboard(page, url + '/' + ((dash.phone || dash).config.views[0].path || '0'));
   const row = await openOverflowing(page, W);
-  // Das Casora-Handy-Layout klappt keine Unter-Badges auf: seine Badges filtern die Seite
-  // (casora_mobile_filter_badges; auch das Desktop-Dashboard zeigt am Handy dieses Layout).
+  // Das Hestara-Handy-Layout klappt keine Unter-Badges auf: seine Badges filtern die Seite
+  // (hestara_mobile_filter_badges; auch das Desktop-Dashboard zeigt am Handy dieses Layout).
   // Dann gibt es nichts zu wischen – ausdrücklich als übersprungen melden. Handy-Layouts mit
   // Unter-Badge-Reihen (Hemma-Stil, Zustand „arbeit“) prüft dev/qa/alles.mjs
   // (Befund „unterreihe-nicht-scrollbar“ / „reihe-scrollt-nicht“).
-  const filters = !row && (await cards(page, 'casora_mobile_filter_badges')).length > 0;
+  const filters = !row && (await cards(page, 'hestara_mobile_filter_badges')).length > 0;
   if (filters) {
     console.log('  SKIP   Handy: Wischen – das Handy-Layout filtert mit seinen Badges, es gibt keine Unter-Badge-Reihe');
     await check('Handy: Badges filtern die Seite statt aufzuklappen (nichts zu wischen)', true);

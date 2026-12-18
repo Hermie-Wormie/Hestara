@@ -13,7 +13,7 @@ globalThis.document = { querySelector: () => null, querySelectorAll: () => [], a
   createElement: () => ({ style: {}, setAttribute: () => {}, appendChild: () => {} }), documentElement: { style: {} } };
 globalThis.customElements = { get: () => null, define: () => {}, whenDefined: () => Promise.resolve() };
 globalThis.addEventListener = () => {};
-const src = (p) => fs.readFileSync(new URL('../../custom_components/casora/scripts/local/' + p, import.meta.url), 'utf8');
+const src = (p) => fs.readFileSync(new URL('../../custom_components/hestara/scripts/local/' + p, import.meta.url), 'utf8');
 
 // Alle verschachtelten Karten-Felder einer Karte (rekursiv) einsammeln.
 const nested = (card, path = 'aussen', out = []) => {
@@ -29,10 +29,10 @@ const bad = (card) => nested(card).filter((x) => x.f.card.type === 'custom:butto
 
 // K.layout
 new Function(src('05-weich-mehr.js'))();
-const K = window._casoraSoftKit;
+const K = window._hestaraSoftKit;
 assert.ok(K && K.layout && K.secCard, 'K geladen');
 const sec = (n) => K.secCard(['sensor.x'], 'return "' + n + '";', { 'sensor.x': { state: '1' } });
-const chart = { type: 'custom:casora-chart', series: [] };
+const chart = { type: 'custom:hestara-chart', series: [] };
 for (const w of [1400, 500]) {
   globalThis.innerWidth = w;
   const lay = K.layout({ fields: { hero: { card: sec('h') }, chart: { card: chart }, vals: { card: sec('v') }, tl: { card: sec('t') }, more: { card: sec('m') } },
@@ -40,20 +40,20 @@ for (const w of [1400, 500]) {
   assert.deepEqual(bad(lay), [], 'K.layout (' + w + ' px): innere button-cards mit do_not_eval');
   assert.ok(nested(lay).length >= 4, 'K.layout hat verschachtelte Karten');
   // Every other nested card as well (HACS review 5): evaluated by the outer card, a series name shaped "[[[ … ]]]" ran.
-  const ch = nested(lay).find((x) => x.f.card.type === 'custom:casora-chart');
+  const ch = nested(lay).find((x) => x.f.card.type === 'custom:hestara-chart');
   assert.ok(ch && ch.f.do_not_eval === true, 'other card types are left to themselves too (do_not_eval)');
 }
 globalThis.innerWidth = 1400;
 
 // H.layout (Geräte-Popups)
 try { new Function(src('02-devices.js'))(); } catch (e) { /* Rest braucht DOM – H ist vorher angelegt */ }
-const H = window._casoraHH;
+const H = window._hestaraHH;
 assert.ok(H && H.layout && H.own, 'H geladen');
 const hl = H.layout({ fields: { top: '[[[ return "k"; ]]]', a: '[[[ return "a"; ]]]', b: { card: sec('b') }, more: { card: sec('m') } },
   top: ['top'], left: ['a'], right: ['b', 'more'], watch: ['sensor.x'], entity: 'sensor.x' });
 assert.deepEqual(bad(hl), [], 'H.layout: innere button-cards mit do_not_eval');
 assert.ok(nested(hl).length >= 3, 'H.layout hat verschachtelte Karten');
 console.log('popup_do_not_eval: ok');
-// All checked. 02-devices.js keeps polling for window.casoraPopup (250 ms, up to 60 s), which this test never
+// All checked. 02-devices.js keeps polling for window.hestaraPopup (250 ms, up to 60 s), which this test never
 // defines; without an explicit exit node idles until that interval gives up.
 process.exit(0);

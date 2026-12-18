@@ -9,12 +9,12 @@
 // humidifier, thermostat, air purifier, climate badge) and needs at least one. A column that starts with the
 // stage (dial) lines its stage up with the other column's first block (heading or plate, „Die Spalten beginnen
 // auf derselben Höhe“); two list columns keep the old rule (first plates on one line).
-import { open, casoraDashboards, dashboard, check, need, finish, usePage, shot } from './lib.mjs';
+import { open, hestaraDashboards, dashboard, check, need, finish, usePage, shot } from './lib.mjs';
 
-const all = await casoraDashboards();
+const all = await hestaraDashboards();
 const desk = all.find((d) => !d.mobile && d.url === 'qa-arbeit') || all.find((d) => !d.mobile);
-await need('ein Casora-Dashboard', desk, all.map((d) => d.url));
-const { page } = await open({ width: 1440, height: 900, theme: 'Casora' });
+await need('ein Hestara-Dashboard', desk, all.map((d) => d.url));
+const { page } = await open({ width: 1440, height: 900, theme: 'Hestara' });
 usePage(page);
 await dashboard(page, desk.url);
 
@@ -23,12 +23,12 @@ const cases = await page.evaluate(() => {
   const k = Object.keys(st);
   const temp = k.find((x) => x.startsWith('sensor.') && st[x].attributes.device_class === 'temperature' && /wohn|living/i.test(x)) || k.find((x) => x.startsWith('sensor.') && st[x].attributes.device_class === 'temperature');
   return [
-    { name: 'Klima-Badge', tpl: 'casora_badge_temp', eid: temp },
-    { name: 'Luftbefeuchter', tpl: 'casora_humidifier', eid: k.find((x) => x.startsWith('humidifier.')) },
-    { name: 'Schloss', tpl: 'casora_lock', eid: k.find((x) => x.startsWith('lock.')) },
-    { name: 'Pflanze', tpl: 'casora_popup_plant', eid: k.find((x) => x.startsWith('plant.')) },
-    { name: 'Thermostat', tpl: 'casora_thermostat', eid: k.find((x) => x.startsWith('climate.') && !(st[x].attributes.member_entities || []).length) },
-    { name: 'Luftreiniger', tpl: 'casora_air_purifier', eid: k.find((x) => x.startsWith('fan.')) },
+    { name: 'Klima-Badge', tpl: 'hestara_badge_temp', eid: temp },
+    { name: 'Luftbefeuchter', tpl: 'hestara_humidifier', eid: k.find((x) => x.startsWith('humidifier.')) },
+    { name: 'Schloss', tpl: 'hestara_lock', eid: k.find((x) => x.startsWith('lock.')) },
+    { name: 'Pflanze', tpl: 'hestara_popup_plant', eid: k.find((x) => x.startsWith('plant.')) },
+    { name: 'Thermostat', tpl: 'hestara_thermostat', eid: k.find((x) => x.startsWith('climate.') && !(st[x].attributes.member_entities || []).length) },
+    { name: 'Luftreiniger', tpl: 'hestara_air_purifier', eid: k.find((x) => x.startsWith('fan.')) },
   ].filter((c) => c.eid);
 });
 await need('Popups im Testhaus', cases.length >= 3, cases);
@@ -41,16 +41,16 @@ for (const c of cases) {
     try { el.setConfig({ type: 'custom:button-card', template: c.tpl, entity: c.eid }); } catch (e) { return { err: String(e) }; }
     el.hass = ha.hass; old.parentNode.insertBefore(el, old);
     await new Promise((res) => setTimeout(res, 600));
-    el.addEventListener('hass-action', (ev) => { const act = ev.detail.config.tap_action; if (act && act.casora_popup) { ev.stopPropagation(); window.casoraPopup.open(act.casora_popup); } }, { capture: true, once: true });
+    el.addEventListener('hass-action', (ev) => { const act = ev.detail.config.tap_action; if (act && act.hestara_popup) { ev.stopPropagation(); window.hestaraPopup.open(act.hestara_popup); } }, { capture: true, once: true });
     el._handleAction({ detail: { action: 'tap' } }, { isIcon: false });
     await new Promise((res) => setTimeout(res, 4800));
-    const s = window.casoraPopup && window.casoraPopup.surface;
+    const s = window.hestaraPopup && window.hestaraPopup.surface;
     const deep = (root, sel, out) => { root.querySelectorAll(sel).forEach((n) => out.push(n)); root.querySelectorAll('*').forEach((n) => { if (n.shadowRoot) deep(n.shadowRoot, sel, out); }); return out; };
-    const BODY = '.hui-plate,.hui-srow,.hui-mhd,.hui-acts,.hui-kc,.hui-seg,[data-casora-body]';
+    const BODY = '.hui-plate,.hui-srow,.hui-mhd,.hui-acts,.hui-kc,.hui-seg,[data-hestara-body]';
     const STARTS = '.hui-stage,.hui-slbl,' + BODY;
     const pairs = [];
     if (s) deep(s, 'style', []).forEach((stl) => {
-      const re = /\/\*casora-cols:([\w-]+),([\w-]+)\*\//g; let m;
+      const re = /\/\*hestara-cols:([\w-]+),([\w-]+)\*\//g; let m;
       while ((m = re.exec(stl.textContent || ''))) {
         const root = stl.getRootNode(); const a = root.getElementById(m[1]), b = root.getElementById(m[2]);
         if (!a || !b) continue;
@@ -73,7 +73,7 @@ for (const c of cases) {
     found++;
     await check(c.name + (p.stage ? ': Bühne und rechte Spalte beginnen auf einer Linie (' : ': erste Platten beider Spalten auf einer Linie (') + p.a.lbl + ' | ' + p.b.lbl + ')', Math.abs(p.a.top - p.b.top) <= 1, p);
   }
-  await page.evaluate(async () => { if (window.casoraPopup) window.casoraPopup.close(); if (window.__r357el) window.__r357el.remove(); await new Promise((res) => setTimeout(res, 600)); });
+  await page.evaluate(async () => { if (window.hestaraPopup) window.hestaraPopup.close(); if (window.__r357el) window.__r357el.remove(); await new Promise((res) => setTimeout(res, 600)); });
 }
 await check('mindestens ein zweispaltiges Popup mit markiertem Spaltenpaar geprüft (' + found + ')', found >= 1);
 await finish();

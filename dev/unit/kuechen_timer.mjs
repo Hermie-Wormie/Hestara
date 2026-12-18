@@ -1,20 +1,20 @@
-// Kitchen timer (tile casora_kitchen_timer, 54-kuechen-timer.js): durations, which timer leads (finished first, then
+// Kitchen timer (tile hestara_kitchen_timer, 54-kuechen-timer.js): durations, which timer leads (finished first, then
 // the soonest end, paused after running), the tile's word, „Fertig“ only for 15 minutes and until „OK“ (on every device:
-// the shared list casora/notify_hidden), adding time with timer.change only where HA allows it (2026.12, or within the
+// the shared list hestara/notify_hidden), adding time with timer.change only where HA allows it (2026.12, or within the
 // duration), the bell's rows, the screensaver plate, the dial's draft, when a finish may wake the dashboard and sound.
 import assert from 'node:assert/strict';
 import fs from 'node:fs';
 import vm from 'node:vm';
 import { loadSaverClock } from './lib/core_clock.mjs';
 
-const LOCAL = new URL('../../custom_components/casora/scripts/local/', import.meta.url).pathname;
+const LOCAL = new URL('../../custom_components/hestara/scripts/local/', import.meta.url).pathname;
 const store = {};
 const win = {};
 const box = { window: win, console, localStorage: { getItem: (k) => store[k] ?? null, setItem: (k, v) => { store[k] = String(v); } } };
 vm.createContext(box);
 vm.runInContext(fs.readFileSync(LOCAL + '54-kuechen-timer.js', 'utf8'), box);
-const K = win._casoraKitchenTimer;
-loadSaverClock(win);   // the real casoraUse12
+const K = win._hestaraKitchenTimer;
+loadSaverClock(win);   // the real hestaraUse12
 
 // „Fertig um“ follows the profile: 12 → "2:30 PM", 24 → "14:30".
 const t1430 = new Date(2026, 11, 8, 14, 30).getTime();
@@ -70,7 +70,7 @@ assert.equal(K.tileState(sc), '4:12 +2');
 assert.equal(K.tileName(sc), 'Eggs');
 assert.equal(K.active(sc), true);
 assert.ok(Math.abs(K.share(sc.lead, NOW) - 252 / 270) < 1e-9);
-assert.match(K.tileHtml(sc), /<casora-countdown[^>]*data-end="\d+"[^>]*>4:12<\/casora-countdown>/);
+assert.match(K.tileHtml(sc), /<hestara-countdown[^>]*data-end="\d+"[^>]*>4:12<\/hestara-countdown>/);
 assert.match(K.ringHtml(sc), /stroke-dasharray:93\.33 100/);
 assert.match(K.saverHtml(sc), /Eggs.*4:12.*\+2/);
 
@@ -84,7 +84,7 @@ assert.equal(sc.lead.id, 'timer.pasta');
 
 // #381: the screensaver plate, the bell and „Fertig“ follow what the open dashboard's tiles list, not every helper.
 {
-  const tile = (timers) => ({ type: 'custom:button-card', template: ['casora_kitchen_timer'], ...(timers ? { variables: { timers } } : {}) });
+  const tile = (timers) => ({ type: 'custom:button-card', template: ['hestara_kitchen_timer'], ...(timers ? { variables: { timers } } : {}) });
   const dash = (...cards) => ({ views: [{ cards: [{ type: 'grid', cards }] }], button_card_templates: { x: tile(['timer.no']) } });
   const list = (cfg) => { const v = K.dashVars(cfg); return v && [...v.timers]; };
   assert.deepEqual(list(dash(tile(['timer.eggs']))), ['timer.eggs']);
@@ -97,10 +97,10 @@ assert.equal(sc.lead.id, 'timer.pasta');
   const labels = () => [...K.bellRows(H(done), NOW).map((r) => r.label)].sort();
   assert.deepEqual(labels(), ['Airing ist fertig', 'Eggs ist fertig']);
   const cfg = dash(tile(['timer.eggs']));
-  win._casoraLovelaceCfg = () => cfg;
+  win._hestaraLovelaceCfg = () => cfg;
   assert.deepEqual(labels(), ['Eggs ist fertig'], 'the bell leaves an automation timer out');
   assert.equal(K.scan(H({ 'timer.airing': active(60000, '0:10:00', 'Airing') }), K.dashVars(), NOW).lead, null, 'no plate for it either');
-  delete win._casoraLovelaceCfg;
+  delete win._hestaraLovelaceCfg;
 }
 
 // Finished: leads, „Fertig“ for 15 minutes, gone after „OK“ on this device.
@@ -115,7 +115,7 @@ const bell = K.bellRows(H(fin), NOW);
 assert.equal(bell.length, 1);
 assert.equal(bell[0].label, 'Eggs ist fertig');
 assert.equal(bell[0].entity, 'timer.eggs');
-assert.deepEqual([...bell[0].opens], ['casora_kitchen_timer']);
+assert.deepEqual([...bell[0].opens], ['hestara_kitchen_timer']);
 assert.equal(K.scan(H(fin), null, NOW + 15 * 60000).done.length, 0, 'after 15 minutes no longer „Fertig“');
 const cancelled = { ...run, 'timer.eggs': idle('0:04:30', 'Eggs', 'cancelled', 60000) };
 assert.equal(K.scan(H(cancelled), null, NOW).done.length, 0, 'a stopped timer is not finished');
@@ -123,7 +123,7 @@ assert.equal(K.scan(H(cancelled), null, NOW).done.length, 0, 'a stopped timer is
 const okNode = { getAttribute: (k) => ({ 'data-kt': 'ok', 'data-kt-id': 'timer.eggs' })[k] };
 assert.equal(K.tap(okNode, H(fin)), true);
 assert.equal(K.scan(H(fin), null, NOW).done.length, 0);
-assert.match(store.casora_kitchen_timer, /timer\.eggs/);
+assert.match(store.hestara_kitchen_timer, /timer\.eggs/);
 const later = { ...run, 'timer.eggs': idle('0:04:30', 'Eggs', 'finished', 1000) };
 assert.equal(K.scan(H(later), null, NOW).done.length, 1);
 
@@ -167,7 +167,7 @@ const device = () => {
   const b = { window: w, console, localStorage: { getItem: (k) => st[k] ?? null, setItem: (k, v) => { st[k] = String(v); } } };
   vm.createContext(b);
   vm.runInContext(fs.readFileSync(LOCAL + '54-kuechen-timer.js', 'utf8'), b);
-  return w._casoraKitchenTimer;
+  return w._hestaraKitchenTimer;
 };
 const conn = () => {
   const c = { sent: [], subs: [] };
@@ -180,7 +180,7 @@ const A = device(), B = device();
 const cA = conn(), cB = conn();
 const hA = H(fin, { connection: cA }), hB = H(fin, { connection: cB });
 A.listen(hA); B.listen(hB);
-assert.equal(cA.subs[0].msg.type, 'casora/notify_hidden/subscribe');
+assert.equal(cA.subs[0].msg.type, 'hestara/notify_hidden/subscribe');
 const doneAt = A.scan(hA, null, NOW).lead.doneAt;
 const key = A.seenKey('timer.eggs', doneAt);
 assert.equal(key, bell[0].id, 'the key is the bell row\'s id (a shared bell hides it too)');
@@ -190,7 +190,7 @@ assert.equal(cA.sent.length, 0);
 assert.equal(A.scan(hA, null, NOW).done.length, 0);
 cA.push({ all: 5, rows: { 'other-message': 123 } });
 assert.equal(cA.sent.length, 1);
-assert.equal(cA.sent[0].type, 'casora/notify_hidden/set');
+assert.equal(cA.sent[0].type, 'hestara/notify_hidden/set');
 assert.equal(cA.sent[0].all, 5, 'Remove all stays as it was');
 assert.equal(cA.sent[0].rows['other-message'], 123, 'the other removed messages stay');
 assert.equal(cA.sent[0].rows[key], doneAt);
@@ -202,7 +202,7 @@ assert.equal(B.scan(hB, null, NOW).done.length, 0, 'OK on device A clears device
 const fin2 = { ...run, 'timer.eggs': idle('0:04:30', 'Eggs', 'finished', 1000) };
 assert.equal(B.scan(H(fin2, { connection: cB }), null, NOW).done.length, 1);
 
-// ── The dial's draft (casora-dial-local) ──
+// ── The dial's draft (hestara-dial-local) ──
 const C = device();
 const teaC = C.scan(H(teaIdle), null, NOW).idle[0];
 assert.equal(C.dialSet('timer.tea', 24.6), true);
@@ -217,13 +217,13 @@ assert.equal(C.dialSet('timer.tea', 'x'), false);
 const ok = { dash: true, hidden: false, studio: false, editing: false, typing: false };
 assert.equal(C.frontOk(ok), true);
 for (const k of ['hidden', 'studio', 'editing', 'typing']) assert.equal(C.frontOk({ ...ok, [k]: true }), false, k);
-assert.equal(C.frontOk({ ...ok, dash: false }), false, 'not on a Casora dashboard');
+assert.equal(C.frontOk({ ...ok, dash: false }), false, 'not on a Hestara dashboard');
 // The tone: Studio switch (on unless false), and only after a touch on the page (autoplay rules).
 assert.equal(C.soundOn(), true);
 assert.equal(C.beep(), false, 'no touch yet: silent');
-win._casoraNotify = { timerSound: false };
+win._hestaraNotify = { timerSound: false };
 assert.equal(K.soundOn(), false, 'Studio switch off');
-win._casoraNotify = { timerSound: true };
+win._hestaraNotify = { timerSound: true };
 assert.equal(K.soundOn(), true);
 
 console.log('kuechen_timer: ok');

@@ -4,7 +4,7 @@ import { open, ready, HAUS } from './harness.mjs';
 import { check, ende, echteFehler } from './ergebnis.mjs';
 
 const { browser, page, errors } = await open();
-await ready(page, '/dashboard-hemma/home', () => !!(window._casoraLocalLoaded && window._casoraDish && window._casoraPrint && window._casoraLaundry)); // Adresse des Test-Dashboards
+await ready(page, '/dashboard-hemma/home', () => !!(window._hestaraLocalLoaded && window._hestaraDish && window._hestaraPrint && window._hestaraLaundry)); // Adresse des Test-Dashboards
 const res = await page.evaluate((A) => {
   const h = document.querySelector('home-assistant').hass;
   function renamed(anchorEid, word) {
@@ -28,10 +28,10 @@ const res = await page.evaluate((A) => {
     return { felder: keys.length, gefunden: filled.length, abweichend_nach_umbenennung: bad.map((k) => k + ': ' + norm(a[k]) + ' ≠ ' + JSON.stringify(b[k])) };
   }
   return {
-    drucker: compare(window._casoraPrint, A.drucker_status, 'printer', ['price', 'color', 'print', 'entry', 'dryer', 'lock', 'name']),
-    waschmaschine: compare(window._casoraLaundry, A.waschmaschine, 'washer', ['price', 'color', 'entry', 'name']),
-    trockner: compare(window._casoraLaundry, A.trockner, 'neutral', ['price', 'color', 'entry', 'name']),
-    geschirrspueler: compare(window._casoraDish, A.geschirrspueler, 'dishwasher', ['price', 'color', 'dish', 'entry', 'dryer', 'lock', 'name']),
+    drucker: compare(window._hestaraPrint, A.drucker_status, 'printer', ['price', 'color', 'print', 'entry', 'dryer', 'lock', 'name']),
+    waschmaschine: compare(window._hestaraLaundry, A.waschmaschine, 'washer', ['price', 'color', 'entry', 'name']),
+    trockner: compare(window._hestaraLaundry, A.trockner, 'neutral', ['price', 'color', 'entry', 'name']),
+    geschirrspueler: compare(window._hestaraDish, A.geschirrspueler, 'dishwasher', ['price', 'color', 'dish', 'entry', 'dryer', 'lock', 'name']),
   };
 }, HAUS);
 console.log(JSON.stringify(res, null, 1));

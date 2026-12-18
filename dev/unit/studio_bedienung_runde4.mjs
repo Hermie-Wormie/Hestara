@@ -10,14 +10,14 @@
 import fs from 'node:fs';
 import assert from 'node:assert/strict';
 
-const read = (p) => fs.readFileSync(new URL('../../custom_components/casora/' + p, import.meta.url), 'utf8');
+const read = (p) => fs.readFileSync(new URL('../../custom_components/hestara/' + p, import.meta.url), 'utf8');
 const J = JSON.stringify;
 const clone = (x) => JSON.parse(J(x));
-const mehr = read('panel/casora-panel-b-mehr.js');
-const load = (src) => { const w = {}; new Function('window', src)(w); return w.__casoraStudioMehr; };
+const mehr = read('panel/hestara-panel-b-mehr.js');
+const load = (src) => { const w = {}; new Function('window', src)(w); return w.__hestaraStudioMehr; };
 const { changeLines, revertLine } = load(mehr);
 
-const tile = (name, entity, extra) => ({ type: 'custom:button-card', template: 'casora_light', name, entity, ...(extra || {}) });
+const tile = (name, entity, extra) => ({ type: 'custom:button-card', template: 'hestara_light', name, entity, ...(extra || {}) });
 const room = (path, name, tiles, variables) => ({ path, name, tiles: tiles || [], variables: variables || {} });
 const st = (rooms) => [{ rooms }, {}, {}, null, null];
 const base = st([
@@ -72,21 +72,21 @@ assert.ok(/String\(ev\.key \|\| ""\)\.length !== 1/.test(mehr) && /isContentEdit
 }
 
 // 4) Ausgeblendete Räume
-const b = read('panel/casora-panel-b.js');
+const b = read('panel/hestara-panel-b.js');
 assert.ok(b.includes('P._bHiddenRooms = function') && b.includes('hid.badges.length + hRooms.length'), 'Hinweis zählt ausgeblendete Räume');
 assert.ok(/id\.indexOf\("r:"\) === 0\) \{ if \(this\._mHideRoom\) this\._mHideRoom\(\+id\.slice\(2\), false\)/.test(b), 'Antippen blendet wieder ein');
 assert.ok(b.includes('rbtn.classList.toggle("bhidroom", hid)'), 'Raumknopf markiert');
-const panel = read('panel/casora-panel.js');
+const panel = read('panel/hestara-panel.js');
 assert.ok(panel.includes('(hid ? " hid" : "")') && panel.includes('.mini-tab.hid::before'), 'Vorschau-Leiste markiert');
-assert.ok(/if \(room && \(room\.variables \|\| \{\}\)\.casora_hidden\) room = null;/.test(panel), '„Fertig“: Startseite statt versteckter Raumseite');
+assert.ok(/if \(room && \(room\.variables \|\| \{\}\)\.hestara_hidden\) room = null;/.test(panel), '„Fertig“: Startseite statt versteckter Raumseite');
 
 // 5) Szene + Rückfrage
-const plus = read('panel/casora-panel-b-plus.js');
+const plus = read('panel/hestara-panel-b-plus.js');
 assert.ok(plus.includes('The color is saved with the dashboard') && !plus.includes('"Saved in Home Assistant."'), 'Szenen-Toast ehrlich');
 assert.ok(mehr.includes('action: { label: tr("Try it")') && !mehr.includes('Try it with “Show Popup”'), 'Toast mit „Ausprobieren“');
 
 // 6) Tablet-Leiste
-const ux = read('panel/casora-panel-b-ux.js');
+const ux = read('panel/hestara-panel-b-ux.js');
 // Vergleich 06.10. (#f7): nach der Lupe zeigt der Raumknopf den Namen (uxsr), die übrigen nur Symbole;
 // erst wenn vom Namen kaum etwas bliebe, nur Symbole.
 assert.ok(ux.includes('this.classList.add("uxsr")') && ux.includes('this.classList.add("btight", "uxs1", "uxs2")'), 'Stufen: Raumname, dann ohne Raumnamen');
@@ -110,11 +110,11 @@ console.log('studio_bedienung_runde4: ok');
 console.log('studio_bedienung_runde4: Kachel an/aus ok');
 
 // Nachtrag Gruppe E
-{ const set = read('panel/casora-panel-settings.js');
+{ const set = read('panel/hestara-panel-settings.js');
   assert.ok(/else if \(this\._csSheetPage && this\._flowMode\)[^\n]*\n(\s*\/\/[^\n]*\n)*\s*else this\._csBar\(\);/.test(set), 'E-T3: Leiste nach dem Speichern auch am Handy zurückgesetzt');
   assert.ok(panel.includes('hint: "For desktop and tablet – the phone layout has no clock."'), 'E-T3: Uhr-Hinweis am Schalter (Abschnittstext ist verdeckt)');
   assert.ok(/mshow:/.test(mehr) && /this\._mHideRoom\(\+id\.slice\(6\), false\)/.test(mehr), 'E-T6: Räume-Menü blendet mit einem Tipp ein');
-  const ver = read('panel/casora-panel-versions.js');
+  const ver = read('panel/hestara-panel-versions.js');
   assert.ok(ver.includes('if (this._bClose) this._bClose();') && ver.includes('t("Version restored")'), 'E-T9: Blatt zu, Bestätigung');
   for (const key of ['Version restored', 'For desktop and tablet – the phone layout has no clock.']) assert.ok(de[key], 'de.json: ' + key); }
 console.log('studio_bedienung_runde4: Nachtrag E ok');

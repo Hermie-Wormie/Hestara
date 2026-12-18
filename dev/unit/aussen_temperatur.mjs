@@ -7,8 +7,8 @@ import assert from 'node:assert/strict';
 globalThis.window = globalThis;
 globalThis.document = { querySelector: () => null };
 globalThis.addEventListener = () => {};
-new Function(fs.readFileSync(new URL('../../custom_components/casora/scripts/local/00-finder.js', import.meta.url), 'utf8'))();
-const D = window.casoraDevice;
+new Function(fs.readFileSync(new URL('../../custom_components/hestara/scripts/local/00-finder.js', import.meta.url), 'utf8'))();
+const D = window.hestaraDevice;
 
 const hass = (list) => {
   const h = { states: {}, entities: {}, devices: {}, areas: { g: { area_id: 'g', name: 'Garten' } } };

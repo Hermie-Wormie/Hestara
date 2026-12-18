@@ -2,16 +2,16 @@
 // (no migration, nothing lost); View only swallows every switching action of its tile (the icon opens the popup like a
 // tap on the tile) and, while its popup is open, taps on the popup's controls.
 //   node dev/unit/tippverhalten.mjs
-// @deckt: custom_components/casora/panel/casora-panel-b-mehr.js#tapModeOf,setTapMode custom_components/casora/scripts/casora-core.js#casoraTapMode,casoraViewOnly,viewOwner,viewGuard,fromCfg
+// @deckt: custom_components/hestara/panel/hestara-panel-b-mehr.js#tapModeOf,setTapMode custom_components/hestara/scripts/hestara-core.js#hestaraTapMode,hestaraViewOnly,viewOwner,viewGuard,fromCfg
 import fs from 'node:fs';
 import assert from 'node:assert/strict';
 
-const read = (p) => fs.readFileSync(new URL('../../custom_components/casora/' + p, import.meta.url), 'utf8');
+const read = (p) => fs.readFileSync(new URL('../../custom_components/hestara/' + p, import.meta.url), 'utf8');
 
 // ── Studio: mapping and the one writer ──────────────────────────────────────────────
 const win = {};
-new Function('window', read('panel/casora-panel-b-mehr.js'))(win);
-const M = win.__casoraStudioMehr;
+new Function('window', read('panel/hestara-panel-b-mehr.js'))(win);
+const M = win.__hestaraStudioMehr;
 assert.equal(M.tapModeOf(undefined), '', 'no variables: Normal');
 assert.equal(M.tapModeOf({ confirm_toggle: true }), 'ask', 'saved confirm_toggle: Ask first, as before');
 assert.equal(M.tapModeOf({ view_only: true }), 'view');
@@ -26,28 +26,28 @@ assert.deepEqual(t.variables, { hold_mode: 'menu' });
 t = { entity: 'switch.ofen', variables: { view_only: true } };
 M.setTapMode(t, '');
 assert.equal(t.variables, undefined, 'empty variables go');
-const mehr = read('panel/casora-panel-b-mehr.js');
+const mehr = read('panel/hestara-panel-b-mehr.js');
 assert.ok(/this\._combo\(tapModeOf\(V\), \["", "ask", "view"\]/.test(mehr), 'Studio offers the three as one choice');
 
-// ── casora-core ─────────────────────────────────────────────────────────────────────
-const core = read('scripts/casora-core.js');
-const i = core.indexOf('(function () {\n  if (window.__casoraAskFirst)');
+// ── hestara-core ─────────────────────────────────────────────────────────────────────
+const core = read('scripts/hestara-core.js');
+const i = core.indexOf('(function () {\n  if (window.__hestaraAskFirst)');
 const blk = core.slice(i, core.indexOf('})();\n', i) + 6);
 const states = { 'switch.ofen': { state: 'off', attributes: { friendly_name: 'Ofen' } }, 'switch.pumpe': { state: 'off', attributes: {} } };
 const listeners = {};
 const notices = [];
 const w = {
   addEventListener(type, fn, cap) { (listeners[type] = listeners[type] || []).push({ fn, cap }); },
-  casoraHaptic() {}, casoraNotice: (d) => notices.push(d.message), location: { pathname: '/x' },
+  hestaraHaptic() {}, hestaraNotice: (d) => notices.push(d.message), location: { pathname: '/x' },
 };
 const doc = { querySelector: () => ({ hass: { states } }), addEventListener() {}, removeEventListener() {} };
 class CE { constructor(type, init) { this.type = type; this.detail = init.detail; } }
 new Function('window', 'document', 'WeakSet', 'CustomEvent', 'setTimeout', blk)(w, doc, WeakSet, CE, () => {});
 
-assert.equal(w.casoraTapMode({ confirm_toggle: true }), 'ask');
-assert.equal(w.casoraTapMode({ view_only: true, confirm_toggle: true }), 'view');
-assert.equal(w.casoraTapMode(null), 'normal');
-const parts = w.__casoraAskFirstParts;
+assert.equal(w.hestaraTapMode({ confirm_toggle: true }), 'ask');
+assert.equal(w.hestaraTapMode({ view_only: true, confirm_toggle: true }), 'view');
+assert.equal(w.hestaraTapMode(null), 'normal');
+const parts = w.__hestaraAskFirstParts;
 const got = parts.fromCfg({ views: [{ cards: [
   { entity: 'switch.ofen', variables: { view_only: true } },
   { entity: 'switch.pumpe', variables: { confirm_toggle: true } },
@@ -92,25 +92,25 @@ const guard = listeners.click.find((l) => l.cap).fn;
 const el = (attrs = {}, cls = '', tag = 'div') => ({ nodeType: 1, tagName: tag, className: cls, classList: { contains: (c) => cls.split(' ').includes(c) },
   hasAttribute: (a) => a in attrs, getAttribute: (a) => attrs[a] ?? null });
 const pop = { hasAttribute: (a) => a === 'view-only' || a === 'open' };
-w.casoraPopup = { element: pop };
+w.hestaraPopup = { element: pop };
 const content = el({}, 'content');
 const click = (...inner) => {
   let blocked = false;
   guard({ type: 'click', composedPath: () => [...inner, content, pop], preventDefault() {}, stopImmediatePropagation() { blocked = true; } });
   return blocked;
 };
-assert.ok(click(el({ 'data-casora-svc': '{}' })), 'a service button: blocked');
-assert.ok(click(el({ role: 'switch' }), el({ 'data-casora-mi': 'switch.x' }, 'hui-row')), 'a switch inside an opening row: blocked');
+assert.ok(click(el({ 'data-hestara-svc': '{}' })), 'a service button: blocked');
+assert.ok(click(el({ role: 'switch' }), el({ 'data-hestara-mi': 'switch.x' }, 'hui-row')), 'a switch inside an opening row: blocked');
 assert.ok(click(el({}, 'hui-dl-knob')), 'anything else in the content (the dial): blocked');
-assert.ok(!click(el({}, 'hui-sub'), el({ 'data-casora-mi': 'sensor.x' }, 'hui-row')), 'a row that opens a device: allowed');
-assert.ok(!click(el({}, '', 'casora-chart')), 'reading a chart: allowed');
+assert.ok(!click(el({}, 'hui-sub'), el({ 'data-hestara-mi': 'sensor.x' }, 'hui-row')), 'a row that opens a device: allowed');
+assert.ok(!click(el({}, '', 'hestara-chart')), 'reading a chart: allowed');
 let blocked = false;
 guard({ type: 'click', composedPath: () => [el({}, 'header-close'), pop], preventDefault() {}, stopImmediatePropagation() { blocked = true; } });
 assert.ok(!blocked, '✕ closes');
 guard({ type: 'click', composedPath: () => [el({}, 'header-switch'), pop], preventDefault() {}, stopImmediatePropagation() { blocked = true; } });
 assert.ok(blocked, 'the head switch: blocked (and hidden)');
-w.casoraPopup = { element: { hasAttribute: (a) => a === 'open' } };
-assert.ok(!click(el({ 'data-casora-svc': '{}' })), 'a normal popup is untouched');
+w.hestaraPopup = { element: { hasAttribute: (a) => a === 'open' } };
+assert.ok(!click(el({ 'data-hestara-svc': '{}' })), 'a normal popup is untouched');
 
 // The popup knows from its tile.
 assert.ok(/this\.toggleAttribute\('view-only', on\)/.test(core) && /tr\('Nur ansehen'\)/.test(core), 'popup marks itself and says „Nur ansehen“');

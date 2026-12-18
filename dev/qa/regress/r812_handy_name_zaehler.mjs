@@ -1,16 +1,16 @@
 // @zustand: arbeit
 // @parallel: ui
-// @deckt: custom_components/casora/scripts/casora-core.js#casoraStateFit dashboards/casora/button_card_templates.json#casora_entity,casora_trash
+// @deckt: custom_components/hestara/scripts/hestara-core.js#hestaraStateFit dashboards/hestara/button_card_templates.json#hestara_entity,hestara_trash
 // V12 (owner, 14.11.2026), two things on the narrow phone tile (393, WebKit):
 // 1. Waste tile with several bins on one day: the short form „In 2 d · Organic +1“ was cut as one text, the ellipsis
 //    ate the counter („Organi…“). Expected: the counter is its own pill that stays whole; only the bin name is cut.
 // 2. Long tile names were cut 10px before the tile's edge (the inner padding), "Geschirrspüler" lost three letters
 //    for 2px. Expected: the name runs to 4px before the edge, without touching the symbol or the state line.
 // Nothing is saved: tiles are built in the browser next to the test house's own ones.
-import { open, usePage, casoraDashboard, dashboard, check, need, finish } from './lib.mjs';
+import { open, usePage, hestaraDashboard, dashboard, check, need, finish } from './lib.mjs';
 
-const dash = await casoraDashboard();
-await need('Casora-Dashboard mit Handy-Gegenstück', dash && dash.phone);
+const dash = await hestaraDashboard();
+await need('Hestara-Dashboard mit Handy-Gegenstück', dash && dash.phone);
 const { page } = await open({ width: 393, height: 852, mobile: true, safari: true, dark: true });
 usePage(page);
 await dashboard(page, dash.phone.url + '/' + (dash.phone.config.views[0].path || '0'), 3);
@@ -20,7 +20,7 @@ const clone = (pick, patch, tag) => page.evaluate(async ({ pick, patch, tag }) =
   const ha = document.querySelector('home-assistant');
   const ok = (b) => { const r = b.getBoundingClientRect(); return r.width > 120 && r.width < 250 && r.height > 40 && b.shadowRoot && b.shadowRoot.querySelector('#img-cell'); };
   const all = window.__pierce('button-card').filter(ok);
-  const src = pick === 'trash' ? all.find((b) => [].concat((b._config || {}).template || []).includes('casora_trash'))
+  const src = pick === 'trash' ? all.find((b) => [].concat((b._config || {}).template || []).includes('hestara_trash'))
     : all.find((b) => b.shadowRoot.querySelector('#name') && b.shadowRoot.querySelector('#state')
       && !/trash|scene/.test([].concat((b._config || {}).template || []).join()));
   if (!src) return null;
@@ -34,7 +34,7 @@ const clone = (pick, patch, tag) => page.evaluate(async ({ pick, patch, tag }) =
 
 // 1. Waste: the finder reports two bins in two days with a long first name.
 await page.evaluate(() => {
-  const D = window.casoraDevice, orig = D.waste;
+  const D = window.hestaraDevice, orig = D.waste;
   D.waste = function () {
     const W = orig.apply(this, arguments);
     if (!W) return W;
@@ -48,7 +48,7 @@ for (let i = 0; i < 20 && !(w && w.shown); i++) {
   await page.waitForTimeout(250);
   w = await page.evaluate(() => {
     const b = window.__pierce('button-card[data-qa="qa-trash"]')[0];
-    const sf = b && b.shadowRoot.querySelector('casora-statefit');
+    const sf = b && b.shadowRoot.querySelector('hestara-statefit');
     const s = sf && sf.querySelector('.sf-s');
     if (!s) return { found: !!b, sf: !!sf };
     const r = (n) => { const q = n.getBoundingClientRect(); return { l: q.left, r: q.right, w: q.width }; };

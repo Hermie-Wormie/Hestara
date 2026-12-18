@@ -1,29 +1,29 @@
 // @zustand: arbeit
-// @deckt: custom_components/casora/scripts/local/25-coffee.js dev/casora_mock/coffee.py
+// @deckt: custom_components/hestara/scripts/local/25-coffee.js dev/hestara_mock/coffee.py
 // Kaffeevollautomat am erfundenen „Testbarista“ (Home-Connect-artig) und „Morgenbohne“ (De'Longhi-BT-artig,
-// dev/casora_mock/coffee.py):
+// dev/hestara_mock/coffee.py):
 //   1. Kachel: „Bereit“ bzw. „Entkalken in …“ steht nur im Popup; Morgenbohne erkannt ohne Integration (Schlüssel
 //      device_status/make_beverage wie delonghi_primadonna).
 //   2. Popup: Titel „Kaffee“, Getränke-Raster, Cappuccino vorgewählt, „Cappuccino starten“ direkt unter dem Raster,
 //      Stärke/Menge/Temperatur, Pflege („In 10 Tassen“), Statistik (Getränke gesamt).
 //   3. „Espresso“ antippen + starten bei offenem Popup → Ring erscheint (fehlte beim ersten Öffnen) samt „Abbrechen“;
 //      Kachel „Espresso · N %“. „Abbrechen“ wirkt sofort (einstufig) und zeigt kurz „Abgebrochen“.
-//   4. Warnung (casora_mock.kaffee_warnung wasser) → Kachel „Wasser leer“, Kopf „Wasser nachfüllen“, Abschnitt „Hinweise“
+//   4. Warnung (hestara_mock.kaffee_warnung wasser) → Kachel „Wasser leer“, Kopf „Wasser nachfüllen“, Abschnitt „Hinweise“
 //      mit Anleitung.
 //   5. Morgenbohne: Cappuccino starten (Auswahl startet sofort) → Popup nennt „Cappuccino“ statt „Läuft“, Ring aus „Gibt aus“.
 // Die Kachel entsteht nur im Browser (nicht gespeichert); Dienste wirken nur auf die Testgeräte.
-import { open, casoraDashboard, dashboard, check, need, finish, stable, atFinish, BASE } from './lib.mjs';
+import { open, hestaraDashboard, dashboard, check, need, finish, stable, atFinish, BASE } from './lib.mjs';
 import { tokens } from '../ws.mjs';
 
 const HC = 'sensor.testbarista_operation_state', DL = 'sensor.morgenbohne_device_status';
 const tok = await tokens();
-const svc = (s, data) => fetch(BASE + '/api/services/casora_mock/' + s,
+const svc = (s, data) => fetch(BASE + '/api/services/hestara_mock/' + s,
   { method: 'POST', headers: { Authorization: 'Bearer ' + tok.access_token, 'Content-Type': 'application/json' }, body: JSON.stringify(data || {}) });
 atFinish(async () => { await svc('kaffee_warnung', { art: 'aus' }); });
 
-const dash = await casoraDashboard();
-await need('ein Casora-Dashboard', dash);
-const { page } = await open({ width: 1440, height: 1000, theme: 'Casora' });
+const dash = await hestaraDashboard();
+await need('ein Hestara-Dashboard', dash);
+const { page } = await open({ width: 1440, height: 1000, theme: 'Hestara' });
 await dashboard(page, dash.url, 3);
 await need('Testbarista im Testhaus (Mock)', await page.evaluate((id) => !!document.querySelector('home-assistant').hass.states[id], HC));
 await svc('kaffee_warnung', { art: 'aus' });
@@ -35,7 +35,7 @@ await page.evaluate(async ([a, b]) => {
   const ha = document.querySelector('home-assistant');
   const h = await window.loadCardHelpers();
   [[a, 'qa-r281a', 300], [b, 'qa-r281b', 520]].forEach(([id, cls, top]) => {
-    const el = h.createCardElement({ type: 'custom:button-card', template: 'casora_coffee', entity: id, name: 'Kaffee' });
+    const el = h.createCardElement({ type: 'custom:button-card', template: 'hestara_coffee', entity: id, name: 'Kaffee' });
     el.classList.add(cls);
     el.hass = ha.hass;
     el.style.cssText = 'position:fixed;left:400px;top:' + top + 'px;width:290px;height:200px;z-index:99990;';
@@ -50,7 +50,7 @@ const tile = (cls) => stable(page, (c) => {
   return st ? String((full || st).textContent || '').replace(/\s+/g, ' ').trim() : null;
 }, cls, { max: 10000, quiet: 800 });
 const popText = () => stable(page, () => {
-  const pop = window.__pierce('casora-popup').find((p) => p.hasAttribute('open'));
+  const pop = window.__pierce('hestara-popup').find((p) => p.hasAttribute('open'));
   if (!pop) return null;
   const parts = [];
   const walk = (n) => n.childNodes.forEach((c) => {
@@ -64,9 +64,9 @@ const popText = () => stable(page, () => {
     ring: window.__pierce('svg circle[stroke-dasharray]', pop.shadowRoot).length };
 }, null, { max: 12000, quiet: 1200 });
 const center = (cls) => page.evaluate((c) => { const r = document.querySelector('home-assistant').shadowRoot.querySelector('.' + c).getBoundingClientRect(); return { x: r.x + r.width / 2, y: r.y + r.height / 2 }; }, cls);
-const closePop = async () => { await page.evaluate(() => window.__pierce('casora-popup').forEach((p) => p.hasAttribute('open') && p.close())); await page.waitForTimeout(600); };
-const tapMi = (prefix) => page.evaluate((p) => { const pop = window.__pierce('casora-popup').find((x) => x.hasAttribute('open'));
-  const el = pop && window.__pierce('[data-casora-mi^="' + p + '"]', pop.shadowRoot)[0]; if (el) el.click(); return !!el; }, prefix);
+const closePop = async () => { await page.evaluate(() => window.__pierce('hestara-popup').forEach((p) => p.hasAttribute('open') && p.close())); await page.waitForTimeout(600); };
+const tapMi = (prefix) => page.evaluate((p) => { const pop = window.__pierce('hestara-popup').find((x) => x.hasAttribute('open'));
+  const el = pop && window.__pierce('[data-hestara-mi^="' + p + '"]', pop.shadowRoot)[0]; if (el) el.click(); return !!el; }, prefix);
 
 await check('Kachel Testbarista: „Bereit“', (await tile('qa-r281a')) === 'Bereit', await tile('qa-r281a'));
 await check('Kachel Morgenbohne (De\'Longhi-artig, nur Schlüssel): „Bereit“', (await tile('qa-r281b')) === 'Bereit', await tile('qa-r281b'));

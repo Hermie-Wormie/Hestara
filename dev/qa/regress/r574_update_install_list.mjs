@@ -1,16 +1,16 @@
 // @zustand: arbeit
 // @parallel: ui
-// @deckt: custom_components/casora/scripts/local/08-weich-kompakt.js custom_components/casora/scripts/local/03-popups.js#_casoraUpdX custom_components/casora/scripts/local/17-update-detail.js
+// @deckt: custom_components/hestara/scripts/local/08-weich-kompakt.js custom_components/hestara/scripts/local/03-popups.js#_hestaraUpdX custom_components/hestara/scripts/local/17-update-detail.js
 // Owner (05.11.2026, prod, phone): in the Updates popup the install button of a device firmware update (own
 // integration, device_class firmware, supported_features 5 = INSTALL|PROGRESS) did nothing – no state change, no
 // error – while HA's own update dialog installed it. Taps the row's install button (and its confirm) and "Alle", on
 // the phone (393, touch; Chromium and WebKit) and the desktop, and checks that update.install reaches Home Assistant
 // for exactly the right entity. The service call is caught in the browser: nothing is installed.
 // Not reproduced in the test house (05.11.2026: every path sent a correct call_service); this guards those paths.
-import { open, casoraDashboard, dashboard, fakeStates, check, need, finish, usePage, stable } from './lib.mjs';
+import { open, hestaraDashboard, dashboard, fakeStates, check, need, finish, usePage, stable } from './lib.mjs';
 
-const dash = await casoraDashboard();
-await need('ein Casora-Dashboard', dash);
+const dash = await hestaraDashboard();
+await need('ein Hestara-Dashboard', dash);
 const A = 'update.qa_r574_router_firmware', B = 'update.qa_r574_second_firmware';
 const fw = (name) => ({ state: 'on', attributes: { friendly_name: name, title: null, device_class: 'firmware', installed_version: '5.1.34',
   latest_version: '5.1.35', in_progress: false, update_percentage: null, release_summary: null, release_url: null, skipped_version: null,
@@ -22,7 +22,7 @@ const RUNS = [
   ['Desktop', { width: 1440, height: 900 }],
 ];
 for (const [label, size] of RUNS) {
-  const { page } = await open({ ...size, dark: false, theme: 'Casora' });
+  const { page } = await open({ ...size, dark: false, theme: 'Hestara' });
   usePage(page);
   await dashboard(page, dash.url);
   const others = await page.evaluate(() => { const S = document.querySelector('home-assistant').hass.states;
@@ -47,7 +47,7 @@ for (const [label, size] of RUNS) {
   const hit = await page.evaluate(async (ent) => {
     const ha = document.querySelector('home-assistant');
     const el = document.createElement('button-card');
-    el.setConfig({ type: 'custom:button-card', template: ['casora_updates'], entity: ent });
+    el.setConfig({ type: 'custom:button-card', template: ['hestara_updates'], entity: ent });
     el.hass = ha.hass;
     el.style.cssText = 'position:fixed;left:-9999px;top:0;width:1px;height:1px;opacity:0;pointer-events:none;';
     document.body.appendChild(el);
@@ -55,7 +55,7 @@ for (const [label, size] of RUNS) {
     return await new Promise((res) => {
       el.addEventListener('hass-action', (ev) => {
         const act = ev.detail && ev.detail.config && ev.detail.config.tap_action;
-        if (act && act.casora_popup && window.casoraPopup) { ev.stopPropagation(); window.casoraPopup.open(act.casora_popup); res(true); } else res(false);
+        if (act && act.hestara_popup && window.hestaraPopup) { ev.stopPropagation(); window.hestaraPopup.open(act.hestara_popup); res(true); } else res(false);
       }, { capture: true, once: true });
       try { el._handleAction({ detail: { action: 'tap' } }, { isIcon: false }); } catch (e) { res(false); }
       setTimeout(() => res(false), 1500);
@@ -65,9 +65,9 @@ for (const [label, size] of RUNS) {
   const tap = async (pt) => { if (size.mobile) await page.touchscreen.tap(pt.x, pt.y); else await page.mouse.click(pt.x, pt.y); };
   // The install button on the row of A (the round download button on the phone, „Aktualisieren“ on the desktop).
   const btn = await stable(page, (id) => {
-    const s = window.casoraPopup && window.casoraPopup.surface; if (!s) return null;
-    const row = window.__pierce('.hui-row', s).find((r) => r.getAttribute('data-casora-mi') === id && r.getBoundingClientRect().width);
-    const a = row && row.querySelector('[data-casora-arm]');
+    const s = window.hestaraPopup && window.hestaraPopup.surface; if (!s) return null;
+    const row = window.__pierce('.hui-row', s).find((r) => r.getAttribute('data-hestara-mi') === id && r.getBoundingClientRect().width);
+    const a = row && row.querySelector('[data-hestara-arm]');
     if (!a) return null;
     a.scrollIntoView({ block: 'center' });
     const r = a.getBoundingClientRect();
@@ -79,8 +79,8 @@ for (const [label, size] of RUNS) {
   await tap(btn);
   await page.waitForTimeout(600);
   const cf = await page.evaluate((id) => {
-    const s = window.casoraPopup && window.casoraPopup.surface; if (!s) return null;
-    const row = window.__pierce('.hui-row', s).find((r) => r.getAttribute('data-casora-mi') === id && r.getBoundingClientRect().width);
+    const s = window.hestaraPopup && window.hestaraPopup.surface; if (!s) return null;
+    const row = window.__pierce('.hui-row', s).find((r) => r.getAttribute('data-hestara-mi') === id && r.getBoundingClientRect().width);
     const c = row && row.querySelector(':scope > .hui-cf');
     if (!c || !row.classList.contains('armed')) return { armed: !!(row && row.classList.contains('armed')) };
     const r = c.getBoundingClientRect();
@@ -99,9 +99,9 @@ for (const [label, size] of RUNS) {
   // „Alle aktualisieren“ (main action of the dial) with its question.
   await page.evaluate(() => { window.__qaCalls.length = 0; });
   const all = await stable(page, () => {
-    const s = window.casoraPopup && window.casoraPopup.surface; if (!s) return null;
-    const m = window.__pierce('[data-casora-svc]', s).find((e) => { const r = e.getBoundingClientRect();
-      return r.width && /"service":"install"/.test(e.getAttribute('data-casora-svc')) && Array.isArray(JSON.parse(e.getAttribute('data-casora-svc')).target.entity_id); });
+    const s = window.hestaraPopup && window.hestaraPopup.surface; if (!s) return null;
+    const m = window.__pierce('[data-hestara-svc]', s).find((e) => { const r = e.getBoundingClientRect();
+      return r.width && /"service":"install"/.test(e.getAttribute('data-hestara-svc')) && Array.isArray(JSON.parse(e.getAttribute('data-hestara-svc')).target.entity_id); });
     if (!m) return null;
     const r = m.getBoundingClientRect();
     return { x: Math.round(r.x + r.width / 2), y: Math.round(r.y + r.height / 2) };

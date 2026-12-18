@@ -1,34 +1,34 @@
 // @zustand: arbeit
 // @parallel: ui
-// @deckt: custom_components/casora/scripts/casora-core.js#dial,mediaConsole, custom_components/casora/scripts/local/32-media-badge.js#B.stage
+// @deckt: custom_components/hestara/scripts/hestara-core.js#dial,mediaConsole, custom_components/hestara/scripts/local/32-media-badge.js#B.stage
 // Owner 05.11.2026 (iPhone screenshot, media popup v3 of a PlayStation, off): the stage showed a vinyl record with a blue
 // note inside the volume wheel and „Lautstärke 0 %“. A game console is no record player. Expected (phone 393, desktop
-// 1440, casora_media): a console (found by its integration, else its name) shows its game's picture as the whole disc
+// 1440, hestara_media): a console (found by its integration, else its name) shows its game's picture as the whole disc
 // when there is one, else a quiet disc with the console's symbol; off or without a volume of its own, no volume line.
 // Since 13.12.2026 a console opened in a game with a picture shows the cinema stage (checked here too, without volume).
 // A music player keeps its record and „Lautstärke … %“. The test house's console and speaker are found by name/class
 // (no ids here); states are faked in the browser only.
 //   R571_SHOTS=<dir> R571_TAG=<name>: picture of the console's popup on the phone.
-import { open, casoraDashboards, dashboard, check, need, finish, usePage, fakeStates } from './lib.mjs';
+import { open, hestaraDashboards, dashboard, check, need, finish, usePage, fakeStates } from './lib.mjs';
 
-const all = await casoraDashboards();
+const all = await hestaraDashboards();
 const desk = all.find((d) => !d.mobile && d.url === 'qa-arbeit') || all.find((d) => !d.mobile);
-await need('ein Casora-Dashboard', desk, all.map((d) => d.url));
+await need('ein Hestara-Dashboard', desk, all.map((d) => d.url));
 
 const openMedia = (page, mp) => page.evaluate(async (mp) => {
   const ha = document.querySelector('home-assistant');
-  if (window.__r571el) { try { window.casoraPopup.close(); } catch (e) { /* closed */ } window.__r571el.remove(); await new Promise((r) => setTimeout(r, 600)); }
+  if (window.__r571el) { try { window.hestaraPopup.close(); } catch (e) { /* closed */ } window.__r571el.remove(); await new Promise((r) => setTimeout(r, 600)); }
   const old = window.__pierce('button-card').find((b) => { const q = b.getBoundingClientRect(); return q.width > 120 && q.height > 60 && q.top > 60; });
   const el = document.createElement('button-card');
-  el.setConfig({ type: 'custom:button-card', template: 'casora_media', entity: mp });
+  el.setConfig({ type: 'custom:button-card', template: 'hestara_media', entity: mp });
   el.hass = ha.hass; old.parentNode.insertBefore(el, old);
   await new Promise((r) => setTimeout(r, 700));
-  el.addEventListener('hass-action', (ev) => { const act = ev.detail.config.tap_action; ev.stopPropagation(); window.casoraPopup.open(act.casora_popup); }, { capture: true, once: true });
+  el.addEventListener('hass-action', (ev) => { const act = ev.detail.config.tap_action; ev.stopPropagation(); window.hestaraPopup.open(act.hestara_popup); }, { capture: true, once: true });
   el._handleAction({ detail: { action: 'tap' } }, { isIcon: false });
   window.__r571el = el;
   for (let i = 0; i < 20; i++) {
     await new Promise((r) => setTimeout(r, 300));
-    const s = window.casoraPopup && window.casoraPopup.surface;
+    const s = window.hestaraPopup && window.hestaraPopup.surface;
     const c = s && window.__pierce('.hui-dl-cover', s).find((n) => n.getBoundingClientRect().width > 0);
     if (c) {
       await new Promise((r) => setTimeout(r, 600));
@@ -40,7 +40,7 @@ const openMedia = (page, mp) => page.evaluate(async (mp) => {
 }, mp);
 
 for (const [w, h, dev] of [[393, 852, 'phone'], [1440, 900, 'desktop']]) {
-  const { page } = await open({ width: w, height: h, theme: 'Casora', mobile: w < 500 });
+  const { page } = await open({ width: w, height: h, theme: 'Hestara', mobile: w < 500 });
   usePage(page);
   await dashboard(page, desk.url);
   const ids = await page.evaluate(() => {
@@ -59,7 +59,7 @@ for (const [w, h, dev] of [[393, 852, 'phone'], [1440, 900, 'desktop']]) {
   const pic = await page.evaluate(() => { const c = document.createElement('canvas'); c.width = c.height = 48; const x = c.getContext('2d'); x.fillStyle = '#2a6'; x.fillRect(0, 0, 48, 48); return c.toDataURL('image/png'); });
   await fakeStates(page, { [ids.console]: { state: 'playing', attributes: { supported_features: 0, entity_picture: pic, media_title: 'Spiel' } } }, { sticky: true });
   const game = await openMedia(page, ids.console);
-  const cine = await page.evaluate(() => { const p = window.casoraPopup.element, one = (q) => window.__pierce(q, p.surface).find((n) => n.getBoundingClientRect().width > 0);
+  const cine = await page.evaluate(() => { const p = window.hestaraPopup.element, one = (q) => window.__pierce(q, p.surface).find((n) => n.getBoundingClientRect().width > 0);
     const t = one('.hm-t'), c = p._cinema.getBoundingClientRect(); return { on: p.hasAttribute('cinema'), img: p._cinema.querySelector('.fg').naturalWidth, title: t ? t.textContent.trim() : null, gap: t ? Math.round(t.getBoundingClientRect().top - c.bottom) : null, vol: !!one('.hm-vol'), keys: !!one('.hm-b') }; });
   await check(dev + ': console in a game → its picture as the cinema stage, no wheel, title below, no volume or keys it does not have', !game && cine.on && cine.img > 0 && cine.title === 'Spiel' && cine.gap >= -4 && cine.gap < 30 && !cine.vol && !cine.keys, { game, cine });
   // 3. A music player keeps its record and the volume line.

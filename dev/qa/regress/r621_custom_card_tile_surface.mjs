@@ -1,15 +1,15 @@
 // @zustand: arbeit
 // @parallel: ui
-// Issue #247: a card pasted through "Custom card (YAML)" is hosted by a casora_custom tile, yet it sat on the room
-// photo without any surface while the Casora tiles next to it had theirs. casora_custom switched off its own
+// Issue #247: a card pasted through "Custom card (YAML)" is hosted by a hestara_custom tile, yet it sat on the room
+// photo without any surface while the Hestara tiles next to it had theirs. hestara_custom switched off its own
 // background and the inner card's at the same time, so nothing drew one. Expected: the host draws the same surface,
-// radius and shadow as a regular Casora tile beside it, and the inner card stays transparent (no second surface).
-import { open, casoraDashboards, dashboard, check, need, finish, usePage } from './lib.mjs';
+// radius and shadow as a regular Hestara tile beside it, and the inner card stays transparent (no second surface).
+import { open, hestaraDashboards, dashboard, check, need, finish, usePage } from './lib.mjs';
 
-const all = await casoraDashboards();
+const all = await hestaraDashboards();
 const desk = all.find((d) => !d.mobile && d.url === 'qa-arbeit') || all.find((d) => !d.mobile);
-await need('a Casora dashboard', desk, all.map((d) => d.url));
-const { page } = await open({ width: 1440, height: 900, theme: 'Casora' });
+await need('a Hestara dashboard', desk, all.map((d) => d.url));
+const { page } = await open({ width: 1440, height: 900, theme: 'Hestara' });
 usePage(page);
 await dashboard(page, desk.url);
 await page.waitForTimeout(1500);
@@ -17,16 +17,16 @@ const r = await page.evaluate(async () => {
   const ha = document.querySelector('home-assistant');
   const ent = Object.keys(ha.hass.states).find((k) => k.startsWith('light.'))
     || Object.keys(ha.hass.states).find((k) => k.startsWith('sensor.'));
-  const isEntityTile = (b) => [].concat((b._config || {}).template || []).some((t) => /^casora_(light|entity|switch|sensor)/.test(t));
+  const isEntityTile = (b) => [].concat((b._config || {}).template || []).some((t) => /^hestara_(light|entity|switch|sensor)/.test(t));
   const ref = window.__pierce('button-card').find((b) => { const x = b.getBoundingClientRect();
     return isEntityTile(b) && x.width > 120 && x.width < 420 && x.height > 60 && x.top > 100; });
   if (!ref) return { noRef: true };
   const mk = (cfg) => { const b = document.createElement('button-card');
     b.setConfig(Object.assign({ type: 'custom:button-card', name: 'QA r621' }, cfg)); b.hass = ha.hass;
     ref.parentNode.insertBefore(b, ref); return b; };
-  const host = mk({ template: 'casora_custom', custom_fields: { card: { type: 'tile', entity: ent } } });
+  const host = mk({ template: 'hestara_custom', custom_fields: { card: { type: 'tile', entity: ent } } });
   // The neighbour may be active (raised shadow); the host has no entity and rests, like an idle entity tile.
-  const idle = mk({ template: 'casora_entity' });
+  const idle = mk({ template: 'hestara_entity' });
   for (let i = 0; i < 3; i++) { await new Promise((res) => setTimeout(res, 400)); host.hass = idle.hass = Object.assign({}, ha.hass); }
   await new Promise((res) => setTimeout(res, 800));
   const surface = (b) => { const c = b.shadowRoot && b.shadowRoot.querySelector('ha-card'); const s = c && getComputedStyle(c);
@@ -40,13 +40,13 @@ const r = await page.evaluate(async () => {
   host.remove(); idle.remove();
   return out;
 });
-await need('a regular Casora tile to compare with', !r.noRef, r);
+await need('a regular Hestara tile to compare with', !r.noRef, r);
 const clear = (c) => !c || c === 'transparent' || /rgba\([^)]*,\s*0\)$/.test(c);
 await check('host tile draws a surface', !clear(r.host && r.host.bg), r);
-await check('host surface equals the neighbouring Casora tile', r.host && r.ref && r.host.bg === r.ref.bg, r);
+await check('host surface equals the neighbouring Hestara tile', r.host && r.ref && r.host.bg === r.ref.bg, r);
 await check('host radius equals the neighbouring tile', r.host && r.ref && r.host.radius === r.ref.radius,
   [r.host && r.host.radius, r.ref && r.ref.radius]);
-await check('host shadow equals an idle Casora tile', r.host && r.idle && r.host.shadow !== 'none' && r.host.shadow === r.idle.shadow,
+await check('host shadow equals an idle Hestara tile', r.host && r.idle && r.host.shadow !== 'none' && r.host.shadow === r.idle.shadow,
   [r.host && r.host.shadow, r.idle && r.idle.shadow]);
 await check('inner tile card rendered', !!r.inner, r);
 await check('inner card stays transparent (no second surface)', clear(r.inner), r);

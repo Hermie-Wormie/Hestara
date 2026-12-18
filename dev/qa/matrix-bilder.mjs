@@ -1,8 +1,8 @@
 #!/usr/bin/env node
 // Prüfmatrix abbilden (Feinschliff 1.3, Phase 0): zu jeder Zeile aus matrix.json (dev/qa/matrix-inventar.mjs)
-// ein Bild im Theme „Casora“ und die Maschinen-Messungen dazu (messung.jsonl).
+// ein Bild im Theme „Hestara“ und die Maschinen-Messungen dazu (messung.jsonl).
 //
-//   CASORA_URL=http://localhost:<port> node dev/qa/matrix-bilder.mjs --matrix <ordner> --haus arbeit|demo
+//   HESTARA_URL=http://localhost:<port> node dev/qa/matrix-bilder.mjs --matrix <ordner> --haus arbeit|demo
 //       [--gruppe popups,kacheln,handy,studio,umzug] [--geraete desktop,tablet,handy] [--nur <regex auf zeile_id>]
 //       [--dash <url>] [--handy-dash <url>] [--neu]   (--neu: schon abgebildete Zeilen nicht überspringen)
 //       [--nochmal <regex>]  nicht abbildbare Zeilen, deren Grund passt, erneut versuchen
@@ -31,7 +31,7 @@ import { MEASURE_GEO } from './popup-geo.mjs';
 const argv = process.argv;
 const arg = (k, d) => { const i = argv.indexOf('--' + k); return i > 0 ? argv[i + 1] : d; };
 const flag = (k) => argv.includes('--' + k);
-process.env.CASORA_THEME = 'Casora';
+process.env.HESTARA_THEME = 'Hestara';
 await tokens();
 const H = await import('../e2e/harness.mjs');
 
@@ -57,7 +57,7 @@ const M_AUSR = grab('ausrichtung.mjs', 'const MEASURE = ');
 const c = await ws();
 const list = await c.cmd({ type: 'lovelace/dashboards/list' });
 const cfgOf = async (u) => { try { return await c.cmd({ type: 'lovelace/config', url_path: u }); } catch (e) { return null; } };
-const isCas = (cfg) => cfg && /casora_room|casora_mobile/.test(JSON.stringify(cfg.views || []));
+const isCas = (cfg) => cfg && /hestara_room|hestara_mobile/.test(JSON.stringify(cfg.views || []));
 let DESK = arg('dash'), PHONE = arg('handy-dash');
 const cfgs = {};
 for (const d of list.filter((x) => x.mode === 'storage' && !/^(dashboard-hemma|qa-matrix)/.test(x.url_path))) cfgs[d.url_path] = await cfgOf(d.url_path);
@@ -92,43 +92,43 @@ async function vorbereiten() {
   const first = (re, pred = () => true) => Object.keys(states).find((id) => re.test(id) && pred(states[id]));
   const dc = (d) => (s) => s.attributes && s.attributes.device_class === d;
   const GUESS = {
-    casora_alarm: () => first(/^alarm_control_panel\./), casora_fan: () => first(/^fan\./), casora_humidifier: () => first(/^humidifier\./),
-    casora_switch: () => first(/^switch\./), casora_motion: () => first(/^binary_sensor\./, dc('motion')) || first(/^binary_sensor\..*(motion|bewegung)/),
-    casora_presence: () => first(/^person\./), casora_badge_presence: () => first(/^person\./), casora_badge_presence_group: () => first(/^person\./),
-    casora_calendar: () => first(/^calendar\./), casora_battery: () => first(/^sensor\./, dc('battery')), casora_pulse: () => first(/^sensor\./, dc('battery')),
-    casora_updates: () => first(/^update\./), casora_scenes: () => first(/^scene\./), casora_badge_scene: () => first(/^scene\./),
-    casora_game: () => first(/^media_player\./), casora_badge_media_player: () => first(/^media_player\./), casora_badge_activity: () => first(/^media_player\./),
-    casora_badge_media_group: () => first(/^media_player\./), casora_doorbell: () => first(/^camera\./), casora_cameras: () => first(/^camera\./),
-    casora_custom: () => first(/^sensor\./, dc('temperature')), casora_entity_actions: () => first(/^light\./), casora_badge_cover: () => first(/^cover\./),
-    casora_badge_energy: () => first(/^sensor\./, dc('power')), casora_badge_energy_group: () => first(/^sensor\./, dc('power')),
-    casora_badge_temp: () => first(/^sensor\./, dc('temperature')), casora_badge_humidity: () => first(/^sensor\./, dc('humidity')),
-    casora_badge_air_quality: () => first(/^sensor\./, (s) => /pm25|co2|carbon_dioxide|aqi/.test((s.attributes || {}).device_class || '')),
-    casora_badge_light: () => first(/^light\./), casora_badge_light_group: () => first(/^light\./), casora_badge_lock_group: () => first(/^lock\./),
-    casora_badge_security: () => first(/^lock\./), casora_badge_contact_group: () => first(/^binary_sensor\./, dc('door')) || first(/^binary_sensor\./, dc('window')),
-    casora_appliance: () => first(/^sensor\..*(wasch|spuel|washer|dish)/), casora_energy: () => first(/^sensor\./, dc('power')),
-    casora_plant: () => first(/^(plant|sensor)\..*(pflanze|plant)/), casora_weather_warning: () => first(/^sensor\..*(warn)/) || first(/^weather\./),
-    casora_trash: () => first(/^(sensor|calendar)\..*(abfall|muell|waste|trash)/), casora_vent: () => first(/^sensor\..*(lueft|vent)/),
-    casora_solar_tip: () => first(/^sensor\./, dc('power')), casora_now_playing: () => first(/^media_player\./),
-    casora_football: () => first(/^sensor\./, (s) => 'team_abbr' in (s.attributes || {}) || 'opponent_name' in (s.attributes || {})),
-    casora_aquarium_light: () => first(/^light\..*(becken|aquar|fluval|chihiros|helialux|tank)/),
+    hestara_alarm: () => first(/^alarm_control_panel\./), hestara_fan: () => first(/^fan\./), hestara_humidifier: () => first(/^humidifier\./),
+    hestara_switch: () => first(/^switch\./), hestara_motion: () => first(/^binary_sensor\./, dc('motion')) || first(/^binary_sensor\..*(motion|bewegung)/),
+    hestara_presence: () => first(/^person\./), hestara_badge_presence: () => first(/^person\./), hestara_badge_presence_group: () => first(/^person\./),
+    hestara_calendar: () => first(/^calendar\./), hestara_battery: () => first(/^sensor\./, dc('battery')), hestara_pulse: () => first(/^sensor\./, dc('battery')),
+    hestara_updates: () => first(/^update\./), hestara_scenes: () => first(/^scene\./), hestara_badge_scene: () => first(/^scene\./),
+    hestara_game: () => first(/^media_player\./), hestara_badge_media_player: () => first(/^media_player\./), hestara_badge_activity: () => first(/^media_player\./),
+    hestara_badge_media_group: () => first(/^media_player\./), hestara_doorbell: () => first(/^camera\./), hestara_cameras: () => first(/^camera\./),
+    hestara_custom: () => first(/^sensor\./, dc('temperature')), hestara_entity_actions: () => first(/^light\./), hestara_badge_cover: () => first(/^cover\./),
+    hestara_badge_energy: () => first(/^sensor\./, dc('power')), hestara_badge_energy_group: () => first(/^sensor\./, dc('power')),
+    hestara_badge_temp: () => first(/^sensor\./, dc('temperature')), hestara_badge_humidity: () => first(/^sensor\./, dc('humidity')),
+    hestara_badge_air_quality: () => first(/^sensor\./, (s) => /pm25|co2|carbon_dioxide|aqi/.test((s.attributes || {}).device_class || '')),
+    hestara_badge_light: () => first(/^light\./), hestara_badge_light_group: () => first(/^light\./), hestara_badge_lock_group: () => first(/^lock\./),
+    hestara_badge_security: () => first(/^lock\./), hestara_badge_contact_group: () => first(/^binary_sensor\./, dc('door')) || first(/^binary_sensor\./, dc('window')),
+    hestara_appliance: () => first(/^sensor\..*(wasch|spuel|washer|dish)/), hestara_energy: () => first(/^sensor\./, dc('power')),
+    hestara_plant: () => first(/^(plant|sensor)\..*(pflanze|plant)/), hestara_weather_warning: () => first(/^sensor\..*(warn)/) || first(/^weather\./),
+    hestara_trash: () => first(/^(sensor|calendar)\..*(abfall|muell|waste|trash)/), hestara_vent: () => first(/^sensor\..*(lueft|vent)/),
+    hestara_solar_tip: () => first(/^sensor\./, dc('power')), hestara_now_playing: () => first(/^media_player\./),
+    hestara_football: () => first(/^sensor\./, (s) => 'team_abbr' in (s.attributes || {}) || 'opponent_name' in (s.attributes || {})),
+    hestara_aquarium_light: () => first(/^light\..*(becken|aquar|fluval|chihiros|helialux|tank)/),
   };
   // Hilfskarten mit sinnvollen Daten (nicht leer): Variablen, die das Studio sonst setzt.
   const EXTRA = {
-    casora_custom: (e) => ({ custom_fields: { card: { type: 'tile', entity: e } } }),
-    casora_presence: (e) => ({ variables: { person_entity: e, person_name: ((states[e] || {}).attributes || {}).friendly_name || 'Person' } }),
-    casora_aquarium_light: (e) => ({ variables: { tank_name: ((states[e] || {}).attributes || {}).friendly_name || 'Becken' } }),
+    hestara_custom: (e) => ({ custom_fields: { card: { type: 'tile', entity: e } } }),
+    hestara_presence: (e) => ({ variables: { person_entity: e, person_name: ((states[e] || {}).attributes || {}).friendly_name || 'Person' } }),
+    hestara_aquarium_light: (e) => ({ variables: { tank_name: ((states[e] || {}).attributes || {}).friendly_name || 'Becken' } }),
   };
   const cards = []; const report = [];
   for (const t of missing) {
-    if (/^casora_mobile_|^casora_(notifications|settings|assist)_button$|^casora_room$/.test(t)) { report.push(t + ': nur im Handy-/Kopfbereich, kein Beispiel nötig'); continue; }
+    if (/^hestara_mobile_|^hestara_(notifications|settings|assist)_button$|^hestara_room$/.test(t)) { report.push(t + ': nur im Handy-/Kopfbereich, kein Beispiel nötig'); continue; }
     if (examples[t]) { cards.push(JSON.parse(JSON.stringify(examples[t]))); report.push(t + ': Beispiel aus Dashboard übernommen'); continue; }
     const e = GUESS[t] ? GUESS[t]() : null;
-    // Ohne festen Namen: Entitäts- bzw. Vorlagen-Standardname (casora_default_name) wie im echten Dashboard.
+    // Ohne festen Namen: Entitäts- bzw. Vorlagen-Standardname (hestara_default_name) wie im echten Dashboard.
     if (e || ohneEnt(t)) { cards.push({ type: 'custom:button-card', template: t, ...(e ? { entity: e } : {}), ...(EXTRA[t] && e ? EXTRA[t](e) : {}) }); report.push(t + ': erzeugt' + (e ? ' mit ' + e.split('.')[0] + '.…' : ' ohne Entität')); }
     else report.push(t + ': KEINE passende Entität – nicht abbildbar');
   }
   const base = cfgs[DESK];
-  const room = base.views.find((v, i) => i > 0 && (v.cards || []).some((x) => x.template === 'casora_room')) || base.views[0];
+  const room = base.views.find((v, i) => i > 0 && (v.cards || []).some((x) => x.template === 'hestara_room')) || base.views[0];
   const view = JSON.parse(JSON.stringify(room));
   view.path = 'matrix'; view.title = 'matrix';
   // Zwei Raumkarten mit den Badges, die nur aus Variablen der Raumkarte entstehen (Personen, Medien, Aktivität,
@@ -140,11 +140,11 @@ async function vorbereiten() {
   const rv2 = { presence_entity_1: persons[0], show_people: true, show_people_inline: true, media_player_1: players[0], show_media: true, show_now_playing: true,
     show_scenes: true, scene_entities: scenes.slice(0, 4), show_security: true, show_security_inline: true, security_locks: locks.slice(0, 2), security_cameras: cams.slice(0, 2) };
   const clean = (o) => Object.fromEntries(Object.entries(o).filter(([, v]) => v !== undefined));
-  const rc = (view.cards || []).filter((x) => x.template === 'casora_room');
+  const rc = (view.cards || []).filter((x) => x.template === 'hestara_room');
   view.cards = rc.length ? [{ ...rc[0], name: 'Matrix', variables: { ...(rc[0].variables || {}), ...clean(rv1) } },
     { ...JSON.parse(JSON.stringify(rc[0])), name: 'Matrix 2', variables: { ...(rc[0].variables || {}), ...clean(rv2) } }] : [];
   report.push(`Raumkarten: Personen ${persons.length}, Player ${players.length}, Szenen ${scenes.length}, Schlösser ${locks.length}, Kameras ${cams.length}`);
-  view.cards.push({ type: 'custom:casora-smart-row', cards });
+  view.cards.push({ type: 'custom:hestara-smart-row', cards });
   const cfg = { ...JSON.parse(JSON.stringify(base)), views: [view] };
   if (!list.some((d) => d.url_path === 'qa-matrix')) await c.cmd({ type: 'lovelace/dashboards/create', url_path: 'qa-matrix', title: 'qa-matrix', mode: 'storage', show_in_sidebar: false, require_admin: false });
   await c.cmd({ type: 'lovelace/config/save', url_path: 'qa-matrix', config: cfg });
@@ -152,7 +152,7 @@ async function vorbereiten() {
   console.log(`qa-matrix (${HAUS}): ${cards.length} Karten für ${missing.length} fehlende Vorlagen`);
   console.log(report.map((r) => '  ' + r).join('\n'));
 }
-function ohneEnt(t) { return /^casora_(scene_row|recipe|football|solar_tip|time|weather|now_playing\w*|menu_icon|cameras|updates|battery|pulse)$/.test(t); }
+function ohneEnt(t) { return /^hestara_(scene_row|recipe|football|solar_tip|time|weather|now_playing\w*|menu_icon|cameras|updates|battery|pulse)$/.test(t); }
 
 // Ort je Vorlage: Desktop-Ansicht, Handy (Startseite) – Matrix-Dashboard als Ersatz.
 const MATRIX_DASH = list.some((d) => d.url_path === 'qa-matrix') ? 'qa-matrix' : null;
@@ -208,7 +208,7 @@ async function goView(pg, url) {
   }
   try {
     await H.ready(pg, url, "() => window.__pierce('button-card').length >= 2", 60000);
-    await pg.waitForFunction(() => !!window._casoraLocalLoaded, null, { timeout: 20000 }).catch(() => {});
+    await pg.waitForFunction(() => !!window._hestaraLocalLoaded, null, { timeout: 20000 }).catch(() => {});
     await sleep(pg, 1800);
     pg.__at = url; return true;
   } catch (e) { pg.__at = null; return false; }
@@ -216,7 +216,7 @@ async function goView(pg, url) {
 const FIND = (tpl) => { const all = window.__pierce('button-card');
   for (let i = 0; i < all.length; i++) { const b = all[i]; const t = [].concat((b._config || {}).template || []); const r = b.getBoundingClientRect();
     // Sichtbar heißt: echte Größe (nicht mitten in der Aufklapp-Animation) und nicht ausgeblendet/durchsichtig.
-    if (t[t.length - 1] === tpl || (t.includes(tpl) && !t.some((x) => /^casora_/.test(x) && x !== tpl && x !== 'casora_entity' && x !== 'casora_default' && !/^casora_popup_/.test(x))))
+    if (t[t.length - 1] === tpl || (t.includes(tpl) && !t.some((x) => /^hestara_/.test(x) && x !== tpl && x !== 'hestara_entity' && x !== 'hestara_default' && !/^hestara_popup_/.test(x))))
       if (r.width > 12 && r.height > 12 && (!b.checkVisibility || b.checkVisibility({ checkOpacity: true, checkVisibilityCSS: true }))) return i; }
   return -1; };
 async function locate(pg, row, tpl) {
@@ -232,9 +232,9 @@ async function locate(pg, row, tpl) {
   // Steht die Vorlage in keiner echten Ansicht (nur im Matrix-Dashboard), gleich dort suchen – außer Badges,
   // die die Raumkarte selbst zeichnet (dort ist das echte Badge der bessere Ort).
   // Badges zeichnet die Raumkarte selbst (stehen nicht in der Konfiguration): im Matrix-Dashboard immer mitsuchen.
-  if (MATRIX_DASH && (matrixTpl.has(tpl) || /^casora_badge_/.test(tpl))) {
+  if (MATRIX_DASH && (matrixTpl.has(tpl) || /^hestara_badge_/.test(tpl))) {
     const inReal = (row.geraet === 'handy' ? phoneViews : deskViews).some((v) => v.tpl.has(tpl));
-    if (!inReal && !/^casora_badge_/.test(tpl)) cands.unshift('/qa-matrix/matrix'); else cands.push('/qa-matrix/matrix');
+    if (!inReal && !/^hestara_badge_/.test(tpl)) cands.unshift('/qa-matrix/matrix'); else cands.push('/qa-matrix/matrix');
   }
   // Merken je Browser: wo die Vorlage zuletzt stand bzw. dass sie fehlt (Zeilen derselben Fläche folgen aufeinander).
   pg.__loc = pg.__loc || {};
@@ -260,9 +260,9 @@ async function locate(pg, row, tpl) {
       if (i < 0) await setRoom(pg, 'all');
     }
     // Unter-Badges erscheinen erst nach Antippen ihres Sammel-Badges (wie popup-raender.mjs).
-    if (i < 0 && /^casora_badge_(?!.*_group$)/.test(tpl)) {
+    if (i < 0 && /^hestara_badge_(?!.*_group$)/.test(tpl)) {
       const groups = await pg.evaluate(() => window.__pierce('button-card').map((b, i) => ({ i, t: [].concat((b._config || {}).template || []), w: b.getBoundingClientRect().width }))
-        .filter((x) => x.w > 0 && x.t.some((t) => /^casora_badge_\w+_group$/.test(t))).map((x) => x.i)).catch(() => []);
+        .filter((x) => x.w > 0 && x.t.some((t) => /^hestara_badge_\w+_group$/.test(t))).map((x) => x.i)).catch(() => []);
       for (const gi of groups) {
         const b = await box(pg, gi); if (!b) continue;
         await sleep(pg, 250);
@@ -279,9 +279,9 @@ async function locate(pg, row, tpl) {
   if (!loadFail) pg.__loc[tpl] = null;
   return loadFail ? { broken: true } : null;
 }
-// Handy-Raumfilter (window._casoraFilter, je Gerät) setzen und warten, bis die Karten neu stehen.
+// Handy-Raumfilter (window._hestaraFilter, je Gerät) setzen und warten, bis die Karten neu stehen.
 async function setRoom(pg, k) {
-  const ok = await pg.evaluate((k) => { if (!window._casoraFilter) return false; if (window._casoraFilter.get() === k) return 'gleich'; window._casoraFilter.set(k); return true; }, k).catch(() => false);
+  const ok = await pg.evaluate((k) => { if (!window._hestaraFilter) return false; if (window._hestaraFilter.get() === k) return 'gleich'; window._hestaraFilter.set(k); return true; }, k).catch(() => false);
   pg.__room = k === 'all' ? null : k;
   if (ok === true) { await sleep(pg, 1600); await settle(pg, () => window.__pierce('button-card').filter((b) => b.getBoundingClientRect().width > 4).length + ':' + document.scrollingElement.scrollHeight, 3000); }
 }
@@ -290,11 +290,11 @@ const box = (pg, i) => pg.evaluate((i) => { const b = window.__pierce('button-ca
 const clipOf = (r, v, pad = 14) => { const x = Math.max(0, r.x - pad), y = Math.max(0, r.y - pad);
   return { x, y, width: Math.max(4, Math.min(v.width, r.x + r.w + pad) - x), height: Math.max(4, Math.min(v.height, r.y + r.h + pad) - y) }; };
 async function popupOpen(pg) {
-  return pg.evaluate(() => !!(window.casoraPopup && window.casoraPopup.surface) || window.__pierce('ha-dialog, ha-adaptive-dialog, ha-md-dialog, ha-wa-dialog, ha-more-info-dialog, ha-voice-command-dialog').some((d) => { const r = d.getBoundingClientRect(); return r.width > 80 && r.height > 80; })).catch(() => false);
+  return pg.evaluate(() => !!(window.hestaraPopup && window.hestaraPopup.surface) || window.__pierce('ha-dialog, ha-adaptive-dialog, ha-md-dialog, ha-wa-dialog, ha-more-info-dialog, ha-voice-command-dialog').some((d) => { const r = d.getBoundingClientRect(); return r.width > 80 && r.height > 80; })).catch(() => false);
 }
 async function closeAll(pg) {
   for (let i = 0; i < 3 && await popupOpen(pg); i++) {
-    await pg.evaluate(() => { if (window.casoraPopup) window.casoraPopup.close(); }).catch(() => {});
+    await pg.evaluate(() => { if (window.hestaraPopup) window.hestaraPopup.close(); }).catch(() => {});
     await pg.keyboard.press('Escape').catch(() => {}); await sleep(pg, 450);
   }
 }
@@ -305,7 +305,7 @@ async function settle(pg, fn, ms = 6000, quiet = 700) {
     if (k !== last) { last = k; since = Date.now(); } else if (Date.now() - since > quiet) break;
   }
 }
-const POPSIG = () => { const s = window.casoraPopup && window.casoraPopup.surface; const c = s && s.querySelector('.content');
+const POPSIG = () => { const s = window.hestaraPopup && window.hestaraPopup.surface; const c = s && s.querySelector('.content');
   return c ? c.scrollHeight + ':' + c.scrollWidth + ':' + Math.round(s.getBoundingClientRect().height) : String(document.querySelectorAll('*').length); };
 // Zustände nur im Browser unterschieben (wie dev/qa/regress/lib.mjs fakeStates, sticky).
 async function fake(pg, patch) {
@@ -347,7 +347,7 @@ async function resetZustand(pg, z) {
 }
 // Allgemeine Messung auf einer Fläche: Textüberlauf + kleine Trefferflächen; root = Element oder Liste von Elementen.
 const M_GENERAL = ({ touch, sel }) => {
-  const roots = sel === 'panel' ? [window.__panel()] : sel === 'popup' ? [window.casoraPopup && window.casoraPopup.surface].filter(Boolean)
+  const roots = sel === 'panel' ? [window.__panel()] : sel === 'popup' ? [window.hestaraPopup && window.hestaraPopup.surface].filter(Boolean)
     : sel === 'card' ? [window.__qaCard] : window.__pierce(sel);
   const out = { ueberlauf: [], treffer: [] };
   const vis = (e, r) => r.width > 1 && r.height > 1 && (!e.checkVisibility || e.checkVisibility({ checkOpacity: true, checkVisibilityCSS: true }));
@@ -373,7 +373,7 @@ async function measure(pg, row, kind) {
   const m = {};
   if (kind === 'popup') m.popup = await pg.evaluate(`(${M_POPUP})(${JSON.stringify({ phone: row.geraet === 'handy' })})`).catch((e) => ({ error: String(e).slice(0, 200) }));
   // ausrichtung: im Studio das Panel, sonst Fläche als Wurzel (Popup-Fläche bzw. Kachel).
-  const swap = kind === 'studio' ? '' : kind === 'popup' ? 'const __s = window.casoraPopup && window.casoraPopup.surface; window.__panel = () => (__s ? { shadowRoot: __s.shadowRoot || __s } : null);'
+  const swap = kind === 'studio' ? '' : kind === 'popup' ? 'const __s = window.hestaraPopup && window.hestaraPopup.surface; window.__panel = () => (__s ? { shadowRoot: __s.shadowRoot || __s } : null);'
     : 'window.__panel = () => (window.__qaCard ? { shadowRoot: window.__qaCard.shadowRoot || window.__qaCard } : null);';
   if (kind !== 'seite') {
     m.ausrichtung = await pg.evaluate(`(() => { const __p = window.__panel; ${swap} try { const r = (${M_AUSR})(); return r.err ? r : { n: r.finds.length, finds: r.finds.slice(0, 20).map((f) => ({ kind: f.kind, msg: f.msg, label: f.label, path: f.path.slice(-120) })) }; } finally { window.__panel = __p; } })()`).catch((e) => ({ err: String(e).slice(0, 200) }));
@@ -400,7 +400,7 @@ const PJS = (pg, src, a) => pg.evaluate(([src, a]) => new Function('p', 'arg', s
 async function ptap(pg, sel, re) {
   const pt = await pg.evaluate(([sel, src]) => {
     const p = window.__panel(); const out = [];
-    (function walk(r) { r.querySelectorAll(sel).forEach((e) => out.push(e)); r.querySelectorAll('*').forEach((e) => { if (e.shadowRoot && /^CASORA-/.test(e.tagName)) walk(e.shadowRoot); }); })(p.shadowRoot);
+    (function walk(r) { r.querySelectorAll(sel).forEach((e) => out.push(e)); r.querySelectorAll('*').forEach((e) => { if (e.shadowRoot && /^HESTARA-/.test(e.tagName)) walk(e.shadowRoot); }); })(p.shadowRoot);
     const rx = src ? new RegExp(src, 'i') : null;
     const e = out.find((x) => { const r = x.getBoundingClientRect(); if (!r.width || !r.height) return false;
       return !rx || rx.test((x.textContent || '') + ' ' + (x.title || '') + ' ' + (x.getAttribute('aria-label') || '')); });
@@ -451,7 +451,7 @@ async function studioSettle(pg) {
 async function studioOpen(pg) {
   if (pg.__studio) return true;
   try {
-    await H.ready(pg, '/casora-studio', () => { const p = window.__panel && window.__panel(); return !!(p && p._hass && (p._state || p._flowMode)); });
+    await H.ready(pg, '/hestara-studio', () => { const p = window.__panel && window.__panel(); return !!(p && p._hass && (p._state || p._flowMode)); });
     await PJS(pg, 'p._setDash(arg); p._remember(arg); return p._load();', DESK);
     await pg.waitForFunction(() => { const p = window.__panel(); return p._state && p._state.compact && p._state.compact.rooms; }, null, { timeout: 30000 });
     await sleep(pg, 3000); pg.__studio = true; pg.__at = null; return true;
@@ -507,7 +507,7 @@ async function overlayRow(pg, row, f, V) {
   const navTap = async (n) => { const pt = await pg.evaluate((n) => { const b = window.__pierce('.hmn-btn').filter((x) => x.getBoundingClientRect().width > 0).sort((x, y) => x.getBoundingClientRect().left - y.getBoundingClientRect().left)[n];
     if (!b) return null; const r = b.getBoundingClientRect(); return { x: r.x + r.width / 2, y: r.y + r.height / 2 }; }, n).catch(() => null);
     if (!pt) return false; await pg.touchscreen.tap(pt.x, pt.y); await sleep(pg, 1300); return true; };
-  // Box eines Elements samt seinem Shadow-Inhalt (casora-nav-bar: Host nur 16 px hoch, die Leiste liegt fest positioniert im Shadow-DOM).
+  // Box eines Elements samt seinem Shadow-Inhalt (hestara-nav-bar: Host nur 16 px hoch, die Leiste liegt fest positioniert im Shadow-DOM).
   const elBox = (sel) => pg.evaluate((sel) => { const e = window.__pierce(sel).find((x) => x.getBoundingClientRect().width > 0); if (!e) return null; window.__qaCard = e;
     let r = e.getBoundingClientRect(); let x0 = r.left, y0 = r.top, x1 = r.right, y1 = r.bottom;
     // Fest positionierte Leiste im Shadow-DOM (Handy-Leiste): deren Box statt der Host-Box.
@@ -520,9 +520,9 @@ async function overlayRow(pg, row, f, V) {
   let clip = null, kind = 'seite';
   switch (f.aktion) {
     case 'navbar': {
-      const sel = row.geraet === 'handy' ? 'casora-mobile-nav' : 'casora-nav-bar';
+      const sel = row.geraet === 'handy' ? 'hestara-mobile-nav' : 'hestara-nav-bar';
       const b = await elBox(sel); if (!b) return { status: 'nicht_abbildbar', grund: sel + ' fehlt' };
-      if (row.zustand === 'hover') { const pt = await pg.evaluate(() => { const n = window.__pierce('casora-nav-bar')[0]; const r = [...n.shadowRoot.querySelectorAll('button.route:not(.active)')][1]; if (!r) return null; const q = r.getBoundingClientRect(); return { x: q.x + q.width / 2, y: q.y + q.height / 2 }; });
+      if (row.zustand === 'hover') { const pt = await pg.evaluate(() => { const n = window.__pierce('hestara-nav-bar')[0]; const r = [...n.shadowRoot.querySelectorAll('button.route:not(.active)')][1]; if (!r) return null; const q = r.getBoundingClientRect(); return { x: q.x + q.width / 2, y: q.y + q.height / 2 }; });
         if (pt) { await pg.mouse.move(pt.x, pt.y); await sleep(pg, 400); } }
       if (row.zustand === 'gedrueckt') { const pt = await pg.evaluate(() => { const r = window.__pierce('.hmn-btn').filter((x) => x.getBoundingClientRect().width > 0).sort((x, y) => x.getBoundingClientRect().left - y.getBoundingClientRect().left)[1]; if (!r) return null; const q = r.getBoundingClientRect(); return { x: q.x + q.width / 2, y: q.y + q.height / 2 }; });
         if (pt) { await pg.mouse.move(pt.x, pt.y); await pg.mouse.down(); await sleep(pg, 220); pg.__up = true; } }
@@ -530,45 +530,45 @@ async function overlayRow(pg, row, f, V) {
     }
     case 'raeume': case 'szenen': {
       if (f.aktion === 'szenen' && row.geraet !== 'handy') {
-        const pt = await pg.evaluate(() => { const n = window.__pierce('casora-nav-bar')[0]; const b = n && [...n.shadowRoot.querySelectorAll('button, [role=button]')].find((x) => /Szenen|Scenes/.test(x.textContent) && x.getBoundingClientRect().width > 0);
+        const pt = await pg.evaluate(() => { const n = window.__pierce('hestara-nav-bar')[0]; const b = n && [...n.shadowRoot.querySelectorAll('button, [role=button]')].find((x) => /Szenen|Scenes/.test(x.textContent) && x.getBoundingClientRect().width > 0);
           if (!b) return null; const r = b.getBoundingClientRect(); return { x: r.x + r.width / 2, y: r.y + r.height / 2 }; }).catch(() => null);
         if (!pt) return { status: 'nicht_abbildbar', grund: 'Raumleiste ohne Szenen-Knopf' };
         if (touch) await pg.touchscreen.tap(pt.x, pt.y); else await pg.mouse.click(pt.x, pt.y);
         await sleep(pg, 1200); kind = 'seite'; break;
       }
       if (row.geraet === 'handy') { if (!(await navTap(f.aktion === 'raeume' ? 1 : 2))) return { status: 'nicht_abbildbar', grund: 'Handy-Leiste: Taste fehlt' }; }
-      else { const pt = await pg.evaluate(() => { const n = window.__pierce('casora-nav-bar')[0]; const b = n && n.shadowRoot.querySelector('.more-r'); if (!b) return null; const r = b.getBoundingClientRect(); return r.width ? { x: r.x + r.width / 2, y: r.y + r.height / 2 } : null; });
+      else { const pt = await pg.evaluate(() => { const n = window.__pierce('hestara-nav-bar')[0]; const b = n && n.shadowRoot.querySelector('.more-r'); if (!b) return null; const r = b.getBoundingClientRect(); return r.width ? { x: r.x + r.width / 2, y: r.y + r.height / 2 } : null; });
         if (!pt) return { status: 'nicht_abbildbar', grund: 'Raumleiste ohne Mehr-Knopf (alle Räume passen)' };
         await pg.mouse.click(pt.x, pt.y); await sleep(pg, 1200); }
       if (row.zustand === 'lange_namen') return { status: 'nicht_abbildbar', grund: 'Raumnamen kommen aus der Dashboard-Konfiguration, nicht aus Zuständen – nur im Stresshaus (lange Namen) abbildbar' };
       kind = 'seite'; break;
     }
-    case 'glocke': if (!(await clickTpl(pg, 'casora_notifications_button', touch))) return { status: 'nicht_abbildbar', grund: 'Glocke fehlt' }; kind = 'seite'; break;
-    case 'mehr': if (!(await clickTpl(pg, 'casora_settings_button', touch))) return { status: 'nicht_abbildbar', grund: '⋯-Knopf fehlt' }; kind = 'seite'; break;
-    case 'assist': if (!(await clickTpl(pg, 'casora_assist_button', touch))) return { status: 'nicht_abbildbar', grund: 'Assist-Knopf fehlt' }; await sleep(pg, 800); kind = (await popupOpen(pg)) ? 'popup' : 'seite'; break;
+    case 'glocke': if (!(await clickTpl(pg, 'hestara_notifications_button', touch))) return { status: 'nicht_abbildbar', grund: 'Glocke fehlt' }; kind = 'seite'; break;
+    case 'mehr': if (!(await clickTpl(pg, 'hestara_settings_button', touch))) return { status: 'nicht_abbildbar', grund: '⋯-Knopf fehlt' }; kind = 'seite'; break;
+    case 'assist': if (!(await clickTpl(pg, 'hestara_assist_button', touch))) return { status: 'nicht_abbildbar', grund: 'Assist-Knopf fehlt' }; await sleep(pg, 800); kind = (await popupOpen(pg)) ? 'popup' : 'seite'; break;
     case 'welle': {
       const mp = await pg.evaluate(() => Object.keys(document.querySelector('home-assistant').hass.states).filter((x) => /^media_player\./.test(x)).slice(0, 1));
       if (!mp.length) return { status: 'nicht_abbildbar', grund: 'kein media_player im Haus' };
       await fake(pg, { [mp[0]]: { state: 'playing', attributes: { media_title: 'Testtitel', media_artist: 'Testkünstler' } } }); pg.__dirty = true;
       let pt = null;
-      for (let t0 = Date.now(); !pt && Date.now() - t0 < 10000; await sleep(pg, 400)) pt = await pg.evaluate(() => { const h = window.__pierce('button-card[data-casora-welle]').find((x) => x.getBoundingClientRect().width > 0 && x.getBoundingClientRect().top < 140);
+      for (let t0 = Date.now(); !pt && Date.now() - t0 < 10000; await sleep(pg, 400)) pt = await pg.evaluate(() => { const h = window.__pierce('button-card[data-hestara-welle]').find((x) => x.getBoundingClientRect().width > 0 && x.getBoundingClientRect().top < 140);
         if (!h) return null; const r = h.getBoundingClientRect(); return { x: r.x + r.width / 2, y: r.y + r.height / 2 }; }).catch(() => null);
-      if (!pt) return { status: 'nicht_abbildbar', grund: 'Welle erscheint nicht (kein casora_now_playing mit Welle auf der Startseite)' };
+      if (!pt) return { status: 'nicht_abbildbar', grund: 'Welle erscheint nicht (kein hestara_now_playing mit Welle auf der Startseite)' };
       await pg.mouse.click(pt.x, pt.y); await sleep(pg, 1300);
-      if (!(await pg.evaluate(() => window.__pierce('.casora-welle-menu').some((m) => m.getBoundingClientRect().width > 0)).catch(() => false))) return { status: 'nicht_abbildbar', grund: 'Welle-Menü öffnet nicht' };
+      if (!(await pg.evaluate(() => window.__pierce('.hestara-welle-menu').some((m) => m.getBoundingClientRect().width > 0)).catch(() => false))) return { status: 'nicht_abbildbar', grund: 'Welle-Menü öffnet nicht' };
       pg.__dirty = true; kind = 'seite'; break;
     }
     case 'rueckfrage': {
-      const r = await pg.evaluate(() => { const ids = Object.keys(document.querySelector('home-assistant').hass.states).filter((x) => /^light\./.test(x)); if (!ids.length || !window.casoraConfirmSpec) return false;
-        window.__casoraConfirmIds = [ids[0]]; window.__qaConf = window.casoraConfirmSpec({ domain: 'light', service: 'toggle', target: { entity_id: ids[0] } }); return true; });
-      if (!r) return { status: 'nicht_abbildbar', grund: 'casoraConfirmSpec/Licht fehlt' };
+      const r = await pg.evaluate(() => { const ids = Object.keys(document.querySelector('home-assistant').hass.states).filter((x) => /^light\./.test(x)); if (!ids.length || !window.hestaraConfirmSpec) return false;
+        window.__hestaraConfirmIds = [ids[0]]; window.__qaConf = window.hestaraConfirmSpec({ domain: 'light', service: 'toggle', target: { entity_id: ids[0] } }); return true; });
+      if (!r) return { status: 'nicht_abbildbar', grund: 'hestaraConfirmSpec/Licht fehlt' };
       await sleep(pg, 1200); pg.__dirty = true; kind = (await popupOpen(pg)) ? 'popup' : 'seite'; break;
     }
     case 'raumseite': {
       if (row.geraet === 'handy') {
         const k = await pg.evaluate(() => { const n = window.__pierce('*').find((e) => e._rooms && typeof e._set === 'function' && e._bar); return n ? (n._rooms.map((r) => r.key).filter((k) => /^room_/.test(k) && k !== 'room_scenes')[0] || null) : null; }).catch(() => null);
         if (!k) return { status: 'nicht_abbildbar', grund: 'kein Raum am Handy' };
-        await pg.evaluate((k) => window._casoraFilter && window._casoraFilter.set(k), k); await sleep(pg, 3000); pg.__dirty = true;
+        await pg.evaluate((k) => window._hestaraFilter && window._hestaraFilter.set(k), k); await sleep(pg, 3000); pg.__dirty = true;
       } else if (!(await goView(pg, '/' + DESK + '/' + (deskViews[1] || deskViews[0]).path))) return { status: 'fehler', grund: 'Raum-Ansicht lädt nicht' };
       if (row.zustand === 'lange_namen') return { status: 'nicht_abbildbar', grund: 'Raumname aus der Konfiguration – nur im Stresshaus' };
       kind = 'seite'; break;
@@ -623,9 +623,9 @@ async function tplRow(pg, row, f, V) {
     if (!opened) return { status: 'nicht_abbildbar', grund: 'Antippen/Halten öffnet kein Popup (schaltet, klappt Unter-Badges auf oder Gerät fehlt)' };
     // Länger ruhig abwarten: Popups mit nachgeladenem Inhalt („kein Gerät“, Verlauf) wachsen nach dem ersten Bild.
     await settle(pg, POPSIG, 9000, 1600); await sleep(pg, 400);
-    const r = await pg.evaluate(() => { const s = window.casoraPopup && window.casoraPopup.surface; let e = s;
+    const r = await pg.evaluate(() => { const s = window.hestaraPopup && window.hestaraPopup.surface; let e = s;
       if (!e) e = window.__pierce('ha-dialog, ha-adaptive-dialog, ha-md-dialog, ha-wa-dialog, ha-more-info-dialog').find((d) => d.getBoundingClientRect().width > 80);
-      if (!e) return null; const q = e.getBoundingClientRect(); return { x: q.x, y: q.y, w: q.width, h: q.height, kind: s ? 'casora' : e.tagName.toLowerCase() }; });
+      if (!e) return null; const q = e.getBoundingClientRect(); return { x: q.x, y: q.y, w: q.width, h: q.height, kind: s ? 'hestara' : e.tagName.toLowerCase() }; });
     return { status: 'ok', kind: 'popup', clip: row.geraet === 'handy' || !r ? null : clipOf(r, V, 28), popupArt: r && r.kind };
   }
   if (row.zustand === 'hover') { await pg.mouse.move(b.x + b.w / 2, b.y + b.h / 2); await sleep(pg, 450); }
@@ -648,16 +648,16 @@ for (const k of keys) {
   const openB = async () => {
     if (o) await o.browser.close().catch(() => {});
     o = await H.open({ ...V, dark: schema === 'dunkel', locale: SPRACHE === 'de' ? 'de-DE' : 'en-US', studio: 'b', args: ['--hide-scrollbars'] });
-    await o.context.addInitScript((l) => { window.CASORA_QA_NO_WELLE_AUTO = true; localStorage.setItem('selectedLanguage', JSON.stringify(l)); }, SPRACHE);
+    await o.context.addInitScript((l) => { window.HESTARA_QA_NO_WELLE_AUTO = true; localStorage.setItem('selectedLanguage', JSON.stringify(l)); }, SPRACHE);
     // Nur abbilden, nichts schalten: Dienstaufrufe (call_service) und Speichern im Browser abfangen und mit
     // „ok“ beantworten – das Test-HA bleibt für alle Zeilen im selben Zustand.
     await o.context.addInitScript(() => {
       const WS = window.WebSocket;
       window.WebSocket = class extends WS {
         send(d) {
-          // Ausnahme: reine UI-Helfer (input_select.casora_expanded_row u. Ä.: Sammel-Badges aufklappen) wie in alles.mjs.
-          if (typeof d === 'string' && /"type":"(call_service|lovelace\/config\/save|frontend\/set_user_data|casora\/settings\/(set|save))"/.test(d)
-            && !/"domain":"input_(select|boolean|number|text)"[^}]*"casora_|"entity_id":"input_(select|boolean|number|text)\.casora_/.test(d)) {
+          // Ausnahme: reine UI-Helfer (input_select.hestara_expanded_row u. Ä.: Sammel-Badges aufklappen) wie in alles.mjs.
+          if (typeof d === 'string' && /"type":"(call_service|lovelace\/config\/save|frontend\/set_user_data|hestara\/settings\/(set|save))"/.test(d)
+            && !/"domain":"input_(select|boolean|number|text)"[^}]*"hestara_|"entity_id":"input_(select|boolean|number|text)\.hestara_/.test(d)) {
             try { const m = JSON.parse(d); setTimeout(() => this.dispatchEvent(new MessageEvent('message', { data: JSON.stringify({ id: m.id, type: 'result', success: true, result: { context: { id: 'qa' } } }) })), 0); return; } catch (e) { /* normal */ }
           }
           return super.send(d);

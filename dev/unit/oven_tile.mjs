@@ -1,17 +1,17 @@
-// Oven tile „Backofen“ (casora_oven, owner 04.11.2026) without HA. Before, an oven reached a tile only as
+// Oven tile „Backofen“ (hestara_oven, owner 04.11.2026) without HA. Before, an oven reached a tile only as
 // „Geschirrspüler“ or „Gerät mit Ablauf“ (with the dishwasher's symbol); the Studio offered no oven.
-//  1. casoraOvenFind (00-finder.js) finds the test house's ovens – Home Connect in HA core and Home Connect Local – and
+//  1. hestaraOvenFind (00-finder.js) finds the test house's ovens – Home Connect in HA core and Home Connect Local – and
 //     nothing else (no dishwasher, coffee machine, fridge); an oven reporting only its programme counts too.
 //  2. Tile words: off „Aus“, ready „Bereit“, heating „Heizt auf 180 °C“, at temperature „178 °C“, paused, done,
 //     unavailable; never the time left or the finish time (rule 23.09.2026 for every appliance: those are in the
 //     popup and the hold menu, owner 04.11.2026); highlight level and colour.
-//  3. The oven popup (_casoraOven in 02-devices.js) takes its fields from the same table.
-//  4. Template casora_oven: oven symbol, casora_entity + casora_popup_oven, tap opens the oven popup, hold per the
-//     global hold setting, the tile's text from casoraOvenFind (the Studio preview has it).
+//  3. The oven popup (_hestaraOven in 02-devices.js) takes its fields from the same table.
+//  4. Template hestara_oven: oven symbol, hestara_entity + hestara_popup_oven, tap opens the oven popup, hold per the
+//     global hold setting, the tile's text from hestaraOvenFind (the Studio preview has it).
 //  5. Studio: tile type „Oven“; adding it suggests the ovens as sure matches; the assistant suggests them as ovens,
 //     never as dishwashers; „Backofen“ finds the type.
-// Devices and names invented (dev/casora_mock/oven.py).   node dev/unit/oven_tile.mjs
-// @deckt: custom_components/casora/scripts/local/00-finder.js#casoraOvenFind custom_components/casora/scripts/local/02-devices.js#_casoraOven
+// Devices and names invented (dev/hestara_mock/oven.py).   node dev/unit/oven_tile.mjs
+// @deckt: custom_components/hestara/scripts/local/00-finder.js#hestaraOvenFind custom_components/hestara/scripts/local/02-devices.js#_hestaraOven
 import fs from 'node:fs';
 import assert from 'node:assert/strict';
 import { testhaus, loadPanel } from './lib/testhaus.mjs';
@@ -20,9 +20,9 @@ globalThis.window = globalThis;
 globalThis.document = { querySelector: () => null };
 const ROOT = new URL('../../', import.meta.url);
 const rd = (p) => fs.readFileSync(new URL(p, ROOT), 'utf8');
-new Function(rd('custom_components/casora/scripts/local/00-finder.js'))();
-const OF = window.casoraOvenFind;
-assert.ok(OF && OF.tile && OF.all, 'casoraOvenFind missing (00-finder.js)');
+new Function(rd('custom_components/hestara/scripts/local/00-finder.js'))();
+const OF = window.hestaraOvenFind;
+assert.ok(OF && OF.tile && OF.all, 'hestaraOvenFind missing (00-finder.js)');
 
 // ── 1. Finder on the test house ──────────────────────────────────────────
 const H = testhaus({ publicOnly: true });
@@ -63,7 +63,7 @@ assert.equal(tile(HC), 'Aus', 'power off: Aus');
 set({ [WS]: 'run', 'select.testofen_betriebszustand': 'on', 'sensor.testofen_aktuelle_temperatur': 152 });
 assert.equal(tile(WS), 'Heizt auf 180 °C', 'well below the target: heating up');
 assert.equal(OF.level(H, WS, S), 1, 'highlighted while running');
-assert.equal(OF.color(1), 'var(--casora-color-orange, #DE8A4E)');
+assert.equal(OF.color(1), 'var(--hestara-color-orange, #DE8A4E)');
 set({ 'sensor.testofen_aktuelle_temperatur': 178 });
 assert.equal(tile(WS), '178 °C', 'at temperature: the cavity');
 set({ 'sensor.testofen_verbleibende_programmlaufzeit': 0.4 });
@@ -75,7 +75,7 @@ assert.equal(tile(WS), 'Pausiert · 178 °C');
 set({ [WS]: 'finished' });
 assert.equal(tile(WS), 'Fertig'); assert.equal(OF.level(H, WS, S), 1, 'done: the food is inside');
 set({ [WS]: 'error' });
-assert.equal(OF.level(H, WS, S), 2); assert.equal(OF.color(2), 'var(--casora-color-red, #FF453A)');
+assert.equal(OF.level(H, WS, S), 2); assert.equal(OF.color(2), 'var(--hestara-color-red, #FF453A)');
 set({ [WS]: 'unavailable' });
 assert.equal(tile(WS), 'Nicht verfügbar'); assert.equal(OF.level(H, WS, S), 0);
 assert.equal(OF.tile(H, 'sensor.gibt_es_nicht', S), 'Nicht verfügbar', 'entity gone: calm, no TypeError');
@@ -87,13 +87,13 @@ assert.equal(tile(HC), '200 °C', 'Home Connect core: no finish time on the tile
 
 // ── 3. The popup reads the same table ───────────────────────────────────
 {
-  const src = rd('custom_components/casora/scripts/local/02-devices.js');
-  const a = src.indexOf('(function () {\n  if (window._casoraOven) return;');
+  const src = rd('custom_components/hestara/scripts/local/02-devices.js');
+  const a = src.indexOf('(function () {\n  if (window._hestaraOven) return;');
   const b = src.indexOf('\n})();', a);
-  assert.ok(a > 0 && b > a, '_casoraOven block');
+  assert.ok(a > 0 && b > a, '_hestaraOven block');
   globalThis.document = { querySelector: () => null };
   new Function(src.slice(a, b + 6))();
-  const O = window._casoraOven;
+  const O = window._hestaraOven;
   const c = O.find(H, WS);
   assert.equal(c.temp, c0.temp); assert.equal(c.st, WS); assert.equal(c.power, 'select.testofen_betriebszustand');
   assert.equal(O.is(H, HC), true); assert.equal(O.tile(WS, S, H), tile(WS));
@@ -101,37 +101,37 @@ assert.equal(tile(HC), '200 °C', 'Home Connect core: no finish time on the tile
 }
 
 // ── 4. Template ─────────────────────────────────────────────────────────
-const T = JSON.parse(rd('dashboards/casora/button_card_templates.json'));
-const t = T.casora_oven, p = T.casora_popup_oven;
-assert.ok(t && p, 'templates casora_oven / casora_popup_oven');
-assert.deepEqual(t.template, ['casora_entity', 'casora_popup_oven']);
+const T = JSON.parse(rd('dashboards/hestara/button_card_templates.json'));
+const t = T.hestara_oven, p = T.hestara_popup_oven;
+assert.ok(t && p, 'templates hestara_oven / hestara_popup_oven');
+assert.deepEqual(t.template, ['hestara_entity', 'hestara_popup_oven']);
 assert.equal(t.variables.icon, 'stove', 'oven symbol, not the dishwasher');
-assert.ok(/casoraOvenFind[\s\S]*O\.tile\(hass, entity\?\.entity_id, states\)/.test(t.state_display), 'tile text from casoraOvenFind');
-assert.ok(/CASORA_HOLD_MENU/.test(t.hold_action.action), 'hold per the global hold setting');
+assert.ok(/hestaraOvenFind[\s\S]*O\.tile\(hass, entity\?\.entity_id, states\)/.test(t.state_display), 'tile text from hestaraOvenFind');
+assert.ok(/HESTARA_HOLD_MENU/.test(t.hold_action.action), 'hold per the global hold setting');
 assert.deepEqual(t.icon_tap_action, { action: 'none' }, 'icon tap = tile tap');
-const pop = p.tap_action.casora_popup;
-assert.ok(/window\._casoraOven\.popup\(entity\?\.entity_id, states, hass\)/.test(pop.content), 'tap opens the oven popup');
+const pop = p.tap_action.hestara_popup;
+assert.ok(/window\._hestaraOven\.popup\(entity\?\.entity_id, states, hass\)/.test(pop.content), 'tap opens the oven popup');
 assert.equal(pop.variant, 'v3');
-assert.ok(/casoraPopupWidth\('two'\)/.test(pop.style), 'two columns like the oven popup on the appliance tile');
+assert.ok(/hestaraPopupWidth\('two'\)/.test(pop.style), 'two columns like the oven popup on the appliance tile');
 assert.ok(/'Backofen'/.test(pop.title), 'title falls back to „Backofen“');
-const B = JSON.parse(rd('custom_components/casora/panel/casora-templates.json')).templates;
-assert.ok(B.casora_oven && B.casora_popup_oven && /casoraOvenFind/.test(B.casora_oven.state_display),
-  'casora-templates.json rebuilt (tools/build-templates.py)');
+const B = JSON.parse(rd('custom_components/hestara/panel/hestara-templates.json')).templates;
+assert.ok(B.hestara_oven && B.hestara_popup_oven && /hestaraOvenFind/.test(B.hestara_oven.state_display),
+  'hestara-templates.json rebuilt (tools/build-templates.py)');
 
 // ── 5. Studio ───────────────────────────────────────────────────────────
 const H2 = testhaus({ publicOnly: true });
 const { P, I } = await loadPanel();
-const type = I.TILE_TYPES.find((x) => x.id === 'casora_oven');
-assert.ok(type && type.template === 'casora_oven' && type.icon === 'stove', 'tile type „Oven“');
+const type = I.TILE_TYPES.find((x) => x.id === 'hestara_oven');
+assert.ok(type && type.template === 'hestara_oven' && type.icon === 'stove', 'tile type „Oven“');
 const home = { path: 'home', name: 'Home', tiles: [], variables: {} };
 const pp = Object.create(P); pp._hass = H2; pp._state = { compact: { rooms: [home] } }; pp._room = 0;
 const cands = P._tileCandidates.call(pp, type, home);
 assert.deepEqual(cands.map((x) => x.id).sort(), [HC, WS].sort(), 'new oven tile suggests the two ovens and nothing else');
 assert.ok(cands.every((x) => x.sure), 'as sure matches');
-const dish = I.TILE_TYPES.find((x) => x.id === 'casora_dishwasher');
+const dish = I.TILE_TYPES.find((x) => x.id === 'hestara_dishwasher');
 assert.ok(!P._tileCandidates.call(pp, dish, home).some((x) => x.id === HC || x.id === WS), 'the dishwasher tile does not offer the ovens');
-const sug = window.casoraAssist.suggest(H2, [home], I.TILE_TYPES);
-assert.deepEqual(sug.filter((x) => x.type === 'casora_oven').map((x) => x.entity).sort(), [HC, WS].sort(), 'assistant suggests the ovens');
-assert.ok(!sug.some((x) => x.type !== 'casora_oven' && (x.entity === HC || x.entity === WS)), 'the ovens under no other type');
-assert.ok(/casora_oven: \["backofen"/.test(rd('custom_components/casora/panel/casora-panel-assist.js')), '„Backofen“ finds the oven type');
+const sug = window.hestaraAssist.suggest(H2, [home], I.TILE_TYPES);
+assert.deepEqual(sug.filter((x) => x.type === 'hestara_oven').map((x) => x.entity).sort(), [HC, WS].sort(), 'assistant suggests the ovens');
+assert.ok(!sug.some((x) => x.type !== 'hestara_oven' && (x.entity === HC || x.entity === WS)), 'the ovens under no other type');
+assert.ok(/hestara_oven: \["backofen"/.test(rd('custom_components/hestara/panel/hestara-panel-assist.js')), '„Backofen“ finds the oven type');
 console.log('oven_tile: ok');

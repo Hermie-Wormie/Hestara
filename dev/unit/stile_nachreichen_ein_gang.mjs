@@ -1,4 +1,4 @@
-// Extra sheets for HA's elements (casora-webkit-blur: ha-card, ha-dialog, ha-bottom-sheet; shadow room: button-card)
+// Extra sheets for HA's elements (hestara-webkit-blur: ha-card, ha-dialog, ha-bottom-sheet; shadow room: button-card)
 // reach elements drawn before the module through a walk over every shadow root, 1.5 s later. That was one
 // whole-page walk per tag – four while the test house's desktop dashboard loads (~3500 querySelectorAll('*')).
 // Expected: one shared walk, every drawn element gets its sheet exactly once, other elements none.
@@ -6,10 +6,10 @@
 import fs from 'node:fs';
 import assert from 'node:assert/strict';
 
-const core = fs.readFileSync(new URL('../../custom_components/casora/scripts/casora-core.js', import.meta.url), 'utf8');
-const a = core.indexOf('// casora-webkit-blur:start'), b = core.indexOf('// casora-webkit-blur:end');
-assert.ok(a > 0 && b > a, 'block casora-webkit-blur found');
-const i = core.indexOf("(function () {\n  if (window.__casoraShadowRoom");
+const core = fs.readFileSync(new URL('../../custom_components/hestara/scripts/hestara-core.js', import.meta.url), 'utf8');
+const a = core.indexOf('// hestara-webkit-blur:start'), b = core.indexOf('// hestara-webkit-blur:end');
+assert.ok(a > 0 && b > a, 'block hestara-webkit-blur found');
+const i = core.indexOf("(function () {\n  if (window.__hestaraShadowRoom");
 assert.ok(i > 0, 'shadow room block found');
 const shadowRoom = core.slice(i, core.indexOf('})();\n', i) + 6);
 
@@ -47,6 +47,6 @@ for (const t of tiles) assert.deepEqual(t.shadowRoot.adoptedStyleSheets, [sheetO
 assert.deepEqual(dialog.shadowRoot.adoptedStyleSheets, [sheetOf('ha-dialog')], 'ha-dialog: its sheet once');
 assert.deepEqual(other.shadowRoot.adoptedStyleSheets, [], 'other elements: nothing');
 // A tag defined later starts a new walk of its own.
-window.__casoraAdoptLater('ha-bottom-sheet', new Sheet());
+window.__hestaraAdoptLater('ha-bottom-sheet', new Sheet());
 assert.equal(timers.length, 2, 'a later tag schedules again');
 console.log('ok stile_nachreichen_ein_gang');

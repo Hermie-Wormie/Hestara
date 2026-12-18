@@ -1,17 +1,17 @@
 // @zustand: arbeit
 // @parallel: ui
-// Gemeldet (08.10.2026, iPhone, Casora-Look dunkel): Auf der Startseite standen die Badges
+// Gemeldet (08.10.2026, iPhone, Hestara-Look dunkel): Auf der Startseite standen die Badges
 // (Sicherheit, Klima, Beleuchtung …) mit deutlich größerem Abstand als in den Räumen. Ursachen:
 // 1) Endete ein Badge am Rand, wurden die sichtbaren Badges künstlich breiter (leerer Platz rechts
 //    im Badge wirkte wie ein doppelter Abstand). Das ist wieder raus.
 // 2) Die Startseite nahm 10 px Abstand aus dem Grund-Theme, die Raum-Chips 8 px.
-// Erwartet im Casora-Look bei 375, 393 und 430 px (WebKit): Abstand zwischen den Badges der
+// Erwartet im Hestara-Look bei 375, 393 und 430 px (WebKit): Abstand zwischen den Badges der
 // Startseite = Abstand in einem Raum (±1 px), kein Badge mit fest gesetzter Mindestbreite, und
 // jedes Badge so breit wie sein Inhalt (gleiche Breite bei allen Bildschirmbreiten).
-import { open, casoraDashboards, dashboard, check, need, finish } from './lib.mjs';
+import { open, hestaraDashboards, dashboard, check, need, finish } from './lib.mjs';
 
-const all = await casoraDashboards();
-const phone = all.find((d) => d.mobile && JSON.stringify(d.config).includes('casora_mobile_filter_badges'));
+const all = await hestaraDashboards();
+const phone = all.find((d) => d.mobile && JSON.stringify(d.config).includes('hestara_mobile_filter_badges'));
 await need('Handy-Dashboard mit Badge-Reihe', phone);
 
 // Badge-Reihen im sichtbaren Bereich: Badges nach Zeile gruppiert, mit Abständen.
@@ -19,7 +19,7 @@ const rows = (page) => page.evaluate(() => {
   const top = window.__pierce('#badges').find((x) => x.getBoundingClientRect().width > 0);
   const inTop = (b) => { for (let e = b; e; e = e.parentNode || e.host) if (e === top) return true; return false; };
   const bs = window.__pierce('button-card')
-    .filter((b) => { const t = String(b._config && b._config.template); return /casora_badge/.test(t) && !/popup/.test(t); })
+    .filter((b) => { const t = String(b._config && b._config.template); return /hestara_badge/.test(t) && !/popup/.test(t); })
     .map((b) => ({ b, q: b.getBoundingClientRect() }))
     .filter((x) => x.q.width > 0 && x.q.height > 20 && x.q.height < 80 && x.q.top >= 0 && x.q.top < innerHeight);
   const by = {};
@@ -37,12 +37,12 @@ const rows = (page) => page.evaluate(() => {
 
 const widths = {};
 for (const w of [375, 393, 430]) {
-  const { page } = await open({ width: w, height: 900, mobile: true, safari: true, scale: 2, dark: w === 430, theme: 'Casora' });
+  const { page } = await open({ width: w, height: 900, mobile: true, safari: true, scale: 2, dark: w === 430, theme: 'Hestara' });
   await dashboard(page, phone.url, 3);
-  await page.evaluate(() => window._casoraFilter && window._casoraFilter.set('all'));
+  await page.evaluate(() => window._hestaraFilter && window._hestaraFilter.set('all'));
   await page.waitForTimeout(1500);
-  const soft = await page.evaluate(() => !!(window._casoraSoft && window._casoraSoft(true)));
-  await check(w + ' px: Casora-Look aktiv', soft);
+  const soft = await page.evaluate(() => !!(window._hestaraSoft && window._hestaraSoft(true)));
+  await check(w + ' px: Hestara-Look aktiv', soft);
   const start = (await rows(page)).find((r) => r.start);
   if (!await check(w + ' px: Badge-Reihe der Startseite gefunden', start)) continue;
   widths[w] = start.w;
@@ -53,7 +53,7 @@ for (const w of [375, 393, 430]) {
   })).filter((k) => /^room_/.test(k) && k !== 'room_scenes');
   let raum = null;
   for (const k of keys) {
-    await page.evaluate((key) => window._casoraFilter.set(key), k);
+    await page.evaluate((key) => window._hestaraFilter.set(key), k);
     await page.waitForTimeout(1500);
     raum = (await rows(page)).find((r) => !r.start);
     if (raum) break;

@@ -1,13 +1,13 @@
 // @zustand: arbeit
-// @deckt: custom_components/casora/panel/casora-panel.js#selKeyOf,_jumpToEntry,_customBadgesField
+// @deckt: custom_components/hestara/panel/hestara-panel.js#selKeyOf,_jumpToEntry,_customBadgesField
 // #369: in the Studio a click on a badge of the preview opens its editor. For own badges ("Own badges",
 // custom_badges) nothing opened – the user had to click through to the section and scroll to the badge.
 // Expected: a click on the sixth own badge opens "Own badges" with that badge's block in view (and marked).
 // The badges live only in the Studio's memory, nothing is saved.
-import { open, usePage, studio, casoraDashboard, check, need, finish } from './lib.mjs';
+import { open, usePage, studio, hestaraDashboard, check, need, finish } from './lib.mjs';
 
-const dash = await casoraDashboard((d) => (d.config.views || []).length > 1);
-await need('Casora dashboard', dash);
+const dash = await hestaraDashboard((d) => (d.config.views || []).length > 1);
+await need('Hestara dashboard', dash);
 const { page } = await open({ width: 1440, height: 900, dark: true });
 usePage(page);
 await studio(page, dash.url);
@@ -18,7 +18,7 @@ await page.evaluate(() => {
 });
 await page.waitForTimeout(600);
 const room = await page.evaluate(async () => {
-  const p = window.__panel(), I = window.__casoraPanelInternals || {};
+  const p = window.__panel(), I = window.__hestaraPanelInternals || {};
   const rooms = p._state.compact.rooms;
   const i = rooms.findIndex((r, k) => k > 0 && r.path && !(I.isHomeRoom && I.isHomeRoom(r, rooms)));
   if (i < 0) return null;
@@ -59,5 +59,5 @@ await check('A click on an own badge opens "Own badges"', seen.key === 'Own badg
 await check('… at that badge\'s entry (sixth)', seen.entry === 5 && seen.title === 'QA Badge 6', seen);
 await check('… its block is in view of the editor', seen.inView, seen);
 await check('… and marked for a moment', seen.marked, seen);
-await page.screenshot({ path: (process.env.CASORA_I369_BILDER || '/tmp/casora-qa') + '/studio-own-badge-jump.png' }).catch(() => {});
+await page.screenshot({ path: (process.env.HESTARA_I369_BILDER || '/tmp/hestara-qa') + '/studio-own-badge-jump.png' }).catch(() => {});
 await finish();

@@ -2,7 +2,7 @@
 // translation_key, a device with only statistics gives no consumer.
 //   node dev/unit/energy_badge_sources.mjs
 // Same rules in both places (shared helpers in scripts/local/00-finder.js). All ids and names made up.
-// @deckt: custom_components/casora/panel/casora-panel-basis.js#fillBadges, custom_components/casora/scripts/casora-core.js#_casoraAutoConsumers, custom_components/casora/scripts/local/00-finder.js#casoraEnergySourceTest, custom_components/casora/scripts/local/00-finder.js#casoraPowerStat
+// @deckt: custom_components/hestara/panel/hestara-panel-basis.js#fillBadges, custom_components/hestara/scripts/hestara-core.js#_hestaraAutoConsumers, custom_components/hestara/scripts/local/00-finder.js#hestaraEnergySourceTest, custom_components/hestara/scripts/local/00-finder.js#hestaraPowerStat
 import fs from 'node:fs';
 import assert from 'node:assert/strict';
 
@@ -10,13 +10,13 @@ globalThis.window = globalThis;
 globalThis.document = { querySelector: () => null };
 globalThis.customElements = { whenDefined: () => new Promise(() => {}), get: () => null };
 const src = (p) => fs.readFileSync(new URL('../../' + p, import.meta.url), 'utf8');
-window.__casoraPanelInternals = { TILE_TYPES: [], clone: (x) => JSON.parse(JSON.stringify(x)) };
-new Function(src('custom_components/casora/panel/casora-panel-basis.js'))();
-const core = src('custom_components/casora/scripts/casora-core.js');
+window.__hestaraPanelInternals = { TILE_TYPES: [], clone: (x) => JSON.parse(JSON.stringify(x)) };
+new Function(src('custom_components/hestara/panel/hestara-panel-basis.js'))();
+const core = src('custom_components/hestara/scripts/hestara-core.js');
 const c0 = core.indexOf('// 07.10.2026: Größte Verbraucher');
 new Function(core.slice(c0, core.indexOf('// ── Performance mode', c0)))();
-new Function(src('custom_components/casora/scripts/local/00-finder.js').split('// ── Is this entity a plant?')[0])();
-const B = window.casoraBasis;
+new Function(src('custom_components/hestara/scripts/local/00-finder.js').split('// ── Is this entity a plant?')[0])();
+const B = window.hestaraBasis;
 
 const hass = { states: {}, entities: {}, devices: {}, areas: { tech: { area_id: 'tech', name: 'Technik' } } };
 const dev = (id) => { hass.devices[id] = { id, name: id, area_id: 'tech' }; };
@@ -26,11 +26,11 @@ const ent = (id, d, w, name, tk, extra = {}) => {
 };
 const setPrefs = async (sources) => {
   hass.callWS = () => Promise.resolve({ energy_sources: sources, device_consumption: [] });
-  await window.casoraEnergyPrefs.load(hass, true);
+  await window.hestaraEnergyPrefs.load(hass, true);
 };
 // fillBadges memoizes by the prefs object: every change of the made-up house goes with setPrefs.
 const badge = () => { const t = [{ name: 'Technik', vars: {} }]; B.fillBadges(hass, t); return (t[0].vars.energy_entities || []).slice().sort(); };
-const top = () => window._casoraAutoConsumers(hass, hass.states, { area: 'tech', max: 50 }).top.map((x) => x.id).sort();
+const top = () => window._hestaraAutoConsumers(hass, hass.states, { area: 'tech', max: 50 }).top.map((x) => x.id).sort();
 const both = (want, msg) => { assert.deepEqual(badge(), want, 'badge: ' + msg); assert.deepEqual(top(), want, 'top: ' + msg); };
 
 // Hybrid inverter with word-free names: its solar source takes the whole device out; a plug stays.

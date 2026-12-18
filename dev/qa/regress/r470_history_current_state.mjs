@@ -1,6 +1,6 @@
 // @zustand: arbeit
 // @parallel: ui
-// @deckt: custom_components/casora/scripts/casora-core.js#_paintSoft,_headFallback,_headCur,_sinceText,_dedupeHead,startC,casoraSinceMs,casora-popup custom_components/casora/scripts/local/18-ziele.js#Z.history,Z.withNow,Z.sinceMs,Z.openMeasure custom_components/casora/scripts/local/13-schloss.js custom_components/casora/scripts/local/15-person.js#P.history,P.withNow
+// @deckt: custom_components/hestara/scripts/hestara-core.js#_paintSoft,_headFallback,_headCur,_sinceText,_dedupeHead,startC,hestaraSinceMs,hestara-popup custom_components/hestara/scripts/local/18-ziele.js#Z.history,Z.withNow,Z.sinceMs,Z.openMeasure custom_components/hestara/scripts/local/13-schloss.js custom_components/hestara/scripts/local/15-person.js#P.history,P.withNow
 // Issue #106: a single window's page opened from the window group said „FENSTER“ over „Fenster“, „Seit 15:25“ in the
 // head (the group's time) and „Geschlossen · Seit 18:14“ on the stage, and its history ended on „Geöffnet · seitdem“
 // with „Insgesamt geöffnet 24 Std.“ – HA's history lacked the latest change. Here HA's history is served without the
@@ -8,11 +8,11 @@
 //  - the newest history row is the current state, the 24 h figures do not count the whole day as open,
 //  - the head says no other time than the stage (one source: the page's own entity),
 //  - the label above the title does not repeat the title.
-import { open, casoraDashboard, dashboard, check, need, finish, fakeStates, shot } from './lib.mjs';
+import { open, hestaraDashboard, dashboard, check, need, finish, fakeStates, shot } from './lib.mjs';
 
-const dash = await casoraDashboard();
-await need('ein Casora-Dashboard', dash);
-const { page } = await open({ width: 1440, height: 900, dark: false, theme: 'Casora' });
+const dash = await hestaraDashboard();
+await need('ein Hestara-Dashboard', dash);
+const { page } = await open({ width: 1440, height: 900, dark: false, theme: 'Hestara' });
 // HA's history: the active state since before the period, the close 2 h ago missing.
 const ACTIVE = { binary_sensor: 'on', lock: 'unlocked' };
 await page.route('**/api/history/period/**', (route) => {
@@ -36,7 +36,7 @@ await fakeStates(page, { [pick.group]: { state: 'on', last_changed: ago(300) }, 
   [pick.door]: { state: 'off', last_changed: ago(120) }, [pick.lock]: { state: 'locked', last_changed: ago(120) } }, { sticky: true });
 
 const read = () => page.evaluate(() => {
-  const el = window.casoraPopup && window.casoraPopup.element;
+  const el = window.hestaraPopup && window.hestaraPopup.element;
   if (!el) return null;
   const txt = (n) => (n ? String(n.textContent || '').replace(/\s+/g, ' ').trim() : '');
   const root = el.shadowRoot || el;
@@ -49,12 +49,12 @@ const read = () => page.evaluate(() => {
 });
 const page1 = async (id, viaGroup) => {
   await page.evaluate(([g, id, viaGroup]) => new Promise((res) => {
-    if (window.casoraPopup) window.casoraPopup.close();
+    if (window.hestaraPopup) window.hestaraPopup.close();
     setTimeout(() => {
-      if (!viaGroup) { window._casoraZiele.openMeasure(id, '24h', null); res(); return; }
+      if (!viaGroup) { window._hestaraZiele.openMeasure(id, '24h', null); res(); return; }
       // The group as a badge tile (its own popup, the group's „Seit …“ in the head), then the single window with ‹.
-      window._casoraNotifyOpenViaCard(g, () => setTimeout(() => { window._casoraZiele.openMeasure(id, '24h'); res(); }, 1500),
-        { type: 'custom:button-card', template: 'casora_badge_contact_group', entity: g, name: 'Fenster' });
+      window._hestaraNotifyOpenViaCard(g, () => setTimeout(() => { window._hestaraZiele.openMeasure(id, '24h'); res(); }, 1500),
+        { type: 'custom:button-card', template: 'hestara_badge_contact_group', entity: g, name: 'Fenster' });
     }, 400);
   }), [pick.group, id, viaGroup]);
   await page.waitForTimeout(3500);
@@ -64,7 +64,7 @@ const times = (t) => (String(t).match(/\b\d{1,2}:\d{2}\b/g) || []);
 for (const [id, word, via] of [[pick.window, 'Geschlossen', true], [pick.door, 'Geschlossen', false], [pick.lock, 'Verriegelt', false]]) {
   const r = await page1(id, via);
   await check(id + ': Seite offen', !!(r && r.stage), r);
-  if (via) await check(id + ': mit ‹ aus der Gruppe geöffnet', await page.evaluate(() => !window.casoraPopup.element._headerBack.hidden), r);
+  if (via) await check(id + ': mit ‹ aus der Gruppe geöffnet', await page.evaluate(() => !window.hestaraPopup.element._headerBack.hidden), r);
   if (!r) continue;
   if (id === pick.window) await shot('fenster');
   await check(id + ': neuester Verlauf-Eintrag ist der jetzige Zustand', r.newest.indexOf(word) === 0 && /seitdem/.test(r.newest), r.newest);

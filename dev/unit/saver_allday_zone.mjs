@@ -1,4 +1,4 @@
-// @deckt: custom_components/casora/scripts/local/46-screensaver.js#S.events,DRAW.woche,DRAW.kalender custom_components/casora/scripts/casora-time.js#casoraDayStart
+// @deckt: custom_components/hestara/scripts/local/46-screensaver.js#S.events,DRAW.woche,DRAW.kalender custom_components/hestara/scripts/hestara-time.js#hestaraDayStart
 // An all-day event is a DATE ("2026-12-10"), not an instant: it sits on that date in the Display zone whatever the
 // browser's zone is. The calendar rows go through S.events (the real parsing) into the week view and the month grid;
 // with the browser east of Home Assistant it used to land a day early, west of it the grid drew it in two cells.
@@ -10,12 +10,12 @@ import { runPerZone } from './lib/zone_runner.mjs';
 // browser zone -> Home Assistant's zone
 const HA = { 'Europe/Amsterdam': 'America/New_York', 'America/New_York': 'Europe/Amsterdam', 'Australia/Sydney': 'Europe/Amsterdam', 'Pacific/Kiritimati': 'Pacific/Pago_Pago' };
 if (await runPerZone(import.meta.url, Object.keys(HA), 'saver_allday_zone', { parallel: true })) process.exit(0);
-const browser = process.env.CASORA_ZONE_CHILD;
+const browser = process.env.HESTARA_ZONE_CHILD;
 const { loadDayWord } = await import('./lib/day_word.mjs');
 const { loadSaverClock } = await import('./lib/core_clock.mjs');
 const { loadSaver } = await import('./lib/saver_box.mjs');
 
-const win = { matchMedia: () => ({ matches: false }), casoraLocale: () => 'de-DE' };
+const win = { matchMedia: () => ({ matches: false }), hestaraLocale: () => 'de-DE' };
 loadDayWord(win);
 loadSaverClock(win);
 const S = loadSaver(win);

@@ -1,18 +1,18 @@
-// „Casora wurde aktualisiert“ (1.0.5): Vergleich Lade-Stempel ↔ casora/version und die Auswahl
+// „Hestara wurde aktualisiert“ (1.0.5): Vergleich Lade-Stempel ↔ hestara/version und die Auswahl
 // der Cache-Einträge, die „Neu laden“ löscht.   node dev/unit/neu_laden.mjs
 import fs from 'node:fs';
 import assert from 'node:assert/strict';
 
 const read = (p) => fs.readFileSync(new URL('../../' + p, import.meta.url), 'utf8');
-const core = read('custom_components/casora/scripts/casora-core.js');
-const a = core.indexOf('// casora-update-check:start');
-const b = core.indexOf('// casora-update-check:end');
+const core = read('custom_components/hestara/scripts/hestara-core.js');
+const a = core.indexOf('// hestara-update-check:start');
+const b = core.indexOf('// hestara-update-check:end');
 assert.ok(a > 0 && b > a, 'Block gefunden');
 
 globalThis.window = globalThis;
 new Function(core.slice(a, b))();
-const need = window.casoraUpdateNeeded;
-const own = window.casoraIsOwnUrl;
+const need = window.hestaraUpdateNeeded;
+const own = window.hestaraIsOwnUrl;
 
 // Gleicher Stand: kein Hinweis.
 assert.equal(need('1759600000', { version: '1.0.5', stamp: '1759600000' }, null), false);
@@ -36,23 +36,23 @@ assert.equal(need('', { stamp: '1759700000' }, null), false);
 assert.equal(need('1.0.5.123', { stamp: '1759700000' }, null), false);
 assert.equal(need('1759600000', { stamp: 'abc' }, null), false);
 
-// Nur Casoras Adressen kommen aus dem Cache – HAs eigene bleiben.
+// Nur Hestaras Adressen kommen aus dem Cache – HAs eigene bleiben.
 for (const u of [
-  'http://ha:8123/casora_scripts/casora-core.js?v=1759600000',
-  'http://ha:8123/casora_scripts/local/02-devices.js?v=1',
-  '/casora_assets/fonts/hanken-grotesk.css',
-  'https://ha.example/casora_panel/casora-studio.js?v=1.0.5.1',
-  'http://ha/casora_images/x.jpg',
-  'http://ha/local/casora/rooms/kueche.jpg',
+  'http://ha:8123/hestara_scripts/hestara-core.js?v=1759600000',
+  'http://ha:8123/hestara_scripts/local/02-devices.js?v=1',
+  '/hestara_assets/fonts/hanken-grotesk.css',
+  'https://ha.example/hestara_panel/hestara-studio.js?v=1.0.5.1',
+  'http://ha/hestara_images/x.jpg',
+  'http://ha/local/hestara/rooms/kueche.jpg',
 ]) assert.equal(own(u), true, u);
 for (const u of [
   'http://ha:8123/frontend_latest/app.js',
   'http://ha:8123/static/icons/favicon.ico',
-  'http://ha:8123/local/other/casora_x.js',
+  'http://ha:8123/local/other/hestara_x.js',
   'http://ha:8123/hacsfiles/button-card/button-card.js',
-  'http://ha:8123/api/casora_scripts',
-  'http://ha:8123/casora-studio',
-  'http://ha:8123/lovelace/casora_scripts/',
+  'http://ha:8123/api/hestara_scripts',
+  'http://ha:8123/hestara-studio',
+  'http://ha:8123/lovelace/hestara_scripts/',
   'not a url ::',
 ]) assert.equal(own(u), false, u);
 

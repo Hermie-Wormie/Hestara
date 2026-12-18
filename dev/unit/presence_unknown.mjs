@@ -3,8 +3,8 @@
 import fs from 'node:fs';
 import assert from 'node:assert/strict';
 
-const T = JSON.parse(fs.readFileSync(new URL('../../dashboards/casora/button_card_templates.json', import.meta.url), 'utf8'));
-const expr = T.casora_badge_presence_group.name.replace(/^\s*\[\[\[|\]\]\]\s*$/g, '');
+const T = JSON.parse(fs.readFileSync(new URL('../../dashboards/hestara/button_card_templates.json', import.meta.url), 'utf8'));
+const expr = T.hestara_badge_presence_group.name.replace(/^\s*\[\[\[|\]\]\]\s*$/g, '');
 globalThis.window = {};
 const sub = (st) => {
   const hass = { states: {} };
@@ -17,6 +17,6 @@ assert.equal(sub(['home', 'not_home', 'unknown']), '1 unterwegs');
 assert.equal(sub(['not_home', 'not_home']), 'Alle unterwegs');
 assert.equal(sub(['home', 'home']), 'Alle zuhause');
 assert.equal(sub(['unknown']), 'Unbekannt');
-const hub = fs.readFileSync(new URL('../../custom_components/casora/scripts/local/35-phone-hub.js', import.meta.url), 'utf8');
+const hub = fs.readFileSync(new URL('../../custom_components/hestara/scripts/local/35-phone-hub.js', import.meta.url), 'utf8');
 assert.ok(hub.includes("String(rows.length - home - unk)") && hub.includes("label: 'unbekannt'"), 'popup counts unknown apart');
 console.log('presence_unknown: ok');

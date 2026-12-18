@@ -1,4 +1,4 @@
-// @deckt: custom_components/casora/scripts/casora-core.js#casoraCameraAlert custom_components/casora/panel/casora-panel.js#cameraAlert
+// @deckt: custom_components/hestara/scripts/hestara-core.js#hestaraCameraAlert custom_components/hestara/panel/hestara-panel.js#cameraAlert
 // A recent doorbell event qualifies by device_class alone, whatever its entity name is,
 // while the legacy ding|doorbell|button name match keeps firing with missing or conflicting
 // metadata. One table runs against the shared Dashboard helper and the Studio's own copy.
@@ -9,14 +9,14 @@ import './_detection_rule.mjs';
 const read = (path) => fs.readFileSync(new URL('../../' + path, import.meta.url), 'utf8');
 globalThis.window = globalThis;
 
-// The Dashboard helper lives once, in casora-core.js; the Studio keeps its own copy of the rule.
-const dashboard = (hass, states, cams) => window.casoraCameraAlert(hass, states, cams, 5);
+// The Dashboard helper lives once, in hestara-core.js; the Studio keeps its own copy of the rule.
+const dashboard = (hass, states, cams) => window.hestaraCameraAlert(hass, states, cams, 5);
 
-// The Studio preview keeps its own copy of the rule; a fresh Studio has not loaded casora-core.js.
-const studioMatch = read('custom_components/casora/panel/casora-panel.js')
+// The Studio preview keeps its own copy of the rule; a fresh Studio has not loaded hestara-core.js.
+const studioMatch = read('custom_components/hestara/panel/hestara-panel.js')
   .match(/const cameraAlert = (\(hass, states, cams, windowMinutes\) => \{[\s\S]*?\n\});/);
 assert.ok(studioMatch, 'Studio: cameraAlert found');
-assert.ok(!/window\.casora/.test(studioMatch[1]), 'Studio: the copy stands alone');
+assert.ok(!/window\.hestara/.test(studioMatch[1]), 'Studio: the copy stands alone');
 const studio = new Function('return ' + studioMatch[1])();
 
 const NOW = Date.parse('2026-01-01T12:00:00Z');

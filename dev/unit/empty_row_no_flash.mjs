@@ -1,4 +1,4 @@
-// @deckt: custom_components/casora/scripts/smart-row.js#_updateWrapperVisibility
+// @deckt: custom_components/hestara/scripts/smart-row.js#_updateWrapperVisibility
 // A row whose tiles are all hidden (e.g. empty favorites on the phone) is collapsed by the visibility sweep. The
 // show pass on every state change set the row back to display '' and the sweep hid it again 500 ms later, so the
 // row (and the grid gap of its outer row) flashed in and pushed everything below down by 8 px for half a second on
@@ -21,9 +21,9 @@ const sandbox = {
   setTimeout: (fn, ms) => { timers.push({ fn, ms }); return timers.length; }, clearTimeout() {},
   ResizeObserver: class { observe() {} disconnect() {} },
 };
-const src = fs.readFileSync(new URL('../../custom_components/casora/scripts/smart-row.js', import.meta.url), 'utf8');
+const src = fs.readFileSync(new URL('../../custom_components/hestara/scripts/smart-row.js', import.meta.url), 'utf8');
 new Function(...Object.keys(sandbox), src)(...Object.values(sandbox));
-assert.ok(RowClass, 'casora-smart-row defined');
+assert.ok(RowClass, 'hestara-smart-row defined');
 
 const mkCard = (hidden) => ({ hidden: false, style: { display: hidden ? 'none' : '' }, _config: { type: 'custom:button-card' } });
 const mk = (cards) => {

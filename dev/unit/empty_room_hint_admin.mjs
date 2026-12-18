@@ -1,8 +1,8 @@
 // Empty room line (Prüfrunde u10-01): only admins may open the Studio. A non-admin saw "Noch keine Geräte – im Studio
-// hinzufügen" as a link; tapping it opened /casora-studio and HA sent them to another dashboard without a word.
+// hinzufügen" as a link; tapping it opened /hestara-studio and HA sent them to another dashboard without a word.
 // Expected: admins keep the link, everyone else gets the plain line "Noch keine Geräte" without plus, role or click.
 //   node dev/unit/empty_room_hint_admin.mjs
-// @deckt: custom_components/casora/scripts/smart-row.js#_buildEmptyHint
+// @deckt: custom_components/hestara/scripts/smart-row.js#_buildEmptyHint
 import fs from 'node:fs';
 import assert from 'node:assert/strict';
 
@@ -28,9 +28,9 @@ const sandbox = {
   requestAnimationFrame: () => 0, cancelAnimationFrame() {}, setTimeout: () => 0, clearTimeout() {},
   ResizeObserver: class { observe() {} disconnect() {} },
 };
-const src = fs.readFileSync(new URL('../../custom_components/casora/scripts/smart-row.js', import.meta.url), 'utf8');
+const src = fs.readFileSync(new URL('../../custom_components/hestara/scripts/smart-row.js', import.meta.url), 'utf8');
 new Function(...Object.keys(sandbox), src)(...Object.values(sandbox));
-assert.ok(RowClass, 'casora-smart-row defined');
+assert.ok(RowClass, 'hestara-smart-row defined');
 assert.equal(typeof RowClass.prototype._buildEmptyHint, 'function', 'hint has its own builder');
 
 const row = (user) => Object.assign(Object.create(RowClass.prototype), { _hass: user ? { user } : null });
@@ -47,7 +47,7 @@ assert.ok(!child.innerHTML.includes('mdi:plus'), 'non-admin: no plus');
 assert.equal(child.lastChild.textContent, 'Noch keine Geräte', 'non-admin: plain line');
 assert.equal(child.listeners.click, undefined, 'non-admin: nothing to tap');
 
-// Without hass yet: the page's user (window.casoraIsAdmin).
-win.casoraIsAdmin = () => false;
+// Without hass yet: the page's user (window.hestaraIsAdmin).
+win.hestaraIsAdmin = () => false;
 assert.equal(row(null)._buildEmptyHint().listeners.click, undefined, 'no hass yet: page user decides');
 console.log('empty_room_hint_admin: ok');

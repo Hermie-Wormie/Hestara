@@ -1,46 +1,46 @@
 // @zustand: arbeit
 // @parallel: allein
-// @deckt: custom_components/casora/panel/casora-panel-settings.js#aiModelGroup,aiTaskPath,P._csHaGo,P._csHaOptions custom_components/casora/ki.py custom_components/casora/settings.py custom_components/casora/options.py
+// @deckt: custom_components/hestara/panel/hestara-panel-settings.js#aiModelGroup,aiTaskPath,P._csHaGo,P._csHaOptions custom_components/hestara/ki.py custom_components/hestara/settings.py custom_components/hestara/options.py
 // Settings › AI › "AI models" (owner, 04.11.2026: the free text "Model name" in every row is hard for laypeople,
 // the other settings offer a menu). The AI task always answers with the model chosen in its integration in HA; the
-// name only tells Casora which model it is, to judge its strength.
+// name only tells Hestara which model it is, to judge its strength.
 //   - Model recognised (device or title of the AI task): no field in the row, it says "<model> · strong enough" and
 //     "Change model" with a chevron; tapping it opens the AI task's entry on HA's integration page
 //     (/config/integrations/integration/<domain>#config_entry=<entry_id>).
 //   - Model unknown (the test house's AI task names none): a menu like the other settings with common models
 //     (Claude Opus/Sonnet/Haiku, GPT, Gemini), "Not specified" and "Other…"; "Other…" reveals a text field.
-//   - Picking a model and saving stores ai_task_models {entity_id: model}; afterwards Casora's own reading (label and
+//   - Picking a model and saving stores ai_task_models {entity_id: model}; afterwards Hestara's own reading (label and
 //     strength) shows the pick (Claude Haiku → too weak). A free name under "Other…" stays there after a reload.
 //     "Not specified" clears it again ({} → option removed).
-// The recognised row is faked in the browser (an extra AI task in the answer of casora/ki/models, the test house has
+// The recognised row is faked in the browser (an extra AI task in the answer of hestara/ki/models, the test house has
 // only its own AI); navigation is recorded, not followed. Options are written on the test HA and restored.
-// Pictures: CASORA_R548_BILDER=<folder> (1440 and 393 px, both cases).
+// Pictures: HESTARA_R548_BILDER=<folder> (1440 and 393 px, both cases).
 import fs from 'node:fs';
 import path from 'node:path';
 import { ws } from '../ws.mjs';
 import { open, usePage, studio, studioDashboard, check, need, finish, atFinish } from './lib.mjs';
 
-const BILDER = process.env.CASORA_R548_BILDER || '';
+const BILDER = process.env.HESTARA_R548_BILDER || '';
 if (BILDER) fs.mkdirSync(BILDER, { recursive: true });
 
 const dash = await studioDashboard();
 await need('Dashboard fürs Studio', dash);
 const c = await ws();
 const optsOf = (r) => (r && r.options) || {};
-const saved = optsOf(await c.cmd({ type: 'casora/options/get' }));
-const models0 = await c.cmd({ type: 'casora/ki/models' });
-const mine = (models0.all || []).find((m) => m.domain === 'casora_mock');
-await need('Test-KI des Testhauses in casora/ki/models', !!mine, models0.all);
+const saved = optsOf(await c.cmd({ type: 'hestara/options/get' }));
+const models0 = await c.cmd({ type: 'hestara/ki/models' });
+const mine = (models0.all || []).find((m) => m.domain === 'hestara_mock');
+await need('Test-KI des Testhauses in hestara/ki/models', !!mine, models0.all);
 const ENT = mine.entity_id;
 atFinish(async () => {
-  const now = optsOf(await c.cmd({ type: 'casora/options/get' }));
-  if (JSON.stringify(now) !== JSON.stringify(saved)) await c.cmd({ type: 'casora/options/set', options: { ...saved, ai_task_models: saved.ai_task_models || {} } });
+  const now = optsOf(await c.cmd({ type: 'hestara/options/get' }));
+  if (JSON.stringify(now) !== JSON.stringify(saved)) await c.cmd({ type: 'hestara/options/set', options: { ...saved, ai_task_models: saved.ai_task_models || {} } });
   c.close();
 });
 // Start: nothing picked for the test AI.
 if ((saved.ai_task_models || {})[ENT]) {
   const rest = { ...saved.ai_task_models }; delete rest[ENT];
-  await c.cmd({ type: 'casora/options/set', options: { ...saved, ai_task_models: rest } });
+  await c.cmd({ type: 'hestara/options/set', options: { ...saved, ai_task_models: rest } });
 }
 
 const FAKE = { entity_id: 'ai_task.qa_claude', name: 'QA Claude', domain: 'anthropic', model: 'claude-sonnet-5-5', source: 'device',
@@ -56,7 +56,7 @@ const setup = async (page) => {
       const wsc = h.callWS.bind(h);
       h.callWS = async (msg) => {
         const r = await wsc(msg);
-        if (msg && msg.type === 'casora/ki/models' && r && Array.isArray(r.all) && !r.all.some((m) => m.entity_id === FAKE.entity_id)) r.all.push({ ...FAKE });
+        if (msg && msg.type === 'hestara/ki/models' && r && Array.isArray(r.all) && !r.all.some((m) => m.entity_id === FAKE.entity_id)) r.all.push({ ...FAKE });
         return r;
       };
       h.__qaAi = true;
@@ -137,20 +137,20 @@ await picture(page, '1440-ai-models-other');
 await check('Claude Haiku gewählt: Textfeld weg, Zeile sagt gleich „zu schwach“', (await pick(ENT, /^Claude Haiku 5\.5$/)) === true
   && (await look(ENT)).field === null && WEAK.test((await look(ENT)).sub), await look(ENT));
 const s1 = await saveBar();
-const o1 = optsOf(await c.cmd({ type: 'casora/options/get' }));
+const o1 = optsOf(await c.cmd({ type: 'hestara/options/get' }));
 await check('gespeichert: ai_task_models {Test-KI: claude-haiku-5-5}', s1.clicked && !s1.err && (o1.ai_task_models || {})[ENT] === 'claude-haiku-5-5', { s1, m: o1.ai_task_models });
 await page.waitForTimeout(800);
 const after = await look(ENT);
-await check('nach dem Speichern: Casoras Einschätzung „Claude Haiku 5.5 · zu schwach“, Auswahl steht auf Claude Haiku 5.5',
+await check('nach dem Speichern: Hestaras Einschätzung „Claude Haiku 5.5 · zu schwach“, Auswahl steht auf Claude Haiku 5.5',
   !!after && /Claude Haiku 5\.5/.test(after.sub) && WEAK.test(after.sub) && after.combo === 'Claude Haiku 5.5', after);
-const m1 = (await c.cmd({ type: 'casora/ki/models' })).all.find((m) => m.entity_id === ENT);
-await check('casora/ki/models: Test-KI zählt als Claude Haiku (zu schwach)', m1 && m1.source === 'typed' && m1.ok === false && m1.label === 'Claude Haiku 5.5', m1);
+const m1 = (await c.cmd({ type: 'hestara/ki/models' })).all.find((m) => m.entity_id === ENT);
+await check('hestara/ki/models: Test-KI zählt als Claude Haiku (zu schwach)', m1 && m1.source === 'typed' && m1.ok === false && m1.label === 'Claude Haiku 5.5', m1);
 
 // ── Free name under "Other…", read back after a reload ───────────────────────
 await pick(ENT, OTHER);
 await type(ENT, 'qa-model-x');
 const s2 = await saveBar();
-const o2 = optsOf(await c.cmd({ type: 'casora/options/get' }));
+const o2 = optsOf(await c.cmd({ type: 'hestara/options/get' }));
 await check('freier Name gespeichert', s2.clicked && (o2.ai_task_models || {})[ENT] === 'qa-model-x', { s2, m: o2.ai_task_models });
 await page.reload({ waitUntil: 'domcontentloaded' });
 await studio(page, dash);
@@ -162,7 +162,7 @@ await check('nach Neuladen: „Anderes …“ mit dem freien Namen im Feld', !!b
 // ── "Not specified" clears it ────────────────────────────────────────────────
 await pick(ENT, NONE);
 const s3 = await saveBar();
-const o3 = optsOf(await c.cmd({ type: 'casora/options/get' }));
+const o3 = optsOf(await c.cmd({ type: 'hestara/options/get' }));
 await check('„Keine Angabe“: Eintrag entfernt', s3.clicked && !((o3.ai_task_models || {})[ENT]), { s3, m: o3.ai_task_models });
 await page.waitForTimeout(800);
 const cleared = await look(ENT);

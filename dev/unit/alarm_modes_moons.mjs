@@ -4,18 +4,18 @@
 import assert from 'node:assert/strict';
 import fs from 'node:fs';
 
-const src = fs.readFileSync(new URL('../../custom_components/casora/scripts/local/07-weich-spezial.js', import.meta.url), 'utf8');
+const src = fs.readFileSync(new URL('../../custom_components/hestara/scripts/local/07-weich-spezial.js', import.meta.url), 'utf8');
 const pages = {};
 let lastQuick = null;
 const win = {
   CSS: null, addEventListener: () => {}, removeEventListener: () => {},
-  _casoraUI: {
-    quick: (items, label, o) => { lastQuick = { items, label, o }; return '<div data-casora-svc="x"></div>'; },
+  _hestaraUI: {
+    quick: (items, label, o) => { lastQuick = { items, label, o }; return '<div data-hestara-svc="x"></div>'; },
     page: (name, fn) => { pages[name] = fn; },
   },
 };
 new Function('window', 'document', 'CSS', src)(win, { querySelector: () => null, addEventListener: () => {} }, null);
-const AL = win._casoraAlarmSoft;
+const AL = win._hestaraAlarmSoft;
 const panel = (feat, state = 'disarmed') => ({ 'alarm_control_panel.home': { state, attributes: { supported_features: feat } } });
 const texts = () => lastQuick.items.map((x) => x.text);
 

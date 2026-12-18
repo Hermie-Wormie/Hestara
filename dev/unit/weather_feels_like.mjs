@@ -9,8 +9,8 @@ import assert from 'node:assert/strict';
 globalThis.window = globalThis;
 globalThis.document = { querySelector: () => null };
 globalThis.addEventListener = () => {};
-new Function(fs.readFileSync(new URL('../../custom_components/casora/scripts/local/00-finder.js', import.meta.url), 'utf8'))();
-const D = window.casoraDevice;
+new Function(fs.readFileSync(new URL('../../custom_components/hestara/scripts/local/00-finder.js', import.meta.url), 'utf8'))();
+const D = window.hestaraDevice;
 
 const W = 'weather.station';
 const house = ({ attrs = {}, sensors = [], dev = 'd1' } = {}) => {
@@ -124,19 +124,19 @@ const house = ({ attrs = {}, sensors = [], dev = 'd1' } = {}) => {
 }
 
 // 5. The template uses the helpers: one chart per unit group, rows inserted after their neighbour; the Studio's lists
-//    reach the popup on desktop (casora_room) and phone (casora_mobile_weather, declared so the Studio mirrors them).
+//    reach the popup on desktop (hestara_room) and phone (hestara_mobile_weather, declared so the Studio mirrors them).
 {
-  const tpl = JSON.parse(fs.readFileSync(new URL('../../dashboards/casora/button_card_templates.json', import.meta.url), 'utf8'));
-  const c = tpl.casora_weather.tap_action.casora_popup.content;
-  assert.ok(c.includes('casoraDevice.weatherChart(hass, id,'), 'popup asks weatherChart');
-  assert.ok(c.includes('casoraDevice.weatherChoice(variables)'), 'popup reads the Studio choice');
+  const tpl = JSON.parse(fs.readFileSync(new URL('../../dashboards/hestara/button_card_templates.json', import.meta.url), 'utf8'));
+  const c = tpl.hestara_weather.tap_action.hestara_popup.content;
+  assert.ok(c.includes('hestaraDevice.weatherChart(hass, id,'), 'popup asks weatherChart');
+  assert.ok(c.includes('hestaraDevice.weatherChoice(variables)'), 'popup reads the Studio choice');
   assert.ok(c.includes('_cc.switch = false'), 'curves of one unit at once, with legend');
   assert.ok(c.includes('_wxG.map((g) => [g.key, g.label])'), 'one switch button per unit');
-  assert.ok(c.includes('casoraDevice.weatherRows(hass, id, _wxOpt)'), 'popup asks weatherRows');
+  assert.ok(c.includes('hestaraDevice.weatherRows(hass, id, _wxOpt)'), 'popup asks weatherRows');
   assert.ok(!c.includes("r.key === 'feels' && !_wxOpt.showFeels"), 'the felt row follows the row list, not the curve');
-  assert.equal(tpl.casora_weather.variables.weather_extras, true);
-  assert.equal(tpl.casora_weather.variables.weather_chart, null);
-  for (const [name, at] of [['casora_room', ['temperature', 'weather']], ['casora_mobile_weather', ['weather']]]) {
+  assert.equal(tpl.hestara_weather.variables.weather_extras, true);
+  assert.equal(tpl.hestara_weather.variables.weather_chart, null);
+  for (const [name, at] of [['hestara_room', ['temperature', 'weather']], ['hestara_mobile_weather', ['weather']]]) {
     const t = tpl[name];
     for (const k of ['weather_chart', 'weather_extras', 'weather_feels', 'weather_feels_sensor']) {
       assert.ok(Object.prototype.hasOwnProperty.call(t.variables, k), name + ' declares ' + k);
@@ -234,7 +234,7 @@ const house = ({ attrs = {}, sensors = [], dev = 'd1' } = {}) => {
 
 // 10. Studio: both lists as chip pickers of what the source offers, no on/off switch for them any more.
 {
-  const p = fs.readFileSync(new URL('../../custom_components/casora/panel/casora-panel.js', import.meta.url), 'utf8');
+  const p = fs.readFileSync(new URL('../../custom_components/hestara/panel/hestara-panel.js', import.meta.url), 'utf8');
   assert.ok(/key: "weather_chart", label: "In the chart", type: "weatherpick", pick: "curves"/.test(p));
   assert.ok(/key: "weather_extras", label: "Extra values", type: "weatherpick", pick: "rows"/.test(p));
   assert.ok(!/key: "weather_feels", label/.test(p), 'old felt switch gone');
@@ -242,7 +242,7 @@ const house = ({ attrs = {}, sensors = [], dev = 'd1' } = {}) => {
   const keys = (s) => JSON.parse(s.replace(/'/g, '"'));
   const pc = keys(/const WEATHER_CURVES = (\[[^\]]+\])/.exec(p)[1]);
   const pr = keys(/const WEATHER_ROWS = (\[[^\]]+\])/.exec(p)[1]);
-  const f = fs.readFileSync(new URL('../../custom_components/casora/scripts/local/00-finder.js', import.meta.url), 'utf8');
+  const f = fs.readFileSync(new URL('../../custom_components/hestara/scripts/local/00-finder.js', import.meta.url), 'utf8');
   assert.deepEqual(pc, keys(/var WX_CURVES = (\[[^\]]+\])/.exec(f)[1]), 'Studio and dashboard know the same curves');
   assert.deepEqual(pr, keys(/var WX_ROWS = (\[[^\]]+\])/.exec(f)[1]), 'Studio and dashboard know the same rows');
 }
@@ -258,8 +258,8 @@ const house = ({ attrs = {}, sensors = [], dev = 'd1' } = {}) => {
   assert.equal(D.weatherSources(h, W, { temp: 'sensor.own_temp' }).temperature.value, 6.2);
   h.states['sensor.own_temp'].state = 'unavailable';
   assert.deepEqual(ids({ temp: 'sensor.own_temp', curves: ['temperature', 'feels'] }), ['sensor.station_temperatur', 'sensor.station_gefuehlt']);
-  const tpl = JSON.parse(fs.readFileSync(new URL('../../dashboards/casora/button_card_templates.json', import.meta.url), 'utf8'));
-  assert.ok(tpl.casora_weather.tap_action.casora_popup.content.includes("temp: tsId || ''"), 'popup hands the own sensor to the chart');
+  const tpl = JSON.parse(fs.readFileSync(new URL('../../dashboards/hestara/button_card_templates.json', import.meta.url), 'utf8'));
+  assert.ok(tpl.hestara_weather.tap_action.hestara_popup.content.includes("temp: tsId || ''"), 'popup hands the own sensor to the chart');
 }
 // 12. Owner 02.11.2026: every value with an own sensor on the weather device is that sensor (value + › onto it), the
 //     attribute only fills in - extra rows and the template's standard rows (rain, wind + direction, humidity,
@@ -293,9 +293,9 @@ const house = ({ attrs = {}, sensors = [], dev = 'd1' } = {}) => {
   assert.deepEqual(D.weatherSources(h, W).gust, { entity: W, attribute: 'wind_gust_speed', value: 13, unit: 'km/h' });
   assert.equal(D.weatherRows(h, W, {}).find((r) => r.key === 'gust').entity, undefined);
   // The template takes its standard rows from weatherSources and hands each sensor on as the row's entity.
-  const tpl = JSON.parse(fs.readFileSync(new URL('../../dashboards/casora/button_card_templates.json', import.meta.url), 'utf8'));
-  const c = tpl.casora_weather.tap_action.casora_popup.content;
-  assert.ok(/const _wxS = window\.casoraDevice\.weatherSources|const _wxS = window\.casoraDevice && window\.casoraDevice\.weatherSources \? window\.casoraDevice\.weatherSources\(hass, id, \{ feels: variables\.weather_feels_sensor \|\| '', temp: tsId \|\| '' \}\)/.test(c), 'popup asks weatherSources for its standard rows');
+  const tpl = JSON.parse(fs.readFileSync(new URL('../../dashboards/hestara/button_card_templates.json', import.meta.url), 'utf8'));
+  const c = tpl.hestara_weather.tap_action.hestara_popup.content;
+  assert.ok(/const _wxS = window\.hestaraDevice\.weatherSources|const _wxS = window\.hestaraDevice && window\.hestaraDevice\.weatherSources \? window\.hestaraDevice\.weatherSources\(hass, id, \{ feels: variables\.weather_feels_sensor \|\| '', temp: tsId \|\| '' \}\)/.test(c), 'popup asks weatherSources for its standard rows');
   for (const [label, v] of [['Luftfeuchtigkeit', '_wH'], ['Wind', '_wW'], ['Luftdruck', '_wP'], ['UV-Index', '_wU'], ['Sichtweite', '_wVis']]) {
     assert.ok(new RegExp("label: '" + label + "', value: [^\\n]*entity: _wxE\\(" + v + '\\) \\}').test(c), 'v2 row ' + label + ' opens its sensor');
   }

@@ -1,4 +1,4 @@
-// @deckt: custom_components/casora/scripts/local/46-screensaver.js#_casoraSaver
+// @deckt: custom_components/hestara/scripts/local/46-screensaver.js#_hestaraSaver
 // Screensavers for wall tablets (46-screensaver.js): the time as people say it in nine languages, the sun's share of
 // the day and the sky for it, the drawn landscapes, which minutes count, and what each screensaver draws.
 //   node dev/unit/screensaver.mjs
@@ -14,8 +14,8 @@ loadSaverClock(win);
 const box = { window: win, console, Intl, Date, Math, parseFloat, isFinite, isNaN, parseInt, String, Number, JSON, setInterval: () => 0, clearInterval() {}, location: { search: '', pathname: '/' } };
 vm.createContext(box);
 loadCalendars(win);
-vm.runInContext(read('custom_components/casora/scripts/local/46-screensaver.js'), box);
-const S = win._casoraSaver;
+vm.runInContext(read('custom_components/hestara/scripts/local/46-screensaver.js'), box);
+const S = win._hestaraSaver;
 assert.ok(S, 'module loads');
 assert.equal(S._booted, undefined, 'does not start without a document');
 
@@ -106,9 +106,9 @@ for (const sc of S.SCENES) {
 
 // Minutes and settings.
 assert.deepEqual([S.minutes(''), S.minutes('0'), S.minutes('5'), S.minutes('999'), S.minutes('x')], [0, 0, 5, 240, 0]);
-const cfg = { views: [{ title: 'Zuhause', cards: [{ variables: { casora_screensaver: '5', weather_entity: 'weather.home' } }] },
-  { title: 'Küche', cards: [{ variables: { casora_screensaver_kind: 'wort', image: 'kitchen-demo' } }] }] };
-assert.deepEqual({ ...S.vars(cfg) }, { casora_screensaver: '5', casora_screensaver_kind: 'wort', weather_entity: 'weather.home' });
+const cfg = { views: [{ title: 'Zuhause', cards: [{ variables: { hestara_screensaver: '5', weather_entity: 'weather.home' } }] },
+  { title: 'Küche', cards: [{ variables: { hestara_screensaver_kind: 'wort', image: 'kitchen-demo' } }] }] };
+assert.deepEqual({ ...S.vars(cfg) }, { hestara_screensaver: '5', hestara_screensaver_kind: 'wort', weather_entity: 'weather.home' });
 assert.deepEqual({ ...S.vars(null) }, {});
 
 // What is drawn.
@@ -120,9 +120,9 @@ let h = S.html('himmel', ctx());
 assert.ok(/16:42/.test(h) && /11°/.test(h) && /cs-sun/.test(h) && /07:22/.test(h) && /17:05/.test(h) && /Noch 23 Min\. Tageslicht/.test(h), 'sky: time, weather, sun on its path, rise and set');
 // The big clock as the dashboard's clock (#191): the HA user's time format, else the dashboard language.
 const clockOf = (time_format, lang) => {
-  win.casoraLocale = () => lang;
+  win.hestaraLocale = () => lang;
   const out = S.html('himmel', S.context({ hass: { ...hass, locale: { time_format } }, now: new Date('2026-11-10T16:42:00'), sun: null, rooms: [] }));
-  delete win.casoraLocale;
+  delete win.hestaraLocale;
   return (out.match(/class="cs-time">([^<]*)</) || [])[1];
 };
 assert.equal(clockOf('language', 'en-US'), '4:42', 'English, no own format: 12 hours like the top bar');
@@ -140,7 +140,7 @@ h = S.html('land', ctx());
 assert.ok(/<svg class="cs-bg"/.test(h) && /Landschaften/.test(h) && !/Polarlicht|Winternacht/.test(h), 'landscape by day: no night scene');
 h = S.html('land', ctx({ now: new Date('2026-11-10T22:00:00') }));
 assert.ok(/Polarlicht|Winternacht/.test(h), 'landscape by night: a night scene');
-h = S.html('fotos', ctx({ rooms: [{ name: 'Küche', url: '/casora_assets/rooms/kitchen-demo.jpg' }] }));
+h = S.html('fotos', ctx({ rooms: [{ name: 'Küche', url: '/hestara_assets/rooms/kitchen-demo.jpg' }] }));
 assert.ok(/kitchen-demo\.jpg/.test(h) && /Küche/.test(h), 'photos: the room photo with its name');
 assert.ok(/<svg class="cs-bg"/.test(S.html('fotos', ctx())), 'photos without a room photo: a landscape instead');
 h = S.html('wort', ctx());
@@ -209,10 +209,10 @@ assert.equal(S.playing(hs).title, 'A', 'playing: the one that plays');
 assert.equal(S.playing({ states: {} }), null);
 assert.deepEqual(JSON.parse(JSON.stringify(S.people(hs))), [{ name: 'X', home: true }]);
 assert.equal(S.energy(hs), null, 'energy: nothing without the energy helpers');
-win.casoraEnergyHouse = () => ({ solar: ['sensor.pv'], grid: ['sensor.grid'], battery: [] });
+win.hestaraEnergyHouse = () => ({ solar: ['sensor.pv'], grid: ['sensor.grid'], battery: [] });
 const he = { states: { 'sensor.pv': { state: '2.5', attributes: { unit_of_measurement: 'kW' } }, 'sensor.grid': { state: '-700', attributes: { unit_of_measurement: 'W' } } } };
 assert.deepEqual(JSON.parse(JSON.stringify(S.energy(he))), { solar: 2500, grid: -700, battery: null, soc: null, hasSolar: true, hasBattery: false, house: 1800 });
-delete win.casoraEnergyHouse;
+delete win.hestaraEnergyHouse;
 assert.equal(S.KINDS.length, 13, 'thirteen screensavers');
 // A preview shows an example where the house has nothing; what the house has stays.
 const bare = S.sample(ctx({ wx: null, hourly: [], daily: [], events: [], bins: [], media: null, energy: null, bell: [], people: [] }));
@@ -220,12 +220,12 @@ for (const k of ['wetter', 'linie', 'woche', 'musik', 'energie', 'kameras', 'kal
 assert.ok(/Golden Hour/.test(S.html('musik', bare)) && /Arzttermin|Einkaufen/.test(S.html('linie', bare)));
 assert.equal(S.sample(ctx({ media, hourly, daily, events, energy: null })).media.title, 'Song "A"', 'real data wins over the example');
 
-assert.ok(read('custom_components/casora/scripts/casora-local.js').includes("'46-screensaver'"), 'module in MODULES');
+assert.ok(read('custom_components/hestara/scripts/hestara-local.js').includes("'46-screensaver'"), 'module in MODULES');
 
-// Room photos (owner 11.11.2026). The Studio has no casoraPhotoUrl: it hands its own resolver (o.url), else the preview
-// had no photo and drew a landscape. Picked photos (casora_screensaver_photos, the day photo's name) narrow the list.
+// Room photos (owner 11.11.2026). The Studio has no hestaraPhotoUrl: it hands its own resolver (o.url), else the preview
+// had no photo and drew a landscape. Picked photos (hestara_screensaver_photos, the day photo's name) narrow the list.
 const pcfg = { views: [['Bad', 'bad', 'bad-night'], ['Flur', 'flur'], ['Küche', 'kueche'], ['Leer']].map(([title, image, image_night]) =>
-  ({ title, cards: [{ variables: { image, image_night, casora_screensaver_photos: title === 'Flur' ? ['bad', 'kueche'] : undefined } }] })) };
+  ({ title, cards: [{ variables: { image, image_night, hestara_screensaver_photos: title === 'Flur' ? ['bad', 'kueche'] : undefined } }] })) };
 const J = (x) => JSON.parse(JSON.stringify(x));   // arrays from the vm context
 const url = (ref) => '/p/' + ref + '.jpg';
 assert.deepEqual(J(S.rooms(pcfg, null, false)), [], 'no resolver, no photos (the Studio before the fix)');
@@ -235,15 +235,15 @@ assert.deepEqual(J(S.rooms(pcfg, null, false, { url, only: ['kueche', 'bad'] }).
 assert.equal(S.rooms(pcfg, null, false, { url, only: [] }).length, 3, 'none picked: all');
 // #258: the picked photo is no room photo any more (the room got another one): all, as the Studio says, not none.
 assert.equal(S.rooms(pcfg, null, false, { url, only: ['weg'] }).length, 3, 'picked photo gone: all');
-assert.deepEqual(J(S.vars(pcfg).casora_screensaver_photos), ['bad', 'kueche'], 'the pick is a dashboard setting');
+assert.deepEqual(J(S.vars(pcfg).hestara_screensaver_photos), ['bad', 'kueche'], 'the pick is a dashboard setting');
 const cx = S.context({ hass: { states: {} }, config: pcfg, vars: S.vars(pcfg), photoUrl: url, kind: 'fotos', now: new Date(2026, 10, 11, 12, 0) });
 assert.deepEqual(J(cx.rooms.map((r) => r.name)), ['Bad', 'Küche'], 'the context passes resolver and pick on');
 
 // The preview sits in the Studio's shadow root: no class of a screensaver may share a name with a Studio rule (the
 // time bar was „.cs-bar“, the Studio's save bar, and showed as a white box over the photo).
 const own = new Set();
-for (const m of read('custom_components/casora/scripts/local/46-screensaver.js').matchAll(/class="([^"]+)"/g)) m[1].split(/\s+/).forEach((c) => c && !/[^\w-]/.test(c) && own.add(c));
-const studio = ['casora-panel.js', 'casora-panel-settings.js', 'casora-panel-b.js', 'casora-panel-b-ux.js'].map((f) => read('custom_components/casora/panel/' + f)).join('\n');
+for (const m of read('custom_components/hestara/scripts/local/46-screensaver.js').matchAll(/class="([^"]+)"/g)) m[1].split(/\s+/).forEach((c) => c && !/[^\w-]/.test(c) && own.add(c));
+const studio = ['hestara-panel.js', 'hestara-panel-settings.js', 'hestara-panel-b.js', 'hestara-panel-b-ux.js'].map((f) => read('custom_components/hestara/panel/' + f)).join('\n');
 const clash = [...own].filter((c) => c !== 'cs-sv' && new RegExp('\\.' + c + '(?![\\w-])[^;(){}"\'=]*\\{').test(studio));
 assert.deepEqual(clash, [], 'saver classes also styled by the Studio');
 console.log('ok screensaver');
@@ -263,7 +263,7 @@ console.log('ok screensaver');
   // The grounds of their own are light by day and deep by night, and deep with a dark theme.
   const day = new Date('2026-11-10T13:00:00'), night = new Date('2026-11-10T22:00:00');
   const sunT = { rise: Date.parse('2026-11-10T07:22:00'), set: Date.parse('2026-11-10T17:05:00') };
-  const base = (now, dark) => ({ now, dark: !!dark, sun: sunT, hass: null, vars: {}, wx: { temp: 11, text: 'Sonnig', icon: '/casora_assets/weather/clear-day.svg' }, rooms: [], cals: [], cams: [],
+  const base = (now, dark) => ({ now, dark: !!dark, sun: sunT, hass: null, vars: {}, wx: { temp: 11, text: 'Sonnig', icon: '/hestara_assets/weather/clear-day.svg' }, rooms: [], cals: [], cams: [],
     hourly: [], daily: [], events: [], bins: [], bell: [], people: [], media: null, energy: { solar: 900, grid: -200, battery: 0, soc: null, hasSolar: true, hasBattery: false, house: 700 } });
   for (const k of ['wort', 'linie', 'woche', 'energie', 'ruhe', 'kalender']) {
     assert.match(S.html(k, base(day)), new RegExp('class="cs-sv cs-' + k + ' cs-light'), k + ': light by day');
@@ -271,7 +271,7 @@ console.log('ok screensaver');
     assert.match(S.html(k, base(day, true)), new RegExp('class="cs-sv cs-' + k + ' cs-dark'), k + ': deep with a dark theme');
   }
   assert.ok(!/cs-light/.test(S.html('wetter', base(day))) && /cs-wetter cs-dark/.test(S.html('wetter', base(night))), 'weather: the sky by day, deep by night');
-  assert.match(S.html('wetter', Object.assign(base(day), { wx: { temp: 6, text: 'Regen', icon: '/casora_assets/weather/rain-fill.svg' } })), /cs-wetter cs-grey/, 'weather under clouds: a greyer sky');
+  assert.match(S.html('wetter', Object.assign(base(day), { wx: { temp: 6, text: 'Regen', icon: '/hestara_assets/weather/rain-fill.svg' } })), /cs-wetter cs-grey/, 'weather under clouds: a greyer sky');
   // The house at rest stands in the middle while nothing asks for anyone.
   assert.match(S.html('ruhe', base(day)), /cs-calm/);
   const busy = S.html('ruhe', Object.assign(base(day), { bell: [{ tone: 'warn', label: 'Fenster offen', sub: 'Bad' }] }));
@@ -306,16 +306,16 @@ console.log('screensaver: energy balance centred');
   assert.equal(S.nightSpan(Date.parse('2026-11-10T13:00:00'), sunT.rise, sunT.set), null, 'no night by day');
 }
 console.log('screensaver: sky labels by night ok');
-// #231: the Calendar screensaver can show two calendar weeks instead of the month (casora_screensaver_calendar_range
+// #231: the Calendar screensaver can show two calendar weeks instead of the month (hestara_screensaver_calendar_range
 // '2w'); the month stays the default, the event fetch follows the grid, a day shows as many titles as it has room for.
 {
-  const TWO = { casora_screensaver_calendar_range: '2w' };
+  const TWO = { hestara_screensaver_calendar_range: '2w' };
   const mon = { locale: { first_weekday: 'monday', time_format: '24' }, themes: {}, states: {} }, sunFirst = { ...mon, locale: { first_weekday: 'sunday', time_format: '24' } };
   const ymd = (d) => [d.getFullYear(), d.getMonth() + 1, d.getDate()].join('-');
   const sat = new Date('2026-11-21T08:00:00'), last = new Date('2026-11-30T08:00:00');
   // The month stays what it was without the setting (nobody's layout changes on update).
   assert.deepEqual([ymd(S.calGrid(sat, mon, {}).start), S.calGrid(sat, mon, {}).weeks], ['2026-10-26', 6], 'default: the month');
-  assert.deepEqual([ymd(S.calGrid(sat, mon, { casora_screensaver_calendar_range: 'x' }).start), S.calGrid(sat, mon, {}).two], ['2026-10-26', undefined], 'unknown value: the month');
+  assert.deepEqual([ymd(S.calGrid(sat, mon, { hestara_screensaver_calendar_range: 'x' }).start), S.calGrid(sat, mon, {}).two], ['2026-10-26', undefined], 'unknown value: the month');
   // Two weeks: this week and the next from the locale's first weekday.
   assert.deepEqual([ymd(S.calGrid(sat, mon, TWO).start), S.calGrid(sat, mon, TWO).weeks], ['2026-11-16', 2], '21 Nov, Monday first: 16–29 Nov');
   assert.equal(ymd(S.calGrid(last, mon, TWO).start), '2026-11-30', '30 Nov is a Monday: 30 Nov – 13 Dec');
@@ -325,7 +325,7 @@ console.log('screensaver: sky labels by night ok');
   {
     const asked = [];
     const hassApi = { ...mon, states: { 'calendar.a': { state: 'off', attributes: {} } }, callApi: (m, p) => { asked.push(p); return new Promise(() => {}); } };
-    S.context({ hass: hassApi, now: sat, kind: 'kalender', vars: { ...TWO, casora_screensaver_calendars: ['calendar.a'] }, sun: null, wx: null, rooms: [] });
+    S.context({ hass: hassApi, now: sat, kind: 'kalender', vars: { ...TWO, hestara_screensaver_calendars: ['calendar.a'] }, sun: null, wx: null, rooms: [] });
     assert.equal(asked.length, 1);
     const q = new URL('http://x/' + asked[0]).searchParams;
     assert.deepEqual([ymd(new Date(q.get('start'))), ymd(new Date(q.get('end')))], ['2026-11-16', '2026-11-30'], 'the fetch covers the two weeks');
@@ -357,7 +357,7 @@ console.log('screensaver: sky labels by night ok');
   const head = (html) => clean(html.match(/class="cs-km cs-kr"[^>]*>(.*?)</)[1]);
   const LOCS = { de: 'de-DE', en: 'en-GB', nl: 'nl-NL', fr: 'fr-FR', es: 'es-ES', it: 'it-IT', pt: 'pt-PT', pl: 'pl-PL', nb: 'nb-NO' };
   for (const [l, tag] of Object.entries(LOCS)) {
-    win.casoraLocale = () => tag;
+    win.hestaraLocale = () => tag;
     const same = head(draw(TWO)), cross = head(draw(TWO, last)), year = head(draw(TWO, new Date('2026-12-30T08:00:00')));
     const fmt = (o, d) => new Intl.DateTimeFormat(tag, o).formatToParts(d).find((p) => p.type === 'month').value;
     const nov = new Date(2026, 10, 16), dec = new Date(2026, 11, 13);
@@ -366,17 +366,17 @@ console.log('screensaver: sky labels by night ok');
     if (!/^\d+\/\d+ . \d+\/\d+$/.test(cross)) assert.ok(cross.toLowerCase().includes(fmt({ day: 'numeric', month: 'short' }, nov).toLowerCase()) && cross.toLowerCase().includes(fmt({ day: 'numeric', month: 'short' }, dec).toLowerCase()), l + ': both months: ' + cross);
     assert.ok(/28/.test(year) && /10/.test(year) && !/2026|2027/.test(year + cross + same), l + ': across the year, no year in the title: ' + year);
   }
-  win.casoraLocale = () => 'de-DE';
+  win.hestaraLocale = () => 'de-DE';
   assert.equal(head(draw(TWO)), '16.–29. November');
   assert.equal(head(draw(TWO, last)), '30. Nov. – 13. Dez.');
-  win.casoraLocale = () => 'en-GB';
+  win.hestaraLocale = () => 'en-GB';
   assert.match(head(draw(TWO)), /^16 ?– ?29 November$/);
-  delete win.casoraLocale;
+  delete win.hestaraLocale;
   // The size of the span follows its length (the stylesheet fits it beside the clock) and never goes under 56 units.
   assert.match(two, /class="cs-km cs-kr" style="--cs-n:\d+"/);
   const fit = S.CSS.match(/\.cs-km\.cs-kr\{[^}]*font-size:clamp\(([\d.]+)cqmin/);
   assert.ok(fit && Number(fit[1]) * 8.2 >= 55.9, 'the span stays big');
-  assert.equal(S.vars({ views: [{ cards: [{ variables: TWO }] }] }).casora_screensaver_calendar_range, '2w', 'read from the hero card');
+  assert.equal(S.vars({ views: [{ cards: [{ variables: TWO }] }] }).hestara_screensaver_calendar_range, '2w', 'read from the hero card');
 }
 console.log('screensaver: calendar two weeks ok');
 

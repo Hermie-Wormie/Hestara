@@ -1,6 +1,6 @@
 // Issue #27: Waste Collection Schedule (WCS) on HA 2026.4+. Loads the real finder (00-finder.js), the
-// casora_trash tile expression, the Studio panel (_boolSwitch, _entMeta), the Studio settings
-// (casora-panel-personal.js) and the tile types (casora-panel-types.js).
+// hestara_trash tile expression, the Studio panel (_boolSwitch, _entMeta), the Studio settings
+// (hestara-panel-personal.js) and the tile types (hestara-panel-types.js).
 //   - bin names without the place (friendly name "<device> <entity>", device renamed or not)
 //   - countdown from the date attributes / an ISO date state instead of "Keine Daten", the same in
 //     the popup; an overview sensor for every type gets no countdown from its dates
@@ -9,7 +9,7 @@
 //   - Studio: a bin picked without a name keeps its name, a corrected pick takes the new name, an
 //     emptied name gets it back; the waste tile mirrors the global "Calendar in the waste popup" switch
 //   Also pins the finder contract (00-finder.js#waste) for the Studio's trash_calendar.
-// @deckt: custom_components/casora/scripts/local/00-finder.js#waste
+// @deckt: custom_components/hestara/scripts/local/00-finder.js#waste
 //   node dev/unit/abfall_wcs.mjs
 import fs from 'node:fs';
 import assert from 'node:assert/strict';
@@ -39,22 +39,22 @@ globalThis.addEventListener = noop;
 globalThis.setTimeout = () => 0;
 globalThis.requestAnimationFrame = () => 0;
 globalThis.fetch = () => Promise.reject(new Error('offline'));
-window.casoraStateFit = (t) => t;
+window.hestaraStateFit = (t) => t;
 
-new Function(read('custom_components/casora/scripts/local/00-finder.js'))();
-new Function(read('custom_components/casora/scripts/local/06-abfall-fetch.js'))();
-const D = window.casoraDevice;
-const T = JSON.parse(read('dashboards/casora/button_card_templates.json'));
+new Function(read('custom_components/hestara/scripts/local/00-finder.js'))();
+new Function(read('custom_components/hestara/scripts/local/06-abfall-fetch.js'))();
+const D = window.hestaraDevice;
+const T = JSON.parse(read('dashboards/hestara/button_card_templates.json'));
 const body = (s) => s.trim().replace(/^\[\[\[/, '').replace(/\]\]\]$/, '');
-const tile = new Function('states', 'entity', 'user', 'hass', 'variables', 'html', body(T.casora_trash.state_display));
+const tile = new Function('states', 'entity', 'user', 'hass', 'variables', 'html', body(T.hestara_trash.state_display));
 const tileOf = (hass, vars) => tile(hass.states, null, {}, hass, vars || {}, null);
-// The popup content (casora_trash tap_action) with a stub UI: what the hero and the bin rows say.
-const popup = new Function('states', 'entity', 'user', 'hass', 'variables', 'html', body(T.casora_trash.tap_action.casora_popup.content));
+// The popup content (hestara_trash tap_action) with a stub UI: what the hero and the bin rows say.
+const popup = new Function('states', 'entity', 'user', 'hass', 'variables', 'html', body(T.hestara_trash.tap_action.hestara_popup.content));
 function popOf(hass, vars) {
   const seen = { hero: null, rows: [] };
-  window._casoraUI = { tokens: {}, esc: String, hero: (o) => { seen.hero = o; return ''; },
+  window._hestaraUI = { tokens: {}, esc: String, hero: (o) => { seen.hero = o; return ''; },
     group: (r, t) => { if (t === 'Tonnen') seen.rows = r.map((x) => [x.label, x.value]); return ''; } };
-  try { popup(hass.states, null, {}, hass, vars || {}, null); } finally { delete window._casoraUI; }
+  try { popup(hass.states, null, {}, hass, vars || {}, null); } finally { delete window._hestaraUI; }
   return seen;
 }
 
@@ -84,7 +84,7 @@ function wcs({ place = null, rename = {}, bins = BINS, ha211 = false } = {}) {
 }
 const labels = (W) => W.bins.map((b) => b.label).sort();
 const binOf = (W, label) => W.bins.find((b) => b.label === label);
-window.CASORA_SETTINGS = {};
+window.HESTARA_SETTINGS = {};
 
 // ── Finder contract, pinned here (not a regression test): the calendar is only known through trash_calendar ─
 {
@@ -99,7 +99,7 @@ window.CASORA_SETTINGS = {};
 }
 
 // Upstream's rule: an empty trash_calendar in a tile falls back to the saved waste calendar. Only the Studio
-// draft path (_casora_calendar_draft) reads the draft value, so a cleared draft uses automatic discovery.
+// draft path (_hestara_calendar_draft) reads the draft value, so a cleared draft uses automatic discovery.
 {
   const saved = 'calendar.side_calendar', detected = 'calendar.collection';
   const h = {
@@ -113,15 +113,15 @@ window.CASORA_SETTINGS = {};
     },
     devices: {},
   };
-  window.CASORA_SETTINGS = { waste: { calendar: saved } };
+  window.HESTARA_SETTINGS = { waste: { calendar: saved } };
   assert.equal(D.waste(h, { trash_calendar: '' }).calendar, saved, 'empty string falls back to the saved waste calendar');
   assert.equal(D.waste(h, { trash_calendar: null }).calendar, saved, 'null falls back to the saved waste calendar');
   assert.equal(D.waste(h, {}).calendar, saved, 'no value uses the saved waste calendar');
-  assert.equal(D.waste(h, { trash_calendar: null, _casora_calendar_draft: true }).calendar, detected,
+  assert.equal(D.waste(h, { trash_calendar: null, _hestara_calendar_draft: true }).calendar, detected,
     'cleared draft bypasses the saved value but preserves automatic waste discovery');
-  assert.equal(D.waste(h, { trash_calendar: detected, _casora_calendar_draft: true }).calendar, detected,
+  assert.equal(D.waste(h, { trash_calendar: detected, _hestara_calendar_draft: true }).calendar, detected,
     'the draft waste calendar is read');
-  window.CASORA_SETTINGS = {};
+  window.HESTARA_SETTINGS = {};
   console.log('abfall_wcs: cleared calendar override uses automatic discovery');
 }
 
@@ -160,10 +160,10 @@ window.CASORA_SETTINGS = {};
   const CAL = 'calendar.waste_collection_schedule_musterdorf';
   hc.states[CAL] = { entity_id: CAL, state: 'off', attributes: { friendly_name: 'Musterdorf Entsorger' } };
   hc.entities[CAL] = { entity_id: CAL, device_id: 'dev_wcs', platform: 'waste_collection_schedule' };
-  window._casoraTrashCal = { id: CAL, ts: Date.now(), ev: [{ summary: 'Grüne Tonne', start: { date: ymd(day(30)) } }] };
+  window._hestaraTrashCal = { id: CAL, ts: Date.now(), ev: [{ summary: 'Grüne Tonne', start: { date: ymd(day(30)) } }] };
   const g = D.wasteDates(hc, D.waste(hc, {})).find((x) => x.bin.label === 'Grüne Tonne');
   assert.ok(g.dates.map(ymd).includes(ymd(day(30))), 'calendar date for the bin');
-  window._casoraTrashCal = null;
+  window._hestaraTrashCal = null;
   console.log('abfall_wcs: names ok');
 }
 
@@ -243,24 +243,24 @@ window.CASORA_SETTINGS = {};
   const LIVE = 'calendar.waste_collection_schedule_musterdorf';
   const h = { states: { [LIVE]: { entity_id: LIVE, state: 'off', attributes: { friendly_name: 'Musterdorf' } } },
     entities: { [LIVE]: { entity_id: LIVE, platform: 'waste_collection_schedule' } }, devices: {} };
-  window.CASORA_SETTINGS = { waste: { calendar: 'calendar.weg' } };
+  window.HESTARA_SETTINGS = { waste: { calendar: 'calendar.weg' } };
   assert.equal(D.waste(h, {}).calendar, LIVE, 'configured calendar gone (settings): detected one');
-  window.CASORA_SETTINGS = {};
+  window.HESTARA_SETTINGS = {};
   assert.equal(D.waste(h, { trash_calendar: 'calendar.weg' }).calendar, LIVE, 'configured calendar gone (tile): detected one');
   // A configured calendar that exists is kept, even with another one around.
   h.states['calendar.eigener'] = { entity_id: 'calendar.eigener', state: 'off', attributes: { friendly_name: 'Eigener' } };
-  window.CASORA_SETTINGS = { waste: { calendar: 'calendar.eigener' } };
+  window.HESTARA_SETTINGS = { waste: { calendar: 'calendar.eigener' } };
   assert.equal(D.waste(h, {}).calendar, 'calendar.eigener');
   // Nothing else found: the configured id stays, and the tile says the source is unreachable.
   const h2 = { states: {}, entities: {}, devices: {}, callApi: () => new Promise(noop) };
-  window.CASORA_SETTINGS = { waste: { calendar: 'calendar.weg' } };
+  window.HESTARA_SETTINGS = { waste: { calendar: 'calendar.weg' } };
   assert.equal(D.waste(h2, {}).calendar, 'calendar.weg');
   assert.equal(tileOf(h2), 'Nicht erreichbar');
 
   // A failed fetch is not repeated on every render: again after 5 s, 15 s, then every minute.
   // Opening the popup tries at once (a short outage must not leave it loading).
-  window._casoraTrashCal = null; window._casoraTrashBusy = false; window._casoraTrashFail = null;
-  window.CASORA_SETTINGS = { waste: { calendar: LIVE } };
+  window._hestaraTrashCal = null; window._hestaraTrashBusy = false; window._hestaraTrashFail = null;
+  window.HESTARA_SETTINGS = { waste: { calendar: LIVE } };
   let calls = 0, up = false;
   const hf = { states: { [LIVE]: h.states[LIVE] }, entities: {}, devices: {},
     callApi: () => { calls++; return up ? Promise.resolve([{ summary: 'Grüne Tonne', start: { date: ymd(day(2)) } }]) : Promise.reject(new Error('Bad Request')); } };
@@ -285,10 +285,10 @@ window.CASORA_SETTINGS = {};
     popOf(hf); await flush();
     assert.equal(calls, 6, 'loaded: no new fetch on open');
   } finally { Date.now = now; }
-  assert.equal(window._casoraTrashCal.id, LIVE, 'answer stored');
-  assert.equal(window._casoraTrashFail, null, 'failure forgotten');
+  assert.equal(window._hestaraTrashCal.id, LIVE, 'answer stored');
+  assert.equal(window._hestaraTrashFail, null, 'failure forgotten');
   assert.equal(tileOf(hf), '2 Tage · Grüne Tonne');
-  window._casoraTrashCal = null;
+  window._hestaraTrashCal = null;
   console.log('abfall_wcs: calendar ok');
 }
 
@@ -300,20 +300,20 @@ globalThis.matchMedia = () => ({ matches: false, addEventListener: noop });
 globalThis.HTMLElement = class {};
 Object.defineProperty(globalThis, 'localStorage', { value: { getItem: () => null, setItem: noop, removeItem: noop }, configurable: true });
 globalThis.customElements = { get: () => Panel, define: (n, c) => { Panel = c; }, whenDefined: () => new Promise(noop) };
-const fix = (s) => s.replace(/import\.meta\.url/g, '"http://x/casora-panel.js?v=0"');
+const fix = (s) => s.replace(/import\.meta\.url/g, '"http://x/hestara-panel.js?v=0"');
 const info = console.info;
 console.info = noop;
 globalThis.document = stub();
-new Function(fix(read('custom_components/casora/panel/casora-panel-types.js')))();
-new Function(fix(read('custom_components/casora/panel/casora-panel.js')))();
+new Function(fix(read('custom_components/hestara/panel/hestara-panel-types.js')))();
+new Function(fix(read('custom_components/hestara/panel/hestara-panel.js')))();
 globalThis.document = DOM;
 console.info = info;
 assert.ok(Panel, 'panel class');
 globalThis.customElements = { get: () => Panel, define: noop, whenDefined: () => Promise.resolve() };
-new Function(read('custom_components/casora/panel/casora-panel-personal.js'))();
+new Function(read('custom_components/hestara/panel/hestara-panel-personal.js'))();
 await flush();
 const P = Panel.prototype;
-const { normalize, prune } = window.casoraPersonal;
+const { normalize, prune } = window.hestaraPersonal;
 
 // A panel object with the real helpers and stubbed layout pieces.
 function panelWith(hass) {
@@ -336,7 +336,7 @@ function panelWith(hass) {
   const p = panelWith(hass);
   const S = normalize({});
   S.waste.sensors[''] = '';   // "Add bin"
-  P._casoraPersonalGroups.call(p, mk('div'), S, ['waste'], noop);
+  P._hestaraPersonalGroups.call(p, mk('div'), S, ['waste'], noop);
   p.combos[0].onChange(idOf('Grüne Tonne'));
   assert.deepEqual(S.waste.sensors, { [idOf('Grüne Tonne')]: 'Grüne Tonne' }, 'name filled in, without the place');
   assert.deepEqual(prune(S).waste.sensors, { [idOf('Grüne Tonne')]: 'Grüne Tonne' }, 'kept on save');
@@ -346,7 +346,7 @@ function panelWith(hass) {
       const pr = panelWith(wcs({ place: 'Musterdorf', rename: { 'Grüne Tonne': nm }, ha211 }));
       const Sr = normalize({});
       Sr.waste.sensors[''] = '';
-      P._casoraPersonalGroups.call(pr, mk('div'), Sr, ['waste'], noop);
+      P._hestaraPersonalGroups.call(pr, mk('div'), Sr, ['waste'], noop);
       pr.combos[0].onChange(idOf('Grüne Tonne'));
       assert.deepEqual(Sr.waste.sensors, { [idOf('Grüne Tonne')]: 'Bio' }, nm + ', ha211=' + ha211);
       assert.equal(pr._entMeta(idOf('Grüne Tonne')).short, 'Bio', 'picker name ' + nm + ', ha211=' + ha211);
@@ -357,21 +357,21 @@ function panelWith(hass) {
   const p2 = panelWith({ states: h2.states, entities: {}, devices: {} });
   const S2 = normalize({});
   S2.waste.sensors[''] = '';
-  P._casoraPersonalGroups.call(p2, mk('div'), S2, ['waste'], noop);
+  P._hestaraPersonalGroups.call(p2, mk('div'), S2, ['waste'], noop);
   p2.combos[0].onChange(idOf('Blaue Tonne'));
   assert.deepEqual(prune(S2).waste.sensors, { [idOf('Blaue Tonne')]: 'Blaue Tonne' });
   // A name typed before picking stays.
   const S3 = normalize({});
   S3.waste.sensors[''] = 'Papier';
   const p3 = panelWith(hass);
-  P._casoraPersonalGroups.call(p3, mk('div'), S3, ['waste'], noop);
+  P._hestaraPersonalGroups.call(p3, mk('div'), S3, ['waste'], noop);
   p3.combos[0].onChange(idOf('Blaue Tonne'));
   assert.deepEqual(S3.waste.sensors, { [idOf('Blaue Tonne')]: 'Papier' });
   // Wrong sensor picked, then corrected in the same row: the filled-in name follows the sensor;
   // a typed name stays.
   const pickIn = (S0, v) => {
     const pp = panelWith(hass);
-    P._casoraPersonalGroups.call(pp, mk('div'), S0, ['waste'], noop);
+    P._hestaraPersonalGroups.call(pp, mk('div'), S0, ['waste'], noop);
     pp.combos[0].onChange(v);
   };
   pickIn(S, idOf('Blaue Tonne'));
@@ -382,7 +382,7 @@ function panelWith(hass) {
   assert.deepEqual(S3.waste.sensors, { [idOf('Grüne Tonne')]: 'Papier' }, 'typed name kept');
   // The name field emptied: the filled-in name comes back, the bin is not dropped on save.
   const pn = panelWith(hass);
-  P._casoraPersonalGroups.call(pn, mk('div'), S3, ['waste'], noop);
+  P._hestaraPersonalGroups.call(pn, mk('div'), S3, ['waste'], noop);
   const name = pn.rows.find((r) => r.o.title === 'Bin').row.children[0].children.find((c) => c.tagName === 'INPUT');
   name.value = '';
   name.oninput();
@@ -395,7 +395,7 @@ function panelWith(hass) {
 
 // ── E: the waste tile mirrors the global "Calendar in the waste popup" ───────────
 {
-  const type = window.CASORA_TILE_TYPES.find((t) => t.id === 'casora_trash');
+  const type = window.HESTARA_TILE_TYPES.find((t) => t.id === 'hestara_trash');
   const f = type.fields.find((x) => x.setting);
   assert.ok(f, 'waste tile has the settings switch');
   assert.equal(f.key, 'waste.calendar_popup', 'same setting as under Settings');
@@ -405,14 +405,14 @@ function panelWith(hass) {
   assert.equal(f.label, 'Calendar in the waste popup', 'same words as under Settings');
   assert.equal(f.sub, 'Month with the pickup days in the bin colors');
   // The tile inspector hands setting fields to the settings module instead of writing a tile variable.
-  assert.match(read('custom_components/casora/panel/casora-panel.js'),
-    /if \(f\.setting\) \{\s*const sw = typeof this\._casoraSettingSwitch === "function" \? this\._casoraSettingSwitch\(f\)/);
+  assert.match(read('custom_components/hestara/panel/hestara-panel.js'),
+    /if \(f\.setting\) \{\s*const sw = typeof this\._hestaraSettingSwitch === "function" \? this\._hestaraSettingSwitch\(f\)/);
 
   // The switch under Settings stores only "off".
   const hass = wcs();
   const ps = panelWith(hass);
   const S = normalize({});
-  P._casoraPersonalGroups.call(ps, mk('div'), S, ['waste'], noop);
+  P._hestaraPersonalGroups.call(ps, mk('div'), S, ['waste'], noop);
   const settingsSw = ps.rows.find((r) => r.o.title === 'Calendar in the waste popup').row.children[0];
   settingsSw.onclick();
   assert.equal(prune(S).waste.calendar_popup, false);
@@ -420,13 +420,13 @@ function panelWith(hass) {
   // Stored settings in the integration; set replaces everything.
   const store = { settings: { waste: { sensors: { [idOf('Blaue Tonne')]: 'Papier' } }, scenes: { exclude: ['scene.beispiel'] } } };
   const ws = (m) => {
-    if (m.type === 'casora/settings/get') return Promise.resolve({ stored: true, settings: JSON.parse(JSON.stringify(store.settings)) });
-    if (m.type === 'casora/settings/set') { store.settings = m.settings; return Promise.resolve({ stored: true, settings: m.settings }); }
+    if (m.type === 'hestara/settings/get') return Promise.resolve({ stored: true, settings: JSON.parse(JSON.stringify(store.settings)) });
+    if (m.type === 'hestara/settings/set') { store.settings = m.settings; return Promise.resolve({ stored: true, settings: m.settings }); }
     return Promise.reject(new Error('unknown'));
   };
-  window.CASORA_SETTINGS = undefined;
+  window.HESTARA_SETTINGS = undefined;
   const p = panelWith(Object.assign({}, hass, { callWS: ws }));
-  let sw = p._casoraSettingSwitch(f);
+  let sw = p._hestaraSettingSwitch(f);
   assert.equal(sw.getAttribute('aria-checked'), 'true', 'not stored: on');
   await flush();
   sw.onclick();
@@ -434,8 +434,8 @@ function panelWith(hass) {
   assert.deepEqual(store.settings, { waste: { sensors: { [idOf('Blaue Tonne')]: 'Papier' }, calendar_popup: false }, scenes: { exclude: ['scene.beispiel'] } },
     'switched off: same value as under Settings, the rest kept');
   assert.deepEqual(p.said.pop(), ['Saved – reload open dashboards to apply', 'ok']);
-  assert.equal(D.waste(hass, {}).calendarPopup, false, 'the popup follows (CASORA_SETTINGS)');
-  sw = p._casoraSettingSwitch(f);
+  assert.equal(D.waste(hass, {}).calendarPopup, false, 'the popup follows (HESTARA_SETTINGS)');
+  sw = p._hestaraSettingSwitch(f);
   assert.equal(sw.getAttribute('aria-checked'), 'false');
   sw.onclick();
   await flush();
@@ -444,12 +444,12 @@ function panelWith(hass) {
   // The Settings page reads again; with unsaved edits there, they take the new value.
   p._cs = { S: normalize({}), at: Date.now() };
   p._csDirty = () => false;
-  p._casoraSettingSwitch(f).onclick();
+  p._hestaraSettingSwitch(f).onclick();
   await flush();
   assert.equal(p._cs.at, 0, 'Settings page reads again');
   p._cs = { S: normalize({ waste: { duty_months: [1], calendar_popup: false } }), at: Date.now() };
   p._csDirty = () => true;
-  p._casoraSettingSwitch(f).onclick();
+  p._hestaraSettingSwitch(f).onclick();
   await flush();
   assert.equal(p._cs.S.waste.calendar_popup, undefined, 'switched on again in the draft');
   assert.deepEqual(p._cs.S.waste.duty_months, [1], 'draft edits kept');
@@ -457,16 +457,16 @@ function panelWith(hass) {
 
   // Off under Settings, inspector drawn before the settings are read: drawn again once they are.
   store.settings = { waste: { calendar_popup: false } };
-  window.CASORA_SETTINGS = undefined;
+  window.HESTARA_SETTINGS = undefined;
   const p2 = panelWith(Object.assign({}, hass, { callWS: ws }));
-  p2._casoraSettingSwitch(f);
+  p2._hestaraSettingSwitch(f);
   await flush();
   assert.equal(p2.renders, 1, 'redrawn with the stored value');
-  assert.equal(p2._casoraSettingSwitch(f).getAttribute('aria-checked'), 'false');
+  assert.equal(p2._hestaraSettingSwitch(f).getAttribute('aria-checked'), 'false');
 
   // Saving fails: message, and the switch is drawn again with the stored value.
-  const p3 = panelWith(Object.assign({}, hass, { callWS: (m) => (m.type === 'casora/settings/set' ? Promise.reject(new Error('not allowed')) : ws(m)) }));
-  p3._casoraSettingSwitch(f).onclick();
+  const p3 = panelWith(Object.assign({}, hass, { callWS: (m) => (m.type === 'hestara/settings/set' ? Promise.reject(new Error('not allowed')) : ws(m)) }));
+  p3._hestaraSettingSwitch(f).onclick();
   await flush();
   assert.deepEqual(p3.said.pop(), ['Could not save: not allowed', 'err']);
   assert.ok(p3.renders >= 1);

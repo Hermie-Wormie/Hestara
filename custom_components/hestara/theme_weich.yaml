@@ -1,0 +1,1330 @@
+# Hestara (früher Hestara Weich) – Entwurf „Hell & weich“ (theme_weich.yaml).
+# Nur die Abweichungen von den Grundwerten (theme.yaml); helfer.py legt sie beim Laden darüber.
+# Idee: Leinen/Sand statt dunkles Glas, kaum Blur, große Rundungen, warme weiche Schatten.
+# Dunkel: warmes Anthrazit (#24211E) statt kaltem Schwarz, aktive Kacheln in Creme.
+Hestara:
+  # --- Schrift: Inter (Plus Jakarta Sans entfernt, 02.10.2026) ---
+  primary-font-family: '"Inter", -apple-system, BlinkMacSystemFont, system-ui, sans-serif'
+  # Raumtitel wie im Entwurf: kräftiger und enger
+  hestara-hero-title-weight: 800
+  hero-title-letter-spacing-desktop: -3px
+  hero-title-letter-spacing-tablet: -2px
+  hero-title-letter-spacing-mobile: -1.6px
+
+  # --- Grundfarben gedämpft: Honig, Salbei-Petrol, Ton statt Neon ---
+  hestara-color-blue: "#5B8FC9"
+  hestara-color-teal: "#4E9E95"
+  hestara-color-mint: "#5BA896"
+  hestara-color-mint-dark: "#68B5A2"
+  hestara-color-yellow: "#E8B04A"
+  hestara-color-yellow-dark: "#DCA43E"
+  hestara-color-green: "#6AAE78"
+  hestara-color-orange: "#DE8A4E"
+  # Notification list (owner, 01.11.2026; yellow since 06.12.2026): green/orange/yellow circles clearly darker under a
+  # white symbol.
+  hestara-color-green-deep: "#4F8F5D"
+  hestara-color-orange-deep: "#B96A33"
+  hestara-color-yellow-deep: "#B8862B"
+  hestara-color-red: "#D35A4E"
+  # dk-08 (1.3): Rot für Schrift auf Creme (aktive Kachel) – 4,9:1 statt 3,3:1; Kreise/Flächen bleiben hestara-color-red.
+  hestara-color-red-text: "#A8443A"
+  hestara-color-deep-orange: "#C8693F"
+  hestara-color-pink: "#D16E7E"
+  # --- Abfallarten (Tonnen-Symbol, Kalenderpunkte, Kachel am Abholtag), 05.10.2026 ---
+  # Wie im Abfall-Popup (Weich-Farben der Tonnen), jetzt auch für Kachel und Kalender.
+  # Restmüll war dort ein halb durchsichtiges Braungrau; hier deckend je Modus (siehe
+  # modes), damit Kreis und Symbol auf jedem Grund gleich aussehen. Sperrmüll und
+  # Problemstoffe bekommen eigene Farben statt beide Orange.
+  hestara-waste-bio: var(--hestara-color-green)
+  hestara-waste-paper: var(--hestara-color-blue)
+  hestara-waste-glass: var(--hestara-color-teal)
+  hestara-waste-yellow: var(--hestara-color-yellow)
+  hestara-waste-bulky: var(--hestara-color-orange)
+  hestara-waste-hazard: var(--hestara-color-red)
+  hestara-waste-other: var(--hestara-color-orange)
+  hestara-waste-glyph: "#FFFFFF"
+  hestara-color-neutral: "#C9BFB2"
+  hestara-soft-grey-mark: rgba(120,100,80,0.8)   # iOS-Grau aus Daten (Tonnen, Diagramme) im Look-Ton
+  primary-color: "#B67A50"          # Ton/Terrakotta als HA-Akzent
+  state-light-on-color: rgb(232,176,74)
+  state-on-color: rgb(78,158,149)
+  state-icon-active-color: rgb(78,158,149)
+
+  # --- Rundungen: überall großzügiger ---
+  # 1.3 Tokens überall (um-tokens): Radien/Schatten/Schrift der Kacheln, Badges, Menüs und Leisten aus den Tokens oben.
+  ha-card-border-radius: var(--hestara-r-surface)
+  ha-dialog-border-radius: 36px
+  hestara-scene-tile-radius: var(--hestara-r-surface)
+  # Szenen-Knöpfe (hestara_scene_core) wie die übrigen Weich-Kacheln (04.10.2026): dunkle Schrift,
+  # Symbol im Kreis – aus neutral, aktiv in der Szenenfarbe mit hellem Symbol.
+  hestara-scene-off-name: var(--hestara-entity-name)
+  hestara-scene-off-icon: var(--hestara-soft-glyph-off)
+  hestara-scene-icon-circle: 1
+  hestara-scene-icon-box: 40px
+  hestara-scene-glyph: 22px
+  # D5 (1.2): Szenen-Kacheln am Handy wie die Geräte-Kacheln (hestara_scene_row)
+  hestara-scene-tile-h-phone: 62px
+  hestara-scene-icon-box-phone: 42px
+  hestara-scene-chip-pad-phone: 10px
+  hestara-scene-name-weight: 700
+  # Chip-Reihen am Handy (Raum-Chips Temperatur/Luftfeuchtigkeit/Licht, Klima/Sicherheit/Energie):
+  # Pillen mit gleichmäßig 8 px Abstand (Standard ohne Pillen: 16 px).
+  hestara-mobile-chip-gap: var(--hestara-space-2)
+  wa-border-radius-m: 28px
+  ha-border-radius-lg: 18px
+  # Nicht in theme.yaml, aber vom Code mit Fallback gelesen (hestara-core.js/smart-row.js):
+  hestara-popup-radius: var(--hestara-r-window)
+  hestara-popup-row-radius: var(--hestara-r-row)
+  # Lange Popups (Batterien, Jalousien): unten 36px Luft und ein Verlauf in Sheet-Farbe statt dunkel (Audit M3)
+  hestara-popup-content-pad-bottom: 36px
+  hestara-popup-more-fade: var(--hestara-dialog-bg)
+  # Handy-Kachel 62 hoch: Fläche 32 rundet als Pille (31) – konzentrisch zum Kreis 42 mit 10 Rand (dk-05).
+  hestara-tile-radius-phone: var(--hestara-r-surface)
+  # dk-05 (1.3): Symbolkreis ringsum gleich – Desktop/Tablet oben wie links (Innenabstand), Handy 10/10.
+  hestara-tile-icon-mt-desktop: 0px
+  hestara-entity-inner-pad-tablet: var(--hestara-space-5)   # 1.3 Tokens: 20 wie Desktop (vorher 18, nicht im 4er-Raster)
+  hestara-entity-inner-pad-mobile: 10px   # dk-05: bleibt 10 (Kreis 42 in 62 hoher Kachel ringsum gleich)
+
+  # --- Wenig Glas: Blur nur noch als Hauch ---
+  ha-card-backdrop-filter: blur(10px) saturate(1.05)
+  ha-dialog-surface-backdrop-filter: blur(8px) saturate(1.05)
+  hestara-surface-backdrop: blur(14px) saturate(115%)
+  hestara-scrim-backdrop: blur(4px)
+  hestara-glass-backdrop: blur(10px) saturate(110%)
+  hestara-pill-backdrop: blur(8px) saturate(1.05)
+  hestara-sidebar-backdrop: blur(10px)
+  badge-blur: 6px
+  hestara-tile-glass-rim: none
+  hestara-tile-glass-rim-desktop: none
+  hestara-glass-rim: none
+  # Raumleiste/Kopf-Pille wie im Entwurf: keine Glanzkante, feine Sandlinie + weicher Schatten
+  hestara-pill-highlight: none
+  hestara-pill-edge: transparent
+
+  # --- Hero-Foto: weicher, minimal entsättigt ---
+  hero-img-blur: 5px
+  hero-img-saturate: 0.94
+  card-mod-theme: Hestara
+  uix-theme: Hestara
+  # Popup-Aufbau wie im Weich-Entwurf (Ring, Titel, zwei Spalten). Lesen die Popups per
+  # getComputedStyle(documentElement); Standard und Glas setzen ihn nicht.
+  # Popup-Bausteine (_hestaraUI, hestara-popup) in der Weich-Gestaltung: Ring-Kopf, Sand-Pillen,
+  # Großbuchstaben-Etiketten. Ohne diesen Schalter bleibt alles wie in Standard/Glas.
+  hestara-popup-layout: soft
+
+  # --- Designsprache (Tokens, Hestara 1.3 „Feinschliff“) – eine Quelle für Popups, später Kacheln/Menüs/Studio ---
+  # Doku: docs/handbuch/design-regeln.md (§ 0). Feste Zahlen im Code nur noch als Rückfallwert dieser Werte.
+  # Radien (konzentrisch: innen = außen − Abstand; Pille = halbe Höhe)
+  hestara-r-window: 44px          # Popup, Sheet
+  hestara-r-surface: 32px         # Kachel, Platte
+  hestara-r-row: 24px             # Zeile im Popup, Menüzeile, Regler
+  hestara-r-element: 18px         # Segment, Feld in einer Zeile
+  hestara-r-small: 12px           # Symbol-Kachel in der Zeile, Eingabe, Tooltip
+  hestara-r-pill: 999px           # Chip, Badge, Knopf mit Text, Schalter
+  # Abstände: 4er-Raster
+  hestara-space-1: 4px
+  hestara-space-2: 8px
+  hestara-space-3: 12px
+  hestara-space-4: 16px
+  hestara-space-5: 20px
+  hestara-space-6: 24px
+  hestara-space-8: 32px
+  hestara-space-10: 40px
+  # Schrift (Inter): Etikett · Unterzeile · Wert · Zeile · Überschrift · Titel · Seite
+  hestara-fs-label: 12px
+  hestara-fs-sub: 13px
+  hestara-fs-value: 14px
+  hestara-fs-row: 15px
+  hestara-fs-heading: 17px
+  hestara-fs-title: 28px
+  hestara-fs-page: 34px
+  # Studio-Schrift (1.3): Inter, lokal mitgeliefert (assets/fonts/inter-4.1-latin-var.woff2,
+  # @font-face in panel/hestara-panel-addons.js). Ohne dieses Token (Hemma 1/2) bleibt SF/System.
+  hestara-font-studio: '"Hestara Studio Inter", "Inter", -apple-system, BlinkMacSystemFont, system-ui, sans-serif'
+  # Symbolgrößen (6): Popup-Kopf · Kachel · Zeile · Badge · Knopf · Status
+  hestara-ic-head: 56px
+  hestara-ic-head-phone: 48px
+  hestara-ic-tile: 44px
+  hestara-ic-row: 36px
+  hestara-ic-badge: 28px
+  hestara-ic-button: 48px
+  hestara-ic-status: 22px
+  # Bewegung: Auftritt (Popup, Platten, Menüs) und Schieber (Markierung, Breiten); Rückmeldung 160 ms
+  hestara-ease-enter: cubic-bezier(.2,.8,.3,1)
+  hestara-dur-enter: 320ms
+  hestara-ease-slide: cubic-bezier(.36,0,.16,1)
+  hestara-dur-slide: 360ms
+  hestara-dur-feedback: 160ms
+  hestara-ease-feedback: ease   # Rückmeldung (Farbe, Hover, Druck) – keine dritte Kurve
+  # Druck auf Tasten
+  hestara-press-scale: .97
+
+  # --- Fix-Runde 1 A: globale Tokens (Schrift, Skalen, Palette) ---
+  # A-01: HA setzt body fest auf Roboto; hestara-core.js liest diesen Wert global (Fallback = HA-Wert).
+  hestara-body-font: var(--primary-font-family)
+  # A-12: Palette schließen – keine Neon-Reste, keine Zusatzfarben (Lila/Indigo/Gold)
+  hestara-color-purple: "#A9473D"        # extreme Warnung: dunkles Alarm-Rot statt Lila
+  # Lila nur für Szenen (keine Warnfarbe): gedämpftes Violett, eigener Schlüssel – purple bleibt Dunkelrot.
+  hestara-color-violet: "#7E6A9E"
+  hestara-color-deep-blue: "#4A7DB5"     # sehr kalt: dunkles Kühl
+  hestara-color-gold: var(--hestara-color-yellow-dark)
+  hestara-color-ice: var(--hestara-color-blue)
+  hestara-color-amber: var(--hestara-color-orange)
+  hestara-badge-temp-comfortable-color: var(--hestara-color-teal)
+  hestara-badge-temp-warm-color: var(--hestara-color-orange)
+  # Sicherheit = Rot (Farbsystem, wie Studio) als Akzent für Popups/Studio
+  hestara-security-accent: var(--hestara-color-red)
+  hestara-badge-alert-color: var(--hestara-color-red)
+  # Sicherheits-Badges (Sicherheit, Schlösser, Kameras, Türen/Fenster, Alarm) nach Zustand
+  # (Stufe aus window.hestaraSecurityLevel, 00-finder.js; die große Badge = schlimmster Zustand):
+  #   ok    Grün   – verriegelt, geschlossen, Alarm scharf, Kamera online
+  #   warn  Orange – entriegelt, offen, gekippt, Alarm unscharf, Gerät offline
+  #   alarm Rot    – Alarm ausgelöst, Schloss klemmt, offen/entriegelt bei Abwesenheit
+  # Standard/Glas setzen diese Variablen nicht und behalten ihre bisherigen Farben.
+  hestara-security-ok-color: var(--hestara-color-green)
+  hestara-security-warn-color: var(--hestara-color-orange)
+  hestara-security-alarm-color: var(--hestara-color-red)
+  # Schloss-Kachel/Popup-Ring entriegelt: dieselbe Warnfarbe wie Badge „1 entriegelt“ (Standard/Glas: Türkis)
+  hestara-lock-unlocked-color: var(--hestara-security-warn-color)
+  hestara-scene-badge-color: var(--hestara-color-yellow)
+  hestara-scene-badge-color-active: var(--hestara-color-yellow-dark)
+  # Kopfleiste D (1.0.7): Zähler und Punkt der Glocke in Karamell statt Rot
+  hestara-bell-badge: var(--primary-color)
+  hestara-bell-dot-fill: var(--hestara-tone-alert)
+  hestara-bell-count-ink: "#fff"
+  hestara-badge-energy-medium-color: var(--hestara-color-green)
+  hestara-badge-energy-medium-row: var(--hestara-color-green)
+  hestara-badge-energy-medium-selected: var(--hestara-color-green)
+  # Energie-Unter-Badges (Solar/Akku/Haus/Netz …): eingestellte iOS-Farben (energy_color_N) → Weich-Töne,
+  # gleiche Zuordnung wie _hestaraSoftColor (Lila → Türkis, Palette ohne Lila). Färbt auch den Popup-Ring.
+  hestara-energy-sub-yellow: var(--hestara-color-yellow)
+  hestara-energy-sub-blue: var(--hestara-color-blue)
+  hestara-energy-sub-purple: var(--hestara-color-teal)
+  hestara-energy-sub-red: var(--hestara-color-red)
+  hestara-energy-sub-green: var(--hestara-color-green)
+  hestara-energy-sub-orange: var(--hestara-color-orange)
+  hestara-energy-sub-teal: var(--hestara-color-teal)
+  # A-06: Kachel-Typo – Name 700, Status 500 und kleiner
+  hestara-entity-name-weight: 700
+  hestara-entity-state-weight: 500
+  hestara-entity-state-font-desktop: var(--hestara-fs-value)   # 1.3 Tokens: 14 statt 14,5 (keine halben px)
+  # Tablet (07.10.2026): Zustände 14 px statt 12,5/13 – am iPad las sich Kleingedrucktes schwer.
+  hestara-entity-state-font-tablet: var(--hestara-fs-value)
+  hestara-entity-state-font-tablet-lg: var(--hestara-fs-value)
+  # 1.3.3: Handy-Kacheln eine Stufe größer (15/13 wie die Popup-Zeilen) – 14/12 las sich besonders auf großen Kacheln zu klein.
+  hestara-entity-name-font-mobile: var(--hestara-fs-row)
+  hestara-entity-state-font-mobile: var(--hestara-fs-sub)
+  hestara-entity-text-line-height: 1.3
+  # A-11: Uhr ruhiger; 05.10.2026 minimal größer (15 → 16) passend zum größeren Hero-Wetter
+  hestara-clock-font-size: 16px
+  hestara-clock-letter-spacing: 0px
+  hestara-clock-transform: none
+  # A-09: Raumleiste 14/600, Pfeil-Kreis, Verlauf endet vor dem Pfeil
+  hestara-nav-label-size-tablet: var(--hestara-fs-value)
+  hestara-nav-label-pad-x-tablet: 14px
+  # D12 (1.2): weiße Pille ringsum 4 eingerückt (01-basis setzt sonst seitlich 6 für alle Designs)
+  hestara-nav-pill-inset-x-tablet: 4px
+  # D-14: breitere Ausblendung + Einrasten auf Raumanfänge – keine Wortreste („ur“) neben dem Pfeil
+  # 1.3 Tokens: Markierung der Raumleiste = Schieber (Kurve + Dauer), Badges: Breite = Schieber, Auftritt = Auftritt.
+  hestara-nav-indicator-ease: var(--hestara-ease-slide)
+  hestara-nav-indicator-duration: var(--hestara-dur-slide)
+  hestara-badge-flip-ease: var(--hestara-ease-slide)
+  hestara-badge-flip-dur: var(--hestara-dur-slide)
+  hestara-badge-enter-ease: var(--hestara-ease-enter)
+  hestara-nav-fade-solid: 104px
+  hestara-nav-fade-clear: 40px
+  # D-09 (06.10.2026): kein Ring – nur bei Tastatur ist die Schrift unterstrichen
+  hestara-nav-focus-line: var(--hestara-ton-ink)
+  hestara-nav-more-fill: var(--hestara-nav-active-fill)
+  hestara-nav-more-hover: var(--hestara-mnav-press-fill, var(--hestara-nav-active-fill))
+  hestara-nav-more-ink: var(--hestara-nav-label-color)
+  hestara-nav-chevron: var(--hestara-text-2)
+  hestara-back-hit: -2px   # D-03: Trefferfläche 2 px größer als der sichtbare Kreis (seit D7 48 → 52)
+  hestara-lpc-pill-pad-m: 14px 15px   # D-03: Raumfilter im Licht-Popup am Handy 44 px hoch (vorher 39)
+  hestara-lpc-row-inset: 14px   # D-17: Raumfilter beginnt auf der Inhaltskante der Zeilen darunter
+  # 1.2 (P4): Raumfilter = Aktions-Pille wie die Szenen: 40 hoch (Desktop), Popup-Fläche .10, bündig mit den Zeilen
+  hestara-lpc-pill-pad: 11.6px 18px
+  hestara-lpc-pill-bg: var(--hestara-soft-control-fill)
+  hestara-lpc-row-pad: 4px 0 18px 0
+  hestara-lps-chip-h: 40px   # 1.2 (P4): Licht-Szenen 40 statt 36
+  hestara-lps-chip-fill: var(--hestara-soft-control-fill)
+  hestara-climate-seg-h: 46px   # 1.2 (P4): Modusknöpfe wie alle Auswahlfelder (hui-sg 46/18); vorher 58 wie die Zeilen daneben
+  hestara-weather-precip-fs: 12px   # D-18: Regen-% im Wetter-Popup 12 statt 11 px
+  hestara-mobile-np-title-size: var(--hestara-fs-heading)   # D-12: „Aktuelle Wiedergabe“ so groß wie „Favoriten“
+  hestara-category-title-weight: 800   # D-12: Kategorie-Titel („Klima“) wie Seitentitel „Zuhause“
+  # Kachelreihe (smart-row): Pfeil links/rechts, solange dort noch Kacheln liegen (Audit H2)
+  hestara-row-arrows: block
+  # Wie die Reihe zeigt, dass es weitergeht: arrows (Pfeile) | fade (Ausblenden + Punkte) | more („+N weitere“)
+  hestara-row-overflow: fade
+  # A-04/A-05: Badges mit Symbolkreis, kleiner, Ruhe-Schatten S1
+  hestara-badge-circle-mix: 100%
+  hestara-badge-circle-on: 1
+  hestara-badge-glyph-scale: 0.58
+  badge-gap: calc(var(--hestara-u-badge, 10px) * 0.8)
+  badge-col-gap: calc(var(--hestara-u-badge, 10px) * 0.8)
+  # Handy: Badge-Reihe der Startseite mit demselben Abstand wie die Raum-Chips (vorher 10 px
+  # aus dem Grund-Theme, in den Räumen 8 px).
+  badge-gap-mobile: var(--hestara-mobile-chip-gap, 8px)
+  badge-padding: calc(var(--hestara-u-badge, 10px) * 0.5) calc(var(--hestara-u-badge, 10px) * 1.6) calc(var(--hestara-u-badge, 10px) * 0.5) calc(var(--hestara-u-badge, 10px) * 0.6)
+  badge-min-height: calc(var(--hestara-u-badge, 10px) * 4.1)
+  badge-font-size: calc(var(--hestara-u-badge, 10px) * 1.4)
+  badge-sub-scale: 0.88   # D-12: Badge-Unterzeile am Handy 11 px (war 10,75)
+  badge-sub-delta: 0px
+  badge-sub-scale-tablet: 1   # Tablet (07.10.2026): Badge-Unterzeile 13 px (war 11,4)
+  badge-col-gap-tablet: 8px
+  badge-padding-tablet: 5px 14px 5px 5px
+  badge-min-height-tablet: 38px
+  badge-col-gap-mobile: 7px
+  badge-padding-mobile: 5px 14px 5px 5px
+  badge-min-height-mobile: 40px  # AB-03 (1.3): Tippfläche ≥ 40 px (vorher 36, Inhalt ergab 39,2)
+  badge-font-size-mobile: 12.5px
+  # Symbolkreis so hoch wie Titel+Unterzeile (15 + 1 + 12,9 px): sonst bestimmt der Text die
+  # Pillenhöhe (38,9) und der 26-px-Kreis sitzt oben/unten 6,4, links aber 5 px vom Rand.
+  # D13b (1.2): 28 statt des krummen 29 (Raster, Entscheidung nach Bildvergleich badge-28/29/30).
+  badge-icon-size-mobile: 28px
+  # D13a (1.2): Symbolkreise der Kacheln ohne Schatten (Licht und Luftreiniger hatten nie einen)
+  hestara-icon-circle-shadow: none
+  hestara-badge-glass-rim: var(--button-card-box-shadow)
+  hestara-badge-shadow-mobile: var(--button-card-box-shadow-mobile)
+  # Handy-Unterreihen (Klima-Ring-Badges): Pille mit Ruhe-Schatten wie die Haupt-Badges
+  hestara-badge-gauge-shadow: var(--button-card-box-shadow-mobile)
+  hestara-badge-clip: none
+  hestara-badge-off-tone: var(--hestara-icon-circle-bg)
+  hestara-badge-off-glyph: var(--hestara-soft-glyph-off)
+  hestara-badge-media-tone: var(--hestara-tone-media)
+  # Farbsystem der Symbole (Nutzerwunsch 2): feste Bedeutung je Ton, nur Gerätefarben.
+  #   light    Gelb   – Licht, Szenen, Stimmung
+  #   general  Türkis – Bedienung, Allgemeines, Räume (Primärakzent)
+  #   energy   Grün   – Energie, Pflanzen, OK, Zeitreise/Versionen
+  #   heat     Orange – Heizung, Wetter, Uhrzeit
+  #   alert    Rot    – Sicherheit, Alarm, Mitteilungen
+  #   media    Blau   – Netzwerk, Medien, Updates
+  #   settings Sand   – Einstellungen, Design, Darstellung
+  # Sand je Modus (unten), gleiche Werte wie hestara-studio-icon-neutral (Fix-Runde 1 C)
+  hestara-tone-light: var(--hestara-color-yellow)
+  hestara-tone-general: var(--hestara-color-teal)
+  hestara-tone-energy: var(--hestara-color-green)
+  hestara-tone-heat: var(--hestara-color-orange)
+  hestara-tone-alert: var(--hestara-color-red)
+  hestara-tone-media: var(--hestara-color-blue)
+  hestara-tone-settings: var(--hestara-color-sand)
+  # Diagramm-Serien (Download/Upload u. a.): Weich-Töne statt der iOS-Fallbacks #64D2FF/#BF5AF2
+  hestara-series-1: var(--hestara-tone-media)
+  hestara-series-2: var(--hestara-tone-general)
+  # Menüs (Navbar Räume/Szenen, ⋯-Menü, Raumleisten-Menü): Symbol im Ton auf 14-%-Kreis, Zeilen 44 hoch
+  hestara-menu-tone-mix: 100%
+  hestara-menu-ic-display: flex
+  # Kopfleiste D (1.0.7): Symbolkreise mit leichter Tönung; seit 1.3 (Tokens) Kreis 36, Zeile 52, wie Glocke/⋯/Räume
+  hestara-menu-ic-size: var(--hestara-ic-row)
+  hestara-menu-ic-fill: 12%
+  hestara-menu-ic-col: var(--hestara-ic-row)
+  hestara-menu-ic-gap: var(--hestara-space-3)
+  hestara-menu-row-h: calc(var(--hestara-ic-row) + var(--hestara-space-2) * 2)
+  hestara-menu-row-pad: 0 var(--hestara-space-4) 0 var(--hestara-space-2)
+  hestara-menu-pad: var(--hestara-space-2)
+  hestara-menu-radius-desktop: var(--hestara-menu-radius)
+  hestara-menu-item-pad: 6px 16px 6px 8px
+  # Räume-/Szenen-Menü der Handy-Leiste (07.10.2026): Markierung der offenen Zeile ringsum gleich
+  # weit vom Menürand, Ecken konzentrisch zur Menü-Rundung (Handy-Radius minus Abstand), Symbolkreis
+  # links so weit von der Kante wie vom Text (12 px = hestara-menu-ic-gap).
+  hestara-mnav-menu-pad: 8px
+  hestara-mnav-item-radius: calc(var(--hestara-tile-radius-phone, 30px) - var(--hestara-mnav-menu-pad, 8px))
+  hestara-mnav-item-pad: 0 18px 0 12px
+  # 1.3 Tokens: Menüs (Glocke, ⋯, Räume/Szenen, Welle) konzentrisch aus Symbolkreis + Rand –
+  # Zeile = Kreis/2 + Rand (18 + 8 = 26), Fenster = Zeile + Listenrand (26 + 8 = 34).
+  hestara-menu-row-radius: calc(var(--hestara-ic-row) / 2 + var(--hestara-space-2))
+  hestara-menu-item-radius: var(--hestara-menu-row-radius)
+  hestara-menu-radius: calc(var(--hestara-menu-row-radius) + var(--hestara-space-2))
+  hestara-menu-item-weight: 600
+  hestara-menu-item-size: var(--hestara-fs-row)   # D-12: ⋯-Menü in derselben Größe wie das Räume-Menü
+  hestara-menu-item-dim: 1
+  hestara-menu-icons-filled: 1
+  # A-19: Mitteilungen – Zeilen wie Popup-Zeilen, Aktion in Ton
+  # D7 (1.2): Zurück-Kreis am Handy 48 wie die Kopf-Pille rechts (oben 4, gleiche Mittellinie)
+  hestara-back-size: var(--hestara-ic-button)
+  hestara-notify-row-radius: var(--hestara-menu-row-radius)
+  hestara-notify-pad: 0 8px 8px
+  hestara-notify-pad-solo-top: 8px
+  hestara-notify-action: var(--hestara-ton-ink)
+  # D1 (1.2): ein Rahmen für alle schwebenden Fenster (Glocke, Welle, ⋯-Menü, Handy-Räume/Szenen):
+  # Radius 28, deckende Fläche, ein Schatten (je Modus unten). hestaraMenuGlass.frame() liest die Tokens.
+  hestara-window-radius: var(--hestara-menu-radius)
+  hestara-window-pane: var(--hestara-menu-pane-webkit)
+  # A-22: Handy-Startseite – Titel 34/800, Überschrift 17, Kacheln 62 hoch
+  hero-title-size-mobile: var(--hestara-fs-page)
+  hestara-mobile-title-ls: -1.1px
+  hestara-mobile-section-size: var(--hestara-fs-heading)
+  hestara-tile-row-h-mobile: 62px
+  # Kopfleiste D „Ruhig“ (1.0.7): Desktop-Kreise 40 mit 8 Abstand (mittig zur Raum-Leiste, die
+  # Mitte bleibt über hestara-chrome-row-center-desktop), Handy-Kapsel 48 hoch, Trennstrich kürzer,
+  # Symbole etwas leichter, gleiche helle Fläche mit weichem Schatten (hestara-chrome-shadow je Modus).
+  hestara-chrome-btn-step: 48px
+  hestara-chrome-btn-size-desktop: 40px
+  hestara-np-head-size: 46px  # gleich hoch wie Raumleiste und Kapsel (11.10.2026)
+  hestara-np-head-shift: -3px  # Mitte bleibt auf der Leistenmitte (vorher 40 hoch)
+  hestara-mchrome-h: 48px
+  hestara-chrome-sep-top: 16px
+  hestara-chrome-sep-h: 16px
+  hestara-chrome-glyph-opacity: 0.82
+  hestara-chrome-backdrop: var(--hestara-pill-backdrop)
+  hestara-pill-divider: color-mix(in srgb, var(--primary-text-color) 12%, transparent)
+  # Kopfknöpfe A „Feinschliff“ (1.3): Glocke/Sprechblase/⋯ am Desktop/Tablet in einer Kapsel wie die
+  # Raumleiste (gleiche Fläche, Schatten, Blur; 46 hoch = Knopf 40 + 2 × 3). Kreise darin durchsichtig.
+  hestara-chrome-capsule-fill: var(--hestara-pill-fill)
+  hestara-chrome-capsule-shadow: var(--hestara-pill-rim)
+  hestara-chrome-capsule-backdrop: var(--hestara-pill-backdrop)
+  hestara-chrome-capsule-line: var(--hestara-pill-divider)
+  hestara-chrome-capsule-btn-fill: transparent
+  hestara-chrome-capsule-btn-shadow: none
+  # Handy-Leiste B: Glocke/⋯ sitzen unten, der Seitenkopf braucht oben keinen Platz für die Kapsel. Schon im
+  # Design statt erst per Skript – sonst sprang der Titel beim Laden 44 px hoch (11.10.2026).
+  hestara-mhead-reserve: 8px
+  # Kreise in der Kapsel ohne eigenen Blur: er verwischte die Kapselkante (grauer Schleier links/rechts, 11.10.2026).
+  hestara-chrome-capsule-btn-backdrop: none
+  hestara-chrome-capsule-pad: 3px
+  # Kapsel ragt 3 px über die Kreise: Raumleiste hochkant (768) etwas schmaler, sonst nur 6 px Luft zur Kapsel.
+  hestara-chrome-side-reserve-tablet-portrait: 104px
+  # Updates-Popup „Mehr“: Überschrift „KI-Check“ wie „System“ (Funkel-Symbol 16 px macht die Zeile nicht höher)
+  hestara-upd-ai-head-pad: 4px 4px 10px
+  hestara-upd-ai-glyph-my: -1px
+  hestara-upd-ai-head-display: flex
+  # A-14: eine Kante – Kacheln, Badges, Uhr auf 352 (Desktop), Titel und Wetter optisch −2
+  hestara-hero-badge-edge: 2px
+  hestara-header-temp-nudge: 0px
+  hestara-time-edge: 2px
+  # A-15: Kacheln ohne Entität zeigen den Namen ihrer Vorlage (Alarm, Kamera, Abfall …)
+  hestara-tile-fallback-name: 1
+  # A-16: leerer Raum – dezente Zeile „Noch keine Geräte – im Studio hinzufügen“
+  hestara-empty-row-display: flex
+  hestara-empty-row-fill: var(--hestara-entity-background)
+  hestara-empty-row-shadow: var(--button-card-box-shadow)
+  # A-12: Symbole inaktiver Kacheln in Aus-Grau (Entwurf: Stehlampe „Aus“)
+  hestara-icon-off-mix: 100%
+  hestara-icon-off-ink: var(--hestara-soft-glyph-off)
+  # --- Runde 2 ---
+  # Kachelsymbole nach dem Farbsystem: Medien/Netzwerk/Updates Blau, Pflanzen Grün (kein Pink, kein Gelb).
+  hestara-tile-media-color: var(--hestara-color-pink)   # Medien-Kachel + Popup-Ring rosa-rot wie der Lautstärkebalken (Wunsch 02.10.2026)
+  hestara-tile-plant-color: var(--hestara-tone-energy)
+  # Thermostat-Puck aus: derselbe Sandkreis wie jede inaktive Kachel (statt Schwarz 20 %).
+  hestara-puck-off-bg: var(--hestara-icon-circle-bg)
+  # Energie-Diagramm in Gerätefarbe Grün (Ring und Linie gleich), Netzwerk bleibt Blau.
+  hestara-energy-series: var(--hestara-tone-energy)
+  # Handy-Glocke mit Mitteilung: Punkt in Alarmrot statt mitgefärbtem bell-badge-Symbol.
+  hestara-bell-dot: 1
+  # Popup-Spalten: Etikett-Feld und sein Block ohne Zusatzabstand (Schloss-Schalter bündig mit der Liste)
+  hestara-col-lbl-gap: 0px
+  # Mini-Player oben rechts / „Aktuelle Wiedergabe“ am Handy (hestara_now_playing_*, 03.10.2026):
+  # Leinen-Karte wie das Mitteilungsmenü statt grauem Glas, Schrift in Ink, Fortschritt im Medien-Ton
+  # (wie Medien-Popup), Wiedergabe in Ton. Kopf-Knopf wie die Nachbarn; offen = gedrücktes Sand statt Weiß.
+  hestara-np-surface: var(--hestara-menu-pane)
+  hestara-np-backdrop: var(--hestara-glass-backdrop)
+  hestara-np-rim: var(--ha-card-box-shadow)
+  hestara-np-ring: 0
+  hestara-np-chip-rim: none
+  hestara-np-scrim: none
+  hestara-np-bloom: 0
+  hestara-np-art-fill: var(--hestara-soft-control-fill)
+  hestara-np-art-rim: none
+  hestara-np-hover: var(--hestara-soft-row-hover)
+  hestara-np-sub: var(--hestara-text-2)
+  hestara-np-track: var(--hestara-soft-control-fill)
+  # Fortschritt (Balken und Ring) immer in Ton wie der Wiedergabe-Knopf, nicht im Medien-Ton (Variante B, 04.10.2026).
+  # Gilt auch für die Studio-Vorschau; die Cover-Tönung der Karte bleibt. Das Medien-Popup nutzt seit 1.2 die Medien-Farbe (P6).
+  hestara-np-progress: "var(--hestara-soft-media-play, #B67A50)"
+  hestara-np-fill: var(--hestara-np-progress)
+  hestara-np-glyph: var(--primary-text-color)
+  hestara-np-glyph-primary: var(--hestara-ton-ink)
+  hestara-np-press: var(--primary-text-color)
+  hestara-np-ring-disc: var(--hestara-soft-control-fill)
+  hestara-np-ring-track: var(--hestara-popup-progress-track)
+  hestara-np-ring-fill: var(--hestara-np-progress)
+  # Wellen-Knopf neben Glocke/Mitteilungen/Mehr: Grund wie die drei anderen Knöpfe (auch aufgeklappt),
+  # Wellen im Ton wie Wiedergabe-Knopf und Balken, solange etwas läuft, sonst dunkel (Variante C, 04.10.2026).
+  hestara-np-head-ink: var(--hestara-chrome-ink, rgba(255,255,255,0.90))
+  # Aufgeklappt wie die offene Glocke: weißer Grund, dunkles Symbol (04.10.2026).
+  # D8 (1.2): offene Welle in der Fläche der aktiven Raum-Pille (hell Weiß-Creme, dunkel Creme)
+  hestara-np-head-on: "var(--hestara-nav-tab-active-fill, #fff)"
+  hestara-np-head-on-ink: "#000"
+  hestara-np-head-play-ink: var(--hestara-ton-ink)
+  # Heizung = Wärme-Orange (Puck, Modus-Symbole); Temperaturleiste in der Weich-Palette statt iOS-Regenbogen
+  hestara-puck-heat-color: var(--hestara-color-orange)
+  hestara-temp-gradient: "linear-gradient(90deg, #5B8FC9 0%, #4E9E95 32%, #E8B04A 62%, #DE8A4E 82%, #D35A4E 100%)"
+  # A-20: aktiver Tab der Handy-Navbar in Ton (Symbol und Beschriftung)
+  hestara-mnav-icon-on: var(--primary-color)
+  hestara-mnav-label-on: var(--hestara-ton-ink)
+  hestara-mnav-label-on-weight: 600
+  # Handy-Leiste wie die Desktop-Raumleiste (Variante A, 05.10.2026): Fläche, Schatten, Unschärfe und
+  # Aktivfeld kommen direkt aus den Desktop-Variablen, damit beide zusammen bleiben. Aktives Ziel als
+  # heller Sand mit normaler Schrift statt Ton-Pille; inaktive Symbole wie die Desktop-Beschriftung.
+  hestara-mnav-pill: var(--hestara-nav-active-fill)
+  hestara-mnav-pill-ink: var(--hestara-nav-label-color)
+  hestara-mnav-pill-weight: var(--hestara-chrome-font-weight, 500)
+  hestara-mnav-fg: var(--hestara-nav-label-color)
+  hestara-mnav-idle-opacity: var(--hestara-nav-label-inactive-opacity, 0.84)
+  hestara-mnav-pane: var(--hestara-pill-fill)
+  hestara-mnav-shadow: var(--hestara-pill-rim)
+  hestara-mnav-blur: var(--hestara-pill-backdrop)
+  # Menüs aus der Leiste (Räume, Szenen) wie die Menüs der Desktop-Raumleiste: gleiche Fläche und
+  # Schatten, normale Schrift, aktiver Eintrag in hellem Sand.
+  hestara-mnav-menu-pane: var(--hestara-menu-pane)
+  hestara-mnav-menu-shadow: var(--hestara-shadow-float)
+  hestara-mnav-on-fill: var(--hestara-nav-active-fill)
+  hestara-mnav-fg-on: "var(--hestara-menu-fg, #fff)"
+  # D-12: Räume-Menü wie das ⋯-Menü (15 px / 600, aktiv 700) statt 15/400
+  hestara-mnav-item-weight: 600
+  hestara-mnav-item-on-weight: 700
+  # A-07: Kachelabstand Desktop/Tablet (war 16), Handy-Raster (Standard 8) – minimal enger
+  hestara-tile-row-gap-desktop: var(--hestara-space-3)
+  hestara-tile-row-gap-mobile: var(--hestara-space-2)
+  # Handy-Raum: Abstand Badge-Reihe -> erste Kachelreihe (Standard 24px), 5x Kachelraster
+  hestara-room-badges-gap-mobile: var(--hestara-space-10)
+  # A-03: Kachel-Schalter wie im Licht-Popup (gefüllte Spur, weißer Knopf)
+  hestara-toggle-style: solid
+  hestara-toggle-hover-filter: brightness(1.04)
+  # A-08/A-17: inaktive Kacheln mit Ruhe-Schatten S1, Hover nur über den Schatten (kein Farbschleier)
+  hestara-tile-rest-shadow-desktop: var(--button-card-box-shadow)
+  hestara-tile-rest-shadow: var(--button-card-box-shadow-mobile)
+  hestara-tile-hover-shadow: var(--button-card-box-shadow-hover)
+  hestara-hover-overlay-opacity: 0
+  # A-10: Wetter im Hero – Symbol in Textfarbe, Temperatur 24
+  hero-weather-temp-size: 24px
+  weather-icon-size-desktop: 26px
+  weather-icon-size-tablet: 24px
+  # Hero-Wetter Desktop/Tablet größer (Stufe C, 05.10.2026): Temperatur 34/30, Symbol 29/26, daneben
+  # zweizeilig Zustand (14/12,5) und „H · T · Regen“ aus der Tagesvorhersage (12/10,5). Nur im
+  # Hestara-Look; ohne diese Variablen (Hemma 1/2) bleibt es bei Temperatur 24 + Symbol (hestara_weather).
+  # Studio → Wetter → „Details anzeigen“ schaltet die Textspalte ab (Größen bleiben).
+  hestara-hero-weather-details: "1"
+  hestara-hero-weather-temp-size-desktop: 34px
+  hestara-hero-weather-temp-size-tablet: 30px
+  hestara-hero-weather-icon-desktop: 29px
+  hestara-hero-weather-icon-tablet: 26px
+  hestara-hero-weather-cond-size-desktop: 14px
+  hestara-hero-weather-cond-size-tablet: 14px   # 07.10.2026: war 12,5
+  hestara-hero-weather-sub-size-desktop: 12px
+  hestara-hero-weather-sub-size-tablet: 13px   # 07.10.2026: war 10,5
+  hestara-hero-weather-glyph-gap: 5px
+  hestara-hero-weather-text-gap-desktop: 9px
+  hestara-hero-weather-text-gap-tablet: 8px
+  # Der Wetter-Slot hängt oben fest; der höhere Inhalt (34 statt 26 px) wächst nach oben statt
+  # Richtung Titel (Standard in theme.yaml: Faktor −2,2).
+  weather-hero-widget-position-nudge: calc(var(--hestara-u-weather, 10px) * -2.2 - 8px)
+
+  modes:
+    light:
+      # Flächen + Text: Leinen-Grund, Espresso-Schrift
+      primary-background-color: rgb(244,239,231)
+      secondary-background-color: rgb(236,229,218)
+      primary-text-color: "#3A322B"
+      text-primary-color: rgba(58,50,43,0.95)
+      # D-11: deckend – auf der leicht durchscheinenden Kachel kam „Aus“ sonst nur auf ~3,7 : 1
+      secondary-text-color: "#564B41"   # 06.12.2026: was #62574C, under 4,5 : 1 on tinted tiles
+      # Fix-Runde 1 A-13: genau ein Text-2- und ein Text-3-Wert; alle Varianten verweisen darauf
+      hestara-text-2: var(--secondary-text-color)
+      hestara-text-3: rgba(58,50,43,0.45)
+      # Ton als Schriftfarbe (Aktionen, aktiver Tab): dunkler als #B67A50, damit Text ≥ 4.5:1 hat
+      hestara-ton-ink: "#94603B"
+      hestara-color-sand: "#9A8672"
+      disabled-text-color: rgba(138,125,112,0.65)
+      sidebar-text-color: "#5C5047"
+      ha-card-background: rgba(251,248,243,0.88)
+      ha-card-background-active: rgba(255,253,249,1)
+      badge-background: rgba(251,248,243,0.84)
+      badge-title-inactive: rgba(58,50,43,0.90)
+      # Aktive Sammel-Badges: gedrücktes Sand wie die aktive Navigation (Schrift dort fest dunkel)
+      badge-active-color: rgba(230,214,194,0.96)
+      # Badge-Unterzeile ohne zusätzliche Abdunklung, sonst unter 4.5:1 auf Creme
+      hestara-badge-sub-opacity: 1
+      hero-tint: rgba(244,236,224,0.40)
+      # Creme-Verlauf über dem Foto (wie im Entwurf): links hinter dem Raumnamen, unten hinter den Kacheln
+      hero-wash: >-
+        linear-gradient(90deg, rgba(244,239,231,0.78) 0%, rgba(244,239,231,0.38) 38%, rgba(244,239,231,0) 62%),
+        linear-gradient(0deg, rgba(244,239,231,0.92) 0%, rgba(244,239,231,0.30) 34%, rgba(244,239,231,0) 55%)
+      hero-img-brightness-mobile: 1.02
+      hestara-icon-circle-bg: rgba(140,115,90,0.12)
+      scrollbar-thumb-color: rgba(90,70,50,0.18)
+      # D-11: Symbole inaktiver Kacheln mindestens 3 : 1 (0.40 lag bei ~2 : 1)
+      state-icon-color: rgba(58,50,43,0.62)
+      state-off-color: rgba(58,50,43,0.30)
+
+      # Handy-Hintergrund: Leinen-Schleier von oben bis knapp unter „Favoriten“ (Lesbarkeit von Titel,
+      # Badges und Überschrift), darunter das Foto klar bis ganz unten – kein Leinen unten (05.10.2026, 1.0.9).
+      hestara-mobile-hero-tint-top: rgba(244,239,231,0.62)
+      hestara-mobile-hero-tint-bot: rgba(244,239,231,0.50)
+      hestara-mobile-hero-wash-mid: 34%
+      hestara-mobile-hero-wash-end: 50%
+      hestara-mobile-hero-height: 100%
+      hestara-mobile-hero-c-handoff: rgba(244,239,231,0)
+      hestara-mobile-hero-c-upper: rgba(244,239,231,0)
+      hestara-mobile-hero-c-mid: rgba(244,239,231,0)
+      hestara-mobile-hero-c-lower: rgba(244,239,231,0)
+      hestara-mobile-hero-c-base: rgba(244,239,231,0)
+      hestara-mobile-hero-floor: "#F4EFE7"
+
+      # Kacheln: inaktiv Sand, aktiv Creme mit warmem Schatten
+      hestara-entity-background: rgba(240,233,223,0.82)
+      hestara-entity-background-active: rgba(255,253,249,1)
+      # Szenen-Pille aus (Prüfrunde 26.11.2026 d01-03): auf hellen Raumfotos verschwamm sie – kräftigere, fast deckende
+      # Sandfläche und der Ruhe-Schatten der Kacheln mit feiner Kante. Dunkel wie bisher.
+      hestara-scene-off-bg: rgba(231,222,210,0.96)
+      hestara-scene-off-rim: inset 0 0 0 1px rgba(90,70,50,0.08), var(--hestara-shadow-rest)
+      hestara-entity-active-tint: rgba(255,252,246,0.97)
+      hestara-entity-active-tint-mobile: rgba(255,252,246,1)
+      hestara-entity-hover-tint: rgba(255,252,246,0.60)
+      hestara-entity-name: rgba(58,50,43,0.92)
+      hestara-entity-name-active: rgba(46,39,33,0.94)
+      hestara-entity-state: var(--hestara-text-2)
+      hestara-entity-state-active: rgba(120,78,48,0.98)
+      hestara-entity-state-active-color: rgba(120,78,48,0.98)
+      # Error text on the light plate of an active tile (failed print, alarm triggered, live match): 5,7 : 1.
+      hestara-entity-state-active-bad: var(--hestara-color-red-text)
+      hestara-toggle-inactive-opacity: 1
+      hestara-toggle-track-fill: rgba(58,50,43,0.55)
+      hestara-toggle-off-color: rgba(58,50,43,0.38)
+      # Kamerakachel ohne Standbild (aus/offline): Status in Kachelschrift statt Weiß
+      hestara-camera-plain-text: var(--hestara-entity-state)
+      # Kachel-Symbole ohne eigene Farbe (z. B. Abfall): Taupe statt Weiß
+      hestara-icon-fallback-color: rgba(120,100,80,0.80)
+      hestara-icon-inactive-fallback-color: var(--hestara-icon-fallback-color)
+      # Handy-Kategorieansicht (filter-overlay.js): Schleier über dem Foto in Leinen statt Schwarz
+      hestara-filter-veil: rgba(244,239,231,0.10)
+      # Lesbarkeits-Schleier über dem Raumfoto am Handy: von oben bis knapp unter die erste Überschrift
+      # kräftig, dann bis 50 % auf 0 – darunter klares Foto (1.0.9)
+      hestara-wallpaper-veil-light: "linear-gradient(to bottom, rgba(244,239,231,0.66) 0%, rgba(244,239,231,0.52) 34%, rgba(244,239,231,0) 50%)"
+      # Desktop/Tablet: nur links hinter Titel, Badges und Überschriften, nach rechts auslaufend
+      hestara-wallpaper-veil-light-wide: "linear-gradient(to right, rgba(244,239,231,0.65) 0%, rgba(244,239,231,0.30) 45%, rgba(244,239,231,0) 75%)"
+
+      # Navigation, Popups, Bedienelemente
+      hestara-nav-bg: rgba(251,248,243,0.78)
+      hestara-nav-label-color: rgba(58,50,43,0.92)
+      hestara-mobile-title-color: rgba(58,50,43,0.95)
+      # Prüfung 2 fam-16: headings over a dark spot of the room photo stayed dark on dark – a soft light halo
+      hestara-mobile-title-halo: 0 0 2px rgba(255,253,250,0.70), 0 0 12px rgba(255,253,250,0.85), 0 0 24px rgba(255,253,250,0.55)
+      hestara-room-head-fill: rgba(244,239,231,0.94)  # H3 (Weich-Audit): Fläche unter „‹ Raumname“
+      hestara-chrome-ink: rgba(58,50,43,0.88)
+      hestara-chrome-fill: rgba(251,248,243,0.80)
+      hestara-chrome-fill-hover: rgba(240,233,223,0.95)
+      # Weisse <img>-Glyphen der Kopfzeilen-Knöpfe (Glocke, Assist) dunkel färben
+      hestara-chrome-glyph-filter: brightness(0) opacity(0.78)
+      # K5 (Weich-Audit): gefüllte Glyphe in Titelfarbe statt blasser Kontur
+      hestara-hero-weather-glyph-filter: brightness(0) sepia(0.35) opacity(0.9)
+      hestara-weather-glyph-fill: "1"
+      # Handy-Navbar (04-navigation.js): Creme statt dunklem Glas
+      hestara-mnav-bg: rgba(251,248,243,0.82)
+      hestara-back-rim: none
+      hestara-back-highlight: none
+      # Menü-Glas (hestaraMenuGlass: Navbar, ⋯-Menüs): Creme statt dunkel
+      hestara-menu-pane: rgba(251,248,243,0.96)
+      # Mitteilungszentrum ohne Glas-Rand (Rim oben/unten), weicher Schatten wie die Karten
+      hestara-notify-shadow: var(--hestara-shadow-float)   # 1.3 Tokens (vorher 0 1px 2px rgba(90,70,50,0.06), 0 14px 34px -12px rgba(90,70,50,0.26))
+      # D-01: am Handy (WebKit) ganz deckend – 0,97 ließ Text dahinter durchscheinen (Nutzertest 06.10.2026)
+      hestara-menu-pane-webkit: rgb(248,244,237)
+      hestara-window-shadow: var(--hestara-shadow-float)   # 1.3 Tokens (vorher 0 18px 44px -14px rgba(60,40,20,0.35))
+      hestara-menu-fg: rgba(46,39,33,0.95)
+      # Kopfleiste D (1.0.7): Menü ohne Randlinie und Glanzkante
+      hestara-menu-rim-top: transparent
+      hestara-menu-rim-bottom: transparent
+      hestara-menu-edge: transparent
+      hestara-mnav-menu-bg: rgba(251,248,243,0.94)
+      hestara-mnav-over: rgba(246,241,233,0.96)
+      hestara-mnav-fg-sub: var(--hestara-text-2)
+      hestara-mnav-fg-icon: var(--hestara-text-2)
+      hestara-mnav-press-fill: rgba(220,205,186,0.95)
+      hestara-nav-border: rgba(120,100,80,0.10)
+      hestara-nav-active-fill: rgba(232,221,206,0.95)
+      # Aktiver Reiter der Raum-Leiste (Tablet/Desktop) wie die Handy-Leiste: weiße Pille (1.2).
+      hestara-nav-tab-active-fill: rgba(255,253,249,1)
+      # 1.3 Raumleiste A: aktiver Raum auch hell deutlich – Schatten der Handy-Pille (weich, nach unten) dazu.
+      hestara-nav-tab-active-shadow: 0 1px 3px rgba(90,70,50,0.14), 0 10px 24px -12px rgba(120,85,50,0.30)
+      hestara-pill-fill: rgba(251,248,243,0.80)
+      # Kopfleiste D (1.0.7): ohne Randlinie, nur weicher Schatten; Desktop-Kreise gleich
+      hestara-pill-rim: var(--hestara-shadow-rest)   # 1.3 Tokens (vorher 0 1px 2px rgba(90,70,50,0.05), 0 8px 24px -16px rgba(90,64,40,0.30))
+      hestara-chrome-shadow: var(--hestara-pill-rim)
+      hestara-popup-tiles-text-primary: 'rgba(58,50,43,0.95)'
+      hestara-popup-tiles-text-secondary: var(--hestara-text-2)
+      hestara-popup-tiles-text-muted: var(--hestara-text-2)
+      # Popup-Bausteine (_hestaraUI, hestara-core.js): Platten in Creme statt dunklem Glas,
+      # Status- und Aktionsfarben dunkler, damit sie auf Creme lesbar bleiben.
+      # D-01: deckend (gleiche Mischfarbe wie vorher auf der Popup-Fläche) – sonst schimmert die Seite durch
+      hestara-popup-row-fill: rgb(254,252,247)
+      hestara-popup-row-hover: rgba(140,115,90,0.06)
+      hestara-sheet-row-fill: var(--hestara-popup-row-fill)
+      hestara-sheet-chart-fill: var(--hestara-popup-row-fill)
+      hestara-sheet-plate-shadow: 0 1px 2px rgba(90,70,50,0.05), 0 10px 28px -16px rgba(90,70,50,0.22)
+      hestara-popup-ui-tertiary: var(--hestara-popup-tiles-text-muted)
+      hestara-popup-ui-fill: rgba(140,115,90,0.08)
+      hestara-popup-ui-fill-2: rgba(140,115,90,0.14)
+      hestara-popup-ui-divider: var(--hestara-popup-divider)
+      hestara-popup-ui-dim: "#A6978A"
+      # Updates-Popup, KI-Check: neutrale Pille „Offen/Unklar/Fehler“ (Schrift; Grund = 16 % davon → Sand)
+      hestara-upd-ai-neutral: rgba(92,74,58,0.92)
+      hestara-popup-ui-bare-glyph: var(--hestara-popup-tiles-text-secondary)
+      hestara-popup-ui-action: "#276B64"
+      hestara-popup-ui-on-action: "#FFFFFF"   # text on the action colour (confirm button), 6 : 1
+      hestara-popup-ui-accent: var(--hestara-popup-ui-action)
+      hestara-popup-ui-good: "#2F7445"
+      hestara-popup-ui-warn: "#854B14"
+      hestara-popup-ui-bad: "#B8463A"
+      hestara-popup-ui-on-ink: rgba(255,253,249,0.98)
+      hestara-popup-ui-action-tint: rgba(39,107,100,0.10)
+      hestara-popup-section-ink: var(--hestara-popup-tiles-text-primary)
+      hestara-popup-section-shadow: none
+      hestara-popup-slider-track: rgba(120,100,80,0.26)
+      hestara-menu-fg-sub: var(--hestara-popup-tiles-text-secondary)
+      hestara-menu-hover: rgba(140,115,90,0.08)
+      hestara-glass-pill-fill: rgba(140,115,90,0.12)
+      hestara-cam-ctl-ink: var(--hestara-popup-tiles-text-primary)
+      hestara-cam-ctl-label: var(--hestara-popup-tiles-text-secondary)
+      # D-18: dunkler (mit 12 px aus hestara-weather-precip-fs) – Regen-% lag knapp unter 4,5 : 1
+      hestara-weather-precip: "#285F84"
+      # Fest weiß gesetzte Popup-Schrift (z. B. Aquarien) über die Popup-Schriftstufen
+      hestara-sheet-ink: var(--hestara-popup-tiles-text-primary)
+      hestara-sheet-ink-2: var(--hestara-popup-tiles-text-secondary)
+      hestara-sheet-ink-3: var(--hestara-popup-tiles-text-muted)
+      # Diagramme (hestara-chart): Achsen, Hilfslinien und vier Datenstufen (Kontrast ≥ 3:1 zur Platte)
+      hestara-chart-label: var(--hestara-text-3)
+      # D9 (1.2): Sparkline-Linie auf Kacheln neutral (gedeckter Text-Ton)
+      hestara-chart-spark: rgba(98,87,76,0.6)
+      hestara-chart-grid: rgba(120,100,80,0.12)
+      hestara-chart-c1: "#4A7DBA"
+      hestara-chart-c2: "#C8743A"
+      hestara-chart-c3: "#008A7E"
+      hestara-chart-c4: "#A88327"
+      hestara-popup-tiles-fill: rgba(140,115,90,0.07)
+      hestara-popup-tile-hover: rgba(140,115,90,0.10)
+      hestara-popup-progress-track: rgba(140,115,90,0.14)
+      hestara-popup-divider: rgba(120,100,80,0.10)
+      hestara-control-off: rgba(140,115,90,0.10)
+      hestara-control-on: rgba(255,253,249,0.95)
+      hestara-progress-track-color: rgba(140,115,90,0.14)
+      hestara-sidebar-fill: rgba(244,239,231,0.94)
+      app-header-background-color: rgba(244,239,231,0.85)
+
+      # Weiche Schatten statt Glaskanten
+      ha-card-box-shadow: var(--hestara-shadow-rest)   # 1.3 Tokens (vorher 0 1px 2px rgba(90,70,50,0.05), 0 12px 32px -14px rgba(90,70,50,0.22))
+      button-card-box-shadow: var(--hestara-shadow-rest)   # 1.3 Tokens (vorher 0 1px 2px rgba(90,70,50,0.05), 0 8px 22px -12px rgba(90,70,50,0.18))
+      button-card-box-shadow-mobile: var(--hestara-shadow-rest)   # 1.3 Tokens (vorher 0 6px 16px -10px rgba(90,70,50,0.18))
+      button-card-box-shadow-active: var(--hestara-shadow-raised)   # 1.3 Tokens (vorher 0 2px 4px rgba(90,70,50,0.06), 0 18px 40px -14px rgba(120,85,50,0.32))
+      button-card-box-shadow-active-mobile: var(--hestara-shadow-raised)   # 1.3 Tokens (vorher 0 10px 24px -12px rgba(120,85,50,0.30))
+      button-card-box-shadow-hover: var(--hestara-shadow-raised)   # 1.3 Tokens (vorher 0 2px 4px rgba(90,70,50,0.06), 0 16px 34px -14px rgba(90,70,50,0.26))
+      button-card-box-shadow-hover-mobile: var(--hestara-shadow-rest)   # 1.3 Tokens (vorher 0 6px 16px -10px rgba(90,70,50,0.18))
+      dialog-box-shadow: 0 40px 90px -30px rgba(90,65,40,0.40), 0 10px 28px rgba(90,70,50,0.10)
+      mdc-dialog-scrim-color: rgba(60,48,38,0.26)
+
+      # Dialoge deckend (D-01: bei 0.97 schimmerten Navbar und Seite im Sheet durch)
+      hestara-dialog-bg: rgb(250,246,240)
+      ha-dialog-background: var(--hestara-dialog-bg)
+      ha-dialog-surface-background: var(--hestara-dialog-bg)
+      ha-color-fill-primary-quiet-resting: rgba(140,115,90,0.10)
+      ha-color-fill-primary-quiet-hover: rgba(140,115,90,0.15)
+      # HA-Knöpfe „neutral“ (z. B. nicht gewählte Reiter „Nach Typ“/„Bausteine“ im Dialog
+      # „Bedingung hinzufügen“): das Grund-Theme setzt dafür weiße Schrift auf 8 % Weiß – auf
+      # Leinen unlesbar (07.10.2026). Hier Espresso-Schrift auf Sand. Hestara-Vorlagen nutzen
+      # diese Web-Awesome-Werte nicht, nur HAs eigene Bedienelemente.
+      wa-color-neutral-on-normal: var(--primary-text-color)
+      wa-color-neutral-fill-normal: rgba(140,115,90,0.10)
+      mdc-text-field-fill-color: rgba(140,115,90,0.08)
+      mdc-select-fill-color: rgba(140,115,90,0.08)
+      input-fill-color: rgba(140,115,90,0.08)
+      input-ink-color: rgba(58,50,43,0.90)
+      input-label-ink-color: var(--hestara-text-2)
+      hestara-perf-dialog-fill: rgb(250,246,240)
+      hestara-perf-scrim-fill: rgba(60,48,38,0.30)
+      hestara-perf-tiles-fill: rgba(140,115,90,0.07)
+      # Reduzierte Effekte (hestara_perf): deckende Ersatzflächen in Sand/Creme statt Anthrazit
+      hestara-perf-tile-fill: rgb(240,233,223)
+      hestara-perf-card-fill: rgb(251,248,243)
+      hestara-perf-pill-fill: var(--hestara-perf-card-fill)
+      hestara-perf-badge-fill: var(--hestara-perf-card-fill)
+      hestara-perf-glass-fill: var(--hestara-perf-card-fill)
+      hestara-perf-sidebar-fill: rgb(244,239,231)
+
+      # --- Licht-Popup (soft) ---
+      # hestara_popup_light im Weich-Aufbau (window._hestaraLightSoft, scripts/local/03-popups.js)
+      hestara-lps-ring: var(--hestara-color-yellow)
+      hestara-lps-ring-ink: "#FFFFFF"
+      hestara-lps-ring-halo: rgba(232,176,74,0.16)
+      hestara-lps-ring-shadow: 0 14px 30px -10px rgba(200,140,40,0.55)
+      hestara-lps-ring-off: rgba(140,115,90,0.12)
+      hestara-lps-ring-off-ink: rgba(58,50,43,0.45)
+      hestara-lps-ring-off-halo: rgba(140,115,90,0.06)
+      hestara-lps-title: var(--primary-text-color)
+      hestara-lps-sub: var(--secondary-text-color)
+      hestara-lps-label: var(--secondary-text-color)
+      hestara-lps-track: rgba(140,115,90,0.10)
+      hestara-lps-fill: "linear-gradient(90deg, #F2D08A, #E8B04A)"
+      hestara-lps-fill-ink: "#3A2A14"
+      hestara-lps-seg: rgba(140,115,90,0.10)
+      hestara-lps-seg-ink: var(--secondary-text-color)
+      hestara-lps-seg-on: rgba(255,253,249,1)
+      hestara-lps-seg-on-ink: rgba(46,39,33,0.94)
+      hestara-lps-seg-on-shadow: 0 1px 2px rgba(90,70,50,0.05), 0 8px 22px -12px rgba(90,70,50,0.18)
+      hestara-lps-dot-warm: "#F2B45C"
+      hestara-lps-dot-neutral: "#F6DDB0"
+      hestara-lps-dot-cold: "#E7EEF4"
+      hestara-lps-dot-ring: rgba(120,100,80,0.22)
+      hestara-lps-row: rgba(140,115,90,0.07)
+      hestara-lps-row-hover: rgba(140,115,90,0.11)
+      hestara-lps-icon-on: var(--hestara-color-yellow)
+      hestara-lps-icon-on-ink: "#FFFFFF"
+      hestara-lps-icon-off: rgba(140,115,90,0.12)
+      hestara-lps-icon-off-ink: rgba(58,50,43,0.55)
+      hestara-lps-switch-off: rgba(58,50,43,0.38)
+      hestara-lps-switch-on: "#B67A50"
+      hestara-lps-knob: "#FFFFFF"
+      hestara-lps-chip: rgba(140,115,90,0.07)
+      hestara-lps-chip-ink: var(--secondary-text-color)
+      hestara-lps-chip-on: rgba(232,221,206,0.95)
+      hestara-lps-chip-on-ink: var(--primary-text-color)
+      hestara-lps-close-bg: rgba(140,115,90,0.10)
+      hestara-lps-close-ink: var(--secondary-text-color)
+      # --- Soft-Popup-Bausteine ---
+      hestara-soft-surface: var(--hestara-dialog-bg)
+      hestara-soft-shadow: var(--dialog-box-shadow)
+      hestara-soft-label: var(--hestara-popup-tiles-text-secondary)
+      hestara-soft-sub: var(--hestara-popup-tiles-text-secondary)
+      hestara-soft-row-fill: rgba(140,115,90,0.07)
+      hestara-soft-row-hover: rgba(140,115,90,0.11)
+      hestara-soft-row-press: rgba(140,115,90,0.16)
+      hestara-soft-plate-fill: rgba(140,115,90,0.05)
+      hestara-soft-control-fill: var(--hestara-control-off)
+      hestara-soft-icon-off: var(--hestara-icon-circle-bg)
+      hestara-soft-glyph: "#FFFFFF"
+      hestara-soft-glyph-dark: rgba(46,34,20,0.88)   # symbol on light device colours (yellow, orange, light green), white < 3 : 1
+      hestara-soft-glyph-off: rgba(58,50,43,0.70)   # DP-17: ≥ 3 : 1 auf Sand (war .55)
+      hestara-waste-rest: "#8F7E6D"
+      hestara-soft-close-ink: var(--hestara-popup-tiles-text-secondary)
+      hestara-soft-seg-on: var(--hestara-entity-background-active)
+      hestara-soft-seg-on-ink: var(--hestara-entity-name-active)
+      hestara-soft-seg-on-shadow: var(--button-card-box-shadow)
+      hestara-soft-slider-light: "#FFFFFF"
+      hestara-soft-slider-mix: 55%
+      hestara-soft-slider-ink: "#3A2A14"
+      hestara-soft-ring-halo: 16%
+      hestara-soft-ring-glow: 55%
+      hestara-soft-art-shadow: 0 10px 24px -14px rgba(90,70,50,0.35)
+      hestara-soft-more-fade: rgba(244,239,231,0.90)
+      hestara-soft-grabber: rgba(120,100,80,0.30)
+      # --- Spezial-Popups (soft) ---
+      hestara-soft-ki: var(--hestara-color-teal)
+      hestara-soft-ki-ink: "#FFFFFF"
+      hestara-soft-ki-shadow: 0 10px 22px -12px rgba(60,120,110,0.55)
+      hestara-soft-media: var(--hestara-tone-media)
+      hestara-soft-media-play: var(--hestara-lps-switch-on)
+      hestara-soft-media-play-shadow: 0 14px 30px -12px rgba(150,95,55,0.55)
+      hestara-soft-cam-radius: 28px
+      hestara-soft-cam-shadow: 0 18px 40px -24px rgba(90,70,50,0.55)
+      hestara-soft-cam-tile-shadow: 0 10px 24px -16px rgba(90,70,50,0.45)
+      # --- Mehr-Baustein (soft) ---
+      hestara-soft-mehr-fill: rgba(140,115,90,0.07)
+      hestara-soft-mehr-hover: rgba(140,115,90,0.11)
+      hestara-soft-mehr-press: rgba(140,115,90,0.16)
+      hestara-soft-mehr-ink: var(--hestara-popup-tiles-text-secondary)
+      hestara-soft-mehr-count-fill: rgba(140,115,90,0.12)
+      # --- Entschlacken E3 (soft) ---
+      hestara-soft-row-selected: var(--hestara-soft-row-active)
+      hestara-soft-row-selected-shadow: var(--hestara-soft-row-active-shadow)
+      # 1.3 Tokens: drei Schatten-Stufen (Ruhe · gehoben · schwebend)
+      hestara-shadow-rest: 0 1px 2px rgba(90,70,50,0.05), 0 8px 22px -12px rgba(90,70,50,0.18)
+      hestara-shadow-raised: 0 2px 4px rgba(90,70,50,0.06), 0 18px 40px -14px rgba(120,85,50,0.32)
+      hestara-shadow-float: 0 40px 90px -30px rgba(90,65,40,0.40), 0 10px 28px rgba(90,70,50,0.10)
+      # DP-07: EINE Art „aktiv“ für Popup-Zeilen (an, gewählt, lädt …): hell Creme + Ruhe-Schatten
+      hestara-soft-row-active: rgba(255,253,249,1)
+      hestara-soft-row-active-shadow: var(--hestara-shadow-rest)
+      hestara-soft-row-active-ink: var(--hestara-entity-name-active)
+      hestara-soft-row-active-sub: var(--hestara-entity-state-active-color)
+      # DP-17: dunkle Symbolfarbe auf hellen Akzenten (Gelb, Orange, Grün) statt Weiß unter 3 : 1
+      hestara-on-accent-ink: rgba(46,34,20,0.88)
+
+      # --- Haushalt-Popups (soft) ---
+      hestara-hh-bar-fill: var(--hestara-color-teal)
+      hestara-hh-bar-ink: "#173C38"
+      hestara-hh-bar-track: var(--hestara-soft-control-fill)
+      # --- Fix-Runde 1 B (Popups) ---
+      # Popup-eigene Werte (Agent B); globale Tokens bleiben im Theme-Kopf.
+      hestara-soft-icon-on: var(--hestara-color-teal)          # Zeilensymbol „an/aktiv“ = Gerätefarbe wie der Ring (B-07)
+      hestara-soft-dot-cold: "#CFE0EE"                        # Lichtfarbe „Kalt“ sichtbar auf Sand (B-19)
+      hestara-soft-dot-ring: rgba(120,100,80,0.35)
+      hestara-soft-cam-fail: "#24211E"                        # Kamera-Fehlerfläche statt Schwarz (B-06)
+      hestara-soft-placeholder: var(--hestara-soft-control-fill) # Bild-Platzhalter (Drucker-Kamera) statt Schiefergrau
+      hestara-soft-media-hue: var(--hestara-color-pink)        # Medien-Popup: Fortschritt und Lautstärke rosa-rot (Wunsch 02.10.2026)
+      # Hauptaktion (Start, Wiedergabe) in dunklem Ton: Weiß auf #B67A50 hatte nur 3,6 : 1, auf #94603B 5,3 : 1 (D-04)
+      hestara-soft-primary: "#94603B"
+      hestara-soft-primary-ink: "#FFFFFF"
+
+      # --- Fix-Runde 1 C: Hestara Studio hell – Leinen-Grund, Creme-Gruppen, Espresso-Schrift, Sand-Felder ---
+      # Liest hestara-panel.js als var(--hestara-studio-*, Standardwert); Standard und Glas setzen nichts davon.
+      hestara-studio-ground: "#F4EFE7"
+      hestara-studio-backdrop: "linear-gradient(to bottom, #F4EFE7, #EFE8DD)"
+      hestara-studio-ink: "#3A322B"
+      hestara-studio-ink-2: "#65574B"
+      hestara-studio-cap: "#5C4F43"
+      hestara-studio-cap-sub: "#6E6052"
+      hestara-studio-ink-3: "#75675A"
+      hestara-studio-hair: rgba(90,70,50,0.14)
+      # Studio-Aktionen in Ton wie im Dashboard (Entscheidung 02.10.2026)
+      hestara-studio-accent: "#94603B"
+      hestara-studio-done: "#94603B"
+      hestara-studio-on-done: "#FFFDF9"
+      hestara-studio-on-accent: "#FFFDF9"
+      hestara-studio-fill: "#3A322B"
+      hestara-studio-on-fill: "#FFFDF9"
+      hestara-studio-chip: rgba(140,115,90,0.12)
+      hestara-studio-chip-hi: rgba(140,115,90,0.20)
+      hestara-studio-chip-rim: transparent
+      hestara-studio-field: rgba(140,115,90,0.10)
+      hestara-studio-field-hi: rgba(140,115,90,0.16)
+      hestara-studio-field-rim: transparent
+      hestara-studio-nested: "#FFFDF9"
+      hestara-studio-lift: "linear-gradient(#FFFDF9, #FFFDF9)"
+      hestara-studio-pane: linear-gradient(rgba(255,253,249,0.90), rgba(255,253,249,0.90))
+      hestara-studio-pane-solid: "linear-gradient(#FFFDF9, #FFFDF9)"
+      hestara-studio-card-tint: "#FFFDF9"
+      hestara-studio-sw-off: rgba(140,115,90,0.22)
+      hestara-studio-sw-on: "#B67A50"
+      hestara-studio-shadow: 0 10px 30px rgba(90,60,30,0.10)
+      hestara-studio-scrim-top: rgba(244,239,231,0.88)
+      hestara-studio-scrim-bot: rgba(239,232,221,0.94)
+      hestara-studio-bar: rgba(244,239,231,0.82)
+      hestara-studio-bar-solid: rgba(244,239,231,0.97)
+      hestara-studio-bar-btn: rgba(140,115,90,0.12)
+      hestara-studio-bar-btn-hi: rgba(140,115,90,0.20)
+      hestara-studio-slab-rail: rgba(239,232,221,0.92)
+      hestara-studio-slab-page: rgba(244,239,231,0.96)
+      hestara-studio-slab-card: "#FFFDF9"
+      hestara-studio-slab-stage: rgba(233,225,213,0.78)
+      hestara-studio-slab-stage-solid: rgba(236,229,218,0.97)
+      hestara-studio-toast: rgba(255,253,249,0.94)
+      hestara-studio-toast-rim: 0 0 0 .5px rgba(90,70,50,0.10), 0 12px 30px rgba(90,60,30,0.14)
+      hestara-studio-wash-hover: rgba(90,60,30,0.05)
+      hestara-studio-wash-press: rgba(90,60,30,0.09)
+      hestara-studio-wash-sel: rgba(140,115,90,0.15)
+      hestara-studio-wash-sel-hi: rgba(140,115,90,0.20)
+      hestara-studio-wash-fill: rgba(140,115,90,0.12)
+      hestara-studio-wash-line: rgba(90,70,50,0.14)
+      hestara-studio-wash-ring: rgba(90,70,50,0.30)
+      hestara-studio-fold-ink: rgba(90,70,50,0.40)
+      hestara-studio-swatch-rim: rgba(90,70,50,0.14)
+      hestara-studio-scdot: rgba(140,115,90,0.12)
+      hestara-studio-empty-pane: "linear-gradient(#FFFDF9, #FFFDF9)"
+      hestara-studio-menu-glass: rgba(255,253,249,0.97)
+      hestara-studio-menu-rim: inset 0 0 0 .5px rgba(90,70,50,0.12)
+      hestara-studio-psheet-pane: rgba(250,246,240,0.95)
+      hestara-studio-prog: "#276B64"
+      hestara-studio-teal: "#276B64"
+      hestara-studio-row-fill: "#FFFDF9"
+      hestara-studio-row-fill-hi: "#FFFDF9"
+      hestara-studio-divider: rgba(90,70,50,0.14)
+      hestara-studio-popup-tint: rgba(244,239,231,0.92)
+      hestara-studio-popup-scrim: rgba(58,50,43,0.22)
+      hestara-studio-link: "#94603B"
+      hestara-studio-link-tint: rgba(148,96,59,0.10)
+      hestara-studio-link-line: rgba(148,96,59,0.30)
+      hestara-studio-ai: "#276B64"
+      hestara-studio-bad: "#B23A2F"
+      hestara-studio-danger: "#B23A2F"
+      hestara-studio-good: "#3A6F45"
+      hestara-studio-good-tint: rgba(106,174,120,0.16)
+      hestara-studio-good-line: rgba(63,122,75,0.35)
+      hestara-studio-warn: "#9A4E1C"
+      hestara-studio-warn-tint: rgba(222,138,78,0.16)
+      hestara-studio-sheet: "#F4EFE7"
+      hestara-studio-ai-grad: "linear-gradient(135deg, #4E9E95, #276B64)"
+      hestara-studio-auto-grad: "linear-gradient(135deg, #C08A5E, #94603B)"
+      hestara-studio-ai-shimmer: "linear-gradient(100deg, #276B64 20%, #9FD3CB 50%, #276B64 80%)"
+      # Studio am Handy (hell): Flächen und Felder in Leinen/Creme, Schrift Espresso
+      hestara-studio-phone-ink: "#3A322B"
+      hestara-studio-phone-ink-2: "#6B5D50"
+      hestara-studio-phone-ink-3: "#75675A"
+      hestara-studio-phone-hair: rgba(90,70,50,0.18)
+      hestara-studio-phone-accent: "#94603B"
+      hestara-studio-phone-done: "#94603B"
+      hestara-studio-phone-on-accent: "#FFFDF9"
+      hestara-studio-phone-fill: "#3A322B"
+      hestara-studio-phone-on-fill: "#FFFDF9"
+      hestara-studio-phone-pane: linear-gradient(rgba(244,239,231,0.84), rgba(244,239,231,0.84))
+      hestara-studio-phone-pane-solid: "linear-gradient(#F4EFE7, #F4EFE7)"
+      hestara-studio-phone-nested: rgba(255,253,249,0.75)
+      hestara-studio-phone-chip: "#FFFDF9"
+      hestara-studio-phone-chip-hi: rgba(255,253,249,0.72)
+      hestara-studio-phone-field: "#FFFDF9"
+      hestara-studio-phone-field-hi: rgba(255,253,249,0.80)
+      hestara-studio-phone-lift: "linear-gradient(#FFFDF9, #FFFDF9)"
+      hestara-studio-phone-sw-off: rgba(140,115,90,0.22)
+      hestara-studio-phone-sw-on: "#B67A50"
+      hestara-studio-phone-shadow: 0 6px 18px rgba(90,60,30,0.08)
+      # Runde 2: Abschnittsköpfe am Handy auf dem Foto hell wie der Titel
+      hestara-studio-phone-head: rgba(255,255,255,0.94)
+      hestara-studio-phone-head-sub: rgba(255,255,255,0.78)
+      hestara-studio-phone-head-shadow: 0 1px 6px rgba(40,30,20,0.28)
+      # Icon-Farbsystem (STUDIO_ICON in hestara-panel.js): eine Farbe je Rolle
+      hestara-studio-icon-light: var(--hestara-color-yellow)
+      hestara-studio-icon-main: var(--hestara-color-teal)
+      hestara-studio-icon-energy: var(--hestara-color-green)
+      hestara-studio-icon-heat: var(--hestara-color-orange)
+      hestara-studio-icon-alert: var(--hestara-color-red)
+      hestara-studio-icon-info: var(--hestara-color-blue)
+      hestara-studio-icon-neutral: "#9A8672"
+
+    dark:
+      hestara-weather-glyph-fill: "1"  # K5 (Weich-Audit)
+      # Klingel-Runde 16.10.: Schrift-Rot im Dunkeln heller („Neu“, „Läuft“ hatten 2,37:1 auf der dunklen Zeile).
+      hestara-color-red-text: "#F08A7E"
+      hestara-color-violet: "#9D8BC0"   # Szenen-Lila, auf Anthrazit etwas heller
+      # Flächen + Text: warmes Anthrazit, Leinen-Schrift
+      primary-background-color: rgb(36,33,30)
+      secondary-background-color: rgb(28,26,24)
+      primary-text-color: "#F2EBE1"
+      text-primary-color: rgba(242,235,225,0.96)
+      # HA-Knöpfe „neutral, kräftig“: Grund ist hier die helle Schrift (#F2EBE1) – Weiß darauf
+      # war unlesbar; dunkle Schrift wie der Hintergrund (07.10.2026, nur HA-Bedienelemente).
+      wa-color-neutral-on-loud: rgb(36,33,30)
+      secondary-text-color: rgba(205,194,180,0.85)
+      hestara-text-2: var(--secondary-text-color)
+      hestara-text-3: rgba(242,235,225,0.45)
+      hestara-ton-ink: "#D9A27A"
+      hestara-color-sand: "#8C7B69"
+      disabled-text-color: rgba(170,158,144,0.50)
+      sidebar-text-color: "#B8AC9D"
+      ha-card-background: rgba(46,42,38,0.90)
+      ha-card-background-active: rgba(255,240,220,0.08)
+      badge-background: rgba(46,42,38,0.84)
+      badge-title-inactive: rgba(242,235,225,0.90)
+      badge-active-color: rgba(242,232,218,0.94)
+      hestara-badge-sub-opacity: 1
+      hero-tint: rgba(28,24,21,0.50)
+      hero-wash: >-
+        linear-gradient(90deg, rgba(36,33,30,0.70) 0%, rgba(36,33,30,0.30) 38%, rgba(36,33,30,0) 62%),
+        linear-gradient(0deg, rgba(36,33,30,0.92) 0%, rgba(36,33,30,0.30) 34%, rgba(36,33,30,0) 55%)
+      hestara-icon-circle-bg: rgba(255,240,220,0.08)
+
+      # Handy-Hintergrund: Foto läuft in warmes Anthrazit aus
+      # Wie hell (1.0.9): Anthrazit-Schleier von oben bis knapp unter „Favoriten“, darunter Foto bis ganz unten
+      hestara-mobile-hero-tint-top: rgba(28,24,21,0.58)
+      hestara-mobile-hero-tint-bot: rgba(28,24,21,0.46)
+      hestara-mobile-hero-wash-mid: 34%
+      hestara-mobile-hero-wash-end: 50%
+      hestara-mobile-hero-height: 100%
+      hestara-mobile-hero-c-handoff: rgba(36,33,30,0)
+      hestara-mobile-hero-c-upper: rgba(36,33,30,0)
+      hestara-mobile-hero-c-mid: rgba(36,33,30,0)
+      hestara-mobile-hero-c-lower: rgba(36,33,30,0)
+      hestara-mobile-hero-c-base: rgba(36,33,30,0)
+      hestara-mobile-hero-floor: "#24211E"
+
+      # Kacheln: inaktiv Anthrazit, aktiv warme Creme
+      hestara-entity-background: rgba(52,47,42,0.86)
+      hestara-entity-background-active: rgba(242,232,218,0.94)
+      hestara-entity-active-tint: rgba(240,229,214,0.92)
+      hestara-entity-active-tint-mobile: rgba(242,232,218,0.95)
+      hestara-entity-hover-tint: rgba(240,229,214,0.40)
+      hestara-entity-name: rgba(242,235,225,0.94)
+      hestara-entity-name-active: rgba(40,34,29,0.92)
+      hestara-entity-state: var(--hestara-text-2)
+      hestara-camera-plain-text: var(--hestara-entity-state)   # Runde 2: Kamera ohne Bild wie jeder Kachelstatus
+      # Lesbarkeits-Schleier wie hell, in der dunklen Grundfarbe: Handy oben 66 % nach unten 0 %,
+      # Desktop/Tablet links 65 % nach rechts 0 %
+      hestara-wallpaper-veil-light: "linear-gradient(to bottom, rgba(36,33,30,0.66) 0%, rgba(36,33,30,0.52) 34%, rgba(36,33,30,0) 50%)"
+      hestara-wallpaper-veil-light-wide: "linear-gradient(to right, rgba(36,33,30,0.65) 0%, rgba(36,33,30,0.30) 45%, rgba(36,33,30,0) 75%)"
+      hestara-entity-state-active: rgba(100,66,40,0.98)
+      hestara-entity-state-active-color: rgba(100,66,40,0.98)
+      # The active tile stays a light sand plate in dark too: red-text here is the light red for dark rows
+      # (#F08A7E, 1,7 : 1 on the plate) – error text on it takes a dark red (5,1 : 1, user test 07.11.2026).
+      hestara-entity-state-active-bad: "#94382F"
+      hestara-toggle-inactive-opacity: 1
+
+      # Navigation, Popups, Bedienelemente
+      hestara-nav-bg: rgba(46,42,38,0.80)
+      hestara-nav-label-color: rgba(242,235,225,0.95)
+      # Kopf-Knöpfe (Medien, Glocke, Assist, Menü): warmes Dunkelbraun wie die Navigations-Pille
+      # statt des Standard-Schwarz rgba(0,0,0,0.40)
+      hestara-chrome-ink: rgba(242,235,225,0.95)
+      hestara-chrome-fill: rgba(46,42,38,0.80)
+      hestara-chrome-fill-hover: rgba(66,60,54,0.92)
+      hestara-mobile-title-color: rgba(246,240,231,0.98)
+      hestara-mobile-title-halo: 0 0 2px rgba(20,18,16,0.55), 0 0 12px rgba(20,18,16,0.70), 0 0 24px rgba(20,18,16,0.45)
+      hestara-room-head-fill: rgba(36,33,30,0.94)  # H3 (Weich-Audit)
+      hestara-filter-veil: rgba(28,24,21,0.30)
+      hestara-mnav-bg: rgba(46,42,38,0.72)
+      hestara-back-rim: none
+      hestara-back-highlight: none
+      # Menüs aus der Leiste (Räume, …) im Dunklen ohne helle Lichtkanten aus Hemma (04.10.2026).
+      hestara-menu-rim-top: transparent
+      hestara-menu-rim-bottom: transparent
+      hestara-menu-edge: transparent
+      hestara-mnav-menu-bg: rgba(46,42,38,0.95)
+      # Menü-Glas (Mitteilungen, ⋯-Menü) fast deckend, sonst scheint die Kopfzeile durch
+      hestara-menu-pane: rgba(46,42,38,0.96)
+      hestara-notify-shadow: var(--hestara-shadow-float)   # 1.3 Tokens (vorher 0 14px 34px -12px rgba(0,0,0,0.60))
+      hestara-menu-pane-webkit: rgb(42,38,34)
+      hestara-window-shadow: var(--hestara-shadow-float)   # 1.3 Tokens (vorher 0 14px 34px -12px rgba(0,0,0,0.60))
+      hestara-mnav-over: rgba(40,36,32,0.94)
+      hestara-nav-border: rgba(255,240,220,0.06)
+      hestara-nav-active-fill: rgba(242,232,218,0.14)
+      hestara-nav-tab-active-fill: rgba(242,232,218,0.94)
+      hestara-nav-tab-active-ink: rgba(58,50,43,0.92)
+      hestara-nav-tab-active-shadow: 0 1px 3px rgba(0,0,0,0.25)
+      hestara-pill-fill: rgba(46,42,38,0.80)
+      # Dunkel ohne hellen Ring (Navbar Desktop, Leiste oben rechts), nur Schatten (04.10.2026)
+      hestara-pill-rim: var(--hestara-shadow-rest)   # 1.3 Tokens (vorher 0 8px 24px -16px rgba(0,0,0,0.55))
+      hestara-chrome-shadow: var(--hestara-pill-rim)
+      hestara-popup-tiles-fill: rgba(255,240,220,0.05)
+      hestara-popup-tiles-text-primary: 'rgba(242,235,225,0.96)'
+      hestara-popup-tiles-text-secondary: var(--hestara-text-2)
+      hestara-popup-tiles-text-muted: var(--hestara-text-2)
+      # Popup-Platten: warmes Anthrazit statt kaltem Blauschwarz
+      hestara-popup-row-fill: rgb(58,52,46)
+      hestara-popup-row-hover: rgba(255,240,220,0.05)
+      hestara-sheet-row-fill: var(--hestara-popup-row-fill)
+      hestara-sheet-chart-fill: var(--hestara-popup-row-fill)
+      hestara-sheet-plate-shadow: 0 14px 34px -18px rgba(0,0,0,0.55), 0 2px 8px -5px rgba(0,0,0,0.25)
+      hestara-popup-ui-tertiary: var(--hestara-popup-tiles-text-muted)
+      hestara-popup-ui-fill: rgba(255,240,220,0.06)
+      hestara-popup-ui-fill-2: rgba(255,240,220,0.10)
+      hestara-popup-ui-divider: var(--hestara-popup-divider)
+      hestara-popup-ui-dim: rgba(255,240,220,0.16)
+      hestara-upd-ai-neutral: rgba(242,232,218,0.78)
+      hestara-popup-ui-action: "#7DC0B6"
+      hestara-popup-ui-accent: var(--hestara-popup-ui-action)
+      hestara-popup-ui-on-action: "#1E1A17"
+      hestara-popup-ui-good: "#7CBF8A"
+      hestara-popup-ui-warn: "#EFA873"   # lighter than the orange fill: 4,5 : 1 as text on dark plates
+      hestara-popup-ui-bad: "#E8877B"
+      hestara-popup-ui-action-tint: rgba(98,175,165,0.16)
+      hestara-popup-slider-track: rgba(0,0,0,0.28)
+      hestara-chart-label: var(--hestara-text-3)
+      hestara-chart-spark: rgba(242,235,225,0.5)
+      hestara-chart-grid: rgba(255,240,220,0.08)
+      hestara-chart-c1: "#5C93D6"
+      hestara-chart-c2: "#CF7840"
+      hestara-chart-c3: "#16A394"
+      hestara-chart-c4: "#B08C2C"
+      # Fest weiß gesetzte Popup-Schrift (z. B. Aquarien) über die Popup-Schriftstufen
+      hestara-sheet-ink: var(--hestara-popup-tiles-text-primary)
+      hestara-sheet-ink-2: var(--hestara-popup-tiles-text-secondary)
+      hestara-sheet-ink-3: var(--hestara-popup-tiles-text-muted)
+      hestara-popup-tile-hover: rgba(255,240,220,0.08)
+      hestara-popup-progress-track: rgba(255,240,220,0.10)
+      hestara-popup-divider: rgba(255,240,220,0.07)
+      hestara-control-off: rgba(255,240,220,0.06)
+      hestara-control-on: rgba(242,232,218,0.18)
+      hestara-sidebar-fill: rgba(36,33,30,0.94)
+      app-header-background-color: rgba(36,33,30,0.85)
+
+      # Schatten: tief und weich, keine Lichtkanten
+      ha-card-box-shadow: var(--hestara-shadow-rest)   # 1.3 Tokens (vorher 0 14px 34px -16px rgba(0,0,0,0.55))
+      button-card-box-shadow: var(--hestara-shadow-rest)   # 1.3 Tokens (vorher 0 10px 26px -14px rgba(0,0,0,0.55))
+      button-card-box-shadow-mobile: var(--hestara-shadow-rest)   # 1.3 Tokens (vorher 0 8px 18px -12px rgba(0,0,0,0.50))
+      button-card-box-shadow-active: var(--hestara-shadow-raised)   # 1.3 Tokens (vorher 0 18px 40px -14px rgba(0,0,0,0.60), 0 0 0 1px rgba(255,240,220,0.05))
+      button-card-box-shadow-active-mobile: var(--hestara-shadow-raised)   # 1.3 Tokens (vorher 0 10px 24px -12px rgba(0,0,0,0.55))
+      button-card-box-shadow-hover: var(--hestara-shadow-raised)   # 1.3 Tokens (vorher 0 16px 34px -14px rgba(0,0,0,0.58))
+      button-card-box-shadow-hover-mobile: var(--hestara-shadow-rest)   # 1.3 Tokens (vorher 0 8px 18px -12px rgba(0,0,0,0.50))
+      dialog-box-shadow: 0 40px 90px -30px rgba(0,0,0,0.70), inset 0 1px 0 rgba(255,240,220,0.05)
+      mdc-dialog-scrim-color: rgba(14,12,10,0.45)
+
+      # Dialoge deckend (D-01)
+      hestara-dialog-bg: rgb(42,38,34)
+      ha-dialog-background: var(--hestara-dialog-bg)
+      ha-dialog-surface-background: var(--hestara-dialog-bg)
+      hestara-perf-dialog-fill: rgb(42,38,34)
+      hestara-perf-scrim-fill: rgba(14,12,10,0.50)
+      hestara-perf-tiles-fill: rgba(255,240,220,0.06)
+      # Reduzierte Effekte (hestara_perf): deckendes warmes Anthrazit
+      hestara-perf-tile-fill: rgb(52,47,42)
+      hestara-perf-card-fill: rgb(46,42,38)
+      hestara-perf-pill-fill: var(--hestara-perf-card-fill)
+      hestara-perf-badge-fill: var(--hestara-perf-card-fill)
+      hestara-perf-glass-fill: var(--hestara-perf-card-fill)
+      hestara-perf-sidebar-fill: rgb(36,33,30)
+
+      # --- Licht-Popup (soft) ---
+      # hestara_popup_light im Weich-Aufbau (window._hestaraLightSoft, scripts/local/03-popups.js)
+      hestara-lps-ring: var(--hestara-color-yellow)
+      hestara-lps-ring-ink: "#FFFFFF"
+      hestara-lps-ring-halo: rgba(232,176,74,0.16)
+      hestara-lps-ring-shadow: 0 14px 30px -10px rgba(0,0,0,0.55)
+      hestara-lps-ring-off: rgba(255,240,220,0.08)
+      hestara-lps-ring-off-ink: rgba(242,235,225,0.55)
+      hestara-lps-ring-off-halo: rgba(255,240,220,0.04)
+      hestara-lps-title: var(--primary-text-color)
+      hestara-lps-sub: var(--secondary-text-color)
+      hestara-lps-label: var(--secondary-text-color)
+      hestara-lps-track: rgba(255,240,220,0.06)
+      hestara-lps-fill: "linear-gradient(90deg, #F2D08A, #E8B04A)"
+      hestara-lps-fill-ink: "#3A2A14"
+      hestara-lps-seg: rgba(255,240,220,0.06)
+      hestara-lps-seg-ink: var(--secondary-text-color)
+      hestara-lps-seg-on: rgba(242,232,218,0.94)
+      hestara-lps-seg-on-ink: rgba(40,34,29,0.92)
+      hestara-lps-seg-on-shadow: 0 10px 26px -14px rgba(0,0,0,0.55)
+      hestara-lps-dot-warm: "#F2B45C"
+      hestara-lps-dot-neutral: "#F6DDB0"
+      hestara-lps-dot-cold: "#E7EEF4"
+      hestara-lps-dot-ring: rgba(0,0,0,0)
+      hestara-lps-row: rgba(255,240,220,0.05)
+      hestara-lps-row-hover: rgba(255,240,220,0.08)
+      hestara-lps-icon-on: var(--hestara-color-yellow)
+      hestara-lps-icon-on-ink: "#FFFFFF"
+      hestara-lps-icon-off: rgba(255,240,220,0.08)
+      hestara-lps-icon-off-ink: rgba(242,235,225,0.55)
+      # Aus-Schalter warmgrau statt Schwarz, Knopf Creme statt Weiß (Audit M6: wirkte auf Dunkelbraun hart und kalt)
+      hestara-lps-switch-off: rgba(242,235,225,0.18)
+      hestara-lps-switch-on: "#B67A50"
+      hestara-lps-knob: "#F2EBE1"
+      hestara-lps-chip: rgba(255,240,220,0.05)
+      hestara-lps-chip-ink: var(--secondary-text-color)
+      hestara-lps-chip-on: rgba(242,232,218,0.14)
+      hestara-lps-chip-on-ink: var(--primary-text-color)
+      hestara-lps-close-bg: rgba(255,240,220,0.06)
+      hestara-lps-close-ink: var(--secondary-text-color)
+      # --- Soft-Popup-Bausteine ---
+      hestara-soft-surface: var(--hestara-dialog-bg)
+      hestara-soft-shadow: var(--dialog-box-shadow)
+      hestara-soft-label: var(--hestara-popup-tiles-text-secondary)
+      hestara-soft-sub: var(--hestara-popup-tiles-text-secondary)
+      hestara-soft-row-fill: rgba(255,240,220,0.05)
+      # Fußball: Wappen-Kreise gedämpft statt reinweiß, dunkler Rand.
+      hestara-football-crest-bg: rgba(250,244,236,0.92)
+      hestara-football-crest-ring: rgba(0,0,0,0.25)
+      hestara-football-flag-hair: rgba(255,255,255,0.22)
+      hestara-soft-row-hover: rgba(255,240,220,0.08)
+      hestara-soft-row-press: rgba(255,240,220,0.11)
+      hestara-soft-plate-fill: rgba(255,240,220,0.04)
+      hestara-soft-control-fill: var(--hestara-control-off)
+      hestara-soft-icon-off: var(--hestara-icon-circle-bg)
+      hestara-soft-glyph: "#FFFFFF"
+      hestara-soft-glyph-dark: rgba(30,22,14,0.90)   # symbol on light device colours, white < 3 : 1
+      hestara-soft-glyph-off: rgba(242,235,225,0.70)   # DP-17 (war .55)
+      hestara-waste-rest: "#6A5948"
+      hestara-soft-close-ink: var(--hestara-popup-tiles-text-secondary)
+      hestara-soft-seg-on: var(--hestara-entity-background-active)
+      hestara-soft-seg-on-ink: var(--hestara-entity-name-active)
+      hestara-soft-seg-on-shadow: var(--button-card-box-shadow)
+      hestara-soft-slider-light: "#FFFFFF"
+      hestara-soft-slider-mix: 55%
+      hestara-soft-slider-ink: "#2A1E10"
+      hestara-soft-ring-halo: 20%
+      hestara-soft-ring-glow: 45%
+      hestara-soft-art-shadow: 0 12px 26px -14px rgba(0,0,0,0.60)
+      hestara-soft-more-fade: rgba(42,38,34,0.90)
+      hestara-soft-grabber: rgba(255,240,220,0.22)
+      # --- Spezial-Popups (soft) ---
+      hestara-soft-ki: var(--hestara-color-teal)
+      hestara-soft-ki-ink: "#FFFFFF"
+      hestara-soft-ki-shadow: 0 10px 22px -12px rgba(0,0,0,0.55)
+      hestara-soft-media: var(--hestara-tone-media)
+      hestara-soft-media-play: var(--hestara-lps-switch-on)
+      hestara-soft-media-play-shadow: 0 14px 30px -12px rgba(0,0,0,0.55)
+      hestara-soft-cam-radius: 28px
+      hestara-soft-cam-shadow: 0 18px 40px -24px rgba(0,0,0,0.70)
+      hestara-soft-cam-tile-shadow: 0 10px 24px -16px rgba(0,0,0,0.60)
+      # --- Mehr-Baustein (soft) ---
+      hestara-soft-mehr-fill: rgba(255,240,220,0.05)
+      hestara-soft-mehr-hover: rgba(255,240,220,0.08)
+      hestara-soft-mehr-press: rgba(255,240,220,0.11)
+      hestara-soft-mehr-ink: var(--hestara-popup-tiles-text-secondary)
+      hestara-soft-mehr-count-fill: rgba(255,240,220,0.09)
+
+      # --- Haushalt-Popups (soft) ---
+      hestara-hh-bar-fill: var(--hestara-color-teal)
+      hestara-hh-bar-ink: "#10302C"
+      hestara-hh-bar-track: var(--hestara-soft-control-fill)
+      # --- Entschlacken E3 (soft) ---
+      hestara-soft-row-selected: var(--hestara-soft-row-active)
+      hestara-soft-row-selected-shadow: var(--hestara-soft-row-active-shadow)
+      hestara-shadow-rest: 0 6px 16px -10px rgba(0,0,0,0.45)
+      hestara-shadow-raised: 0 10px 26px -14px rgba(0,0,0,0.55)
+      hestara-shadow-float: 0 40px 90px -30px rgba(0,0,0,0.70), 0 10px 28px rgba(0,0,0,0.30)
+      # DP-07: im Dunkeln keine Creme-Umkehr mehr – aktive Zeile = hellere Sand-Platte, Schrift bleibt hell
+      hestara-soft-row-active: rgba(255,240,220,0.14)
+      hestara-soft-row-active-shadow: none
+      hestara-soft-row-active-ink: var(--primary-text-color)
+      hestara-soft-row-active-sub: var(--hestara-ton-ink)
+      hestara-on-accent-ink: rgba(46,34,20,0.88)
+
+      # --- Fix-Runde 1 C: Hestara Studio dunkel – warmes Anthrazit statt kaltem Blauschwarz ---
+      hestara-studio-backdrop: "linear-gradient(to bottom, #27231F, #1E1B18)"
+      hestara-studio-glow: rgba(230,190,140,0.07)
+      hestara-studio-photo: 0.30
+      hestara-studio-ink: "#F2EBE1"
+      hestara-studio-ink-2: rgba(242,235,225,0.72)
+      hestara-studio-ink-3: rgba(242,235,225,0.58)
+      hestara-studio-cap: rgba(242,235,225,0.66)
+      hestara-studio-cap-sub: rgba(242,235,225,0.58)
+      hestara-studio-hair: rgba(255,240,220,0.12)
+      hestara-studio-accent: "#D9A27A"
+      hestara-studio-done: "#D9A27A"
+      hestara-studio-on-done: "#2A211B"
+      hestara-studio-on-accent: "#1E1A17"
+      hestara-studio-fill: "#F2EBE1"
+      hestara-studio-on-fill: "#2A2420"
+      hestara-studio-pane: linear-gradient(to bottom, rgba(150,134,116,0.26), rgba(130,116,100,0.21) 46%, rgba(120,107,92,0.19))
+      hestara-studio-pane-solid: "linear-gradient(to bottom, #6E655B, #61584F 46%, #5A5249)"
+      hestara-studio-nested: rgba(255,240,220,0.08)
+      hestara-studio-chip: rgba(255,240,220,0.13)
+      hestara-studio-chip-hi: rgba(255,240,220,0.21)
+      hestara-studio-chip-rim: rgba(255,240,220,0.16)
+      hestara-studio-field-rim: rgba(255,240,220,0.13)
+      hestara-studio-lift: linear-gradient(to bottom, rgba(104,94,82,0.62), rgba(86,77,67,0.68))
+      hestara-studio-sw-off: rgba(140,128,116,0.44)
+      hestara-studio-sw-on: "#B67A50"
+      hestara-studio-card-tint: rgba(255,240,220,0.06)
+      hestara-studio-scrim-top: rgba(30,26,22,0.55)
+      hestara-studio-scrim-bot: rgba(30,26,22,0.72)
+      hestara-studio-bar: rgba(36,32,28,0.80)
+      hestara-studio-bar-solid: rgba(38,34,30,0.95)
+      hestara-studio-bar-btn: rgba(255,240,220,0.16)
+      hestara-studio-bar-btn-hi: rgba(255,240,220,0.24)
+      hestara-studio-slab-rail: rgba(30,27,24,0.86)
+      hestara-studio-slab-page: rgba(38,34,30,0.80)
+      hestara-studio-slab-card: rgba(255,240,220,0.075)
+      hestara-studio-slab-stage: rgba(33,30,27,0.88)
+      hestara-studio-slab-stage-solid: rgba(30,27,24,0.95)
+      hestara-studio-menu-glass: rgba(48,43,38,0.92)
+      hestara-studio-psheet-pane: rgba(44,39,34,0.80)
+      hestara-studio-wash-hover: rgba(255,240,220,0.07)
+      hestara-studio-wash-press: rgba(255,240,220,0.11)
+      hestara-studio-wash-sel: rgba(255,240,220,0.15)
+      hestara-studio-wash-sel-hi: rgba(255,240,220,0.20)
+      hestara-studio-wash-fill: rgba(255,240,220,0.14)
+      hestara-studio-wash-faint: rgba(255,240,220,0.04)
+      hestara-studio-wash-line: rgba(255,240,220,0.10)
+      hestara-studio-wash-ring: rgba(255,240,220,0.30)
+      hestara-studio-addfield: rgba(30,26,22,0.36)
+      hestara-studio-addfield-hi: rgba(50,44,38,0.46)
+      hestara-studio-sheet: "#2E2925"
+      hestara-studio-link: "#D9A27A"
+      hestara-studio-link-tint: rgba(217,162,122,0.14)
+      hestara-studio-link-line: rgba(217,162,122,0.30)
+      hestara-studio-ai: "#7DC0B6"
+      hestara-studio-danger: "#B23A2F"
+      hestara-studio-bad: "#E58377"
+      hestara-studio-good: "#8CC79A"
+      hestara-studio-good-tint: rgba(106,174,120,0.18)
+      hestara-studio-warn: var(--hestara-color-orange)
+      hestara-studio-warn-tint: rgba(222,138,78,0.18)
+      hestara-studio-ai-grad: "linear-gradient(135deg, #4E9E95, #2F766E)"
+      hestara-studio-auto-grad: "linear-gradient(135deg, #D2A27C, #A06F4A)"
+      hestara-studio-ai-shimmer: "linear-gradient(100deg, #2F766E 20%, #9FD3CB 50%, #2F766E 80%)"
+      hestara-studio-phone-pane: linear-gradient(rgba(30,26,23,0.66), rgba(30,26,23,0.66))
+      hestara-studio-phone-done: "#D9A27A"
+      hestara-studio-phone-pane-solid: "linear-gradient(#2A2622, #2A2622)"
+      # Icon-Farbsystem (STUDIO_ICON in hestara-panel.js): eine Farbe je Rolle
+      hestara-studio-icon-light: var(--hestara-color-yellow)
+      hestara-studio-icon-main: var(--hestara-color-teal)
+      hestara-studio-icon-energy: var(--hestara-color-green)
+      hestara-studio-icon-heat: var(--hestara-color-orange)
+      hestara-studio-icon-alert: var(--hestara-color-red)
+      hestara-studio-icon-info: var(--hestara-color-blue)
+      hestara-studio-icon-neutral: "#8C7B69"
+      # --- Fix-Runde 1 A ---
+      hestara-hover-overlay-opacity: 0
+      # --- Fix-Runde 1 B (Popups) ---
+      hestara-soft-icon-on: var(--hestara-color-teal)
+      hestara-soft-dot-cold: "#CFE0EE"
+      hestara-soft-dot-ring: rgba(0,0,0,0)
+      hestara-soft-cam-fail: "#24211E"
+      hestara-soft-placeholder: var(--hestara-soft-control-fill)
+      hestara-soft-media-hue: var(--hestara-color-pink)
+      hestara-soft-primary: "#94603B"   # D-04 wie hell
+      hestara-soft-primary-ink: "#FFFFFF"

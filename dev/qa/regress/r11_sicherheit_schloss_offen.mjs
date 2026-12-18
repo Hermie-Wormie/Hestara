@@ -2,14 +2,14 @@
 // Gemeldet: Die Sicherheit-Badge meldete „Gesichert“, obwohl ein Schloss offen war
 // (Schlossliste wurde nicht mitgezählt). Erwartet: ist ein Schloss entriegelt, steht auf
 // keiner Sicherheit-Badge „Gesichert“. Zustände werden nur im Browser untergeschoben.
-import { open, casoraDashboards, dashboard, cards, fakeStates, check, need, finish } from './lib.mjs';
+import { open, hestaraDashboards, dashboard, cards, fakeStates, check, need, finish } from './lib.mjs';
 
 // Das feste Prüf-Dashboard „qa-arbeit“ zuerst: Importierte Test-Kopien haben das Badge zwar in
 // der Konfiguration, zeigen es aber mangels Geräten nicht – je nach Reihenfolge fiel der Test sonst um.
-const dash = (await casoraDashboards())
-  .filter((d) => !d.mobile && /casora_badge_security/.test(JSON.stringify(d.config)))
+const dash = (await hestaraDashboards())
+  .filter((d) => !d.mobile && /hestara_badge_security/.test(JSON.stringify(d.config)))
   .sort((a, b) => (b.url === 'qa-arbeit') - (a.url === 'qa-arbeit'))[0] || null;
-await need('Casora-Dashboard mit Sicherheit-Badge', dash);
+await need('Hestara-Dashboard mit Sicherheit-Badge', dash);
 const { page } = await open();
 await dashboard(page, dash.url + '/' + (dash.config.views[0].path || '0'));
 
@@ -21,7 +21,7 @@ await need('Schlösser im Haus', locks.length, locks);
 // Wartezeit die Schlösser wieder auf offen („zu“ las dann schon „Schloss offen“, Gate 07.10.2026).
 const fake = {};
 const put = (patch) => fakeStates(page, Object.assign(fake, patch), { sticky: true });
-const read = async () => (await cards(page)).filter((c) => c.t.some((x) => /^casora_badge_security/.test(x)) && c.y < 900);
+const read = async () => (await cards(page)).filter((c) => c.t.some((x) => /^hestara_badge_security/.test(x)) && c.y < 900);
 // 1) Alle Schlösser zu → Gegenprobe, dass die Badge überhaupt reagiert.
 await put(Object.fromEntries(locks.map((e) => [e, { state: 'locked' }])));
 const zu = await read();
@@ -32,7 +32,7 @@ await need('sichtbare Sicherheit-Badge', zu.length, (await cards(page)).map((c) 
 const own = await page.evaluate(() => {
   const ids = new Set();
   window.__pierce('button-card').forEach((b) => {
-    if (![].concat((b._config || {}).template || []).some((t) => /^casora_badge_security/.test(t))) return;
+    if (![].concat((b._config || {}).template || []).some((t) => /^hestara_badge_security/.test(t))) return;
     (JSON.stringify(b._config).match(/lock\.[a-z0-9_]+/g) || []).forEach((x) => ids.add(x));
   });
   return [...ids].filter((e) => document.querySelector('home-assistant').hass.states[e]);
@@ -63,7 +63,7 @@ if (win.length) {
   const patch = Object.fromEntries(win.concat(tilts).map((e) => [e, { state: 'off' }]));
   patch[win[0]] = { state: 'on' };
   await put(patch);
-  const grp = (await read()).filter((c) => c.t.includes('casora_badge_security_group'));
+  const grp = (await read()).filter((c) => c.t.includes('hestara_badge_security_group'));
   await check('kein „Geöffnet“ in der Sicherheit-Badge', !grp.some((c) => /Geöffnet/.test(c.text)), grp.map((c) => c.text));
   await check('Wortlaut „Schloss · Fenster offen“ (wie Produktiv)',
     !grp.length || grp.every((c) => !/Fenster/.test(c.text) || !/Schl(oss|össer)/.test(c.text) || /Schl(oss|össer)( offen)?( · [^·]+)* · (\d+ )?Fenster offen/.test(c.text)),

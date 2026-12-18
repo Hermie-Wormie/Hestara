@@ -1,17 +1,17 @@
 // Halten-Schnellmenü (22-halten.js) ohne HA: Hauptaktion, Schnellbedienung, Zeitschalter, Zeilen je Gerät.
-// @deckt: custom_components/casora/scripts/local/22-halten.js#H.model custom_components/casora/scripts/local/03-popups.js#ctPresets,ctNearest
+// @deckt: custom_components/hestara/scripts/local/22-halten.js#H.model custom_components/hestara/scripts/local/03-popups.js#ctPresets,ctNearest
 import fs from 'node:fs';
 import assert from 'node:assert/strict';
 import { loadLightPopup } from './lib/light_popup_env.mjs';
 globalThis.window = globalThis;
 globalThis.document = { querySelector: () => null, addEventListener: () => {} };
 globalThis.addEventListener = () => {};
-globalThis.casoraLocale = () => 'de-DE'; // Uhrzeit nicht von der Systemsprache abhängig (GitHub läuft auf Englisch)
+globalThis.hestaraLocale = () => 'de-DE'; // Uhrzeit nicht von der Systemsprache abhängig (GitHub läuft auf Englisch)
 globalThis.getComputedStyle = () => ({ getPropertyValue: () => 'soft' });
 // The light popup's presets (the hold menu's Lichtfarbe), then the hold menu.
 loadLightPopup();
-new Function(fs.readFileSync(new URL('../../custom_components/casora/scripts/local/22-halten.js', import.meta.url), 'utf8'))();
-const H = window._casoraHold;
+new Function(fs.readFileSync(new URL('../../custom_components/hestara/scripts/local/22-halten.js', import.meta.url), 'utf8'))();
+const H = window._hestaraHold;
 const st = (id, state, attributes) => ({ entity_id: id, state, attributes: attributes || {} });
 const keys = (m) => m.rows.map((r) => r.key).join(',');
 
@@ -29,7 +29,7 @@ assert.equal(keys(H.model(st('light.a', 'on'), { admin: true, device: true, tapP
 assert.equal(keys(H.model(st('light.a', 'on'), { admin: false, device: true, tapPopup: true })), 'history', 'Gerät und Bearbeiten nur für Admins');
 assert.equal(H.worth(m), true);
 
-// Licht nur an/aus: keine Helligkeit; aus → „An für“; ohne Casora-Zeitschalter-Sensor kein Zeitschalter.
+// Licht nur an/aus: keine Helligkeit; aus → „An für“; ohne Hestara-Zeitschalter-Sensor kein Zeitschalter.
 m = H.model(st('light.c', 'off', { supported_color_modes: ['color_temp'] }), { timers: {} });
 assert.deepEqual(m.quick.map((q) => q.label), ['Helligkeit'], 'aus: keine Lichtfarbe');
 m = H.model(st('light.b', 'off', { supported_color_modes: ['onoff'] }), { timers: {} });
@@ -138,11 +138,11 @@ assert.equal(H.wants({ hold_action: { action: 'more-info' } }), true);
 assert.equal(H.wants({ hold_action: { action: 'fire-dom-event' } }), true);
 assert.equal(H.wants({ hold_action: { action: 'none' } }), false);
 assert.equal(H.wants({ hold_action: { action: 'toggle' } }), false);
-assert.equal(H.via({ hold_action: { action: 'toggle' }, tap_action: { action: "[[[ return window.casoraPopupAction ? window.casoraPopupAction() : 'more-info'; ]]]" } }), 'tap', 'Jalousie: Halten schaltete, Tippen öffnet das Popup');
+assert.equal(H.via({ hold_action: { action: 'toggle' }, tap_action: { action: "[[[ return window.hestaraPopupAction ? window.hestaraPopupAction() : 'more-info'; ]]]" } }), 'tap', 'Jalousie: Halten schaltete, Tippen öffnet das Popup');
 assert.equal(H.via({ hold_action: { action: 'more-info' } }), 'hold');
-assert.equal(H.wants({ hold_action: { action: "[[[\nreturn window.casoraPopupAction ? window.casoraPopupAction() : 'more-info';\n]]]\n" } }), true);
+assert.equal(H.wants({ hold_action: { action: "[[[\nreturn window.hestaraPopupAction ? window.hestaraPopupAction() : 'more-info';\n]]]\n" } }), true);
 assert.equal(H.wants({ hold_action: { action: "[[[ return 'call-service' ]]]" } }), false);
-assert.equal(H.wants({ hold_action: { action: "[[[ return window.casoraPopup && window.casoraPopup.enabled && window.CASORA_HOLD_MENU !== false ? 'more-info' : 'none'; ]]]" } }), true, 'neue Halten-Aktion der Info-Vorlagen');
+assert.equal(H.wants({ hold_action: { action: "[[[ return window.hestaraPopup && window.hestaraPopup.enabled && window.HESTARA_HOLD_MENU !== false ? 'more-info' : 'none'; ]]]" } }), true, 'neue Halten-Aktion der Info-Vorlagen');
 assert.equal(H.wants({ hold_action: { action: 'call-service', service: 'script.turn_on' } }), false, 'Licht-Badge: Smart-Toggle bleibt');
 // Alarm: unscharf → Scharf-Tasten je Modus mit Rückfrage (Code verdeckt, wenn verlangt); scharf → Unscharf als Hauptaktion.
 m = H.model(st('alarm_control_panel.a', 'disarmed', { supported_features: 3, code_format: 'number', code_arm_required: false }), { timers: {} });
@@ -153,17 +153,17 @@ assert.equal(m.timer, null); assert.equal(H.worth(m), true);
 m = H.model(st('alarm_control_panel.a', 'armed_away', { supported_features: 3, code_format: 'number' }), {});
 assert.equal(m.main.svc, 'alarm_control_panel.alarm_disarm'); assert.ok(m.main.ask && m.main.code && m.main.numeric);
 assert.equal(H.model(st('alarm_control_panel.a', 'triggered', {}), {}).main.t, 'Alarm beenden');
-// Zusatz-Einträge der Info-Kacheln (nur, was Casora schon kann; rohe [[[ ]]]-Variablen werden übergangen).
-const hx = { states: { 'switch.lampe': st('switch.lampe', 'off'), 'sensor.casora_rezept_der_woche': st('sensor.casora_rezept_der_woche', 'ok', { zutaten: ['Mehl'], status: 'done', link: 'https://cookidoo.de/x' }) } };
-let ex = H.extras(hx, '', 'casora_entity_actions', { action_1_action: 'toggle', action_1_entity: 'switch.lampe', action_1_label: 'Lampe',
+// Zusatz-Einträge der Info-Kacheln (nur, was Hestara schon kann; rohe [[[ ]]]-Variablen werden übergangen).
+const hx = { states: { 'switch.lampe': st('switch.lampe', 'off'), 'sensor.hestara_rezept_der_woche': st('sensor.hestara_rezept_der_woche', 'ok', { zutaten: ['Mehl'], status: 'done', link: 'https://cookidoo.de/x' }) } };
+let ex = H.extras(hx, '', 'hestara_entity_actions', { action_1_action: 'toggle', action_1_entity: 'switch.lampe', action_1_label: 'Lampe',
   action_2_action: 'call-service', action_2_service: 'script.turn_on', action_2_service_data: { entity_id: 'script.x' }, action_2_label: 'Skript',
   action_3_action: '[[[ return 1 ]]]', action_3_entity: 'switch.lampe' });
 assert.deepEqual(ex.map((x) => [x.t, x.svc]), [['Lampe', 'homeassistant.toggle'], ['Skript', 'script.turn_on']]);
 assert.equal(ex[1].noEntity, true);
-window.casoraSvc = (n) => ({ domain: 'casora', service: 'rezept_auf_liste', data: {} });
-ex = H.extras(hx, 'sensor.casora_rezept_der_woche', 'casora_recipe', {});
+window.hestaraSvc = (n) => ({ domain: 'hestara', service: 'rezept_auf_liste', data: {} });
+ex = H.extras(hx, 'sensor.hestara_rezept_der_woche', 'hestara_recipe', {});
 assert.deepEqual(ex.map((x) => x.t), ['Auf die Einkaufsliste', 'Rezept öffnen']);
-m = H.model(st('sensor.casora_rezept_der_woche', 'ok'), { tapPopup: true, extra: ex });
+m = H.model(st('sensor.hestara_rezept_der_woche', 'ok'), { tapPopup: true, extra: ex });
 assert.equal(m.main.t, 'Öffnen', 'Öffnen bleibt oben, auch mit Zusatz-Einträgen');
 assert.equal(m.acts.length, 2);
 S['sensor.p_stage'] = st('sensor.p_stage', 'paused_user');
@@ -182,7 +182,7 @@ assert.equal(H.leftText({ at: now0 + 28 * 60000, action: 'turn_off' }, now0), 'A
 assert.equal(H.leftText({ at: now0 + 65 * 60000, action: 'turn_off' }, now0), 'Aus in 1 Std. 5 Min.');
 assert.equal(H.model(st('sensor.w', 'run'), { info: { t: 'Fertig um 14:20', ic: 'mdi:timer-sand' } }).info.t, 'Fertig um 14:20');
 // Frigate-Kamera (23-frigate.js): Live (Kamera), Erkennung/Aufnahme aus mit Rückfrage, letzte Erkennung, Frigate öffnen.
-new Function(fs.readFileSync(new URL('../../custom_components/casora/scripts/local/23-frigate.js', import.meta.url), 'utf8'))();
+new Function(fs.readFileSync(new URL('../../custom_components/hestara/scripts/local/23-frigate.js', import.meta.url), 'utf8'))();
 const fe = (id, state, attributes, dev) => ({ entity_id: id, platform: 'frigate', device_id: dev || 'd_hof' });
 const FS = {
   'camera.hof': st('camera.hof', 'recording', { camera_name: 'hof', client_id: 'frigate', device_class: 'camera' }),
@@ -192,15 +192,15 @@ const FS = {
 };
 const fh = { states: FS, entities: Object.fromEntries(Object.keys(FS).map((k) => [k, fe(k)])),
   devices: { d_hof: { id: 'd_hof', name: 'Hof', configuration_url: 'http://frigate.local:5000/cameras/hof' } }, panels: {} };
-ex = H.extras(fh, 'camera.hof', 'casora_camera casora_frigate', {});
+ex = H.extras(fh, 'camera.hof', 'hestara_camera hestara_frigate', {});
 assert.deepEqual(ex.map((x) => x.t), ['Erkennung aus', 'Aufnahme an', 'Letzte Erkennung', 'Aufnahmen', 'In Frigate öffnen']);
 assert.ok(ex[0].ask && ex[0].svc === 'switch.turn_off' && ex[0].entity === 'switch.hof_detect', 'Erkennung aus fragt nach');
 assert.ok(!ex[1].ask && ex[1].svc === 'switch.turn_on', 'Aufnahme an ohne Rückfrage');
 m = H.model(FS['camera.hof'], { tapPopup: true, extra: ex, states: FS });
 assert.deepEqual(m.acts.map((x) => x.t), ['Live ansehen', 'Erkennung aus', 'Aufnahme an', 'Letzte Erkennung', 'Aufnahmen', 'In Frigate öffnen']);
-assert.deepEqual(H.extras(fh, 'camera.hof', 'casora_camera', {}), [], 'normale Kamera-Kachel: keine Frigate-Einträge');
+assert.deepEqual(H.extras(fh, 'camera.hof', 'hestara_camera', {}), [], 'normale Kamera-Kachel: keine Frigate-Einträge');
 // Reolink-Türklingel (24-klingel.js): Live (Kamera), Mithören, Schnellantworten (Nachricht als Beschriftung) mit Rückfrage; oben „Öffnen“.
-new Function(fs.readFileSync(new URL('../../custom_components/casora/scripts/local/24-klingel.js', import.meta.url), 'utf8'))();
+new Function(fs.readFileSync(new URL('../../custom_components/hestara/scripts/local/24-klingel.js', import.meta.url), 'utf8'))();
 const KS = {
   'camera.pforte_sub': st('camera.pforte_sub', 'idle', { supported_features: 2 }),
   'binary_sensor.pforte_besucher': st('binary_sensor.pforte_besucher', 'off'),
@@ -210,7 +210,7 @@ const KS = {
 const TK = { 'camera.pforte_sub': 'sub', 'binary_sensor.pforte_besucher': 'visitor', 'select.pforte_antwort': 'play_quick_reply_message', 'switch.pforte_ton': 'record_audio' };
 const kh = { states: KS, entities: Object.fromEntries(Object.keys(KS).map((k) => [k, { entity_id: k, platform: 'reolink', device_id: 'd_tuer', translation_key: TK[k] }])),
   devices: { d_tuer: { id: 'd_tuer', name: 'Pforte' } } };
-ex = H.extras(kh, 'camera.pforte_sub', 'casora_camera casora_reolink_doorbell', {});
+ex = H.extras(kh, 'camera.pforte_sub', 'hestara_camera hestara_reolink_doorbell', {});
 assert.deepEqual(ex.map((x) => x.t + (x.sub ? ':' + x.sub : '')), ['Mithören', 'Komme sofort']);
 assert.ok(ex[1].ask && ex[1].svc === 'select.select_option' && ex[1].data.option === 'Komme sofort', 'Schnellantwort fragt nach');
 m = H.model(KS['camera.pforte_sub'], { tapPopup: true, extra: ex, states: KS });
@@ -219,9 +219,9 @@ assert.equal(m.main.t, 'Öffnen', 'ohne Kachelart: Öffnen wie Tippen');
 // 16.10.: ein Wort für alle Info-Kacheln (Frigate, Kaffee, Klingel) – „Öffnen“ mit Pfeil, nicht mehr „Details“.
 const km = H.model(KS['camera.pforte_sub'], { tapPopup: true, extra: ex, states: KS, kind: 'doorbell' }).main;
 assert.deepEqual([km.t, km.ic], ['Öffnen', 'mdi:arrow-top-right'], 'Klingel: „Öffnen“ wie Frigate und Kaffee');
-assert.deepEqual(H.extras(kh, 'camera.pforte_sub', 'casora_camera', {}), [], 'normale Kamera-Kachel: keine Klingel-Einträge');
+assert.deepEqual(H.extras(kh, 'camera.pforte_sub', 'hestara_camera', {}), [], 'normale Kamera-Kachel: keine Klingel-Einträge');
 // Without the light popup block (03-popups.js failed to load) the menu still builds, just without Lichtfarbe.
-delete window._casoraLightSoft;
+delete window._hestaraLightSoft;
 m = H.model(st('light.a', 'on', { supported_color_modes: ['color_temp'], brightness: 128, color_mode: 'color_temp', color_temp_kelvin: 2700 }), { timers: {} });
 assert.deepEqual(m.quick.map((q) => q.label), ['Helligkeit'], 'ohne Licht-Popup: keine Lichtfarbe, kein Fehler');
 console.log('halten: ok');

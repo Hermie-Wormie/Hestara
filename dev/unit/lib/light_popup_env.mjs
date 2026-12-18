@@ -3,11 +3,11 @@
 //   read(p)            – source text of scripts/local/<p>
 //   cut(src, from, to, what) – src from the marker `from` up to the marker `to`; asserts both are found
 //   loadLightPopup()   – runs the light popup block; asserts its markers are found
-//   loadLightCount(w)  – the shared lamp count of 01-basis.js (casoraLightTally and what it reads) onto window w; the popup counts with it
+//   loadLightCount(w)  – the shared lamp count of 01-basis.js (hestaraLightTally and what it reads) onto window w; the popup counts with it
 import fs from 'node:fs';
 import assert from 'node:assert/strict';
 
-export const read = (p) => fs.readFileSync(new URL('../../../custom_components/casora/scripts/local/' + p, import.meta.url), 'utf8');
+export const read = (p) => fs.readFileSync(new URL('../../../custom_components/hestara/scripts/local/' + p, import.meta.url), 'utf8');
 export const cut = (src, from, to, what) => {
   const a = src.indexOf(from);
   assert.ok(a > -1, 'marker not found: ' + what);
@@ -17,7 +17,7 @@ export const cut = (src, from, to, what) => {
 };
 export const loadLightPopup = () => {
   const pop = read('03-popups.js');
-  const mark = pop.indexOf('if (window._casoraLightSoft) return;');
+  const mark = pop.indexOf('if (window._hestaraLightSoft) return;');
   assert.ok(mark > -1, 'marker not found: light popup block of 03-popups.js');
   const from = pop.lastIndexOf('(function () {', mark);
   const to = pop.indexOf('\n})();', from);
@@ -25,5 +25,5 @@ export const loadLightPopup = () => {
   new Function(pop.slice(from, to + 6))();
 };
 export const loadLightCount = (win) => {
-  new Function('window', cut(read('01-basis.js'), 'window._casoraHomeLightVarsOf = function', 'window.casoraRoomTempOf = function', 'the lamp count in 01-basis.js'))(win);
+  new Function('window', cut(read('01-basis.js'), 'window._hestaraHomeLightVarsOf = function', 'window.hestaraRoomTempOf = function', 'the lamp count in 01-basis.js'))(win);
 };

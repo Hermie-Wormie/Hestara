@@ -1,4 +1,4 @@
-// @deckt: custom_components/casora/scripts/local/20-energie-fokus.js#build,sec,stage3,span,setSpan,chartCfg,spanHtml
+// @deckt: custom_components/hestara/scripts/local/20-energie-fokus.js#build,sec,stage3,span,setSpan,chartCfg,spanHtml
 // Energy sub-badge pages (#195): the charts switch between 4 h and 24 h. Solar/house open on 4 h, battery/grid on
 // 24 h; a tap sets the range for all four pages together, for the session.
 //   node dev/unit/energy_focus_span.mjs
@@ -8,21 +8,21 @@ import assert from 'node:assert/strict';
 
 const win = { innerWidth: 1440 };
 const ctx = vm.createContext({ window: win, console, JSON, Object, setTimeout });
-vm.runInContext(fs.readFileSync(new URL('../../custom_components/casora/scripts/local/20-energie-fokus.js', import.meta.url), 'utf8'), ctx);
-const F = win._casoraEnergyFocus;
+vm.runInContext(fs.readFileSync(new URL('../../custom_components/hestara/scripts/local/20-energie-fokus.js', import.meta.url), 'utf8'), ctx);
+const F = win._hestaraEnergyFocus;
 
 // The chart config helpers as in 01-basis.js (_hpChartCfg / _hpSmooth).
 win._hpPlantCfg = {}; win._hpPlantMeta = {};
 win._hpChartCfg = (eid, label, span, color, height) => {
   win._hpPlantMeta[eid] = [label, span, color];
-  return (win._hpPlantCfg[eid] = { type: 'custom:casora-chart', kind: 'line', span, height, series: [{ entity: eid, name: label, color }] });
+  return (win._hpPlantCfg[eid] = { type: 'custom:hestara-chart', kind: 'line', span, height, series: [{ entity: eid, name: label, color }] });
 };
 win._hpSmooth = (eid, dur) => { win._hpPlantCfg[eid].bucket = dur; };
 win._hpChartInit = () => {};
 win._hpChartTitle = (eid) => win._hpPlantMeta[eid].join(' · ');
-win.casoraEsc = (t) => String(t);
+win.hestaraEsc = (t) => String(t);
 let v3 = true;
-win._casoraUI = {
+win._hestaraUI = {
   v3: () => v3,
   esc: (t) => String(t),
   stage: (type, o) => o,
@@ -30,7 +30,7 @@ win._casoraUI = {
   group: () => 'G',
   segments: (items) => '<div class="hui-seg">' + items.map((i) => '<div class="hui-sg' + (i.active ? ' on' : '') + '">' + i.label + '</div>').join('') + '</div>',
 };
-win._casoraSoftEnergy = { kit: {
+win._hestaraSoftEnergy = { kit: {
   secCard: (watch, code) => ({ code }),
   layout: (o) => o,
   chartCard: (mc, extra) => ({ mc, extra }),
@@ -75,10 +75,10 @@ for (const [focus, sp] of [['solar', '4h'], ['home', '4h'], ['battery', '24h'], 
 // The stage carries the switch, the page's range chosen.
 const solar = build('solar');
 let s = stageHtml(solar);
-assert.match(s.extra, /data-casora-efspan="4h" class="hui-sg on"/);
-assert.match(s.extra, /data-casora-efspan="24h" class="hui-sg"/);
+assert.match(s.extra, /data-hestara-efspan="4h" class="hui-sg on"/);
+assert.match(s.extra, /data-hestara-efspan="24h" class="hui-sg"/);
 assert.match(s.extra, /role="tablist"/);
-assert.match(s.extra, /role="tab" aria-selected="true" data-casora-efspan="4h"/);
+assert.match(s.extra, /role="tab" aria-selected="true" data-hestara-efspan="4h"/);
 assert.ok(s.chart, 'chart slot on the stage');
 
 // A tap on 24 h: every page shows 24 h, also the pages built before (their configs are rewritten).
@@ -90,13 +90,13 @@ for (const focus of ['solar', 'home', 'battery', 'grid']) {
   assert.equal(win._hpPlantCfg['ef3:' + MAIN[focus]].readout, 'hero', 'the rewritten config keeps its readout');
 }
 s = stageHtml(solar);
-assert.match(s.extra, /data-casora-efspan="24h" class="hui-sg on"/);
+assert.match(s.extra, /data-hestara-efspan="24h" class="hui-sg on"/);
 // And 4 h for grid too (the reporter's case: grid and solar over the same time).
 F.setSpan('4h');
 build('grid');
 assert.equal(win._hpPlantCfg['ef3:sensor.netz'].span, '4h');
 assert.equal(win._hpPlantCfg['ef3:sensor.netz'].bucket, undefined, '4 h stays unaveraged');
-assert.match(stageHtml(build('grid')).extra, /data-casora-efspan="4h" class="hui-sg on"/);
+assert.match(stageHtml(build('grid')).extra, /data-hestara-efspan="4h" class="hui-sg on"/);
 // A config changed elsewhere is put right when the stage draws.
 win._hpPlantCfg['ef3:sensor.pv'].span = '24h';
 stageHtml(solar);
@@ -116,10 +116,10 @@ const spanC = JSON.parse(spanCode.match(/"span", (\{.*\}), states, hass\)/)[1]);
 const el = { shadowRoot: null, isConnected: true };
 let shown = null;
 win._hpPlantShow = (eid) => { shown = eid; return true; };
-assert.match(F.sec.call(el, 'span', spanC, states, hass), /data-casora-efspan="4h" class="hui-sg on"/);
+assert.match(F.sec.call(el, 'span', spanC, states, hass), /data-hestara-efspan="4h" class="hui-sg on"/);
 assert.equal(shown, null, 'first draw: the chart is mounted by the popup');
 F.setSpan('24h');
-assert.match(F.sec.call(el, 'span', spanC, states, hass), /data-casora-efspan="24h" class="hui-sg on"/);
+assert.match(F.sec.call(el, 'span', spanC, states, hass), /data-hestara-efspan="24h" class="hui-sg on"/);
 assert.equal(shown, 'sensor.akku', 'after a switch the static chart is mounted again');
 assert.equal(win._hpPlantCfg['sensor.akku'].span, '24h');
 

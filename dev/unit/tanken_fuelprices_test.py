@@ -138,7 +138,7 @@ d = make([ent("sensor.fp_a")], {"sensor.fp_a": attrs("A", 54.3, {"E10": 1.7}, up
 check("updated is an aware ISO string", datetime.fromisoformat(d["updated"]).tzinfo is not None)
 check("updated is local time (Berlin summer = UTC+2)", parse(d["updated"]) == datetime(2026, 7, 1, 10, 30, tzinfo=timezone.utc))
 
-# 5) Studio settings (casora/tanken/get payload): source and station count of the Fuel Prices source.
+# 5) Studio settings (hestara/tanken/get payload): source and station count of the Fuel Prices source.
 tk = make([ent("sensor.fp_a"), ent("sensor.fp_b"), ent("sensor.gone")],
           {"sensor.fp_a": attrs("A", 54.3, {"E10": 1.7}), "sensor.fp_b": attrs("B", 54.9, {"E10": 1.8}),
            "sensor.gone": {"area": "x"}})

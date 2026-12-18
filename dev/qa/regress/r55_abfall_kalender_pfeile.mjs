@@ -1,32 +1,32 @@
 // @zustand: arbeit
 // @parallel: ui
 // Gemeldet (07.10.2026): Im Abfall-Popup mit Monatskalender waren die Pfeile zum Blättern (Monat
-// vor/zurück) oben abgeschnitten – auf Handy, Tablet und Desktop, im Theme „Casora“ (Weich). Die
+// vor/zurück) oben abgeschnitten – auf Handy, Tablet und Desktop, im Theme „Hestara“ (Weich). Die
 // Pfeile ragen dort absichtlich 6 px über die Überschrift hinaus; button-card schneidet seine Felder
 // aber ab (overflow: hidden). Seit 1.0.9.
 // Erwartet: beide Pfeile liegen vollständig innerhalb aller abschneidenden Eltern (overflow hidden/
 // clip) und des Fensters – Handy 390×844, Tablet 1024×768, Desktop 1600×1000, Weich hell.
 // Der Monatskalender ist eine Einstellung (Studio → Haus & Geräte); der Test schaltet sie nur im
-// Browser ein (window.CASORA_SETTINGS), am Test-HA ändert sich nichts.
-import { open, casoraDashboards, dashboard, check, need, finish } from './lib.mjs';
+// Browser ein (window.HESTARA_SETTINGS), am Test-HA ändert sich nichts.
+import { open, hestaraDashboards, dashboard, check, need, finish } from './lib.mjs';
 
-const all = await casoraDashboards();
-// Nur echte Abfall-Kacheln zählen (Vorlage casora_trash) – der Name taucht auch in anderen Feldern
+const all = await hestaraDashboards();
+// Nur echte Abfall-Kacheln zählen (Vorlage hestara_trash) – der Name taucht auch in anderen Feldern
 // auf, z. B. im Prüf-Dashboard qa-arbeit-mobile ohne Abfall-Kachel.
 const tileWith = (o, tpl) => !!o && typeof o === 'object' && ([].concat(o.template || []).includes(tpl) || Object.values(o).some((x) => tileWith(x, tpl)));
-const hasTrash = (d) => !/importiert/.test(d.url) && tileWith(d.config, 'casora_trash');
+const hasTrash = (d) => !/importiert/.test(d.url) && tileWith(d.config, 'hestara_trash');
 const desk = all.find((d) => !d.mobile && hasTrash(d));
 const phoneDash = all.find((d) => d.mobile && hasTrash(d) && desk && d.url === desk.url + '-mobile') || all.find((d) => d.mobile && hasTrash(d)) || desk;
-await need('Casora-Dashboard mit Abfall-Kachel', desk);
+await need('Hestara-Dashboard mit Abfall-Kachel', desk);
 
 const IPAD = 'Mozilla/5.0 (iPad; CPU OS 18_0 like Mac OS X) AppleWebKit/605.1.15 (KHTML, like Gecko) Version/18.0 Safari/605.1.15';
 
 async function measure(name, opts, dash) {
-  const { page } = await open({ dark: false, theme: 'Casora', ...opts });
+  const { page } = await open({ dark: false, theme: 'Hestara', ...opts });
   await dashboard(page, dash.url, 3);
   let at = null;
   const find = () => page.evaluate(() => {
-    const b = window.__pierce('button-card').find((x) => [].concat((x._config || {}).template || []).includes('casora_trash')
+    const b = window.__pierce('button-card').find((x) => [].concat((x._config || {}).template || []).includes('hestara_trash')
       && x.getBoundingClientRect().width > 20);
     if (!b) return null;
     b.scrollIntoView({ block: 'center' });
@@ -42,9 +42,9 @@ async function measure(name, opts, dash) {
   // nach wählen (nur in diesem Browser, wie r63), statt sich auf den zuletzt gewählten Raum zu verlassen.
   if (!at && dash.mobile) {
     await dashboard(page, dash.url, 3);
-    const rooms = await page.evaluate(() => (document.querySelector('home-assistant').hass.states['input_select.casora_mobile_filter']?.attributes?.options || []).filter((o) => /^room_/.test(o)));
+    const rooms = await page.evaluate(() => (document.querySelector('home-assistant').hass.states['input_select.hestara_mobile_filter']?.attributes?.options || []).filter((o) => /^room_/.test(o)));
     for (const room of rooms) {
-      await page.evaluate((f) => window.dispatchEvent(new CustomEvent('ll-custom', { detail: { casora_filter: f } })), room);
+      await page.evaluate((f) => window.dispatchEvent(new CustomEvent('ll-custom', { detail: { hestara_filter: f } })), room);
       await page.waitForTimeout(1500);
       at = await find();
       if (at) break;
@@ -52,15 +52,15 @@ async function measure(name, opts, dash) {
   }
   if (!at) return { name, kachel: false };
   await page.evaluate(() => {
-    const S = window.CASORA_SETTINGS || {};
-    window.CASORA_SETTINGS = { ...S, waste: { ...(S.waste || {}), calendar_popup: true } };
+    const S = window.HESTARA_SETTINGS || {};
+    window.HESTARA_SETTINGS = { ...S, waste: { ...(S.waste || {}), calendar_popup: true } };
   });
   await page.waitForTimeout(400);
   if (opts.touch || opts.mobile) await page.touchscreen.tap(at.x, at.y); else await page.mouse.click(at.x, at.y);
   await page.waitForFunction(() => window.__pierce('.hcal-b').some((b) => b.getBoundingClientRect().width > 0), null, { timeout: 15000 }).catch(() => {});
   await page.waitForTimeout(1200);
   return page.evaluate((name) => {
-    const soft = !!(window._casoraHH && window._casoraHH.on());
+    const soft = !!(window._hestaraHH && window._hestaraHH.on());
     const arrows = window.__pierce('.hcal-b').filter((b) => b.getBoundingClientRect().width > 0
       && /^wnav/.test(b.dataset.hcal || ''));
     const out = { name, soft, arrows: [] };

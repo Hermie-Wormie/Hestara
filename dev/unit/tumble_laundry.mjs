@@ -1,4 +1,4 @@
-// @deckt: custom_components/casora/scripts/local/00-finder.js#casoraLaundryFind, custom_components/casora/scripts/local/02-devices.js#_casoraLaundry, custom_components/casora/scripts/local/05-standard-medien.js#_casoraSolar
+// @deckt: custom_components/hestara/scripts/local/00-finder.js#hestaraLaundryFind, custom_components/hestara/scripts/local/02-devices.js#_hestaraLaundry, custom_components/hestara/scripts/local/05-standard-medien.js#_hestaraSolar
 // Tumble (platform tumble: washer/dryer through a smart plug) as a laundry source next to WashData.
 // Role from Tumble's own appliance type (device model "washer"/"dryer", else its care keys), never from names:
 // the integration is called "tumble", and a Tumble washer must not become a dryer (regression test below).
@@ -9,9 +9,9 @@
 import fs from 'node:fs';
 import assert from 'node:assert/strict';
 
-const src = fs.readFileSync(new URL('../../custom_components/casora/scripts/local/02-devices.js', import.meta.url), 'utf8');
-const finder = fs.readFileSync(new URL('../../custom_components/casora/scripts/local/00-finder.js', import.meta.url), 'utf8');
-const media = fs.readFileSync(new URL('../../custom_components/casora/scripts/local/05-standard-medien.js', import.meta.url), 'utf8');
+const src = fs.readFileSync(new URL('../../custom_components/hestara/scripts/local/02-devices.js', import.meta.url), 'utf8');
+const finder = fs.readFileSync(new URL('../../custom_components/hestara/scripts/local/00-finder.js', import.meta.url), 'utf8');
+const media = fs.readFileSync(new URL('../../custom_components/hestara/scripts/local/05-standard-medien.js', import.meta.url), 'utf8');
 const hass = { entities: {}, devices: {}, states: {}, areas: {} };
 globalThis.window = globalThis;
 globalThis.document = { querySelector: (s) => (s === 'home-assistant' ? { hass } : null), addEventListener() {},
@@ -24,14 +24,14 @@ const block = (start, from) => {
   assert.ok(a > 0 && b > a, 'block found: ' + start);
   new Function(from.slice(a, b + 6))();
 };
-block('(function () {\n  if (window.casoraLaundryFind) return;', finder);
-block('(function () {\n  if (window._casoraLaundry) return;', src);
-block('(function () {\n  if (window._casoraSolar) return;', media);
-const LF = window.casoraLaundryFind;
-const L = window._casoraLaundry;
+block('(function () {\n  if (window.hestaraLaundryFind) return;', finder);
+block('(function () {\n  if (window._hestaraLaundry) return;', src);
+block('(function () {\n  if (window._hestaraSolar) return;', media);
+const LF = window.hestaraLaundryFind;
+const L = window._hestaraLaundry;
 const groups = (html) => [...String(html).replace(/<span class="hw-done"[^>]*>Erledigt<\/span>/g, 'ERLEDIGT')
   .matchAll(/<G>(.*?)<\/G>/g)].map((m) => JSON.parse(m[1]));
-window._casoraUI = {
+window._hestaraUI = {
   group: (rows, title) => '<G>' + JSON.stringify({ title: title || null, rows }) + '</G>',
   hero: (o) => '<H>' + JSON.stringify(o) + '</H>',
   row: { toggle: (o) => o },
@@ -71,7 +71,7 @@ const tumble = (id, model, kind, status, platform = 'tumble') => {
 const W = tumble('w', 'washer', 'washer', 'running');
 const T = tumble('t', 'dryer', 'dryer', 'finished');
 const K = tumble('k', null, 'dryer', 'off');                     // no model: the care keys tell
-const M = tumble('m', 'washer', 'washer', 'off', 'casora_mock'); // test house: the key combination
+const M = tumble('m', 'washer', 'washer', 'off', 'hestara_mock'); // test house: the key combination
 let c = LF.classify(hass, 'w');
 assert.equal(c.source, 'tumble');
 assert.equal(c.role, 'washer', 'a Tumble washer is no dryer because of the word "tumble"');
@@ -156,14 +156,14 @@ assert.ok(!g[0].rows.some((r) => r.label === 'Restzeit' || r.label === 'Fortschr
 // 4b. Tumble's note (text, key note) is the programme line while running and for the last cycle, only when not empty.
 assert.equal(cw.note, 'text.tumble_trockner_w_note');
 assert.ok(L.watch(cw).includes('text.tumble_trockner_w_note'), 'watch the note');
-window._casoraHH = { on: () => true };
+window._hestaraHH = { on: () => true };
 assert.ok(!groups(L.inner('run', cw, S))[0].rows.some((r) => r.label === 'Programm'), 'no note: no programme row (v3)');
-delete window._casoraHH;
+delete window._hestaraHH;
 S['text.tumble_trockner_w_note'].state = 'Baumwolle 40';
 assert.deepEqual(groups(L.inner('run', cw, S))[0].rows.filter((r) => r.label === 'Programm').map((r) => r.value), ['Baumwolle 40']);
-window._casoraHH = { on: () => true };
+window._hestaraHH = { on: () => true };
 assert.deepEqual(groups(L.inner('run', cw, S))[0].rows.filter((r) => r.label === 'Programm').map((r) => r.value), ['Baumwolle 40'], 'also in the soft/v3 layout');
-delete window._casoraHH;
+delete window._hestaraHH;
 S['text.tumble_trockner_t_note'].state = 'Schranktrocken';
 assert.deepEqual(groups(L.inner('last', ct, S))[0].rows.map((r) => [r.label, r.value]), [['Programm', 'Schranktrocken'], ['Fertig', '1 Std. 58 Min.'], ['Verbrauch', '0,84 kWh']]);
 S['text.tumble_trockner_t_note'].state = '';
@@ -171,7 +171,7 @@ assert.equal(groups(L.inner('last', ct, S))[0].rows[0].label, 'Fertig', 'empty n
 
 // 5. Solar tip: a Tumble washer whose ids say "tumble" and "trockner" counts as a washer, not as a dryer.
 for (const id of ['t', 'k', 'm', 'wd']) delete hass.devices[id];
-const solar = window._casoraSolar.tip({ state: 'on', attributes: { frei_w: 2500 } }, S);
+const solar = window._hestaraSolar.tip({ state: 'on', attributes: { frei_w: 2500 } }, S);
 assert.ok(/waschen/.test(solar) === false, 'washer runs: no „waschen“ tip: ' + solar);
 assert.ok(/trocknen/.test(solar), 'dryer is free: „trocknen“ tip: ' + solar);
 

@@ -1,4 +1,4 @@
-// Energiefluss als Balken im Weich-Design (1.2.1, window._casoraSoftEnergy.flowModel in 05-weich-mehr.js).
+// Energiefluss als Balken im Weich-Design (1.2.1, window._hestaraSoftEnergy.flowModel in 05-weich-mehr.js).
 //   node dev/unit/energiefluss_balken.mjs
 // Erwartet: „Woher“ teilt den Hausverbrauch auf Solar, Akku und Netz auf, „Wohin Solar“ die Solarleistung
 // auf Haus, Akku und Einspeisung; die Prozente sichtbarer Anteile ergeben zusammen genau 100; Solar aus
@@ -6,10 +6,10 @@
 import fs from 'node:fs';
 import assert from 'node:assert/strict';
 
-const src = fs.readFileSync(new URL('../../custom_components/casora/scripts/local/05-weich-mehr.js', import.meta.url), 'utf8');
+const src = fs.readFileSync(new URL('../../custom_components/hestara/scripts/local/05-weich-mehr.js', import.meta.url), 'utf8');
 globalThis.window = globalThis;
 new Function(src)();
-const M = window._casoraSoftEnergy.flowModel;
+const M = window._hestaraSoftEnergy.flowModel;
 assert.equal(typeof M, 'function', 'flowModel fehlt');
 
 const on = (side) => side.filter((p) => p.on);

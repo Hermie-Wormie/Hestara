@@ -8,11 +8,11 @@
 import fs from 'node:fs';
 import assert from 'node:assert/strict';
 
-const core = fs.readFileSync(new URL('../../custom_components/casora/scripts/casora-core.js', import.meta.url), 'utf8');
+const core = fs.readFileSync(new URL('../../custom_components/hestara/scripts/hestara-core.js', import.meta.url), 'utf8');
 const cut = (start, end) => { const i = core.indexOf(start); assert.ok(i >= 0, start); const j = core.indexOf(end, i); assert.ok(j > i, end); return core.slice(i, j); };
 const src = cut('    var dialFrom = function (el, b, cx, cy, ring) {', '    // One step of a dial');
 const { dialFrom } = new Function(src + '\nreturn { dialFrom };')();
-const el = { dataset: { casoraSlider: '{}' } };
+const el = { dataset: { hestaraSlider: '{}' } };
 const b = { left: 0, top: 0, width: 420 };
 const at = (deg, r) => [210 + r * Math.cos(deg * Math.PI / 180), 210 + r * Math.sin(deg * Math.PI / 180)];
 const press = (deg, r, ring = true) => dialFrom(el, b, ...at(deg, r), ring);
@@ -28,7 +28,7 @@ assert.equal(press(80, 150, false), 100, 'dragging into the gap snaps to the nea
 
 assert.ok(/\.hui-dl\{[^}]*touch-action:pan-y/.test(core) && !/\.hui-dl\{[^}]*touch-action:none/.test(core), 'dial lets the sheet scroll');
 assert.ok(core.includes("if (ev.pointerType === 'touch') return;"), 'fingers do not start the pointer drag');
-assert.ok(/_bindSheetDrag\(surface, grab, content\) \{[\s\S]{0,400}if \(e\._casoraDialRing\) \{ tracking = false; return; \}/.test(core), 'sheet ignores ring touches');
+assert.ok(/_bindSheetDrag\(surface, grab, content\) \{[\s\S]{0,400}if \(e\._hestaraDialRing\) \{ tracking = false; return; \}/.test(core), 'sheet ignores ring touches');
 // A popup card with tap_action none is "disabled" in button-card (pointer-events:none); the stage takes the
 // pointer events back, or the ring never gets the finger and the phone sheet drags instead (single cover).
 assert.ok(/var STAGE_CSS = 'ha-card\.disabled\{pointer-events:auto!important;\}'/.test(core), 'stage re-enables a disabled popup card');

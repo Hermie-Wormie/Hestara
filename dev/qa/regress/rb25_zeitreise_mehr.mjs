@@ -13,8 +13,8 @@ const dash = await studioDashboard();
 await need('ein Dashboard fürs Studio', dash);
 
 for (const v of [
-  { name: 'Desktop', width: 1440, height: 900, dark: false, lang: 'en', theme: 'Casora' },
-  { name: 'Handy', width: 393, height: 852, dark: true, mobile: true, safari: true, theme: 'Casora' },
+  { name: 'Desktop', width: 1440, height: 900, dark: false, lang: 'en', theme: 'Hestara' },
+  { name: 'Handy', width: 393, height: 852, dark: true, mobile: true, safari: true, theme: 'Hestara' },
 ]) {
   const { page } = await open(v.lang ? { ...v, locale: 'en-US' } : v);
   usePage(page);

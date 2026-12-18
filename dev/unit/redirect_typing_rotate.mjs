@@ -1,4 +1,4 @@
-// @deckt: custom_components/casora/scripts/casora-redirect.js#maybeRedirect,isTyping
+// @deckt: custom_components/hestara/scripts/hestara-redirect.js#maybeRedirect,isTyping
 // Review of #353: the focus guard blocked every switch while a text field had focus. Rotating a tablet to
 // portrait (or narrowing a desktop window) while typing kept the desktop dashboard, and after blur no further
 // media query change came, so it stayed there until the next navigation. Expected: only a height-only match
@@ -8,7 +8,7 @@ import assert from 'node:assert/strict';
 import fs from 'node:fs';
 import vm from 'node:vm';
 
-const src = fs.readFileSync(new URL('../../custom_components/casora/scripts/casora-redirect.js', import.meta.url), 'utf8');
+const src = fs.readFileSync(new URL('../../custom_components/hestara/scripts/hestara-redirect.js', import.meta.url), 'utf8');
 
 // Both literal breakpoints in the file stay the same.
 const widths = [...src.matchAll(/max-width: (\d+)px/g)].map((m) => m[1]);
@@ -22,7 +22,7 @@ function setup(path = '/house-test/home') {
     return (w && view.w <= +w[1]) || (h && view.h <= +h[1]);
   });
   const hass = {
-    states: { 'input_boolean.casora_dashboard_redirect': { state: 'on' } },
+    states: { 'input_boolean.hestara_dashboard_redirect': { state: 'on' } },
     panels: { 'house-test': {}, 'house-test-mobile': {} },
   };
   const doc = { readyState: 'complete', activeElement: null, querySelector: () => ({ hass }), addEventListener() {} };

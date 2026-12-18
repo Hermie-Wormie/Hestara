@@ -1,6 +1,6 @@
-// Completeness of the setup suggestions against the test house (dev/casora_mock, via dev/casora_mock/haus.py):
-// every light, cover, thermostat and lock with an area turns up in casoraAssist.suggest in the room of its area,
-// and "Start fresh" (casoraBasis.plan) puts it in that room, or it has a named reason in REASONS below.
+// Completeness of the setup suggestions against the test house (dev/hestara_mock, via dev/hestara_mock/haus.py):
+// every light, cover, thermostat and lock with an area turns up in hestaraAssist.suggest in the room of its area,
+// and "Start fresh" (hestaraBasis.plan) puts it in that room, or it has a named reason in REASONS below.
 // Lamps behind a hub went missing from 1.0.3 to 26.10.41 because the test house had none and no test checked
 // that nothing is missing. A new exception has to be added to REASONS on purpose, with its rule.
 //   node dev/unit/setup_completeness.mjs
@@ -9,7 +9,7 @@ import { testhaus, loadPanel } from './lib/testhaus.mjs';
 
 const hass = testhaus();
 const { I } = await loadPanel();
-const A = window.casoraAssist, B = window.casoraBasis;
+const A = window.hestaraAssist, B = window.hestaraBasis;
 assert.ok(A && B, 'assistant and basis loaded');
 
 const R = hass.entities, D = hass.devices, S = hass.states;
@@ -26,7 +26,7 @@ const types = I.TILE_TYPES.filter((t) => !t.hidden && (!t.onlyIf || t.onlyIf(has
 const rooms = [{ name: 'Home', path: 'home', tiles: [] }]
   .concat(Object.values(hass.areas).map((a) => ({ name: a.name, tiles: [] })));
 const sugg = A.suggest(hass, rooms, types);
-const OWN_TILE = new Set(['casora_3d_printer', 'casora_dishwasher', 'casora_washer', 'casora_dryer']);
+const OWN_TILE = new Set(['hestara_3d_printer', 'hestara_dishwasher', 'hestara_washer', 'hestara_dryer']);
 const REASONS = [
   { id: 'hidden', why: 'hidden in Home Assistant', test: (eid) => !!R[eid].hidden },
   { id: 'category', why: 'config or diagnostic entity (status LED of a router or camera, settings)', test: (eid) => !!R[eid].entity_category },

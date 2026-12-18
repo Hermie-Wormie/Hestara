@@ -5,9 +5,9 @@ import fs from 'node:fs';
 import assert from 'node:assert/strict';
 
 globalThis.window = {};
-const src = fs.readFileSync(new URL('../../custom_components/casora/scripts/local/40-swipe-rooms.js', import.meta.url), 'utf8');
+const src = fs.readFileSync(new URL('../../custom_components/hestara/scripts/local/40-swipe-rooms.js', import.meta.url), 'utf8');
 new Function(src)();   // no document: only the pure helpers are defined
-const S = window.casoraSwipeRooms;
+const S = window.hestaraSwipeRooms;
 assert.ok(S && S.decide && S.lock && S.neighbour, 'helpers exported');
 
 // Axis lock
@@ -58,50 +58,50 @@ assert.equal(S.follow(-100, false), -50);
 assert.ok(Math.abs(S.follow(-400, true)) <= 28 && S.follow(-400, true) < 0, 'no neighbour: gives only a little');
 
 // The head of a page never swipes (owner, 04.11.2026, issue 121): the phone's header, badge and sub-badge cards and the
-// casora_room hero's head fields; the same ids in any other card are no head.
+// hestara_room hero's head fields; the same ids in any other card are no head.
 const card = (tpl) => ({ nodeType: 1, _config: { template: tpl } });
 const inShadow = (id, host) => ({ nodeType: 1, id, getRootNode: () => ({ host }) });
-assert.equal(S.inHead([{ nodeType: 1 }, card(['casora_mobile_filter_badges'])]), true, 'phone badge row');
-assert.equal(S.inHead([card('casora_mobile_sensor_chips')]), true, 'phone sub-badge row');
-assert.equal(S.inHead([card('casora_mobile_weather')]), true, 'phone Home header');
-assert.equal(S.inHead([card(['casora_badge_light']), inShadow('badges', card(['casora_room']))]), true, 'hero badge row');
-assert.equal(S.inHead([inShadow('badges_climate', card('casora_room'))]), true, 'hero sub-badge row');
-assert.equal(S.inHead([inShadow('name', card(['casora_room']))]), true, 'hero room title');
-assert.equal(S.inHead([inShadow('name', card(['casora_light']))]), false, 'a tile name is no head');
-assert.equal(S.inHead([card(['casora_light']), { nodeType: 1, localName: 'casora-smart-row' }]), false, 'a tile row is no head');
+assert.equal(S.inHead([{ nodeType: 1 }, card(['hestara_mobile_filter_badges'])]), true, 'phone badge row');
+assert.equal(S.inHead([card('hestara_mobile_sensor_chips')]), true, 'phone sub-badge row');
+assert.equal(S.inHead([card('hestara_mobile_weather')]), true, 'phone Home header');
+assert.equal(S.inHead([card(['hestara_badge_light']), inShadow('badges', card(['hestara_room']))]), true, 'hero badge row');
+assert.equal(S.inHead([inShadow('badges_climate', card('hestara_room'))]), true, 'hero sub-badge row');
+assert.equal(S.inHead([inShadow('name', card(['hestara_room']))]), true, 'hero room title');
+assert.equal(S.inHead([inShadow('name', card(['hestara_light']))]), false, 'a tile name is no head');
+assert.equal(S.inHead([card(['hestara_light']), { nodeType: 1, localName: 'hestara-smart-row' }]), false, 'a tile row is no head');
 assert.equal(S.inHead([]), false);
 
 // Studio: ONE dashboard field under Controls › Screen for every touch device (owner, 03.11.2026), off by default; the
 // phone's bar card gets swipe_rooms on save; no separate tablet option any more.
-const panel = fs.readFileSync(new URL('../../custom_components/casora/panel/casora-panel.js', import.meta.url), 'utf8');
+const panel = fs.readFileSync(new URL('../../custom_components/hestara/panel/hestara-panel.js', import.meta.url), 'utf8');
 assert.match(panel, /key: "swipe_rooms", sub: "chrome", label: "Swipe between rooms", type: "bool",\s*boolDefault: false, auto: true, scope: "dashboard"/);
 assert.doesNotMatch(panel, /key: "swipe_rooms_tablet"/, 'no separate tablet option');
 assert.match(panel, /home\.variables\.swipe_rooms === true\) c\.swipe_rooms = true;\s*else delete c\.swipe_rooms;/);
 // Tablets and iPads read the same swipe_rooms from the desktop dashboard; a saved swipe_rooms_tablet is ignored.
-const core = fs.readFileSync(new URL('../../custom_components/casora/scripts/casora-core.js', import.meta.url), 'utf8');
+const core = fs.readFileSync(new URL('../../custom_components/hestara/scripts/hestara-core.js', import.meta.url), 'utf8');
 assert.match(core, /pick\(cfg, 'swipe_rooms', /);
-assert.match(core, /window\._casoraSwipeRooms = m\.swipe;/);
-const mod = fs.readFileSync(new URL('../../custom_components/casora/scripts/local/40-swipe-rooms.js', import.meta.url), 'utf8');
+assert.match(core, /window\._hestaraSwipeRooms = m\.swipe;/);
+const mod = fs.readFileSync(new URL('../../custom_components/hestara/scripts/local/40-swipe-rooms.js', import.meta.url), 'utf8');
 assert.match(mod, /var keys = \['all'\]\.concat\(rooms\.map/, 'phone: Home first in the swipe order');
 assert.match(mod, /pages\[0\]\.idx !== 0/, 'tablet: Home (first view) first in the swipe order');
-assert.match(mod, /casora-swipe-card\)\$\/i/, 'carousels keep their own swipe');
-assert.match(mod, /window\._casoraSwipeRooms !== true/, 'tablet follows swipe_rooms');
+assert.match(mod, /hestara-swipe-card\)\$\/i/, 'carousels keep their own swipe');
+assert.match(mod, /window\._hestaraSwipeRooms !== true/, 'tablet follows swipe_rooms');
 // Touch only, by capability: no user agent and no pointer media query (iPadOS Safari reports a Mac and may say fine pointer).
 const code = mod.replace(/\/\/[^\n]*/g, '');
-assert.doesNotMatch(code, /userAgent|pointer: ?coarse|swipe_rooms_tablet|_casoraSwipeTablet/);
+assert.doesNotMatch(code, /userAgent|pointer: ?coarse|swipe_rooms_tablet|_hestaraSwipeTablet/);
 assert.match(code, /addEventListener\('touchstart'/);
 assert.doesNotMatch(code, /addEventListener\('(pointerdown|mousedown)'/, 'a mouse never swipes');
 // Smooth change: neighbours' photos decoded ahead, the switch waits for the target photo, backgrounds crossfade under
-// html.casora-room-swap (not with reduced motion), transforms only.
+// html.hestara-room-swap (not with reduced motion), transforms only.
 assert.match(code, /img\.decode/, 'photos are decoded ahead');
 assert.match(code, /preloadAround\(tgt\)/, 'neighbours preloaded when a touch starts');
-assert.match(code, /classList\.add\('casora-room-swap'\)/);
-assert.match(code, /if \(!reduced\(\)\) \{\s*document\.documentElement\.classList\.add\('casora-room-swap'\)/, 'reduced motion: no crossfade');
+assert.match(code, /classList\.add\('hestara-room-swap'\)/);
+assert.match(code, /if \(!reduced\(\)\) \{\s*document\.documentElement\.classList\.add\('hestara-room-swap'\)/, 'reduced motion: no crossfade');
 assert.match(code, /translate3d\(/);
 assert.doesNotMatch(code, /'translateX\(/, 'GPU transforms only');
-const fo = fs.readFileSync(new URL('../../custom_components/casora/scripts/filter-overlay.js', import.meta.url), 'utf8');
-assert.match(fo, /window\._casoraRoomPhotoOf = \(cfg, hass\) =>/, 'filter-overlay hands out the room photo for preloading');
-const loader = fs.readFileSync(new URL('../../custom_components/casora/scripts/casora-local.js', import.meta.url), 'utf8');
+const fo = fs.readFileSync(new URL('../../custom_components/hestara/scripts/filter-overlay.js', import.meta.url), 'utf8');
+assert.match(fo, /window\._hestaraRoomPhotoOf = \(cfg, hass\) =>/, 'filter-overlay hands out the room photo for preloading');
+const loader = fs.readFileSync(new URL('../../custom_components/hestara/scripts/hestara-local.js', import.meta.url), 'utf8');
 assert.match(loader, /'40-swipe-rooms',/);
 // ── Gestures with a stand-in document (issue 121) ───────────────────────────
 // The module once more with listeners: a phone with Home and two rooms, no overlay element (no slide), reduced motion.
@@ -122,16 +122,16 @@ assert.match(loader, /'40-swipe-rooms',/);
   globalThis.window = { addEventListener() {}, innerWidth: 393, dispatchEvent() {}, matchMedia: () => ({ matches: true }),
     _hmnOwner: { isConnected: true, _cfg: { swipe_rooms: true }, _cur: () => cur,
       _rooms: [{ key: 'room_a' }, { key: 'room_b' }], _set: (k) => { sets.push(k); cur = k; } },
-    _casoraSmartRows: [] };
+    _hestaraSmartRows: [] };
   new Function(src)();
-  const G = window.casoraSwipeRooms;
+  const G = window.hestaraSwipeRooms;
   const fire = (type, e) => (L[type] || []).forEach((f) => f(e));
   const ev = (trusted, xy, path, ts) => ({ isTrusted: trusted, timeStamp: ts, composedPath: () => path,
     touches: xy ? [].concat(xy[0] instanceof Array ? xy : [xy]).map(([x, y]) => ({ clientX: x, clientY: y })) : [] });
   const outer = { nodeType: 1 };
   const row = (left) => ({ nodeType: 1, id: 'badges', scrollWidth: 900, clientWidth: 360, scrollLeft: left, _ox: 'auto' });
-  const badges = (left) => [{ nodeType: 1 }, row(left), { nodeType: 1, _config: { template: ['casora_mobile_filter_badges'] } }, outer, body];
-  const tiles = (left) => [{ nodeType: 1 }, { nodeType: 1, localName: 'casora-smart-row', scrollWidth: 900, clientWidth: 360, scrollLeft: left, _ox: 'auto' }, outer, body];
+  const badges = (left) => [{ nodeType: 1 }, row(left), { nodeType: 1, _config: { template: ['hestara_mobile_filter_badges'] } }, outer, body];
+  const tiles = (left) => [{ nodeType: 1 }, { nodeType: 1, localName: 'hestara-smart-row', scrollWidth: 900, clientWidth: 360, scrollLeft: left, _ox: 'auto' }, outer, body];
   const free = [{ nodeType: 1 }, outer, body];
   // A drag from x0 to x1 (moves are never copied); end: false leaves the touchend out (lost).
   const drag = (x0, x1, y, ts, end = true) => {

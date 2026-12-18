@@ -1,4 +1,4 @@
-// Scenes popup v3 (prod test 01.11.2026, 08-weich-szenen.js + casora_popup_scenes):
+// Scenes popup v3 (prod test 01.11.2026, 08-weich-szenen.js + hestara_popup_scenes):
 //  - every scene shows its own symbol: the Studio's (scene_icons), then HA's (entity registry, then the state), else
 //    mdi:palette-outline – not one palette for all when there are symbols;
 //  - the head has a label: the room, else „Zuhause“, above the title „Szenen“.
@@ -12,8 +12,8 @@ const hass = { entities: { 'scene.abend': { icon: 'mdi:weather-sunset' }, 'scene
 const win = { customIcons: { hue: {} } };
 const box = { window: win, document: { querySelector: (s) => (s === 'home-assistant' ? { hass } : null) }, console };
 vm.createContext(box);
-vm.runInContext(fs.readFileSync(ROOT + 'custom_components/casora/scripts/local/08-weich-szenen.js', 'utf8'), box);
-const Z = win._casoraScenesSoft;
+vm.runInContext(fs.readFileSync(ROOT + 'custom_components/hestara/scripts/local/08-weich-szenen.js', 'utf8'), box);
+const Z = win._hestaraScenesSoft;
 const states = {
   'scene.abend': { attributes: { icon: 'mdi:palette' } },
   'scene.morgen': { attributes: { icon: 'mdi:weather-sunny' } },
@@ -34,19 +34,19 @@ assert.deepEqual(ic('scene.leer', { icons: { 'scene.leer': 'mdi:sofa' } }), { ic
 assert.deepEqual(ic('scene.leer', { icons: { 'scene.leer': '/local/x.svg' } }), { url: '/local/x.svg' }, 'a picture as a mask');
 assert.deepEqual(ic('scene.leer', { icons: { 'scene.leer': 'javascript:alert(1)' } }), { icon: 'mdi:palette-outline' }, 'nothing else');
 // Studio icons: the tile's own first, then the dashboard's scene row.
-win._casoraLovelaceCfg = () => ({ button_card_templates: { casora_scene_row: { variables: { scene_icons: { 'scene.a': 'mdi:a', 'scene.b': 'mdi:b' } } } } });
+win._hestaraLovelaceCfg = () => ({ button_card_templates: { hestara_scene_row: { variables: { scene_icons: { 'scene.a': 'mdi:a', 'scene.b': 'mdi:b' } } } } });
 assert.deepEqual(JSON.parse(JSON.stringify(Z.studioIcons({ scene_icons: { 'scene.a': 'mdi:own' } }))), { 'scene.a': 'mdi:own', 'scene.b': 'mdi:b' });
 
 // The stage draws each tile with its own symbol.
-win._casoraSC = { activeList: () => [] };
-win._casoraUI = { stage: (t, o) => o.html, more: () => '' };
+win._hestaraSC = { activeList: () => [] };
+win._hestaraUI = { stage: (t, o) => o.html, more: () => '' };
 const html = Z.v3sec('stage', { ids: ['scene.abend', 'scene.morgen', 'scene.leer'], icons: {} }, states);
 assert.match(html, /icon="mdi:weather-sunset"[\s\S]*icon="mdi:weather-sunny"[\s\S]*icon="mdi:palette-outline"/);
 
 // Head: label room / „Zuhause“, title „Szenen“.
-const T = JSON.parse(fs.readFileSync(ROOT + 'dashboards/casora/button_card_templates.json', 'utf8'));
-const body = T.casora_popup_scenes.tap_action.casora_popup.replace(/^\s*\[\[\[|\]\]\]\s*$/g, '');
-const w2 = { _casoraSoft: () => true, casoraPopup: {}, _casoraScenesSoft: { popup: () => ({}), v3: () => true } };
+const T = JSON.parse(fs.readFileSync(ROOT + 'dashboards/hestara/button_card_templates.json', 'utf8'));
+const body = T.hestara_popup_scenes.tap_action.hestara_popup.replace(/^\s*\[\[\[|\]\]\]\s*$/g, '');
+const w2 = { _hestaraSoft: () => true, hestaraPopup: {}, _hestaraScenesSoft: { popup: () => ({}), v3: () => true } };
 const head = (room) => new Function('entity', 'variables', 'states', 'hass', 'window', body)(null, { room_name: room }, {}, null, w2);
 assert.equal(head('Wohnzimmer').eyebrow, 'Wohnzimmer'); assert.equal(head('Wohnzimmer').title, 'Szenen');
 assert.equal(head('Home').eyebrow, 'Zuhause'); assert.equal(head('Home').title, 'Szenen');

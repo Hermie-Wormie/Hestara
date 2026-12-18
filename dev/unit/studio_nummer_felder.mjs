@@ -2,15 +2,15 @@
 // section, because the translation knew "Motion sensor" but had no pattern for "Motion sensor 1". Every numbered
 // label of the panel's field tables needs a translation in each language (by pattern or the same word).
 //   node dev/unit/studio_nummer_felder.mjs
-// @deckt: custom_components/casora/translations/panel/de.json#patterns
+// @deckt: custom_components/hestara/translations/panel/de.json#patterns
 import fs from 'node:fs';
 import assert from 'node:assert/strict';
 
 const read = (p) => fs.readFileSync(new URL('../../' + p, import.meta.url), 'utf8');
-const src = read('custom_components/casora/panel/casora-panel.js');
+const src = read('custom_components/hestara/panel/hestara-panel.js');
 const labels = [...new Set([...src.matchAll(/E\("[a-z0-9_]+_%", "([^"%]+) %"/g)].map((m) => m[1]))];
 assert.ok(labels.includes('Motion sensor') && labels.includes('Light'), 'numbered labels found: ' + labels);
-const dir = new URL('../../custom_components/casora/translations/panel/', import.meta.url);
+const dir = new URL('../../custom_components/hestara/translations/panel/', import.meta.url);
 for (const f of fs.readdirSync(dir).filter((x) => x.endsWith('.json') && x !== 'en.json')) {
   const t = JSON.parse(fs.readFileSync(new URL(f, dir), 'utf8'));
   for (const l of labels) {

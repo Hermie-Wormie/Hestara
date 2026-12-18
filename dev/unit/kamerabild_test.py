@@ -1,4 +1,4 @@
-"""Kamerabilder der Testhaus-Kameras (dev/casora_mock/kamerabild.py) ohne laufendes HA.
+"""Kamerabilder der Testhaus-Kameras (dev/hestara_mock/kamerabild.py) ohne laufendes HA.
 
   uv run --python 3.14 --with homeassistant --with pillow python dev/unit/kamerabild_test.py
 
@@ -20,7 +20,7 @@ sys.path.insert(0, os.path.join(ROOT, "dev"))
 
 from homeassistant.util import dt as dt_util  # noqa: E402
 
-from casora_mock import kamerabild as K  # noqa: E402
+from hestara_mock import kamerabild as K  # noqa: E402
 
 now = dt_util.utcnow()
 

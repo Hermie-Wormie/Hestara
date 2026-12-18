@@ -4,27 +4,27 @@
 // the bins list in the popup said „Restmüll · Heute“. The tile counted from the sensors' countdown (state, daysTo),
 // the list from their date attributes; a countdown that already moved on (pickup day) or a stale one lost today.
 // Expected: tile, head and list say the same – residual waste today. Made-up bin sensors (fakeStates, sticky), the
-// tile built in the browser from the test house's casora_trash tile with these sensors; nothing is saved.
+// tile built in the browser from the test house's hestara_trash tile with these sensors; nothing is saved.
 // Phone width (393x852, WebKit), where the tile shows the short form „Bio in 2 T.“.
-// CASORA_LOCAL=1: casora_trash template and 00-finder.js from this checkout, in the browser only.
-// R510_BILD=<dir>: pictures of the tile and the popup (vorher/nachher by CASORA_LOCAL).
+// HESTARA_LOCAL=1: hestara_trash template and 00-finder.js from this checkout, in the browser only.
+// R510_BILD=<dir>: pictures of the tile and the popup (vorher/nachher by HESTARA_LOCAL).
 import fs from 'node:fs';
 import path from 'node:path';
-import { open, casoraDashboards, dashboard, check, need, finish, usePage, fakeStates } from './lib.mjs';
+import { open, hestaraDashboards, dashboard, check, need, finish, usePage, fakeStates } from './lib.mjs';
 
-const all = await casoraDashboards();
+const all = await hestaraDashboards();
 const tileOf = (o) => {
   if (!o || typeof o !== 'object') return null;
-  if ([].concat(o.template || []).includes('casora_trash')) return o;
+  if ([].concat(o.template || []).includes('hestara_trash')) return o;
   for (const x of Object.values(o)) { const t = tileOf(x); if (t) return t; }
   return null;
 };
 const desk = all.find((d) => !d.mobile && !/importiert/.test(d.url) && tileOf(d.config));
-await need('Casora-Dashboard mit Abfall-Kachel', desk);
+await need('Hestara-Dashboard mit Abfall-Kachel', desk);
 const read = (p) => fs.readFileSync(new URL('../../../' + p, import.meta.url), 'utf8');
-const LOCAL = process.env.CASORA_LOCAL
-  ? { trash: JSON.parse(read('custom_components/casora/panel/casora-templates.json')).templates.casora_trash,
-      finder: read('custom_components/casora/scripts/local/00-finder.js') }
+const LOCAL = process.env.HESTARA_LOCAL
+  ? { trash: JSON.parse(read('custom_components/hestara/panel/hestara-templates.json')).templates.hestara_trash,
+      finder: read('custom_components/hestara/scripts/local/00-finder.js') }
   : null;
 
 // Made-up bins: residual waste today by date while its countdown says 9; organic only a past date and countdown 2.
@@ -39,20 +39,20 @@ const TILE = JSON.parse(JSON.stringify(tileOf(desk.config)));
 // The test house's waste calendar may add its own events; residual waste today stays the first pickup.
 TILE.variables = Object.assign({}, TILE.variables, { trash_sensors: { [REST]: 'Restmüll', [BIO]: 'Bio' } });
 
-const { page } = await open({ dark: false, theme: 'Casora', width: 393, height: 852, mobile: true, safari: true });
+const { page } = await open({ dark: false, theme: 'Hestara', width: 393, height: 852, mobile: true, safari: true });
 usePage(page);
 await dashboard(page, desk.url, 3);
 if (LOCAL) {
   const done = await page.evaluate((L) => {
-    // The finder from this checkout (casoraDevice.waste); the dashboard config is frozen: hand hui-root a copy with
+    // The finder from this checkout (hestaraDevice.waste); the dashboard config is frozen: hand hui-root a copy with
     // the local template (button-card reads it there).
     new Function(L.finder)();
     const root = window.__pierce('hui-root')[0], ll = root && root.lovelace, cfg = ll && ll.config;
     if (!cfg || !cfg.button_card_templates) return false;
-    root.lovelace = Object.assign({}, ll, { config: Object.assign({}, cfg, { button_card_templates: Object.assign({}, cfg.button_card_templates, { casora_trash: L.trash }) }) });
+    root.lovelace = Object.assign({}, ll, { config: Object.assign({}, cfg, { button_card_templates: Object.assign({}, cfg.button_card_templates, { hestara_trash: L.trash }) }) });
     return true;
   }, LOCAL);
-  await need('casora_trash und 00-finder.js aus dem Checkout eingesetzt', done);
+  await need('hestara_trash und 00-finder.js aus dem Checkout eingesetzt', done);
 }
 await fakeStates(page, FAKE, { sticky: true });
 
@@ -87,7 +87,7 @@ await check('Kachel: Restmüll heute (Datum vor Countdown)', /^Heute Restmüll/.
 const opened = await page.evaluate(() => {
   const el = window.__pierce('button-card').find((b) => b.id === 'qa-r510');
   el.addEventListener('hass-action', (ev) => { const act = ev.detail && ev.detail.config && ev.detail.config.tap_action;
-    if (act && act.casora_popup && window.casoraPopup) { ev.stopPropagation(); window.casoraPopup.open(Object.assign({}, act.casora_popup, { src: el })); } }, { capture: true, once: true });
+    if (act && act.hestara_popup && window.hestaraPopup) { ev.stopPropagation(); window.hestaraPopup.open(Object.assign({}, act.hestara_popup, { src: el })); } }, { capture: true, once: true });
   el._handleAction({ detail: { action: 'tap' } }, { isIcon: false });
   return true;
 });
@@ -96,7 +96,7 @@ let r = null;
 for (let i = 0; i < 40; i++) {
   await page.waitForTimeout(250);
   r = await page.evaluate(() => {
-    const P = window.casoraPopup, el = P && P.element, S = P && P.surface;
+    const P = window.hestaraPopup, el = P && P.element, S = P && P.surface;
     if (!el || !S) return null;
     const txt = (n) => (n ? String(n.textContent || '').replace(/\s+/g, ' ').trim() : '');
     const card = window.__pierce('button-card', S).find((b) => b.shadowRoot && b.shadowRoot.querySelector('#right'));

@@ -1,26 +1,26 @@
 // @zustand: arbeit
-// @deckt: custom_components/casora/scripts/local/27-chart.js#segOf,M.pick,_casoraSuppressDismiss,M.popup custom_components/casora/scripts/casora-chart.js#_head,casoraChart,casora-chart,customCards
-// Issue #58 (chart card, casora_chart / casora_popup_chart) on the made-up "Testserver" (dev/casora_mock/testserver.py):
+// @deckt: custom_components/hestara/scripts/local/27-chart.js#segOf,M.pick,_hestaraSuppressDismiss,M.popup custom_components/hestara/scripts/hestara-chart.js#_head,hestaraChart,hestara-chart,customCards
+// Issue #58 (chart card, hestara_chart / hestara_popup_chart) on the made-up "Testserver" (dev/hestara_mock/testserver.py):
 //   1. Phone with touch (Chromium and WebKit): tapping a series button of the chart (three sensors, different units →
-//      casora-chart's own switch), a range segment (24 Std. / 7 Tage / 30 Tage / Jahr) and the Linie/Balken switch
+//      hestara-chart's own switch), a range segment (24 Std. / 7 Tage / 30 Tage / Jahr) and the Linie/Balken switch
 //      changes the chart. Before, nothing happened on a phone; with a mouse it worked.
 //   2. Desktop and phone: tapping a sensor under "Linien" opens its page in the popup; "Zurück" (top left) returns to
 //      the chart popup – with the chart drawn again (before, the chart area stayed empty) and the series picked before
 //      still selected (also across a range switch).
 //   3. Long series names sit inside their buttons, cut with "…" at the end (before: cut at both sides on a phone).
 // Nothing is saved: the tile only exists in the browser. CHART58_SHOTS=<dir>: store screenshots.
-import { open, casoraDashboard, dashboard, check, need, finish, stable } from './lib.mjs';
+import { open, hestaraDashboard, dashboard, check, need, finish, stable } from './lib.mjs';
 
 const ID = 'sensor.testserver_processor_use';
 const RAM = 'sensor.testserver_memory_use_percent';
 const TEMP = 'sensor.testserver_processor_temperature';
-const dash = await casoraDashboard();
-await need('a Casora dashboard', dash);
+const dash = await hestaraDashboard();
+await need('a Hestara dashboard', dash);
 const OUT = process.env.CHART58_SHOTS;
 
 // State of the open popup: drawn chart (span, kind, selected series, paths), segments, whether "Zurück" shows.
 const popupInfo = () => {
-  const pop = window.__pierce('casora-popup').find((p) => p.hasAttribute('open'));
+  const pop = window.__pierce('hestara-popup').find((p) => p.hasAttribute('open'));
   if (!pop) return null;
   const parts = [];
   const walk = (n) => n.childNodes.forEach((c) => {
@@ -30,7 +30,7 @@ const popupInfo = () => {
     walk(c);
   });
   walk(pop.shadowRoot);
-  const ch = window.__pierce('casora-chart', pop.shadowRoot).filter((c) => c.getBoundingClientRect().width > 0)[0];
+  const ch = window.__pierce('hestara-chart', pop.shadowRoot).filter((c) => c.getBoundingClientRect().width > 0)[0];
   const seg = (attr) => window.__pierce('[' + attr + ']', pop.shadowRoot).map((s) => (s.className.includes(' on') ? '*' : '') + s.textContent.trim());
   const sw = ch && ch.shadowRoot ? [...ch.shadowRoot.querySelectorAll('.sw button')].map((b) => (b.getAttribute('aria-selected') === 'true' ? '*' : '') + b.textContent.trim()) : [];
   // Name inside each series button: never cut at its start (long names end in "…").
@@ -43,18 +43,18 @@ const popupInfo = () => {
     kind: ch && ch._c ? ch._c.kind : null, sel: ch ? ch._sel : null, sw, inside,
     paths: ch && ch.shadowRoot ? ch.shadowRoot.querySelectorAll('svg path').length : 0,
     slots: window.__pierce('.hp-chart-slot', pop.shadowRoot).length,
-    segs: seg('data-casora-cspan'), shapes: seg('data-casora-cshape'), back: !!(back && !back.hidden) };
+    segs: seg('data-hestara-cspan'), shapes: seg('data-hestara-cshape'), back: !!(back && !back.hidden) };
 };
 
 const run = async (view) => {
   const tag = (view.mobile ? 'Phone' : 'Desktop') + (view.safari ? ' WebKit' : '');
-  const { page } = await open(Object.assign({ theme: 'Casora', dark: false }, view));
+  const { page } = await open(Object.assign({ theme: 'Hestara', dark: false }, view));
   await dashboard(page, dash.url, 3);
   await need('Testserver in the test house (mock)', await page.evaluate((ids) => ids.every((id) => !!document.querySelector('home-assistant').hass.states[id]), [ID, RAM, TEMP]));
   await page.evaluate(async ([entity, ram, temp]) => {
     const ha = document.querySelector('home-assistant');
     const h = await window.loadCardHelpers();
-    const el = h.createCardElement({ type: 'custom:button-card', template: 'casora_chart', entity, name: 'CPU-Last',
+    const el = h.createCardElement({ type: 'custom:button-card', template: 'hestara_chart', entity, name: 'CPU-Last',
       variables: { entity_2: ram, label_2: 'RAM', entity_3: temp, label_3: 'Temperatur' } });
     el.classList.add('qa-r335');
     el.hass = ha.hass;
@@ -90,8 +90,8 @@ const run = async (view) => {
     .then((r) => (view.mobile ? page.touchscreen.tap(r.x + r.width * 0.7, r.y + r.height * 0.75) : page.mouse.click(r.x + r.width * 0.7, r.y + r.height * 0.75)))
     .then(() => info((p) => p && p.paths > 0 && /Durchschnitt/.test(p.txt)));
   const segEl = (a) => window.__pierce('[' + a[0] + ']').find((x) => new RegExp('\\|' + a[1] + '$').test(x.getAttribute(a[0])));
-  const swEl = (i) => { const pop = window.__pierce('casora-popup').find((p) => p.hasAttribute('open'));
-    const ch = window.__pierce('casora-chart', pop.shadowRoot).filter((c) => c.getBoundingClientRect().width > 0)[0];
+  const swEl = (i) => { const pop = window.__pierce('hestara-popup').find((p) => p.hasAttribute('open'));
+    const ch = window.__pierce('hestara-chart', pop.shadowRoot).filter((c) => c.getBoundingClientRect().width > 0)[0];
     return ch && ch.shadowRoot.querySelectorAll('.sw button')[i]; };
 
   let p = await openPop();
@@ -105,34 +105,34 @@ const run = async (view) => {
   await check(tag + ': tap on series button "Temperatur" selects it', p && p.sel === 2 && /^\*Temperatur/.test(p.sw[2] || '') && p.paths > 0, p && [p.sel, p.sw]);
   await shot('2-series-temperature');
   // 2. Range "7 Tage".
-  await tapAt(segEl, ['data-casora-cspan', '7d']);
+  await tapAt(segEl, ['data-hestara-cspan', '7d']);
   p = await info((x) => x && x.span === '7d' && /Letzte 7 Tage/.test(x.txt));
   await check(tag + ': tap on "7 Tage" switches the chart and the statistics', p && p.span === '7d' && p.segs[1] === '*7 Tage' && /Letzte 7 Tage/.test(p.txt), p && [p.span, p.segs]);
   await check(tag + ': the picked series "Temperatur" stays after the range switch', p && p.sel === 2, p && [p.sel, p.sw]);
   await shot('3-range-7d');
   // 3. Shape "Balken".
-  await tapAt(segEl, ['data-casora-cshape', 'bar']);
+  await tapAt(segEl, ['data-hestara-cshape', 'bar']);
   p = await info((x) => x && x.kind === 'bar');
   await check(tag + ': tap on "Balken" draws bars', p && p.kind === 'bar' && p.shapes.join('|') === 'Linie|*Balken|Heatmap' && p.paths > 0, p && [p.kind, p.shapes]);
   await shot('4-bars');
-  await tapAt(segEl, ['data-casora-cshape', 'line']);
+  await tapAt(segEl, ['data-hestara-cshape', 'line']);
   p = await info((x) => x && x.kind === 'line');
   await check(tag + ': tap on "Linie" draws the line again', p && p.kind === 'line' && p.shapes[0] === '*Linie', p && [p.kind, p.shapes]);
   // 4. A sensor under "Linien" opens its page; "Zurück" returns with the chart drawn.
-  const rowEl = (eid) => { const pop = window.__pierce('casora-popup').find((p) => p.hasAttribute('open'));
-    return window.__pierce('[data-casora-mi]', pop.shadowRoot).find((r) => r.getAttribute('data-casora-mi') === eid && r.getBoundingClientRect().width > 0); };
+  const rowEl = (eid) => { const pop = window.__pierce('hestara-popup').find((p) => p.hasAttribute('open'));
+    return window.__pierce('[data-hestara-mi]', pop.shadowRoot).find((r) => r.getAttribute('data-hestara-mi') === eid && r.getBoundingClientRect().width > 0); };
   const tapped = await tapAt(rowEl, RAM);
   await need(tag + ': sensor row "RAM" under "Linien"', tapped);
   p = await info((x) => x && x.back && !/Durchschnitt.*Linien/.test(x.txt), 8000);
   await check(tag + ': the RAM row opens a page with "Zurück"', p && p.back, p && [p.back, p.txt.slice(0, 200)]);
   await shot('5-subview');
-  await tapAt(() => window.__pierce('casora-popup').find((p) => p.hasAttribute('open')).shadowRoot.querySelector('.header-back'));
+  await tapAt(() => window.__pierce('hestara-popup').find((p) => p.hasAttribute('open')).shadowRoot.querySelector('.header-back'));
   p = await info((x) => x && x.chart && x.paths > 0 && /Linien/.test(x.txt));
   await check(tag + ': after "Zurück" the chart is drawn again', p && p.chart && p.paths > 0 && /Linien/.test(p.txt), p && [p.chart, p.paths, p.slots, p.txt.slice(0, 200)]);
   await check(tag + ': after "Zurück" the picked series "Temperatur" is still selected', p && p.sel === 2 && /^\*Temperatur/.test(p.sw[2] || ''), p && [p.sel, p.sw]);
   await shot('6-after-back');
   // Still tappable after coming back.
-  await tapAt(segEl, ['data-casora-cspan', '30d']);
+  await tapAt(segEl, ['data-hestara-cspan', '30d']);
   p = await info((x) => x && x.span === '30d');
   await check(tag + ': after "Zurück" a range tap still switches the chart', p && p.span === '30d' && p.paths > 0, p && [p.span, p.paths]);
   await page.context().close();

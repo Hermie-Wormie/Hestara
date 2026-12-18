@@ -1,5 +1,5 @@
 // #91: the battery's charge level in the energy flow and on the energy popup's hero, also when the tile has no
-// SoC field (05-weich-mehr.js E.flowSources, 00-finder.js casoraEnergyBatterySoc).
+// SoC field (05-weich-mehr.js E.flowSources, 00-finder.js hestaraEnergyBatterySoc).
 //   node dev/unit/energy_battery_soc.mjs
 // Expected: the SoC sensor found for a tile battery field, for charge/discharge sensors (also named
 // "…_charging_power" with the SoC as "…_level"), never a health or limit sensor; a SoC field of the tile stays
@@ -10,10 +10,10 @@ import assert from 'node:assert/strict';
 globalThis.window = globalThis;
 globalThis.document = { querySelector: () => null };
 globalThis.customElements = { whenDefined: () => new Promise(() => {}), get: () => null };
-const src = (p) => fs.readFileSync(new URL('../../custom_components/casora/scripts/local/' + p, import.meta.url), 'utf8');
+const src = (p) => fs.readFileSync(new URL('../../custom_components/hestara/scripts/local/' + p, import.meta.url), 'utf8');
 new Function(src('00-finder.js'))();
 new Function(src('05-weich-mehr.js'))();
-const E = window._casoraSoftEnergy;
+const E = window._hestaraSoftEnergy;
 
 const st = (v, unit, dc) => ({ state: String(v), attributes: { unit_of_measurement: unit, device_class: dc } });
 const states = {
@@ -35,7 +35,7 @@ const ids = Object.keys(states);
 for (const id of ids) hass.entities[id] = { entity_id: id };
 
 // The finder itself.
-const soc = (id) => window.casoraEnergyBatterySoc(hass, id);
+const soc = (id) => window.hestaraEnergyBatterySoc(hass, id);
 assert.equal(soc('sensor.speicher_power'), 'sensor.speicher_ladestand', 'tile battery: SoC by stem, not health');
 assert.equal(soc('sensor.box_aufladeleistung'), 'sensor.box_ladestand', 'charge sensor: SoC, not the minimum');
 assert.equal(soc('sensor.box_entladeleistung'), 'sensor.box_ladestand', 'discharge sensor: the same SoC');
@@ -65,7 +65,7 @@ F = E.flowSources(C0, hass, states, false);
 assert.ok(!F.soc && !F.has.battery, 'no battery, no SoC');
 
 // The hero's sub line.
-window._casoraUI = { hero: (o) => JSON.stringify(o), esc: (s) => String(s) };
+window._hestaraUI = { hero: (o) => JSON.stringify(o), esc: (s) => String(s) };
 const hero = (fs) => JSON.parse(E.sec('hero', { home: 'sensor.haus_power', solar: 'sensor.pv_power', flowSrc: fs }, states, hass));
 const fsBat = E.flowSources({ ...C0, battery: 'sensor.speicher_power' }, hass, states, false);
 assert.equal(hero(fsBat).sub, 'Akku 5 %', 'hero: Akku 5 %');

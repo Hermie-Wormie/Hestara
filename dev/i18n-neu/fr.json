@@ -2,7 +2,7 @@
   "_comment": "Französisch (fr): Texte für die gemeinsam genutzten Code-Dateien, die der Sprach-Agent nicht selbst anfasst. Vorbild: die jeweiligen es-Einträge. Zusätzliche Felder: live_activity (3. Tupel-Position in live_activity.py), settings_lost_head (settings.py Zeile ~497), lueften_push_grund (GRUND in lueften_push.py).",
   "language_name": "Französisch (français)",
   "update_push": [
-    "Casora {v} est là",
+    "Hestara {v} est là",
     "Nouvelle version disponible"
   ],
   "lueften_push": {
@@ -42,14 +42,14 @@
     ]
   ],
   "welcome_text": {
-    "welcomeTitle": "Bienvenue dans Casora",
-    "whatsNewTitle": "Nouveautés de Casora {version}",
+    "welcomeTitle": "Bienvenue dans Hestara",
+    "whatsNewTitle": "Nouveautés de Hestara {version}",
     "continue": "Continuer",
     "all": "Tous les changements",
     "w1t": "Pièce par pièce",
     "w1": "Conçois ton tableau de bord avec les appareils que tu as déjà dans Home Assistant.",
     "w2t": "Assistant appareils",
-    "w2": "Casora propose les tuiles adaptées à chaque pièce et les ajoute pour toi.",
+    "w2": "Hestara propose les tuiles adaptées à chaque pièce et les ajoute pour toi.",
     "w3t": "Ordinateur, tablette et téléphone",
     "w3": "Un tableau de bord qui s'adapte à chaque écran, avec sa propre mise en page téléphone.",
     "n0t": "Tuile diagramme",
@@ -59,7 +59,7 @@
     "n2t": "Badges personnalisés",
     "n2": "Autant de badges que tu veux à partir d'appareils ou de templates, et si tu le souhaites les badges passent sur plusieurs lignes au lieu de défiler.",
     "n3t": "Visible dans la fenêtre",
-    "n3": "Les lignes que Casora rassemble lui-même se masquent dans le Studio. L'éclairage de Maison compte maintenant toutes les lumières, même sans groupe de lumières."
+    "n3": "Les lignes que Hestara rassemble lui-même se masquent dans le Studio. L'éclairage de Maison compte maintenant toutes les lumières, même sans groupe de lumières."
   },
   "whats_new": {
     "n0t": "Tuile diagramme",
@@ -69,11 +69,11 @@
     "n2t": "Badges personnalisés",
     "n2": "Autant de badges que tu veux à partir d'appareils ou de templates, et si tu le souhaites les badges passent sur plusieurs lignes au lieu de défiler.",
     "n3t": "Visible dans la fenêtre",
-    "n3": "Les lignes que Casora rassemble lui-même se masquent dans le Studio. L'éclairage de Maison compte maintenant toutes les lumières, même sans groupe de lumières."
+    "n3": "Les lignes que Hestara rassemble lui-même se masquent dans le Studio. L'éclairage de Maison compte maintenant toutes les lumières, même sans groupe de lumières."
   },
-  "i18ncheck_allow": ["Analyse", "Badge", "Badges", "Batterie", "Coach", "Code", "Design", "Filament", "Lampe", "Liste", "Papier", "Patrouille", "Pause", "Position", "Profil", "Signal", "Station", "Tarif", "Terrasse", "Zone", "externe", "manuelle", "normale", "number", "Portal", "Foto", "Sensor", "Radar", "Hotel", "Taxi", "Bar", "Normal", "Total", "Global", "Final", "Ideal", "Hemma", "Casora", "Studio", "Pulse"],
+  "i18ncheck_allow": ["Analyse", "Badge", "Badges", "Batterie", "Coach", "Code", "Design", "Filament", "Lampe", "Liste", "Papier", "Patrouille", "Pause", "Position", "Profil", "Signal", "Station", "Tarif", "Terrasse", "Zone", "externe", "manuelle", "normale", "number", "Portal", "Foto", "Sensor", "Radar", "Hotel", "Taxi", "Bar", "Normal", "Total", "Global", "Final", "Ideal", "Hemma", "Hestara", "Studio", "Pulse"],
   "formal_regex": "\\b(vous|Vous|votre|Votre|vos|Vos|veuillez|Veuillez)\\b",
-  "casora_i18n_js": {
+  "hestara_i18n_js": {
     "filter.all": "Maison",
     "filter.climate": "Climat",
     "filter.energy": "Énergie",
@@ -119,7 +119,7 @@
       "flaeche_dauer": "{a} m² en {m} min",
       "flaeche": "{a} m²",
       "probe": "Test",
-      "probe_text": "Exemple de Casora – disparaît dans 2 minutes"
+      "probe_text": "Exemple de Hestara – disparaît dans 2 minutes"
     },
     "PHASES": {
       "pre-wash": "Prélavage",

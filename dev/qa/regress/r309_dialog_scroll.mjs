@@ -1,6 +1,6 @@
 // @zustand: arbeit
 // @parallel: ui
-// @deckt: custom_components/casora/panel/casora-panel-community.js
+// @deckt: custom_components/hestara/panel/hestara-panel-community.js
 // Reported: the Community page could not be scrolled, on the phone and on a small desktop. The dialog sat
 // centered in a fixed pane without overflow, so the title, "Request a card…" and "Close" were cut off and
 // swiping or the mouse wheel moved nothing. Then: the entries sat in a frame (Studio's .card style), and on
@@ -11,7 +11,7 @@
 import { open, usePage, studio, studioDashboard, check, need, finish } from './lib.mjs';
 
 const dash = await studioDashboard();
-await need('Casora dashboard for the Studio', dash);
+await need('Hestara dashboard for the Studio', dash);
 
 const measure = (page) => page.evaluate(() => {
   const root = window.__panel().shadowRoot;

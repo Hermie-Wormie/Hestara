@@ -4,23 +4,23 @@
 // mindestens 44 × 44 px (Apple-Empfehlung) – bei gleicher Optik: Schalter in Licht-Zeilen (sichtbar
 // 44×26), Szenen-Chips (36 hoch), Lichtfarben-/Quellen-Pillen (37 hoch), Farbkreise (38), Kamera-
 // Vollbild (32) bekommen einen unsichtbaren Rand (::before bzw. durchsichtiger Rahmen). Benachbarte
-// Trefferflächen dürfen sich nicht überlappen. Gemessen im Casora-Look, Handy 390×844 und 375×667.
-import { open, usePage, dashboard, casoraDashboards, check, need, finish } from './lib.mjs';
+// Trefferflächen dürfen sich nicht überlappen. Gemessen im Hestara-Look, Handy 390×844 und 375×667.
+import { open, usePage, dashboard, hestaraDashboards, check, need, finish } from './lib.mjs';
 
-const phone = (await casoraDashboards()).find((d) => d.mobile);
+const phone = (await hestaraDashboards()).find((d) => d.mobile);
 await need('Handy-Dashboard', phone);
-const SEL = '.lps-sw, .lps-chip, .lps-sg, .lps-off, .cam-fs, .hl-c, .hl-b, .hui-sg, [data-casora-svc]';
-const CASES = [['Licht (Raum)', 'casora_badge_light_group'], ['Licht', 'casora_light'], ['Kamera', 'casora_camera']];
+const SEL = '.lps-sw, .lps-chip, .lps-sg, .lps-off, .cam-fs, .hl-c, .hl-b, .hui-sg, [data-hestara-svc]';
+const CASES = [['Licht (Raum)', 'hestara_badge_light_group'], ['Licht', 'hestara_light'], ['Kamera', 'hestara_camera']];
 for (const [W, H] of [[390, 844], [375, 667]]) {
-  const { page } = await open({ width: W, height: H, mobile: true, safari: true, dark: false, theme: 'Casora' });
+  const { page } = await open({ width: W, height: H, mobile: true, safari: true, dark: false, theme: 'Hestara' });
   usePage(page);
   await dashboard(page, phone.url + '/' + (phone.config.views[0].path || '0'), 3);
-  const opts = await page.evaluate(() => document.querySelector('home-assistant').hass.states['input_select.casora_mobile_filter']?.attributes?.options || ['all']);
+  const opts = await page.evaluate(() => document.querySelector('home-assistant').hass.states['input_select.hestara_mobile_filter']?.attributes?.options || ['all']);
   let measured = 0;
   for (const [name, tpl] of CASES) {
     let open_ = false;
     for (const f of opts) {
-      await page.evaluate((f) => window.dispatchEvent(new CustomEvent('ll-custom', { detail: { casora_filter: f } })), f);
+      await page.evaluate((f) => window.dispatchEvent(new CustomEvent('ll-custom', { detail: { hestara_filter: f } })), f);
       await page.waitForTimeout(1800);
       const at = await page.evaluate((tpl) => {
         const vis = (b) => { const r = b.getBoundingClientRect(); return r.width > 10 && (!b.checkVisibility || b.checkVisibility({ opacityProperty: true, visibilityProperty: true })); };
@@ -33,12 +33,12 @@ for (const [W, H] of [[390, 844], [375, 667]]) {
         const r = b.getBoundingClientRect(); return { x: r.x + r.width / 2, y: r.y + r.height / 2 }; }, tpl);
       await page.touchscreen.tap(p.x, p.y);
       await page.waitForTimeout(2200);
-      if (await page.evaluate(() => !!(window.casoraPopup && window.casoraPopup.surface))) { open_ = true; break; }
+      if (await page.evaluate(() => !!(window.hestaraPopup && window.hestaraPopup.surface))) { open_ = true; break; }
     }
     if (!open_) { console.log(`  info   ${W}: ${name} – kein Popup am Handy erreichbar`); continue; }
     await page.waitForTimeout(1200);
     const m = await page.evaluate((SEL) => {
-      const s = window.casoraPopup.surface; const res = [];
+      const s = window.hestaraPopup.surface; const res = [];
       for (const e of window.__pierce(SEL, s)) {
         const r = e.getBoundingClientRect(); if (!r.width || !r.height) continue;
         let L = r.left, T = r.top, R = r.right, B = r.bottom;
@@ -58,7 +58,7 @@ for (const [W, H] of [[390, 844], [375, 667]]) {
     measured++;
     await check(`${W}: ${name} – alle ${m.n} Bedienelemente mit Trefferfläche ≥ 44 px`, m.small.length === 0, m.small);
     await check(`${W}: ${name} – Trefferflächen überlappen nicht`, m.ov.length === 0, m.ov);
-    await page.evaluate(() => window.casoraPopup.close());
+    await page.evaluate(() => window.hestaraPopup.close());
     await page.waitForTimeout(1200);
   }
   await check(`${W}: mindestens zwei Popups gemessen`, measured >= 2, measured);

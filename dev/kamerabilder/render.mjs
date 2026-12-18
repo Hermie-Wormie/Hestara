@@ -1,5 +1,5 @@
 // Baut die Kamerabilder der Testhaus-Kameras neu: szenen.js (SVG) → Canvas → Nachbearbeitung je Stimmung →
-// dev/casora_mock/bilder/<stimmung>/<bild>.jpg und rahmen.json (Erkennungsrahmen nach der Verzerrung, in Pixeln).
+// dev/hestara_mock/bilder/<stimmung>/<bild>.jpg und rahmen.json (Erkennungsrahmen nach der Verzerrung, in Pixeln).
 //   tag        Kameralook: Weitwinkel-Wölbung, Farbsaum, Körnung, Vignette
 //   daemmerung Abendlicht: weich, leichte Vignette, ohne Kamera-Verzerrung
 //   nacht      Nachtsicht (IR): Graustufen, Ferne dunkel, Hotspot des IR-Strahlers, Körnung
@@ -19,7 +19,7 @@ function findPlaywright() {
 }
 const { chromium } = await import(findPlaywright());
 const HERE = path.dirname(new URL(import.meta.url).pathname);
-const OUT = path.join(HERE, '..', 'casora_mock', 'bilder');
+const OUT = path.join(HERE, '..', 'hestara_mock', 'bilder');
 
 // Bilder je Szene (Objekte) und Erkennungsrahmen vor der Verzerrung [x0, y0, x1, y1].
 const BILDER = [

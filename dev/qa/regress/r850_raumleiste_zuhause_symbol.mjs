@@ -1,6 +1,6 @@
 // @zustand: arbeit
 // @parallel: allein
-// @deckt: custom_components/casora/scripts/casora-core.js#navNamesOf,_syncNames,_setHomeIcon custom_components/casora/panel/casora-panel-settings.js custom_components/casora/panel/casora-panel.js#nav_names
+// @deckt: custom_components/hestara/scripts/hestara-core.js#navNamesOf,_syncNames,_setHomeIcon custom_components/hestara/panel/hestara-panel-settings.js custom_components/hestara/panel/hestara-panel.js#nav_names
 // Room bar "Show names" (owner, 14.11.2026): Settings › Look & feel gets a block "Room bar" (only this dashboard)
 // right before "Clock" with two segments, "All" (Home with its text, stored as "all") and "Home page as icon" (the
 // first view only as its round house icon, the rooms keep their names). Since 15.11.2026 (owner) "Home page as icon"
@@ -13,14 +13,14 @@
 //  3. Home with its text again (fewer rooms fit on desktop); the phone is unchanged; another dashboard untouched
 //  4. reloaded Studio shows "Alle"; a dashboard with the legacy value "rooms" (beta b4) shows "Zuhause als Symbol"
 //     in the Studio and the icon, named "Start", on the dashboard
-process.env.CASORA_THEME = process.env.CASORA_THEME || 'Casora';
-import { open, usePage, studio, casoraDashboards, casoraDashboard, dashboard, cards, check, need, finish, atFinish, shot } from './lib.mjs';
+process.env.HESTARA_THEME = process.env.HESTARA_THEME || 'Hestara';
+import { open, usePage, studio, hestaraDashboards, hestaraDashboard, dashboard, cards, check, need, finish, atFinish, shot } from './lib.mjs';
 import { ws } from '../ws.mjs';
 
-const d = await casoraDashboard((x) => x.url === 'qa-arbeit');
+const d = await hestaraDashboard((x) => x.url === 'qa-arbeit');
 await need('qa-arbeit with a phone twin', d && d.phone, d && d.url);
-const other = (await casoraDashboards()).find((x) => !x.mobile && x.url !== d.url);
-const SHOT = process.env.CASORA_SHOT_DIR;
+const other = (await hestaraDashboards()).find((x) => !x.mobile && x.url !== d.url);
+const SHOT = process.env.HESTARA_SHOT_DIR;
 const c = await ws();
 const cfg = (url) => c.cmd({ type: 'lovelace/config', url_path: url });
 const [desk0, phone0] = [await cfg(d.url), await cfg(d.phone.url)];
@@ -41,7 +41,7 @@ const home = (dash) => dash.url + '/' + ((dash.config.views[0] || {}).path || '0
 
 // The visible bar: Home's box and text, its aria-label, the rooms' names.
 const measure = (pg) => pg.evaluate(() => {
-  const nav = window.__pierce('casora-nav-bar').filter((e) => e.getClientRects().length)[0];
+  const nav = window.__pierce('hestara-nav-bar').filter((e) => e.getClientRects().length)[0];
   if (!nav) return null;
   const sr = nav.shadowRoot, h = sr.querySelector('.route.home'), htx = h && h.querySelector('.htx');
   if (!h) return { noHome: true };
@@ -54,10 +54,10 @@ const measure = (pg) => pg.evaluate(() => {
     rooms: rooms.length, named: rooms.filter((x) => x.t.length > 1 && x.r.width > 30).length };
 });
 const view = async (label, url, o, file) => {
-  const { page: pp, browser } = await open({ ...o, theme: 'Casora' });
+  const { page: pp, browser } = await open({ ...o, theme: 'Hestara' });
   usePage(pp);
   await dashboard(pp, url, 3);
-  await pp.waitForFunction(() => window.__pierce('casora-nav-bar').some((e) => e.shadowRoot && e.shadowRoot.querySelector('.route.home')), null, { timeout: 15000 }).catch(() => {});
+  await pp.waitForFunction(() => window.__pierce('hestara-nav-bar').some((e) => e.shadowRoot && e.shadowRoot.querySelector('.route.home')), null, { timeout: 15000 }).catch(() => {});
   await pp.waitForTimeout(800);
   const m = await measure(pp);
   if (SHOT && file) await pp.screenshot({ path: `${SHOT}/${file}.png` });
@@ -65,13 +65,13 @@ const view = async (label, url, o, file) => {
   return m;
 };
 const phoneTexts = async () => {
-  const { page: pp, browser } = await open({ width: 393, height: 852, mobile: true, touch: true, dark: false, theme: 'Casora' });
+  const { page: pp, browser } = await open({ width: 393, height: 852, mobile: true, touch: true, dark: false, theme: 'Hestara' });
   usePage(pp);
   await dashboard(pp, home(d.phone), 3);
   // The derived Cameras tile is left out: since #339 the first save moves it to Home when the cameras stand in several
   // rooms (qa-arbeit: they do). That is the cameras sync, not the room bar setting this test is about.
   const t = (await cards(pp)).filter((x) => x.y < 852 && !/^\s*Kameras\b/.test(x.text)).map((x) => x.text).join(' | ');
-  const bar = await pp.evaluate(() => window.__pierce('casora-nav-bar').filter((e) => e.getClientRects().length).length);
+  const bar = await pp.evaluate(() => window.__pierce('hestara-nav-bar').filter((e) => e.getClientRects().length).length);
   await browser.close();
   return { t, bar };
 };
@@ -92,7 +92,7 @@ for (const [label, o] of DEVICES) {
 const phoneBefore = await phoneTexts();
 
 // ── 2. Studio ─────────────────────────────────────────────────────────────────
-const { page } = await open({ width: 1440, height: 1000, dark: false, theme: 'Casora' });
+const { page } = await open({ width: 1440, height: 1000, dark: false, theme: 'Hestara' });
 usePage(page);
 await studio(page, d.url);
 const block = () => page.evaluate(() => {

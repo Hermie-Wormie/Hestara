@@ -1,7 +1,7 @@
-// @deckt: custom_components/casora/scripts/casora-core.js#casoraEntityName,custom_components/casora/scripts/local/38-search.js#_casoraSearch,custom_components/casora/scripts/local/34-entity-list.js#_casoraEntityList,custom_components/casora/scripts/local/43-aufgaben.js#_casoraAufgaben
+// @deckt: custom_components/hestara/scripts/hestara-core.js#hestaraEntityName,custom_components/hestara/scripts/local/38-search.js#_hestaraSearch,custom_components/hestara/scripts/local/34-entity-list.js#_hestaraEntityList,custom_components/hestara/scripts/local/43-aufgaben.js#_hestaraAufgaben
 // Since HA 2026.11 a user-given entity name carries the device's name in front of it in friendly_name
-// ("Flur" + "Fußbodenheizung Flur" → "Flur Fußbodenheizung Flur"). window.casoraEntityName (casora-core.js) is the one
-// place that decides what Casora shows: the entity's own name when the friendly name is exactly "<device> <own name>"
+// ("Flur" + "Fußbodenheizung Flur" → "Flur Fußbodenheizung Flur"). window.hestaraEntityName (hestara-core.js) is the one
+// place that decides what Hestara shows: the entity's own name when the friendly name is exactly "<device> <own name>"
 // and the own name already holds the device's name as whole word(s); everything else stays as HA says it
 // ("Flur Thermostat": the device says where it is). Display only. All devices and names are invented.
 //   node dev/unit/entity_name_device_prefix.mjs
@@ -9,9 +9,9 @@ import fs from 'node:fs';
 import assert from 'node:assert/strict';
 import vm from 'node:vm';
 
-const rd = (p) => fs.readFileSync(new URL('../../custom_components/casora/scripts/' + p, import.meta.url), 'utf8');
-const core = rd('casora-core.js');
-const a = core.indexOf('// casora-entity-name:begin'), b = core.indexOf('// casora-entity-name:end');
+const rd = (p) => fs.readFileSync(new URL('../../custom_components/hestara/scripts/' + p, import.meta.url), 'utf8');
+const core = rd('hestara-core.js');
+const a = core.indexOf('// hestara-entity-name:begin'), b = core.indexOf('// hestara-entity-name:end');
 assert.ok(a > 0 && b > a, 'helper block exists');
 const helper = core.slice(a, b);
 
@@ -49,7 +49,7 @@ const hass = { states, entities, devices };
 let live = hass;
 const w = {};
 new Function('window', 'document', helper)(w, { querySelector: (s) => (s === 'home-assistant' && live ? { hass: live } : null) });
-const N = w.casoraEntityName;
+const N = w.hestaraEntityName;
 assert.equal(typeof N, 'function');
 assert.equal(N(hass, 'climate.flur', states), 'Fußbodenheizung Flur', 'doubled: the own name');
 assert.equal(N(hass, 'climate.case', states), 'Fussbodenheizung FLUR', 'case does not matter; the own name as stored');
@@ -74,7 +74,7 @@ live = null;
 assert.equal(N(null, 'climate.flur', states), 'Flur Fußbodenheizung Flur', 'no hass anywhere: unchanged');
 const w2 = {};
 new Function('window', helper)(w2);   // no document at all (a unit test's bare window)
-assert.equal(w2.casoraEntityName(null, 'climate.flur', states), 'Flur Fußbodenheizung Flur');
+assert.equal(w2.hestaraEntityName(null, 'climate.flur', states), 'Flur Fußbodenheizung Flur');
 live = hass;
 // .of: a friendly name the caller read itself.
 assert.equal(N.of(hass, 'climate.flur', 'Flur  Fußbodenheizung Flur '), 'Fußbodenheizung Flur', 'spacing does not matter');
@@ -98,10 +98,10 @@ box.window = box;
 vm.createContext(box);
 vm.runInContext(helper, box);
 vm.runInContext(rd('local/38-search.js'), box);
-const S = box._casoraSearch;
+const S = box._hestaraSearch;
 const tile = (t, e, name) => ({ type: 'custom:button-card', template: t, entity: e, ...(name ? { name } : {}) });
-const cfg = { views: [{ path: 'flur', cards: [{ type: 'custom:button-card', template: 'casora_room', name: 'Flur' }, { type: 'vertical-stack', cards: [] },
-  { type: 'custom:casora-smart-row', cards: [tile('casora_thermostat', 'climate.flur'), tile('casora_thermostat', 'climate.regler'), tile('casora_light', 'light.byuser', 'Spiegel')] }] }] };
+const cfg = { views: [{ path: 'flur', cards: [{ type: 'custom:button-card', template: 'hestara_room', name: 'Flur' }, { type: 'vertical-stack', cards: [] },
+  { type: 'custom:hestara-smart-row', cards: [tile('hestara_thermostat', 'climate.flur'), tile('hestara_thermostat', 'climate.regler'), tile('hestara_light', 'light.byuser', 'Spiegel')] }] }] };
 const idx = S.index(cfg, hass, { id: 'u' }, { url: 'qa-haus' });
 const dev = (id) => JSON.parse(JSON.stringify(idx.devices.find((x) => x.id === id) || null));
 assert.equal(dev('climate.flur').name, 'Fußbodenheizung Flur', 'search result: the doubled device name is gone');
@@ -115,7 +115,7 @@ const doc = { addEventListener() {}, querySelector: (s) => (s === 'home-assistan
 const w3 = {};
 new Function('window', 'document', helper)(w3, doc);
 new Function('window', 'document', rd('local/34-entity-list.js'))(w3, doc);
-const L = w3._casoraEntityList;
+const L = w3._hestaraEntityList;
 assert.equal(L.nameOf(states['climate.flur'], 'climate.flur'), 'Fußbodenheizung Flur', 'entity list row');
 assert.equal(L.nameOf(states['climate.regler'], 'climate.regler'), 'Flur Thermostat');
 assert.equal(L.nameOf(states['light.frei'], 'light.frei'), 'Stehlampe');
@@ -125,7 +125,7 @@ const w4 = { addEventListener() {} };
 new Function('window', 'document', helper)(w4, doc);
 // The module waits for the popup store with a timer: none here, the test must end.
 new Function('window', 'document', 'setTimeout', rd('local/43-aufgaben.js'))(w4, doc, () => 0);
-const T = w4._casoraAufgaben || w4._casoraTodo || Object.values(w4).find((x) => x && typeof x.nameOf === 'function' && x !== w4.casoraEntityName);
+const T = w4._hestaraAufgaben || w4._hestaraTodo || Object.values(w4).find((x) => x && typeof x.nameOf === 'function' && x !== w4.hestaraEntityName);
 assert.ok(T && typeof T.nameOf === 'function', 'to-do module loaded');
 const todo = { 'todo.kueche': st('Küche Einkauf Küche') };
 const hassT = { states: todo, entities: { 'todo.kueche': { device_id: 'k', name: 'Einkauf Küche' } }, devices: { k: { name: 'Küche' } } };

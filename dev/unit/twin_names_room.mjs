@@ -6,8 +6,8 @@
 import fs from 'node:fs';
 import assert from 'node:assert/strict';
 
-const core = fs.readFileSync(new URL('../../custom_components/casora/scripts/casora-core.js', import.meta.url), 'utf8');
-const a = core.indexOf('  window.casoraDropCommonPrefix = function');
+const core = fs.readFileSync(new URL('../../custom_components/hestara/scripts/hestara-core.js', import.meta.url), 'utf8');
+const a = core.indexOf('  window.hestaraDropCommonPrefix = function');
 const b = core.indexOf('  function group(rows, label', a);
 assert.ok(a > 0 && b > a, 'helpers found');
 const hass = { areas: { wz: { name: 'Wohnzimmer' }, sz: { name: 'Schlafzimmer' }, ku: { name: 'Küche' } }, devices: { d1: { area_id: 'sz' } }, entities: {} };
@@ -16,7 +16,7 @@ ent('cover.wl', 'wz'); ent('cover.wr', 'wz'); ent('cover.sl', null, 'd1'); ent('
 const W = {};
 const document = { querySelector: (q) => (q === 'home-assistant' ? { hass } : null) };
 const H = new Function('window', 'document', core.slice(a, b) + '\nreturn { dropRowPrefix, popupNames };')(W, document);
-const drop = W.casoraDropCommonPrefix;
+const drop = W.hestaraDropCommonPrefix;
 const rows = (pairs) => pairs.map(([id, label]) => ({ entity: id, label }));
 const labels = (rs) => rs.map((r) => r.label);
 
@@ -25,7 +25,7 @@ const twins = [['cover.wl', 'Jalousie Links'], ['cover.wr', 'Jalousie Rechts'], 
 assert.deepEqual(labels(H.dropRowPrefix(rows(twins))), ['Wohnzimmer Links', 'Wohnzimmer Rechts', 'Schlafzimmer Links', 'Schlafzimmer Rechts'], 'UI.group: room in front of twins');
 const nm = H.popupNames(rows(twins));
 assert.deepEqual(rows(twins).map((r) => nm(r).label), ['Wohnzimmer Links', 'Wohnzimmer Rechts', 'Schlafzimmer Links', 'Schlafzimmer Rechts'], 'UI.popupNames: same');
-assert.deepEqual(drop(twins.map((t) => t[1]), twins.map((t) => t[0])), ['Wohnzimmer Links', 'Wohnzimmer Rechts', 'Schlafzimmer Links', 'Schlafzimmer Rechts'], 'casoraDropCommonPrefix with ids');
+assert.deepEqual(drop(twins.map((t) => t[1]), twins.map((t) => t[0])), ['Wohnzimmer Links', 'Wohnzimmer Rechts', 'Schlafzimmer Links', 'Schlafzimmer Rechts'], 'hestaraDropCommonPrefix with ids');
 assert.deepEqual(drop(twins.map((t) => t[1])), ['Links', 'Rechts', 'Links', 'Rechts'], 'without ids: as before');
 
 // owner's production names: unique after the cut, unchanged

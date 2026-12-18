@@ -3,35 +3,35 @@
 //   1. Community-Seite: nur „Kartenwunsch einreichen …“ (kein Teilen mehr), Liste „Community-Karten“;
 //      große Vorschau (Kachel/Popup) beim Antippen des Vorschaubilds, Esc schließt nur die Vorschau.
 //   2. Prüf-Community-Karte: erst nicht in „Kachel hinzufügen“; „Hinzufügen“ → steht in der Auswahl und in
-//      den Casora-Einstellungen (community.added); „Entfernen“ bei benutzter Kachel fragt nach, „Kacheln auch
+//      den Hestara-Einstellungen (community.added); „Entfernen“ bei benutzter Kachel fragt nach, „Kacheln auch
 //      entfernen“ nimmt sie aus dem Raum.
 //   3. „Kartenwunsch einreichen …“ → Pflichtfelder → Vorschau → GitHub-Link „Kartenwunsch: …“ ohne Geräte-IDs,
 //      mit Kennung; „Deine Kartenwünsche“ zeigt den Stand („Gebaut“).
-// GitHub wird nicht aufgerufen: Links in neuen Tabs und die Suche sind im Browser abgefangen. Die Casora-Einstellungen und
+// GitHub wird nicht aufgerufen: Links in neuen Tabs und die Suche sind im Browser abgefangen. Die Hestara-Einstellungen und
 // die gemerkten Wünsche werden am Ende zurückgesetzt; das Dashboard wird nicht gespeichert.
 // COM_OUT=<datei>: den GitHub-Link als JSON ablegen (für einen echten Lauf gegen ein Test-Repo).
 import fs from 'node:fs';
 import { open, studioDashboard, studio, check, need, finish, atFinish } from './lib.mjs';
 
 const dash = await studioDashboard();
-await need('Casora-Dashboard', dash);
-const { page, context } = await open({ width: 1440, height: 1000, theme: 'Casora' });
+await need('Hestara-Dashboard', dash);
+const { page, context } = await open({ width: 1440, height: 1000, theme: 'Hestara' });
 let suche = { total_count: 0, items: [] };
 await context.route(/api\.github\.com\/search\/issues/, (r) => r.fulfill({ status: 200, contentType: 'application/json', body: JSON.stringify(suche) }));
 await studio(page, dash);
 
 const ws = (msg) => page.evaluate((m) => document.querySelector('home-assistant').hass.callWS(m), msg);
-const settings0 = ((await ws({ type: 'casora/settings/get' })) || {}).settings || {};
-atFinish(() => ws({ type: 'casora/settings/set', settings: settings0 }).catch(() => {}));
+const settings0 = ((await ws({ type: 'hestara/settings/get' })) || {}).settings || {};
+atFinish(() => ws({ type: 'hestara/settings/set', settings: settings0 }).catch(() => {}));
 
 // Prüf-Community-Karte (wie eine mitgelieferte), Raum wählen, GitHub-Fenster abfangen.
 const room = await page.evaluate(() => {
-  const p = window.__panel(), I = window.__casoraPanelInternals, rooms = p._state.compact.rooms;
-  if (!I.TILE_TYPES.some((t) => t.id === 'casora_qa_com')) {
-    I.TILE_TYPES.push(window.casoraCommunityType({ id: 'casora_qa_com', label: 'QA-Prüfkarte', template: 'casora_qa_com',
+  const p = window.__panel(), I = window.__hestaraPanelInternals, rooms = p._state.compact.rooms;
+  if (!I.TILE_TYPES.some((t) => t.id === 'hestara_qa_com')) {
+    I.TILE_TYPES.push(window.hestaraCommunityType({ id: 'hestara_qa_com', label: 'QA-Prüfkarte', template: 'hestara_qa_com',
       domains: ['sensor'], community: { desc: 'Karte aus dem Prüflauf', needs: 'sensor' } }));
   }
-  window.casoraCommunityOn = new Set();
+  window.hestaraCommunityOn = new Set();
   const k = Object.keys(rooms)[0];
   p._room = isNaN(Number(k)) ? k : Number(k);
   p._renderForm();
@@ -63,14 +63,14 @@ const inPane = (fn, arg) => page.evaluate(([src, arg]) => {
 }, [fn, arg]);
 const ok = () => inPane("a.querySelector('.askacts button:last-child').click()");
 const chip = (txt) => inPane("[...a.querySelectorAll('.comchip')].find((b) => b.textContent.indexOf(arg) >= 0).click()", txt);
-const qa = () => inPane("a.querySelector('.comchip[data-com=\"casora_qa_com\"]').click()");
+const qa = () => inPane("a.querySelector('.comchip[data-com=\"hestara_qa_com\"]').click()");
 const fill = (i, v) => inPane("const x = a.querySelectorAll('.comin')[arg[0]]; x.value = arg[1]; x.dispatchEvent(new Event('input', { bubbles: true }));", [i, v]);
 const wait = (ms = 900) => page.waitForTimeout(ms);
 // Ohne await: der Dialog bleibt offen, bis der Test ihn bedient (beim Schließen des Browsers nicht als Fehler werten).
 const community = async () => { page.evaluate(() => window.__panel()._comCatalog()).catch(() => {}); await wait(1800); return pane(); };
-const pickable = () => page.evaluate(() => window.__casoraPanelInternals.TILE_TYPES
-  .filter((t) => !t.hidden && (!t.onlyIf || t.onlyIf(window.__panel()._hass))).some((t) => t.id === 'casora_qa_com'));
-const stored = async () => ((((await ws({ type: 'casora/settings/get' })) || {}).settings || {}).community || {}).added || [];
+const pickable = () => page.evaluate(() => window.__hestaraPanelInternals.TILE_TYPES
+  .filter((t) => !t.hidden && (!t.onlyIf || t.onlyIf(window.__panel()._hass))).some((t) => t.id === 'hestara_qa_com'));
+const stored = async () => ((((await ws({ type: 'hestara/settings/get' })) || {}).settings || {}).community || {}).added || [];
 
 // 1. Community-Seite
 let s = await community();
@@ -90,7 +90,7 @@ const lb = async () => page.evaluate(() => {
 await inPane("a.querySelector('.comrow.comcard button.comzoom').click()");
 await wait(1200);
 let v = await lb();
-const tileImg = v && (v.src.match(/community\/(casora_[a-z0-9_]+)\.webp$/) || [])[1];
+const tileImg = v && (v.src.match(/community\/(hestara_[a-z0-9_]+)\.webp$/) || [])[1];
 await check('Vorschau groß: Kachel aktiv, Umschalter Kachel/Popup', !!tileImg && v.segs.join() === 'Kachel*,Popup', v);
 const xm = await inPane("const x = a.querySelector('.comlb .comx'), b = x.getBoundingClientRect(), i = x.querySelector('ha-icon').getBoundingClientRect(); return [Math.round(i.x + i.width / 2 - b.x - b.width / 2), Math.round(i.y + i.height / 2 - b.y - b.height / 2)];");
 await check('Schließen-× mittig im Kreis', xm && Math.abs(xm[0]) <= 1 && Math.abs(xm[1]) <= 1, xm);
@@ -112,13 +112,13 @@ await qa();
 await wait(1800);
 s = await pane();
 await check('Nach „Hinzufügen“: in der Auswahl', await pickable());
-await check('Gemerkt in den Casora-Einstellungen', (await stored()).includes('casora_qa_com'), await stored());
+await check('Gemerkt in den Hestara-Einstellungen', (await stored()).includes('hestara_qa_com'), await stored());
 await check('Knopf heißt jetzt „Entfernen“', s && s.chips.includes('Entfernen'), s && s.chips);
 await check('Bestätigung in der Seite (nicht unter dem Weichzeichner)', s && /steht jetzt in „Kachel hinzufügen“/.test(s.text)
   && await inPane("return !!a.querySelector('.comrow.comcard .comflash')"), s && s.text);
 
 // Entfernen bei benutzter Kachel: nachfragen, „Kacheln auch entfernen“.
-await page.evaluate((k) => { window.__panel()._state.compact.rooms[k].tiles.push({ type: 'custom:button-card', template: 'casora_qa_com', entity: 'sensor.qa' }); }, room.key);
+await page.evaluate((k) => { window.__panel()._state.compact.rooms[k].tiles.push({ type: 'custom:button-card', template: 'hestara_qa_com', entity: 'sensor.qa' }); }, room.key);
 await qa();
 await wait(1200);
 s = await pane();
@@ -126,17 +126,17 @@ await check('Rückfrage: Kacheln behalten oder mit entfernen', s && s.picks === 
 await inPane("a.querySelectorAll('.askpick')[1].click()");
 await ok();
 await wait(1800);
-const left = await page.evaluate((k) => window.__panel()._state.compact.rooms[k].tiles.filter((t) => t.template === 'casora_qa_com').length, room.key);
+const left = await page.evaluate((k) => window.__panel()._state.compact.rooms[k].tiles.filter((t) => t.template === 'hestara_qa_com').length, room.key);
 await check('Kachel aus dem Raum entfernt', left === 0, left);
-await check('Nicht mehr in der Auswahl und nicht mehr gemerkt', !(await pickable()) && !(await stored()).includes('casora_qa_com'), await stored());
+await check('Nicht mehr in der Auswahl und nicht mehr gemerkt', !(await pickable()) && !(await stored()).includes('hestara_qa_com'), await stored());
 s = await pane();
 await check('Bestätigung nach dem Entfernen in der Seite', s && /Die Kacheln sind entfernt/.test(s.text), s && s.text);
 await page.evaluate(() => { const ps = window.__panel().shadowRoot.querySelectorAll('.askpane'); const a = ps[ps.length - 1]; if (a) a.querySelector('.askacts button:last-child').click(); });
 await wait(600);
 
 // 3. Kartenwunsch
-const mine0 = await page.evaluate(() => document.querySelector('home-assistant').hass.connection.sendMessagePromise({ type: 'frontend/get_user_data', key: 'casora_community_wishes' }));
-atFinish(() => page.evaluate((v) => document.querySelector('home-assistant').hass.connection.sendMessagePromise({ type: 'frontend/set_user_data', key: 'casora_community_wishes', value: v }),
+const mine0 = await page.evaluate(() => document.querySelector('home-assistant').hass.connection.sendMessagePromise({ type: 'frontend/get_user_data', key: 'hestara_community_wishes' }));
+atFinish(() => page.evaluate((v) => document.querySelector('home-assistant').hass.connection.sendMessagePromise({ type: 'frontend/set_user_data', key: 'hestara_community_wishes', value: v }),
   (mine0 && mine0.value) || null).catch(() => {}));
 s = await community();
 await chip('Kartenwunsch');
@@ -163,7 +163,7 @@ await check('GitHub öffnet direkt im Klick (Nutzeraktion noch aktiv, kein Popup
 const wu = wishUrl ? new URL(wishUrl) : null;
 const wBody = wu ? wu.searchParams.get('body') : '';
 await check('GitHub-Link „Kartenwunsch: Prüfgerät QA“ mit Vorschau-Text', wu && wu.searchParams.get('title') === 'Kartenwunsch: Prüfgerät QA' && wBody === preview, wu && wu.searchParams.get('title'));
-await check('Wunsch ohne Geräte-ID, mit Kennung', wBody && wBody.indexOf(ent) < 0 && /sensor\.<geraet>/.test(wBody) && /<!-- casora-id:[a-z0-9]+ -->/.test(wBody), wBody && wBody.slice(-300));
+await check('Wunsch ohne Geräte-ID, mit Kennung', wBody && wBody.indexOf(ent) < 0 && /sensor\.<geraet>/.test(wBody) && /<!-- hestara-id:[a-z0-9]+ -->/.test(wBody), wBody && wBody.slice(-300));
 
 // Stand des eigenen Wunschs: GitHub meldet ihn als gebaut.
 suche = { total_count: 1, items: [{ number: 7, state: 'closed', html_url: 'https://github.com/Hermie-Wormie/Hestara/issues/7', comments: 0,

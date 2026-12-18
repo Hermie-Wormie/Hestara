@@ -1,33 +1,33 @@
 // @zustand: arbeit
-// @deckt: custom_components/casora/scripts/local/03-popups.js
+// @deckt: custom_components/hestara/scripts/local/03-popups.js
 // User wish (Marco, 01.11.2026): a lamp with effects (Hue scenes/effects, WLED, Govee …) gets the moon „Effekte“ at the
 // light popup's wheel. It opens the small menu at the moon (as „Alle (n)“): every effect, „Ohne Effekt“ first when the
 // lamp knows none/off, the running one hinterlegt. A tap calls light.turn_on with the effect and closes the menu; the
 // moon and the menu then mark the new effect. Desktop (mouse) and phone (touch, the menu stays inside the window).
 // Room popup: the room's only lamp with effects gets the moon; the house (two lamps with effects) none.
-// Test house: the Hue-like lamps of dev/casora_mock/hubs.py (Werkbanklampe in Garage, Palmenleuchte in Garten).
-//   CASORA_QA_SHOTS=<dir>: pictures there as well (light theme).
+// Test house: the Hue-like lamps of dev/hestara_mock/hubs.py (Werkbanklampe in Garage, Palmenleuchte in Garten).
+//   HESTARA_QA_SHOTS=<dir>: pictures there as well (light theme).
 import fs from 'node:fs';
 import path from 'node:path';
-import { open, usePage, casoraDashboard, dashboard, check, need, finish } from './lib.mjs';
+import { open, usePage, hestaraDashboard, dashboard, check, need, finish } from './lib.mjs';
 
 const LAMP = 'light.werkbanklampe';
-const d = await casoraDashboard();
-await need('a Casora dashboard', d);
-const OUT = process.env.CASORA_QA_SHOTS || null;
+const d = await hestaraDashboard();
+await need('a Hestara dashboard', d);
+const OUT = process.env.HESTARA_QA_SHOTS || null;
 if (OUT) fs.mkdirSync(OUT, { recursive: true });
 const keep = async (pg, name) => { if (OUT) await pg.screenshot({ path: path.join(OUT, name + '.png') }).catch(() => {}); };
 
 // A light tile for the entity, opened by its tap (as r270).
 const openPopup = async (pg, entity, vars) => {
   await pg.evaluate(async ([entity, vars]) => {
-    if (window.casoraPopup && window.casoraPopup.close) window.casoraPopup.close();
+    if (window.hestaraPopup && window.hestaraPopup.close) window.hestaraPopup.close();
     await new Promise((r) => setTimeout(r, 400));
     const ha = document.querySelector('home-assistant');
     const old = ha.shadowRoot.getElementById('qa-r437');
     if (old) old.remove();
     const h = await window.loadCardHelpers();
-    const el = h.createCardElement({ type: 'custom:button-card', template: 'casora_light', entity, variables: vars || {} });
+    const el = h.createCardElement({ type: 'custom:button-card', template: 'hestara_light', entity, variables: vars || {} });
     el.id = 'qa-r437'; el.hass = ha.hass; el.style.cssText = 'position:fixed;left:10px;top:500px;width:200px;height:140px;z-index:1;';
     ha.shadowRoot.appendChild(el);
     await new Promise((r) => setTimeout(r, 1200));
@@ -36,16 +36,16 @@ const openPopup = async (pg, entity, vars) => {
   await pg.waitForTimeout(3000);
 };
 const moonState = (pg) => pg.evaluate(() => {
-  const p = window.casoraPopup && window.casoraPopup.element;
+  const p = window.hestaraPopup && window.hestaraPopup.element;
   if (!p) return null;
   const ms = window.__pierce('.hui-moon', p.shadowRoot).filter((m) => m.getBoundingClientRect().width > 0);
   const fx = ms.find((m) => m.getAttribute('aria-label') === 'Effekte');
   const r = fx && fx.getBoundingClientRect();
   return { n: ms.length, labels: ms.map((m) => m.getAttribute('aria-label')), fx: !!fx, on: !!(fx && fx.classList.contains('on')),
-    menu: !!(fx && fx.hasAttribute('data-casora-moonmenu')), at: r ? { x: r.x + r.width / 2, y: r.y + r.height / 2 } : null };
+    menu: !!(fx && fx.hasAttribute('data-hestara-moonmenu')), at: r ? { x: r.x + r.width / 2, y: r.y + r.height / 2 } : null };
 });
 const menuState = (pg) => pg.evaluate(() => {
-  const host = document.querySelector('[data-casora-moonmenu-pane]');
+  const host = document.querySelector('[data-hestara-moonmenu-pane]');
   if (!host) return null;
   const pane = host.shadowRoot.querySelector('.pane'), r = pane.getBoundingClientRect();
   const rows = [...host.shadowRoot.querySelectorAll('.row')].map((x) => {
@@ -53,7 +53,7 @@ const menuState = (pg) => pg.evaluate(() => {
     return { t: x.textContent.trim(), on: x.classList.contains('on'), x: b.x + b.width / 2, y: b.y + b.height / 2, vis: b.y >= r.y - 1 && b.bottom <= r.bottom + 1 };
   });
   // The popup's head and surface (desktop 01.11.2026: a long list opened upwards over the title).
-  const pop = window.__pierce('casora-popup', document)[0];
+  const pop = window.__pierce('hestara-popup', document)[0];
   const hd = pop && pop.shadowRoot.querySelector('.header'), sf = pop && pop.shadowRoot.querySelector('.surface');
   const h = hd && !hd.hidden ? hd.getBoundingClientRect() : null, s = sf ? sf.getBoundingClientRect() : null;
   return { rows, inside: r.left >= 0 && r.top >= 0 && r.right <= innerWidth && r.bottom <= innerHeight, w: r.width,
@@ -88,7 +88,7 @@ const run = async (label, pg, tap, pickName) => {
   await keep(pg, label + '_menu');
   const row = menu.rows.find((r) => r.t === pickName);
   if (!row.vis) {
-    await pg.evaluate((t) => { const h = document.querySelector('[data-casora-moonmenu-pane]'); [...h.shadowRoot.querySelectorAll('.row')].find((x) => x.textContent.trim() === t).scrollIntoView({ block: 'center' }); }, pickName);
+    await pg.evaluate((t) => { const h = document.querySelector('[data-hestara-moonmenu-pane]'); [...h.shadowRoot.querySelectorAll('.row')].find((x) => x.textContent.trim() === t).scrollIntoView({ block: 'center' }); }, pickName);
     await pg.waitForTimeout(300);
   }
   const row2 = (await menuState(pg)).rows.find((r) => r.t === pickName);

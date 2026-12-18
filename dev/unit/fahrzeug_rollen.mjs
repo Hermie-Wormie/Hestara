@@ -1,13 +1,13 @@
 // Fahrzeug-Erkennung über Rollen ohne Browser.  node dev/unit/fahrzeug_rollen.mjs
 // Gemeldet 02.10.2026: Mit volkswagen_connect (englische IDs, keine translation_keys) fand
-// Casora kein Auto, Kachel „Keine Daten“ – die Suche hing an cupra_eu_data_act.
+// Hestara kein Auto, Kachel „Keine Daten“ – die Suche hing an cupra_eu_data_act.
 // Erwartet: cupra, volkswagen_connect und ein E-Auto im Tesla-Stil werden erkannt, das Auto ist
 // das Gerät mit den meisten Fahrzeug-Rollen (nicht ein Handy mit battery_level).
 import fs from 'node:fs';
 import assert from 'node:assert/strict';
 
-const src = fs.readFileSync(new URL('../../custom_components/casora/scripts/local/03-popups.js', import.meta.url), 'utf8');
-const a = src.indexOf('(function () {\n  if (window._casoraCar) return;');
+const src = fs.readFileSync(new URL('../../custom_components/hestara/scripts/local/03-popups.js', import.meta.url), 'utf8');
+const a = src.indexOf('(function () {\n  if (window._hestaraCar) return;');
 const b = src.indexOf('\n})();', a);
 assert.ok(a > 0 && b > a, 'Fahrzeug-Block nicht gefunden');
 const block = src.slice(a, b + 6);
@@ -16,7 +16,7 @@ function load(entities) {
   const window = {};
   const document = { querySelector: () => ({ hass: { entities } }) };
   new Function('window', 'document', block)(window, document);
-  return window._casoraCar;
+  return window._hestaraCar;
 }
 const reg = (list) => Object.fromEntries(list.map(([id, dev, tk, pl]) => [id, { entity_id: id, device_id: dev, translation_key: tk || null, platform: pl || null }]));
 const st = (pairs) => Object.fromEntries(pairs.map(([id, s, attrs]) => [id, { entity_id: id, state: s, attributes: attrs || {} }]));
@@ -142,7 +142,7 @@ const st = (pairs) => Object.fromEntries(pairs.map(([id, s, attrs]) => [id, { en
   const window = {};
   const document = { querySelector: () => ({ hass: { entities: reg(ids), states: S } }) };
   new Function('window', 'document', block)(window, document);
-  const M = window._casoraCar.map(null);
+  const M = window._hestaraCar.map(null);
   assert.equal(M.reichweite_kombiniert, 'sensor.' + P + '_range_total_range_last_sent', 'total range before the EV range');
   assert.equal(M.tankfullstand, 'sensor.' + P + '_range_tank_level_2', 'tank level in %');
   assert.equal(M.tankmenge, 'sensor.' + P + '_range_tank_level', 'litres are the amount');
@@ -152,7 +152,7 @@ const st = (pairs) => Object.fromEntries(pairs.map(([id, s, attrs]) => [id, { en
   assert.equal(M.tur_hinten_rechts, 'binary_sensor.' + P + '_door_state_rear_passenger');
   assert.equal(M.fenster_vorne_links, 'binary_sensor.' + P + '_window_open_front_driver');
   assert.equal(M.fenster_hinten_rechts, 'binary_sensor.' + P + '_window_open_rear_passenger');
-  const r = window._casoraCar.read(null, S);
+  const r = window._hestaraCar.read(null, S);
   assert.equal(r.range, 370); assert.equal(r.tank, 88); assert.equal(r.km, 59903);
   console.log('ok BMW CarData');
 }

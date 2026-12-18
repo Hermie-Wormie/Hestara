@@ -1,22 +1,22 @@
 // @zustand: arbeit
 // @parallel: ui
 // Gewünscht (07.10.2026, 1.1.0): Ist im Saugroboter-Popup das Feld „Karte“ leer (oder die eingetragene
-// Entität gelöscht), sucht Casora die Karte selbst am Roboter (Roborock: image.* je Stockwerk, sonst
+// Entität gelöscht), sucht Hestara die Karte selbst am Roboter (Roborock: image.* je Stockwerk, sonst
 // camera.*_map). Im Testhaus hat die Saugroboter-Kachel keine Karte eingetragen; am Gerät hängt ein
 // Kartenbild (Mock: durchsichtiger Rand, 4:3).
 // Erwartet am Handy (390, hell + dunkel), Tablet quer und Desktop: Popup zeigt die gefundene Karte, das
 // Bild ist geladen, das Seitenverhältnis bleibt, der Karteninhalt liegt ganz in der Fläche, die Fläche
 // ganz im Popup, das Popup ist nicht breiter als das Fenster.
-import { open, casoraDashboards, dashboard, check, need, finish } from './lib.mjs';
+import { open, hestaraDashboards, dashboard, check, need, finish } from './lib.mjs';
 
-const all = await casoraDashboards();
-const has = (d) => JSON.stringify(d.config).includes('casora_vacuum');
+const all = await hestaraDashboards();
+const has = (d) => JSON.stringify(d.config).includes('hestara_vacuum');
 const desk = all.find((d) => !d.mobile && has(d) && !/entity_map/.test(JSON.stringify(d.config)));
 const phone = all.find((d) => d.mobile && has(d) && !/entity_map/.test(JSON.stringify(d.config)));
 await need('Dashboards mit Saugroboter-Kachel ohne Karte', desk && phone, all.map((d) => d.url));
 
 const findVac = (pg) => pg.evaluate(() => {
-  const b = window.__pierce('button-card').find((x) => [].concat((x._config || {}).template || []).includes('casora_vacuum')
+  const b = window.__pierce('button-card').find((x) => [].concat((x._config || {}).template || []).includes('hestara_vacuum')
     && x.getBoundingClientRect().width > 20);
   if (!b) return null;
   b.scrollIntoView({ block: 'center' });
@@ -32,13 +32,13 @@ async function openVac(page, d, mobile) {
   const at = await openVacOnce(page, d, mobile);
   const mapShown = () => page.evaluate(() => window.__pierce('img[data-map]').some((i) => i.getBoundingClientRect().width > 0)).catch(() => false);
   if (at && !(await mapShown())) {
-    await page.evaluate(() => window.casoraPopup && window.casoraPopup.close && window.casoraPopup.close()).catch(() => {});
+    await page.evaluate(() => window.hestaraPopup && window.hestaraPopup.close && window.hestaraPopup.close()).catch(() => {});
     return openVacOnce(page, d, mobile);
   }
   return at;
 }
 async function openVacOnce(page, d, mobile) {
-  const view = (d.config.views || []).findIndex((v) => JSON.stringify(v).includes('casora_vacuum'));
+  const view = (d.config.views || []).findIndex((v) => JSON.stringify(v).includes('hestara_vacuum'));
   const path = (d.config.views[view] || {}).path || view;
   await dashboard(page, d.url + '/' + path, 3);
   let at = await findVac(page);
@@ -46,7 +46,7 @@ async function openVacOnce(page, d, mobile) {
     const keys = await page.evaluate(() => { const n = window.__pierce('*').find((e) => e._rooms && typeof e._set === 'function' && e._bar);
       return n ? n._rooms.map((r) => r.key).filter((k) => /^room_/.test(k)) : []; }).catch(() => []);
     for (const k of keys) {
-      await page.evaluate((x) => window._casoraFilter && window._casoraFilter.set(x), k);
+      await page.evaluate((x) => window._hestaraFilter && window._hestaraFilter.set(x), k);
       for (const t0 = Date.now(); !at && Date.now() - t0 < 6000;) { await page.waitForTimeout(500); at = await findVac(page); }
       if (at) break;
     }
@@ -54,7 +54,7 @@ async function openVacOnce(page, d, mobile) {
   if (!at) return null;
   // Unter Last kann der Tipp ins Leere gehen (Kachel rutscht noch, Seite noch nicht bedienbar): bis
   // zu 4 Mal tippen, jeweils mit neu gemessener Lage, und erst nochmal, wenn kein Popup aufging.
-  const offen = () => page.evaluate(() => !!(window.casoraPopup && window.casoraPopup.surface)).catch(() => false);
+  const offen = () => page.evaluate(() => !!(window.hestaraPopup && window.hestaraPopup.surface)).catch(() => false);
   for (let t = 0; t < 4 && !(await offen()); t++) {
     at = (await findVac(page)) || at;
     if (mobile) await page.touchscreen.tap(at.x, at.y); else await page.mouse.click(at.x, at.y);
@@ -73,12 +73,12 @@ const VIEWS = [
   ['Desktop', { width: 1600, height: 1000, scale: 1 }, desk, false],
 ];
 for (const [tag, o, d, mobile] of VIEWS) {
-  const { page } = await open({ ...o, theme: 'Casora' });
+  const { page } = await open({ ...o, theme: 'Hestara' });
   const at = await openVac(page, d, mobile);
   await need(tag + ': Saugroboter-Kachel gefunden', at);
   const m = await page.evaluate((vac) => {
     const h = document.querySelector('home-assistant').hass;
-    const want = window.casoraDevice && window.casoraDevice.vacuumMap(h, vac);
+    const want = window.hestaraDevice && window.hestaraDevice.vacuumMap(h, vac);
     const i = window.__pierce('img[data-map]').find((x) => x.getBoundingClientRect().width > 0);
     if (!i) return { want, img: null };
     const box = i.parentNode.getBoundingClientRect(), r = i.getBoundingClientRect();
@@ -90,7 +90,7 @@ for (const [tag, o, d, mobile] of VIEWS) {
       if (x < x0) x0 = x; if (x > x1) x1 = x; if (y < y0) y0 = y; if (y > y1) y1 = y; }
     const sx = r.width / n, sy = r.height / nh;
     const c = { l: r.left + x0 * sx, t: r.top + y0 * sy, r: r.left + (x1 + 1) * sx, b: r.top + (y1 + 1) * sy };
-    const s = window.casoraPopup && window.casoraPopup.surface;
+    const s = window.hestaraPopup && window.hestaraPopup.surface;
     const S = s ? s.getBoundingClientRect() : { left: 0, right: innerWidth };
     return { want, img: i.getAttribute('data-map'), ratioImg: r.width / r.height, ratioNat: n / nh,
       box: { l: box.left, t: box.top, r: box.right, b: box.bottom }, c, surf: { l: S.left, r: S.right }, vw: innerWidth,

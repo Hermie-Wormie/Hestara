@@ -1,4 +1,4 @@
-"""Casora's state_changed listeners on HA's real event bus (no running HA, no config).
+"""Hestara's state_changed listeners on HA's real event bus (no running HA, no config).
 
   uv run --python 3.14 --with homeassistant python dev/unit/state_listeners_test.py
 
@@ -24,7 +24,7 @@ sys.path.insert(0, ROOT)
 from homeassistant.const import EVENT_STATE_CHANGED  # noqa: E402
 from homeassistant.core import HomeAssistant  # noqa: E402
 
-from custom_components.casora import helfer  # noqa: E402
+from custom_components.hestara import helfer  # noqa: E402
 
 FAILS: list[str] = []
 
@@ -164,7 +164,7 @@ class MemStore:
 
 
 async def t_media_pause() -> None:
-    from custom_components.casora.media_pause import PauseTracker
+    from custom_components.hestara.media_pause import PauseTracker
 
     hass = await new_hass()
     seen = spy_listen(hass)
@@ -200,7 +200,7 @@ async def t_media_pause() -> None:
 async def t_timers() -> None:
     from homeassistant.util import dt as dt_util
 
-    from custom_components.casora.zeitschalter import TimerTracker
+    from custom_components.hestara.zeitschalter import TimerTracker
 
     hass = await new_hass()
     seen = spy_listen(hass)

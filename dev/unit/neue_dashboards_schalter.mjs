@@ -1,4 +1,4 @@
-// @deckt: custom_components/casora/panel/casora-panel-personal.js#swRow,basis,umzug
+// @deckt: custom_components/hestara/panel/hestara-panel-personal.js#swRow,basis,umzug
 // Settings › Updates & setup › New dashboards (Prüfrunde u04-09): „Status LEDs“ and „Favorites on Home“ had a
 // checkbox with a word behind it on the left („Leave out“, „Fill automatically“), every other settings page has the
 // switch on the right, and „Leave out“ on meant the LEDs were off. Now standard switch rows, the LED row positive.
@@ -6,7 +6,7 @@
 import assert from 'node:assert/strict';
 import fs from 'node:fs';
 
-const src = fs.readFileSync(new URL('../../custom_components/casora/panel/casora-panel-personal.js', import.meta.url), 'utf8');
+const src = fs.readFileSync(new URL('../../custom_components/hestara/panel/hestara-panel-personal.js', import.meta.url), 'utf8');
 assert.doesNotMatch(src, /\btog\(/, 'no checkbox-with-a-word rows left');
 assert.match(src, /const swRow = \(list, title, on, onChange, sub\) => \{\s*const r = self\._flowRow\(list, \{ title, sub \}\);\s*if \(typeof self\._boolSwitch === "function"\) r\.row\.appendChild\(self\._boolSwitch\(/,
   'the standard row: title left, the Studio\'s switch on the right');
@@ -26,7 +26,7 @@ assert.match(src, /swRow\(g, "Favorites on Home", B\.favorites !== false/);
 // Review fix2: the Studio switch reports its default as undefined (onChange(state === def ? undefined : state)) and
 // swRow builds it with default false. „Favorites on Home“ off then stored B.favorites = undefined, JSON dropped it and
 // the setting stayed on. Click the real rows through swRow: every row must get a plain true/false.
-const panel = fs.readFileSync(new URL('../../custom_components/casora/panel/casora-panel.js', import.meta.url), 'utf8');
+const panel = fs.readFileSync(new URL('../../custom_components/hestara/panel/hestara-panel.js', import.meta.url), 'utf8');
 assert.match(panel, /onChange\(state === def \? undefined : state\)/, 'the fake below mirrors the real _boolSwitch');
 const self = {
   _flowRow: () => ({ row: { kids: [], appendChild(c) { this.kids.push(c); } } }),

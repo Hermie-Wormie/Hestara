@@ -7,10 +7,10 @@
 // ein Gerät aus einem anderen Raum fragt „Wohin?“ und landet dort mit der passenden Kachelart;
 // „…“ heißt „Hilfe & Extras“ ohne Zeitreise (die steht im Titelmenü). Am Handy: Rückgängig und
 // Zeitreise oben sichtbar. Es wird nichts gespeichert.
-import { open, studio, casoraDashboard, check, need, finish } from './lib.mjs';
+import { open, studio, hestaraDashboard, check, need, finish } from './lib.mjs';
 
-const dash = await casoraDashboard();
-await need('Casora-Dashboard', dash);
+const dash = await hestaraDashboard();
+await need('Hestara-Dashboard', dash);
 const { page, browser } = await open({ width: 1440, height: 900, dark: false, studio: 'b' });
 await studio(page, dash.url);
 const H = (fn, a) => page.evaluate(fn, a);
@@ -64,7 +64,7 @@ await page.waitForTimeout(1200);
 const added = await H((t) => { const p = window.__panel(); const r = p._state.compact.rooms[t.room]; const last = (r.tiles || [])[r.tiles.length - 1] || {};
   return { room: p._room, n: r.tiles.length, entity: last.entity, tpl: last.template, dirty: p._isDirty(), sel: p._sel && p._sel.group }; }, target);
 await check('Kachel im Raum des Geräts, Licht-Vorlage, Editor offen', added.room === target.room && added.n === target.n + 1
-  && added.entity === target.entity && /casora_light/.test(JSON.stringify(added.tpl)) && added.dirty && added.sel === 'tiles', added);
+  && added.entity === target.entity && /hestara_light/.test(JSON.stringify(added.tpl)) && added.dirty && added.sel === 'tiles', added);
 await H(() => window.__panel()._undo());
 await page.waitForTimeout(400);
 

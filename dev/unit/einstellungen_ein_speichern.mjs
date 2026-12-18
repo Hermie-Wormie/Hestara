@@ -1,4 +1,4 @@
-// @deckt: custom_components/casora/panel/casora-panel-b-plus.js#_bChanged,custom_components/casora/panel/casora-panel-settings.js#_csOwnsChanges,_markDirty
+// @deckt: custom_components/hestara/panel/hestara-panel-b-plus.js#_bChanged,custom_components/hestara/panel/hestara-panel-settings.js#_csOwnsChanges,_markDirty
 // One way to save on a settings page (Prüfrunde u03-05, u04-08): a dashboard field there (Show date, Rooms by category)
 // raised the Studio's toast „Change applied · Save now“ on top of the page's own bar „Unsaved changes · Save
 // settings“. On a settings page the bar holds the change alone; elsewhere the toast stays.
@@ -8,10 +8,10 @@ import assert from 'node:assert/strict';
 import { loadPanel } from './lib/testhaus.mjs';
 
 const ROOT = new URL('../../', import.meta.url).pathname;
-const read = (f) => fs.readFileSync(ROOT + 'custom_components/casora/panel/' + f, 'utf8');
+const read = (f) => fs.readFileSync(ROOT + 'custom_components/hestara/panel/' + f, 'utf8');
 const { P } = await loadPanel();
-const fix = (s) => s.replace(/import\.meta\.url/g, '"http://x/casora-panel.js?v=0"').replace(/\bimport\((["'])/g, 'Promise.reject($1');
-for (const m of ['b-plus', 'settings']) new Function(fix(read('casora-panel-' + m + '.js')))();
+const fix = (s) => s.replace(/import\.meta\.url/g, '"http://x/hestara-panel.js?v=0"').replace(/\bimport\((["'])/g, 'Promise.reject($1');
+for (const m of ['b-plus', 'settings']) new Function(fix(read('hestara-panel-' + m + '.js')))();
 await new Promise((r) => setImmediate(r));
 assert.equal(typeof P._bChanged, 'function', 'b-plus loaded');
 assert.equal(typeof P._csOwnsChanges, 'function', 'settings loaded');

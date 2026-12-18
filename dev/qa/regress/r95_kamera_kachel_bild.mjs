@@ -2,9 +2,9 @@
 // @parallel: allein
 // Gemeldet 09.10.2026 (1.2.1): Kamera-Kacheln zeigen das Kamerabild nur sporadisch, obwohl die Kameras
 // liefern. Ursache: das Standbild lädt per fetch und setzt danach host._hcPic; das Neuzeichnen per
-// requestUpdate() ohne Eigenschaft ignoriert button-card 7 (shouldUpdate). Im Theme Casora (Weich) blieb
+// requestUpdate() ohne Eigenschaft ignoriert button-card 7 (shouldUpdate). Im Theme Hestara (Weich) blieb
 // die Kachel so leer mit Kamerasymbol, bis sich die Kamera-Entität zufällig wieder änderte.
-// Erwartet (Desktop und Handy, Theme Casora): Bild erscheint auch bei langsamer Kamera, bleibt nach
+// Erwartet (Desktop und Handy, Theme Hestara): Bild erscheint auch bei langsamer Kamera, bleibt nach
 // Token-Wechsel sichtbar, ein Fehler blendet ein liegendes Bild nicht aus, nach Fehlern ohne Bild kommt
 // es wieder, und es wird ohne Token-Wechsel aufgefrischt.
 // 1.2.1 „Standbild von“: Das Bild kommt bevorzugt von einer Schnappschuss-Entität derselben Kamera (Reolink
@@ -16,7 +16,7 @@
 // Legt eine neutrale REST-Kamera und das Dashboard qa-kamera-bild an und räumt ab. Die Standbilder kommen
 // aus page.route (Verlaufsbild, je Abruf anders), der Server kennt nur den jeweils gültigen Token.
 import zlib from 'node:zlib';
-import { open, usePage, casoraDashboard, dashboard, check, need, finish, atFinish } from './lib.mjs';
+import { open, usePage, hestaraDashboard, dashboard, check, need, finish, atFinish } from './lib.mjs';
 
 const URL_PATH = 'qa-kamera-bild';
 const CAM = 'camera.qa_bild_kamera', CAM2 = 'camera.qa_bild_kamera_zwei';
@@ -49,9 +49,9 @@ function png(seed, w = 64, h = 36) {
     chunk('IDAT', zlib.deflateSync(raw)), chunk('IEND', Buffer.alloc(0))]);
 }
 
-const src = await casoraDashboard();
-await need('Casora-Dashboard als Vorlage', src);
-const roomView = src.config.views.find((v, i) => i > 0 && ((v.cards || [])[0] || {}).template === 'casora_room');
+const src = await hestaraDashboard();
+await need('Hestara-Dashboard als Vorlage', src);
+const roomView = src.config.views.find((v, i) => i > 0 && ((v.cards || [])[0] || {}).template === 'hestara_room');
 await need('Raumansicht', roomView);
 
 // „Server“: je Kamera gültiger Token, verzögerte und fehlschlagende Antworten.
@@ -69,7 +69,7 @@ const route = async (r) => {
   return r.fulfill({ status: 200, contentType: 'image/png', body: png(s.n * 37) });
 };
 
-const first = await open({ width: 1440, height: 900, dark: false, theme: 'Casora' });
+const first = await open({ width: 1440, height: 900, dark: false, theme: 'Hestara' });
 usePage(first.page);
 const H0 = (fn, arg) => first.page.evaluate(fn, arg);
 await dashboard(first.page, src.url + '/' + (src.config.views[0].path || '0'));
@@ -99,12 +99,12 @@ for (const id of EXTRA) await setState(id, 't1');
 const cfg = JSON.parse(JSON.stringify(src.config));
 const view = JSON.parse(JSON.stringify(roomView));
 view.cards[2].cards = [
-  { type: 'custom:button-card', template: 'casora_camera', entity: CAM, name: 'QA Kamera' },
-  { type: 'custom:button-card', template: 'casora_camera', entity: CAM2, name: 'QA Kamera Zwei' },
-  { type: 'custom:button-card', template: 'casora_camera', entity: R3, name: 'QA Reolink', variables: { refresh_s: '5' } },
-  { type: 'custom:button-card', template: 'casora_camera', entity: G4, name: 'QA Generisch' },
-  { type: 'custom:button-card', template: 'casora_camera', entity: G5, name: 'QA Generisch Feld', variables: { still_entity: G5I } },
-  { type: 'custom:button-card', template: 'casora_doorbell', entity: R6, name: 'QA Klingel Feld', variables: { still_entity: R6S } },
+  { type: 'custom:button-card', template: 'hestara_camera', entity: CAM, name: 'QA Kamera' },
+  { type: 'custom:button-card', template: 'hestara_camera', entity: CAM2, name: 'QA Kamera Zwei' },
+  { type: 'custom:button-card', template: 'hestara_camera', entity: R3, name: 'QA Reolink', variables: { refresh_s: '5' } },
+  { type: 'custom:button-card', template: 'hestara_camera', entity: G4, name: 'QA Generisch' },
+  { type: 'custom:button-card', template: 'hestara_camera', entity: G5, name: 'QA Generisch Feld', variables: { still_entity: G5I } },
+  { type: 'custom:button-card', template: 'hestara_doorbell', entity: R6, name: 'QA Klingel Feld', variables: { still_entity: R6S } },
 ];
 view.path = 'raum';
 cfg.views = [view];
@@ -122,12 +122,12 @@ const look = (pg, id) => pg.evaluate((i) => {
     && x.shadowRoot.querySelector('ha-card') && x.getBoundingClientRect().width > 0);
   if (!b) return null;
   const c = b.shadowRoot.querySelector('ha-card');
-  const blob = (b.style.getPropertyValue('--casora-cam-img').match(/blob:[^")]+/) || [''])[0];
+  const blob = (b.style.getPropertyValue('--hestara-cam-img').match(/blob:[^")]+/) || [''])[0];
   const img = b.shadowRoot.querySelector('img');
   const st = b.shadowRoot.querySelector('#state');
-  const probe = document.createElement('span'); probe.style.color = 'var(--casora-color-orange, #FF9230)';
+  const probe = document.createElement('span'); probe.style.color = 'var(--hestara-color-orange, #FF9230)';
   b.shadowRoot.appendChild(probe); const warnColor = getComputedStyle(probe).color; probe.remove();
-  return { warn: !!st && getComputedStyle(st).color === warnColor, shown: /var\(--casora-cam-img|blob:/.test(getComputedStyle(c).backgroundImage) && !!blob, blob,
+  return { warn: !!st && getComputedStyle(st).color === warnColor, shown: /var\(--hestara-cam-img|blob:/.test(getComputedStyle(c).backgroundImage) && !!blob, blob,
     pic: b._hcPic, text: c.innerText.replace(/\s+/g, ' ').trim(), icon: !!(img && /camera\.svg/.test(img.src || '')) };
 }, id);
 const until = async (pg, fn, max) => {
@@ -138,7 +138,7 @@ const seen = async (pg, id, max = 4000) => until(pg, async () => { const l = awa
 
 for (const mobile of [false, true]) {
   const tag = mobile ? 'Handy' : 'Desktop';
-  const o = mobile ? await open({ width: 390, height: 844, mobile: true, dark: false, theme: 'Casora' }) : first;
+  const o = mobile ? await open({ width: 390, height: 844, mobile: true, dark: false, theme: 'Hestara' }) : first;
   const page = o.page;
   usePage(page);
   await page.route('**/api/camera_proxy/**', route);
@@ -198,7 +198,7 @@ for (const mobile of [false, true]) {
   await check(`${tag}: Generic-Kamera ohne Schnappschuss nimmt sich selbst (image.* am Gerät nicht geraten)`,
     g4.ok && d(G4) > 0 && S[G4I].n === 0, { ...g4, kamera: d(G4), bild: S[G4I].n });
   const g5 = await seen(page, G5, 6000);
-  // Zähler ab dem Token-Wechsel (d): beim kalten Laden kann die allererste Zeichnung noch ohne casora-core.js
+  // Zähler ab dem Token-Wechsel (d): beim kalten Laden kann die allererste Zeichnung noch ohne hestara-core.js
   // laufen und einmal die Kamera selbst holen (schon vor 1.2.1 so, wackelte unter Last).
   await check(`${tag}: Studio-Feld image.* liefert das Bild`, g5.ok && d(G5I) > 0 && d(G5) === 0,
     { ...g5, kamera: d(G5), bild: d(G5I) });

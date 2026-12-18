@@ -1,5 +1,5 @@
 // Issues #88 and #89: the Studio preview showed the tile's own entity („48 %“, „24 km“) while the dashboard
-// tile said „Service fällig“ (e-bike) or „Keine Daten“ (car). Cause: the Studio has no _casoraBike/_casoraCar and
+// tile said „Service fällig“ (e-bike) or „Keine Daten“ (car). Cause: the Studio has no _hestaraBike/_hestaraCar and
 // falls back to the tile entity's state; the dashboard modules ignored that entity for the text.
 // #88: an eBike Bridge (ESP32, ESPHome device of its own) next to the Bosch cloud bike: tile shows the live
 //      battery, the popup a „Live“ group; the bridge is found by its fixed entity names (also the dual bridge).
@@ -11,7 +11,7 @@ import assert from 'node:assert/strict';
 globalThis.window = globalThis;
 let HASS = null;
 globalThis.document = { querySelector: () => ({ hass: HASS }) };
-const src = (p) => fs.readFileSync(new URL('../../custom_components/casora/scripts/local/' + p, import.meta.url), 'utf8');
+const src = (p) => fs.readFileSync(new URL('../../custom_components/hestara/scripts/local/' + p, import.meta.url), 'utf8');
 new Function(src('00-finder.js'))();
 const pop = src('03-popups.js');
 const block = (guard) => {
@@ -20,19 +20,19 @@ const block = (guard) => {
   assert.ok(a > 0 && b > a, guard + ' block found');
   return pop.slice(a, b + 6);
 };
-new Function(block('_casoraBike'))();
-new Function(block('_casoraCar'))();
-const B = window._casoraBike, C = window._casoraCar;
+new Function(block('_hestaraBike'))();
+new Function(block('_hestaraCar'))();
+const B = window._hestaraBike, C = window._hestaraCar;
 
-window._casoraUI = {
+window._hestaraUI = {
   tokens: { font: 'x', ink: '#fff', ink2: '#ccc', ink3: '#999' },
   group: (rows, label) => label + ':' + rows.map((r) => r.label + '=' + r.value + (r.sub ? ' (' + r.sub + ')' : '')).join(' | '),
   hero: (o) => (o.label || '') + ' ' + o.value + (o.unit ? ' ' + o.unit : '') + (o.sub ? ' / ' + o.sub : ''),
   note: (t) => '<n>' + t + '</n>',
 };
-window.casoraSvc = (s, d) => ({ domain: 'casora', service: s, data: d });
+window.hestaraSvc = (s, d) => ({ domain: 'hestara', service: s, data: d });
 
-const fresh = () => { HASS = { states: {}, entities: {}, devices: {} }; window.CASORA_SETTINGS = {}; return HASS; };
+const fresh = () => { HASS = { states: {}, entities: {}, devices: {} }; window.HESTARA_SETTINGS = {}; return HASS; };
 const add = (h, id, state, { key = null, dev = null, attrs = {}, platform = 'ha_bosch_ebike' } = {}) => {
   h.entities[id] = { entity_id: id, platform, translation_key: key, device_id: dev, hidden: false };
   h.states[id] = { entity_id: id, state, attributes: attrs };
@@ -88,13 +88,13 @@ const bridge = (h, pre = 'ebike_bridge_1a2b3c', n = '', dev = 'bridge') => {
   // Tile on a cloud entity: the only bridge of the house joins as well.
   assert.equal(B.tile(h.states, h.states['sensor.testantrieb_cx_kilometerstand']), 'Akku 48 %');
   // Popup: anchor stays on the bridge, its entities are watched, „Live“ is a part.
-  window._casoraHH = { on: () => true, layout: (o) => o, moreCard: () => ({}), pbar: () => '' };
+  window._hestaraHH = { on: () => true, layout: (o) => o, moreCard: () => ({}), pbar: () => '' };
   const p = B.popup(ent, {}, h.states);
   assert.equal(p.entity, soc);
   assert.ok(p.watch.includes(soc) && p.watch.includes('sensor.testantrieb_cx_kilometerstand'));
   assert.deepEqual(p.left, ['live', 'range']);
   assert.ok(p.fields.live && p.fields.live.includes("sec(\"live\""));
-  delete window._casoraHH;
+  delete window._hestaraHH;
   // Charging: „Lädt · 48 %“, times to 80/100 %.
   h.states['binary_sensor.ebike_bridge_1a2b3c_ebike_charger_connected'].state = 'on';
   h.states['sensor.ebike_bridge_1a2b3c_ebike_charge_time_to_80_estimate'].state = '25';
@@ -164,10 +164,10 @@ const bridge = (h, pre = 'ebike_bridge_1a2b3c', n = '', dev = 'bridge') => {
   add(h, id, '24', { dev: 'car', platform: 'cardata', attrs: { unit_of_measurement: 'km', friendly_name: 'Testwagen Range EV Estimate during charging' } });
   add(h, 'sensor.testwagen_vehicle_vehicle_travelleddistance', '12000', { dev: 'car', platform: 'cardata', attrs: { unit_of_measurement: 'km' } });
   assert.equal(C.tile(id, h.states), '24 km', 'the tile entity, as in the Studio');
-  // With HA's formatter (casora-core) its text is used.
-  window._casoraStateText = (hass, e) => 'fmt:' + e.state;
+  // With HA's formatter (hestara-core) its text is used.
+  window._hestaraStateText = (hass, e) => 'fmt:' + e.state;
   assert.equal(C.tile(id, h.states), 'fmt:24');
-  delete window._casoraStateText;
+  delete window._hestaraStateText;
   h.states[id].state = 'unavailable';
   assert.equal(C.tile(id, h.states), 'Keine Daten');
   // An old prefix (variables.car, even a number) is no entity: no crash.

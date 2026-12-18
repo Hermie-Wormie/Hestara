@@ -7,9 +7,9 @@
 import fs from 'node:fs';
 import assert from 'node:assert/strict';
 
-const src = fs.readFileSync(new URL('../../custom_components/casora/panel/casora-panel.js', import.meta.url), 'utf8');
+const src = fs.readFileSync(new URL('../../custom_components/hestara/panel/hestara-panel.js', import.meta.url), 'utf8');
 const m = src.match(/\/\/ <preview-patch>[\s\S]*?\/\/ <\/preview-patch>/);
-assert.ok(m, 'preview-patch block in casora-panel.js');
+assert.ok(m, 'preview-patch block in hestara-panel.js');
 const { previewDiff, previewPatch } = new Function(m[0] + '\nreturn { previewDiff, previewPatch };')();
 
 // Minimal DOM: elements with attributes, class list and children; text nodes.

@@ -1,14 +1,14 @@
 // @zustand: arbeit
 // @parallel: ui
-// @deckt: custom_components/casora/scripts/local/01-basis.js
+// @deckt: custom_components/hestara/scripts/local/01-basis.js
 // Review 2 (01.11.2026), group „counts & logic“: Home's light badge said „3 An“ (lamps), the light tile „2 An“ (rooms), the
 // popup „2 von 10 Räumen an“; the Klima badge's „Jalousien“ counted every cover (7), the blinds tile and popup 6.
-// Now badge, tile and popup count from one source (window.casoraLightTally / casoraClimateBlinds): rooms with the word,
+// Now badge, tile and popup count from one source (window.hestaraLightTally / hestaraClimateBlinds): rooms with the word,
 // the blinds of the tile. Owner (01.11.2026): light counts lamps everywhere, never rooms – a room page's light badge
-// and tile said „2 Räume an“ (the room's group held sub-groups). Desktop, Home and a room of qa-arbeit (or CASORA_QA_DASH).
+// and tile said „2 Räume an“ (the room's group held sub-groups). Desktop, Home and a room of qa-arbeit (or HESTARA_QA_DASH).
 import { open, ready, check, need, finish, dashboard, fakeStates, studio, usePage } from './lib.mjs';
 
-const DASH = process.env.CASORA_QA_DASH || 'qa-arbeit';
+const DASH = process.env.HESTARA_QA_DASH || 'qa-arbeit';
 const { page } = await open({ width: 1440, height: 900, dark: false });
 await ready(page, '/' + DASH + '/home', () => window.__pierce && window.__pierce('button-card').length > 3);
 await page.waitForTimeout(4000);
@@ -17,15 +17,15 @@ const read = () => page.evaluate(() => {
   const cards = window.__pierce('button-card').filter((x) => x.getBoundingClientRect().width > 0);
   const tpl = (x) => [].concat((x._config || {}).template || []);
   const txt = (n) => (n ? n.textContent.replace(/\s+/g, ' ').trim() : '');
-  const badge = cards.find((x) => tpl(x).includes('casora_badge_light_group'));
-  const tile = cards.find((x) => tpl(x).includes('casora_light') && /^light\./.test((x._config || {}).entity || ''));
+  const badge = cards.find((x) => tpl(x).includes('hestara_badge_light_group'));
+  const tile = cards.find((x) => tpl(x).includes('hestara_light') && /^light\./.test((x._config || {}).entity || ''));
   const h = document.querySelector('home-assistant').hass;
-  const tally = (el) => el && window.casoraLightTally(el._stateObj || null, h.states, h, el._evaledVariables
+  const tally = (el) => el && window.hestaraLightTally(el._stateObj || null, h.states, h, el._evaledVariables
     ? Object.fromEntries(Object.entries(el._evaledVariables).map(([k, v]) => [k, v && typeof v === 'object' && 'value' in v ? v.value : v])) : el._config.variables || {});
-  const blinds = window.casoraClimateBlinds ? window.casoraClimateBlinds(h, h.user, true, true) : null;
-  const bt = window.casoraBlindsTile ? window.casoraBlindsTile() : null;
-  const tileBlinds = bt && window._casoraSecCovers ? window._casoraSecCovers.singles(h.states, (bt.variables || {}).covers && bt.variables.covers.length > 1 ? bt.variables.covers : [bt.entity]) : null;
-  const tr = window.casoraTr || ((x) => x);
+  const blinds = window.hestaraClimateBlinds ? window.hestaraClimateBlinds(h, h.user, true, true) : null;
+  const bt = window.hestaraBlindsTile ? window.hestaraBlindsTile() : null;
+  const tileBlinds = bt && window._hestaraSecCovers ? window._hestaraSecCovers.singles(h.states, (bt.variables || {}).covers && bt.variables.covers.length > 1 ? bt.variables.covers : [bt.entity]) : null;
+  const tr = window.hestaraTr || ((x) => x);
   const said = ['Alle an', 'Alle aus', 'An', 'Aus', 'Offline'].map(tr);
   return {
     said,
@@ -47,7 +47,7 @@ if (r.tileBlinds) await check('Klima „Jalousien“: the blinds tile\'s blinds'
 
 // A room page: its header's light badge and its light tile count the room's lamps.
 const views = await page.evaluate(async (d) => (await document.querySelector('home-assistant').hass.callWS({ type: 'lovelace/config', url_path: d })).views
-  .map((v, i) => ({ path: v.path || String(i), light: /casora_light\b/.test(JSON.stringify(v)) })), DASH);
+  .map((v, i) => ({ path: v.path || String(i), light: /hestara_light\b/.test(JSON.stringify(v)) })), DASH);
 let roomDone = false;
 for (const v of views.slice(1).filter((x) => x.light)) {
   await ready(page, '/' + DASH + '/' + v.path, () => window.__pierce && window.__pierce('button-card').length > 3);
@@ -72,28 +72,28 @@ const surfaces = (pg) => pg.evaluate(() => {
   const tpl = (x) => [].concat((x._config || {}).template || []);
   const txt = (n) => (n ? n.textContent.replace(/\s+/g, ' ').trim() : '');
   const vars = (el) => (el._evaledVariables ? Object.fromEntries(Object.entries(el._evaledVariables).map(([k, v]) => [k, v && typeof v === 'object' && 'value' in v ? v.value : v])) : el._config.variables || {});
-  const badge = cards.find((x) => tpl(x).includes('casora_badge_light_group'));
-  const tile = cards.find((x) => tpl(x).includes('casora_light') && /^light\./.test((x._config || {}).entity || ''));
-  const tally = (el) => el && window.casoraLightTally(el._stateObj || null, h.states, h, vars(el));
-  const ids = badge ? window._casoraLightTallyIds(badge._stateObj || null, h.states, h, vars(badge)) : [];
-  const want = (t) => t && window.casoraTr(window.casoraLightTallyText(t));
+  const badge = cards.find((x) => tpl(x).includes('hestara_badge_light_group'));
+  const tile = cards.find((x) => tpl(x).includes('hestara_light') && /^light\./.test((x._config || {}).entity || ''));
+  const tally = (el) => el && window.hestaraLightTally(el._stateObj || null, h.states, h, vars(el));
+  const ids = badge ? window._hestaraLightTallyIds(badge._stateObj || null, h.states, h, vars(badge)) : [];
+  const want = (t) => t && window.hestaraTr(window.hestaraLightTallyText(t));
   const bt = tally(badge), tt = tally(tile);
   const pos = (el) => { el.scrollIntoView({ block: 'center' }); const r = el.getBoundingClientRect(); return { x: r.x + r.width / 2, y: r.y + r.height / 2 }; };
   return { ids, tileId: tile && (tile._config || {}).entity, bt, tt, badge: badge ? txt(badge.shadowRoot.querySelector('.badge-sub')) : null, tile: tile ? txt(tile.shadowRoot.querySelector('#state .sf-f')) || txt(tile.shadowRoot.querySelector('#state')) : null,
     badgeWant: want(bt), tileWant: want(tt), at: badge ? pos(badge) : null };
 });
 const popupText = async (pg, at) => {
-  await pg.evaluate(() => window.casoraPopup && window.casoraPopup.close && window.casoraPopup.close());
+  await pg.evaluate(() => window.hestaraPopup && window.hestaraPopup.close && window.hestaraPopup.close());
   await pg.waitForTimeout(600);
   await pg.mouse.move(at.x, at.y); await pg.mouse.down(); await pg.waitForTimeout(900); await pg.mouse.up();
   await pg.waitForTimeout(2500);
   return pg.evaluate(() => {
     const T = (s) => window.__pierce(s).map((x) => x.textContent.replace(/\s+/g, ' ').trim());
     const rows = window.__pierce('.lps-row small').map((x) => x.textContent.replace(/\s+/g, ' ').trim());
-    const c = window._casoraLightSoft && window._casoraLightSoft.cur;
+    const c = window._hestaraLightSoft && window._hestaraLightSoft.cur;
     // A room page's badge opens the house's popup with its room picked (scopeOf in 03-popups.js): that page lists the
     // room's lamps, not the rooms. Only a popup with rooms and none picked is the house's list.
-    const f = c && window._casoraLF ? window._casoraLF[c.gid] : undefined;
+    const f = c && window._hestaraLF ? window._hestaraLF[c.gid] : undefined;
     const sel = f !== undefined ? f : c && c.init;
     const house = !!(c && c.rooms && !(sel >= 0 && c.rooms[sel]));
     return { head: T('.lps-lbl')[0] || null, old: T('.lp-st')[0] || null, rows, rooms: house ? c.rooms.map((r) => r.lights) : null };
@@ -143,10 +143,10 @@ for (const offline of [false, true]) {
       else if (p.rooms) {
         // House popup: the heading counts the lamps of all rooms, each row its room's lamps.
         const ids = [...new Set(p.rooms.flat())];
-        const ht = await pg.evaluate((l) => window.casoraLightTally(null, document.querySelector('home-assistant').hass.states, null, { lights: l }), ids);
+        const ht = await pg.evaluate((l) => window.hestaraLightTally(null, document.querySelector('home-assistant').hass.states, null, { lights: l }), ids);
         await check(tag + 'house popup heading names on and offline', headOk(p.head, ht), { head: p.head, ht });
         for (let i = 0; i < p.rooms.length; i++) {
-          const rt = await pg.evaluate((l) => window.casoraLightTally(null, document.querySelector('home-assistant').hass.states, null, { lights: l }), p.rooms[i]);
+          const rt = await pg.evaluate((l) => window.hestaraLightTally(null, document.querySelector('home-assistant').hass.states, null, { lights: l }), p.rooms[i]);
           await check(tag + 'house popup row ' + (i + 1) + ' names on and offline', rowOk(p.rows[i], rt), { row: p.rows[i], rt });
         }
       } else await check(tag + 'room popup heading says what the badge says (on, offline)', p.head != null && headOk(p.head, s.bt), { head: p.head, bt: s.bt });

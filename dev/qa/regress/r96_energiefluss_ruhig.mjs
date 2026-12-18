@@ -6,18 +6,18 @@
 // Erwartet: Popup 10 s offen, Leistungen ändern sich jede Sekunde – die Knoten des Flusses (Kreise,
 // Symbole, Linien) bleiben dieselben Elemente, keine Fluss-Animation startet neu, die Werte stimmen.
 // Die Sensoren werden nur im Browser untergeschoben (erfundene IDs), gespeichert wird nichts.
-// Ab 1.2.1 zeigt das Weich-Design (Theme Casora) den Fluss als ruhige Balken (Entwurf B, ohne Animation):
+// Ab 1.2.1 zeigt das Weich-Design (Theme Hestara) den Fluss als ruhige Balken (Entwurf B, ohne Animation):
 // dort bleiben Karte, Balken-Teile und Symbol dieselben Elemente, nur Texte, Breiten und Sichtbarkeit
 // ändern sich, und die Anteile ergeben zusammen 100 %. Standard/Glas: Kreis-Fluss wie bisher.
-// #62 (E1): the Casora look draws the flow like HA's energy dashboard (circles, lines with slow dots). Expected
+// #62 (E1): the Hestara look draws the flow like HA's energy dashboard (circles, lines with slow dots). Expected
 // there: the same circles, lines and icons stay, the dot animations keep running (none starts anew), only texts,
 // opacity and speed change; feed-in turns the grid circle's label to "Einspeisung"; in the evening the solar line
 // stops and the battery discharges.
 // r872: the dots are elements inside the line's [data-e1-dot] wrapper (moved by transform), the animations are theirs.
-import { open, casoraDashboard, dashboard, fakeStates, check, need, finish, stable, plateLabels } from './lib.mjs';
+import { open, hestaraDashboard, dashboard, fakeStates, check, need, finish, stable, plateLabels } from './lib.mjs';
 
-const dash = await casoraDashboard();
-await need('ein Casora-Dashboard', dash);
+const dash = await hestaraDashboard();
+await need('ein Hestara-Dashboard', dash);
 const { page } = await open({ width: 1440, height: 900 });
 await dashboard(page, dash.url, 3);
 
@@ -41,7 +41,7 @@ await fakeStates(page, werte(0), { sticky: true });
 // Energie-Kachel mit Solar im Browser erzeugen und antippen.
 await page.evaluate(async (I) => {
   const h = await window.loadCardHelpers();
-  const el = h.createCardElement({ type: 'custom:button-card', template: 'casora_energy', entity: I.home,
+  const el = h.createCardElement({ type: 'custom:button-card', template: 'hestara_energy', entity: I.home,
     variables: { entity_solar_power: I.solar, entity_battery_soc: I.soc, entity_netz_power: I.grid,
       entity_battery_charge: I.chg, entity_battery_discharge: I.dis, entity_solarbank_output: I.out, entity_grid_export: I.exp } });
   el.classList.add('qa-r96');
@@ -57,24 +57,24 @@ await page.mouse.click(at.x, at.y);
 
 // Den Fluss im offenen Popup finden: Balken-Karte (B) oder das SVG mit den Flusslinien.
 const FIND = () => {
-  const pop = window.__pierce('casora-popup').find((p) => p.hasAttribute('open'));
+  const pop = window.__pierce('hestara-popup').find((p) => p.hasAttribute('open'));
   if (!pop) return null;
-  const e1 = window.__pierce('[data-casora-kind="e1"]', pop.shadowRoot)[0];
+  const e1 = window.__pierce('[data-hestara-kind="e1"]', pop.shadowRoot)[0];
   if (e1) return e1;
-  const b = window.__pierce('[data-casora-kind="b"]', pop.shadowRoot)[0];
+  const b = window.__pierce('[data-hestara-kind="b"]', pop.shadowRoot)[0];
   if (b) return b;
-  const svg = window.__pierce('svg', pop.shadowRoot).find((s) => s.querySelector('path.hpf') || s.getAttribute('data-casora-flow') != null);
+  const svg = window.__pierce('svg', pop.shadowRoot).find((s) => s.querySelector('path.hpf') || s.getAttribute('data-hestara-flow') != null);
   return svg ? svg.parentElement : null;
 };
-const da = await stable(page, (f) => { const box = new Function('return (' + f + ')()')(); return box ? (box.dataset.casoraKind === 'b' ? 10 : box.querySelectorAll('ha-icon').length) : 0; },
+const da = await stable(page, (f) => { const box = new Function('return (' + f + ')()')(); return box ? (box.dataset.hestaraKind === 'b' ? 10 : box.querySelectorAll('ha-icon').length) : 0; },
   FIND.toString(), { max: 12000, quiet: 1200 });
 await need('Energiefluss im Popup', da >= 4, da);
-const KIND = await page.evaluate((f) => { const box = new Function('return (' + f + ')()')(); return box.dataset.casoraKind || 'kreis'; }, FIND.toString());
+const KIND = await page.evaluate((f) => { const box = new Function('return (' + f + ')()')(); return box.dataset.hestaraKind || 'kreis'; }, FIND.toString());
 const B = KIND === 'b', E1 = KIND === 'e1';
 console.log('Ansicht', B ? 'Balken (B)' : E1 ? 'E1 (wie HA)' : 'Kreis-Fluss');
 // 1.2.1 (D1): Etiketten in den Sand-Karten 20/18 vom Rand; „Leistung“ und „Energiefluss“ fluchten.
 if (B) {
-  // Casora-Design: Überschriften in Satzschreibung statt Versalien – die beiden Texte trotzdem messen.
+  // Hestara-Design: Überschriften in Satzschreibung statt Versalien – die beiden Texte trotzdem messen.
   const L = await plateLabels(page, { texts: '^(Leistung|Energiefluss)' });
   const lei = L.find((l) => /^Leistung/.test(l.t)), ef = L.find((l) => l.t === 'Energiefluss');
   check('Etikett „Leistung“ 20/18 vom Kartenrand', lei && lei.dx === 20 && lei.dy === 18, L);
@@ -135,13 +135,13 @@ const e = await page.evaluate((f) => {
   const vis = (s) => { const n = box.querySelector(s); return !!n && n.style.display !== 'none'; };
   const pct = (k) => [...box.querySelectorAll('[data-b="' + k + '-leg"] [data-leg]')].filter((n) => n.style.display !== 'none')
     .reduce((s, n) => s + parseInt(n.querySelector('[data-p]').textContent, 10), 0);
-  return box.dataset.casoraKind === 'b'
+  return box.dataset.hestaraKind === 'b'
     ? { same: box === window.__qa96.box, exp: vis('[data-b="to-leg"] [data-leg="exp"]'), grid: vis('[data-b="from-leg"] [data-leg="netz"]'),
       from: pct('from'), to: pct('to'), text: box.textContent,
       // Sichtbar gezeichnet (Woher: Solar; Wohin: Haus, Akku, Einspeisung): jedes eingeblendete Balkenstück hat Breite und Höhe, die Legende steht in einer Zeile.
       segs: [...box.querySelectorAll('[data-seg]')].filter((n) => n.style.display !== 'none').map((n) => { const r = n.getBoundingClientRect(); return Math.min(r.width, r.height); }),
       legFlex: getComputedStyle(box.querySelector('[data-b="to-leg"]')).display === 'flex' && getComputedStyle(box.querySelector('[data-b="from-bar"]')).display === 'flex' }
-    : box.dataset.casoraKind === 'e1'
+    : box.dataset.hestaraKind === 'e1'
       ? { same: box === window.__qa96.box, exp: /Einspeisung|Feed-in/.test(box.querySelector('[data-e1-node="grid"] [data-e1-l]').textContent),
         grid: !/Einspeisung|Feed-in/.test(box.querySelector('[data-e1-node="grid"] [data-e1-l]').textContent),
         sg: box.querySelector('[data-e1-dot="sg"]').style.opacity === '1', gh: box.querySelector('[data-e1-dot="gh"]').style.opacity === '1', text: box.textContent }

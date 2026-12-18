@@ -5,23 +5,23 @@
 // do, updates on offer, blocked, checking, AI rows, skipped, restart, system, history, search) with the real code and
 // the real translator and fails on every text that stays German.
 //   LC_ALL=en_US.UTF-8 TZ=UTC node dev/unit/i18n_updates_popup.mjs
-// @deckt: custom_components/casora/scripts/local/03-popups.js#_casoraUpdAi,_casoraUpdX,_casoraUpdCheck,custom_components/casora/scripts/local/08-weich-kompakt.js#_casoraSoftUpd,custom_components/casora/translations/dashboard/phrases/en.json,dashboards/casora/button_card_templates.json#casora_popup_updates
+// @deckt: custom_components/hestara/scripts/local/03-popups.js#_hestaraUpdAi,_hestaraUpdX,_hestaraUpdCheck,custom_components/hestara/scripts/local/08-weich-kompakt.js#_hestaraSoftUpd,custom_components/hestara/translations/dashboard/phrases/en.json,dashboards/hestara/button_card_templates.json#hestara_popup_updates
 import fs from 'node:fs';
 import assert from 'node:assert/strict';
 import { phrases } from './lib/i18n_phrases.mjs';
 
 const read = (f) => fs.readFileSync(new URL('../../' + f, import.meta.url), 'utf8');
-const i18n = read('custom_components/casora/scripts/casora-i18n.js');
-const popups = read('custom_components/casora/scripts/local/03-popups.js');
-const softSrc = read('custom_components/casora/scripts/local/08-weich-kompakt.js');
+const i18n = read('custom_components/hestara/scripts/hestara-i18n.js');
+const popups = read('custom_components/hestara/scripts/local/03-popups.js');
+const softSrc = read('custom_components/hestara/scripts/local/08-weich-kompakt.js');
 const LANGS = ['en', 'es', 'fr', 'it', 'nb', 'nl', 'pl', 'pt'];
 
 function translator(lang) {
-  const win = { __casoraI18nPhrases: phrases() };
+  const win = { __hestaraI18nPhrases: phrases() };
   const doc = { querySelector: (q) => (q === 'home-assistant' ? { hass: { locale: { language: lang } } } : null), addEventListener() {} };
   try { new Function('window', 'document', 'customElements', 'MutationObserver', i18n)(win, doc, { whenDefined: () => new Promise(() => {}), get: () => null }, class { observe() {} }); } catch (e) { /* DOM watcher without a browser */ }
-  assert.ok(win.casoraTr, 'casoraTr loaded');
-  return win.casoraTr;
+  assert.ok(win.hestaraTr, 'hestaraTr loaded');
+  return win.hestaraTr;
 }
 
 // ── The popup's code, without a browser ──
@@ -32,21 +32,21 @@ const iso = (ms) => new Date(NOW - ms).toISOString();
 
 const store = {};
 const doc = { querySelector: () => null, addEventListener: () => {} };
-const w = { addEventListener: () => {}, document: doc, casoraLocale: () => 'en', casoraSvc: (s, d) => ({ script: s, data: d }) };
+const w = { addEventListener: () => {}, document: doc, hestaraLocale: () => 'en', hestaraSvc: (s, d) => ({ script: s, data: d }) };
 w.window = w;
 const ls = { getItem: (k) => store[k] ?? null, setItem: (k, v) => { store[k] = String(v); } };
-// No timers: the AI block polls for casoraPopup for a minute, which would keep the test alive that long.
+// No timers: the AI block polls for hestaraPopup for a minute, which would keep the test alive that long.
 const run = (code) => new Function('window', 'document', 'setTimeout', 'setInterval', 'clearInterval', 'localStorage', code)(w, doc, () => 0, () => 0, () => {}, ls);
 const block = (src, start) => { const i = src.indexOf(start); assert.ok(i >= 0, start); return src.slice(i, src.indexOf('\n})();', i) + 6); };
-run(block(popups, "(function () {\n  var SENSOR = 'sensor.casora_update_ki_analyse';"));
-run(block(popups, '(function () {\n  if (window._casoraUpdX) return;'));
-const ck = popups.lastIndexOf('(function () {', popups.indexOf('if (window._casoraUpdCheck) return;'));
+run(block(popups, "(function () {\n  var SENSOR = 'sensor.hestara_update_ki_analyse';"));
+run(block(popups, '(function () {\n  if (window._hestaraUpdX) return;'));
+const ck = popups.lastIndexOf('(function () {', popups.indexOf('if (window._hestaraUpdCheck) return;'));
 run(popups.slice(ck, popups.indexOf('\n})();', ck) + 6));
-run(block(softSrc, '(function () {\n  if (window._casoraSoftBat) return;'));
-const Ai = w._casoraUpdAi, X = w._casoraUpdX, K = w._casoraUpdCheck, U = w._casoraSoftUpd, H = w._casoraUpdHist5;
+run(block(softSrc, '(function () {\n  if (window._hestaraSoftBat) return;'));
+const Ai = w._hestaraUpdAi, X = w._hestaraUpdX, K = w._hestaraUpdCheck, U = w._hestaraSoftUpd, H = w._hestaraUpdHist5;
 assert.ok(Ai && X && K && U && H, 'all blocks of the popup loaded');
 
-// A stand-in for casora-core's UI: every text a row, stage, line or label carries becomes its own element, as the
+// A stand-in for hestara-core's UI: every text a row, stage, line or label carries becomes its own element, as the
 // real builders do (label, sub line, value, action, confirm question, the live action's words, toast).
 const TEXT_KEYS = ['label', 'sub', 'value', 'action', 'confirm', 'text', 'short', 'less', 'hint', 'done', 'facts', 'moons', 'extra',
   'actionLive', 'rules', 'svc'];
@@ -67,13 +67,13 @@ const UI = {
   more: (id, html, o) => flat((o && o.label) || 'Mehr') + flat((o && o.less) || 'Weniger') + (html || ''),
   icon: () => '',
 };
-w._casoraUI = UI;
+w._hestaraUI = UI;
 
 // ── The house: every kind of update row and every AI verdict ──
 const RESTART = "<ha-alert alert-type='error'>Restart of Home Assistant required</ha-alert>";
 const upd = (name, extra, state = 'on') => ({ state, attributes: { friendly_name: name, title: name, installed_version: '1.0', latest_version: '2.0',
   in_progress: false, supported_features: 1, ...extra } });
-const AI = 'sensor.casora_update_ki_analyse';
+const AI = 'sensor.hestara_update_ki_analyse';
 const ai = (list, extra) => ({ state: 'ok', attributes: { analysen: list, ...extra } });
 const an = (id, extra) => ({ id, to: '2.0', status: 'done', level: 'info', headline: 'Headline', summary: 'Summary', ...extra });
 const C = {
@@ -84,12 +84,12 @@ const sensor = (state) => ({ state, attributes: {} });
 const base = () => ({
   'update.core': upd('Home Assistant Core', {}, 'off'), 'update.os': upd('Home Assistant OS', { auto_update: true }, 'off'),
   'update.supervisor': upd('Supervisor', { auto_update: true }, 'off'),
-  'update.hacs_update': upd('Marketplace', {}, 'off'), 'update.casora_update': upd('Casora', {}, 'off'),
+  'update.hacs_update': upd('Marketplace', {}, 'off'), 'update.hestara_update': upd('Hestara', {}, 'off'),
   'sensor.backup_last': sensor(iso(4 * HOUR)), 'sensor.backup_next': sensor(iso(-20 * HOUR)), 'sensor.backup_state': sensor('idle'),
   [AI]: ai([]),
 });
 const hass = { entities: { 'update.core': { platform: 'hassio' }, 'update.os': { platform: 'hassio' }, 'update.supervisor': { platform: 'hassio' },
-  'update.card': { platform: 'marketplace' }, 'update.casora_update': { platform: 'hacs' } } };
+  'update.card': { platform: 'marketplace' }, 'update.hestara_update': { platform: 'hacs' } } };
 
 const HOUSES = [];
 // Nothing to do.
@@ -145,7 +145,7 @@ HOUSES.push({ name: 'fourteen updates', states: many });
 const HISTORIES = [
   { ts: NOW }, { ts: NOW, err: true }, { ts: NOW, list: [] },
   { ts: NOW, list: [{ id: 'update.core', from: '1.0', to: '2.0', t: NOW - 20 * 1000 }, { id: 'update.os', from: '', to: '2.0', t: NOW - 7 * MIN },
-    { id: 'update.gone', from: '1.0', to: '2.0', t: NOW - 5 * HOUR }, { id: 'update.casora_update', from: '1.0', to: '2.0', t: NOW - 26 * HOUR },
+    { id: 'update.gone', from: '1.0', to: '2.0', t: NOW - 5 * HOUR }, { id: 'update.hestara_update', from: '1.0', to: '2.0', t: NOW - 26 * HOUR },
     { id: 'update.supervisor', from: '1.0', to: '2.0', t: NOW - 9 * DAY }] },
 ];
 const SEARCHES = [
@@ -161,14 +161,14 @@ function render() {
   const add = (where, html) => { if (html) out.push([where, String(html)]); };
   for (const house of HOUSES) {
     const st = house.states;
-    w.casoraDevice = house.tried ? { keyAny: () => house.tried } : undefined;
+    w.hestaraDevice = house.tried ? { keyAny: () => house.tried } : undefined;
     for (const hist of HISTORIES) {
       for (const k of Object.keys(H)) delete H[k];
       Object.assign(H, hist);
       for (const isSoft of [true, false]) {
         soft = isSoft;
         const h = { UI, C, hass, states: st, headOut: (t) => flat(t), logoOf: () => null };
-        const tag = house.name + (isSoft ? ' (Casora look)' : ' (standard)');
+        const tag = house.name + (isSoft ? ' (Hestara look)' : ' (standard)');
         for (const part of ['hero', 'stage', 'list', 'chk', 'more']) {
           add(tag + ' › ' + part, U.sec(part, { ...C, aiInMore: true }, st, hass));
         }
@@ -189,10 +189,10 @@ function render() {
   }
   // The sweep's words on a blocked row and the popup's own frame (title, head of the list).
   for (const t of ['Freigeben', 'Bestätigen', 'Aktualisieren']) add('blocked row', flat(t));
-  const tpl = JSON.parse(read('dashboards/casora/button_card_templates.json')).casora_popup_updates;
-  const title = String(tpl.tap_action.casora_popup.title).trim().replace(/^\[\[\[/, '').replace(/\]\]\]$/, '');
+  const tpl = JSON.parse(read('dashboards/hestara/button_card_templates.json')).hestara_popup_updates;
+  const title = String(tpl.tap_action.hestara_popup.title).trim().replace(/^\[\[\[/, '').replace(/\]\]\]$/, '');
   add('title', flat(new Function('variables', 'window', title)({}, {})));
-  const content = String(tpl.tap_action.casora_popup.content);
+  const content = String(tpl.tap_action.hestara_popup.content);
   for (const t of ['Verfügbare Updates', 'Wartet auf Neustart', 'Jetzt neu starten', 'Alle aktualisieren', 'Home Assistant jetzt neu starten?']) {
     assert.ok(content.includes(t), 'the template still says „' + t + '“');
     add('template', flat(t));
@@ -221,7 +221,7 @@ function textNodes(html) {
 }
 
 // Words that read the same in the language, names of the fixtures and the AI's own (already English) text.
-const NAMES = new Set(['Home Assistant', 'Home Assistant Core', 'Home Assistant OS', 'Supervisor', 'Marketplace', 'Casora', 'Portainer', 'Card',
+const NAMES = new Set(['Home Assistant', 'Home Assistant Core', 'Home Assistant OS', 'Supervisor', 'Marketplace', 'Hestara', 'Portainer', 'Card',
   'Unchecked', 'Running', 'Failing', 'Breaking one', 'Breaking two', 'Acting', 'Acked', 'Acked two', 'Harmless', 'Unclear one', 'Read only',
   'Skipped one', 'Needs restart', 'Alpha', 'Beta', 'Headline', 'Summary', 'One', 'Two', 'Review roles', 'portainer integration', 'gone']);
 for (let i = 1; i <= 14; i++) NAMES.add('Device ' + i);

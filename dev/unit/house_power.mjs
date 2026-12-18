@@ -2,15 +2,15 @@
 //   node dev/unit/house_power.mjs
 // - A "total" sensor of a device, in an area or named after one ("Wohnzimmer Gesamtleistung") is
 //   never the house sensor; "Hausverbrauch" and the grid/meter rules stay. The Studio
-//   (casoraBasis.housePower) and the dashboard (window._casoraHousePower, 01-basis.js) pick the same.
+//   (hestaraBasis.housePower) and the dashboard (window._hestaraHousePower, 01-basis.js) pick the same.
 // - Without a house sensor Home gets the rooms' sensors as energy_entities (setup and fillBadges),
 //   only the rooms on the dashboard, energy_exclude left out.
 // - HA's energy settings (energy/get_prefs) come first: the grid power sensor alone is Home's sensor, with solar and
-//   battery the three are Home's list and their sum is the house (prefsHomePower switches what Casora chose).
+//   battery the three are Home's list and their sum is the house (prefsHomePower switches what Hestara chose).
 // - Existing dashboards: a Home sensor only the old rule picked becomes the house sensor or the
 //   sum (fixHomePower), only exactly the old rule's pick on an unmarked Home; a phase meter, a
 //   sensor outside the rooms, a room's only sensor or any choice stays. fillHomeEnergy keeps
-//   Casora's sum in step with the rooms, never a list the user edited (homeEnergyEdit).
+//   Hestara's sum in step with the rooms, never a list the user edited (homeEnergyEdit).
 // All IDs made up.
 import fs from 'node:fs';
 import assert from 'node:assert/strict';
@@ -19,24 +19,24 @@ let current = null;
 globalThis.window = globalThis;
 globalThis.document = { querySelector: (s) => (s === 'home-assistant' && current ? { hass: current } : null) };
 globalThis.customElements = { whenDefined: () => new Promise(() => {}), get: () => null };
-globalThis.location = { pathname: '/casora/home' };
+globalThis.location = { pathname: '/hestara/home' };
 const src = (p) => fs.readFileSync(new URL('../../' + p, import.meta.url), 'utf8');
-window.__casoraPanelInternals = { TILE_TYPES: [], clone: (x) => JSON.parse(JSON.stringify(x)) };
-// HA's energy settings (00-finder.js) and the sum the badge uses (casora-core.js _casoraPowerSum).
-new Function(src('custom_components/casora/scripts/local/00-finder.js'))();
-const core = src('custom_components/casora/scripts/casora-core.js');
-const c0 = core.indexOf('if (window._casoraPowerSum) return;');
+window.__hestaraPanelInternals = { TILE_TYPES: [], clone: (x) => JSON.parse(JSON.stringify(x)) };
+// HA's energy settings (00-finder.js) and the sum the badge uses (hestara-core.js _hestaraPowerSum).
+new Function(src('custom_components/hestara/scripts/local/00-finder.js'))();
+const core = src('custom_components/hestara/scripts/hestara-core.js');
+const c0 = core.indexOf('if (window._hestaraPowerSum) return;');
 new Function(core.slice(core.lastIndexOf('(function () {', c0), core.indexOf('})();', c0) + 5))();
-new Function(src('custom_components/casora/panel/casora-panel-basis.js'))();
-const panel = src('custom_components/casora/panel/casora-panel.js');
+new Function(src('custom_components/hestara/panel/hestara-panel-basis.js'))();
+const panel = src('custom_components/hestara/panel/hestara-panel.js');
 const from = panel.indexOf('const ENERGY_VAR = ');
 const { fillRoomEnergy, fillHomeEnergy, fixHomePower, prefsHomePower, homeEnergyEdit } = new Function(panel.slice(from, panel.indexOf('\nfunction deriveEnergyRooms(', from))
   + '\nreturn { fillRoomEnergy, fillHomeEnergy, fixHomePower, prefsHomePower, homeEnergyEdit };')();
-const basis = src('custom_components/casora/scripts/local/01-basis.js');
-const b0 = basis.indexOf('window._casoraHousePowerIds = function');
-new Function(basis.slice(b0, basis.indexOf('\nwindow._casoraRoomNames', b0)))();
-const B = window.casoraBasis;
-const dashPick = (h) => { current = h; delete window._casoraHPGuess; return window._casoraHousePower(); };
+const basis = src('custom_components/hestara/scripts/local/01-basis.js');
+const b0 = basis.indexOf('window._hestaraHousePowerIds = function');
+new Function(basis.slice(b0, basis.indexOf('\nwindow._hestaraRoomNames', b0)))();
+const B = window.hestaraBasis;
+const dashPick = (h) => { current = h; delete window._hestaraHPGuess; return window._hestaraHousePower(); };
 const same = (h, want, msg) => {
   assert.equal(B.housePower(h), want, msg + ' (Studio)');
   assert.equal(dashPick(h), want, msg + ' (dashboard)');
@@ -76,7 +76,7 @@ const ROOM_IDS = ['sensor.fernseher_power', 'sensor.stehlampe_power', 'sensor.ku
   const home = B.tilesOf(p, h).vars[p.rooms[0].name];
   assert.equal(home.energy_power_entity, undefined);
   assert.deepEqual(sorted(home.energy_entities), sorted(ROOM_IDS), 'Home: the rooms on the dashboard, not the basement');
-  assert.equal(home.casora_energy_auto, 2);
+  assert.equal(home.hestara_energy_auto, 2);
 }
 
 // 2. A total without device, area or room name is the house; "Hausverbrauch" at a device too.
@@ -90,7 +90,7 @@ const ROOM_IDS = ['sensor.fernseher_power', 'sensor.stehlampe_power', 'sensor.ku
   const home = B.tilesOf(planOf(h), h).vars.Home;
   assert.equal(home.energy_power_entity, 'sensor.hausverbrauch');
   assert.equal(home.energy_entities, undefined);
-  assert.equal(home.casora_energy_auto, 'house', 'picked by the Studio: marked, the fix leaves it alone');
+  assert.equal(home.hestara_energy_auto, 'house', 'picked by the Studio: marked, the fix leaves it alone');
 }
 
 // 3. Grid meter at a device stays the last resort; an area named "Haus" names no room.
@@ -113,12 +113,12 @@ const ROOM_IDS = ['sensor.fernseher_power', 'sensor.stehlampe_power', 'sensor.ku
   assert.deepEqual(sorted(t[0].vars.energy_entities), sorted(t[1].vars.energy_entities.concat(t[2].vars.energy_entities)),
     'Home = rooms, no basement pump');
   assert.deepEqual(sorted(t[0].vars.energy_entities), sorted(ROOM_IDS));
-  assert.equal(t[0].vars.casora_energy_auto, 2);
+  assert.equal(t[0].vars.hestara_energy_auto, 2);
   // Rooms without any power sensor: no sum of other areas on Home.
   const t2 = [{ name: 'Home', home: true, vars: {} }, { name: 'Wohnzimmer', vars: { show_energy: false } }];
   const got = B.fillBadges(h, t2);
   assert.equal(t2[0].vars.energy_entities, undefined, 'no sum without measuring rooms');
-  assert.equal(t2[0].vars.casora_energy_auto, undefined);
+  assert.equal(t2[0].vars.hestara_energy_auto, undefined);
   assert.ok(!got[0].includes('energy'));
 }
 
@@ -134,7 +134,7 @@ const ROOM_IDS = ['sensor.fernseher_power', 'sensor.stehlampe_power', 'sensor.ku
   assert.equal(fixHomePower(h, r), true);
   assert.equal(r[0].variables.energy_power_entity, undefined);
   assert.deepEqual(sorted(r[0].variables.energy_entities), sorted(ROOM_IDS));
-  assert.equal(r[0].variables.casora_energy_auto, 2);
+  assert.equal(r[0].variables.hestara_energy_auto, 2);
   assert.equal(fixHomePower(h, r), false, 'runs once');
   // With a house sensor it takes that one instead.
   ent('sensor.total_consumption', { name: 'Total consumption', state: '500' });
@@ -167,12 +167,12 @@ const ROOM_IDS = ['sensor.fernseher_power', 'sensor.stehlampe_power', 'sensor.ku
   assert.equal(fixHomePower(h, off), false, 'switched off stays off');
 }
 
-// 7. fillHomeEnergy: while the list is Casora's (marker 2) it follows the rooms, adds and removes;
+// 7. fillHomeEnergy: while the list is Hestara's (marker 2) it follows the rooms, adds and removes;
 //    excluded ones (Home or room) stay out; a list the user edited (marker false) stays.
 {
   const { h } = house();
   const r = [{ name: 'Home', path: 'home', variables: { energy_entities: ['sensor.fernseher_power', 'sensor.pumpe_total_power'],
-    energy_exclude: ['sensor.stehlampe_power'], casora_energy_auto: 2 } },
+    energy_exclude: ['sensor.stehlampe_power'], hestara_energy_auto: 2 } },
   { name: 'Wohnzimmer', path: 'wohnzimmer', variables: { energy_entities: ['sensor.fernseher_power', 'sensor.stehlampe_power'] } },
   { name: 'Küche', path: 'kueche', variables: { energy_entities: ['sensor.kuhlschrank_power'] } }];
   assert.equal(fillHomeEnergy(h, r), 1);
@@ -187,16 +187,16 @@ const ROOM_IDS = ['sensor.fernseher_power', 'sensor.stehlampe_power', 'sensor.ku
   r[1].variables.show_energy = false;
   assert.equal(fillHomeEnergy(h, r), 1);
   assert.equal(r[0].variables.energy_entities, undefined);
-  assert.equal(r[0].variables.casora_energy_auto, 2, 'stays automatic, comes back with a measuring room');
+  assert.equal(r[0].variables.hestara_energy_auto, 2, 'stays automatic, comes back with a measuring room');
   r[1].variables.show_energy = true;
   r[1].variables.energy_exclude = [];
   assert.equal(fillHomeEnergy(h, r), 1);
   assert.deepEqual(r[0].variables.energy_entities, ['sensor.fernseher_power'], 'back, the exclude on Home still out');
   // Edited by the user: never touched again.
-  const u = [{ name: 'Home', path: 'home', variables: { energy_entities: ['sensor.fernseher_power'], casora_energy_auto: 2 } },
+  const u = [{ name: 'Home', path: 'home', variables: { energy_entities: ['sensor.fernseher_power'], hestara_energy_auto: 2 } },
     { name: 'Küche', path: 'kueche', variables: { energy_entities: ['sensor.kuhlschrank_power'] } }];
   homeEnergyEdit(u[0].variables, 'energy_entities', ['sensor.fernseher_power']);
-  assert.equal(u[0].variables.casora_energy_auto, false);
+  assert.equal(u[0].variables.hestara_energy_auto, false);
   assert.equal(fillHomeEnergy(h, u), 0, 'hand-made list stays');
   assert.deepEqual(u[0].variables.energy_entities, ['sensor.fernseher_power']);
 }
@@ -289,8 +289,8 @@ const ROOM_IDS = ['sensor.fernseher_power', 'sensor.stehlampe_power', 'sensor.ku
     { name: 'Küche', path: 'kueche', variables: { energy_entities: ['sensor.kuhlschrank_power'] } }];
   assert.equal(B.oldHouseTotal(h), 'sensor.wohnzimmer_gesamtleistung');
   assert.equal(fixHomePower(h, rooms('sensor.kueche_gesamt')), false, 'not the old pick: chosen by someone');
-  assert.equal(fixHomePower(h, rooms('sensor.wohnzimmer_gesamtleistung', { casora_energy_auto: false })), false, 'edited by the user');
-  assert.equal(fixHomePower(h, rooms('sensor.wohnzimmer_gesamtleistung', { casora_energy_auto: 'house' })), false, 'picked by the Studio');
+  assert.equal(fixHomePower(h, rooms('sensor.wohnzimmer_gesamtleistung', { hestara_energy_auto: false })), false, 'edited by the user');
+  assert.equal(fixHomePower(h, rooms('sensor.wohnzimmer_gesamtleistung', { hestara_energy_auto: 'house' })), false, 'picked by the Studio');
   const r = rooms('sensor.wohnzimmer_gesamtleistung');
   homeEnergyEdit(r[0].variables, 'energy_power_entity', 'sensor.wohnzimmer_gesamtleistung');
   assert.equal(fixHomePower(h, r), false, 'entered in the Studio');
@@ -299,21 +299,21 @@ const ROOM_IDS = ['sensor.fernseher_power', 'sensor.stehlampe_power', 'sensor.ku
 
 // 10. A house sensor entered over the automatic sum replaces it; over a hand-made list it does not.
 {
-  const V = { energy_entities: ['sensor.fernseher_power'], casora_energy_auto: 2 };
+  const V = { energy_entities: ['sensor.fernseher_power'], hestara_energy_auto: 2 };
   homeEnergyEdit(V, 'energy_power_entity', 'sensor.hausverbrauch');
   V.energy_power_entity = 'sensor.hausverbrauch';
   assert.equal(V.energy_entities, undefined, 'automatic sum gone: preview and dashboard show the sensor');
-  assert.equal(V.casora_energy_auto, false);
-  const W = { energy_entities: ['sensor.fernseher_power'], casora_energy_auto: false };
+  assert.equal(V.hestara_energy_auto, false);
+  const W = { energy_entities: ['sensor.fernseher_power'], hestara_energy_auto: false };
   homeEnergyEdit(W, 'energy_power_entity', 'sensor.hausverbrauch');
   assert.deepEqual(W.energy_entities, ['sensor.fernseher_power'], 'hand-made list stays');
-  const X = { energy_entities: ['sensor.fernseher_power'], casora_energy_auto: 2 };
+  const X = { energy_entities: ['sensor.fernseher_power'], hestara_energy_auto: 2 };
   homeEnergyEdit(X, 'energy_title', 'Strom');
-  assert.equal(X.casora_energy_auto, 2, 'other fields: still automatic');
+  assert.equal(X.hestara_energy_auto, 2, 'other fields: still automatic');
 }
 
 // 11. Westerloer (#44): a PV statistics integration's peak/period values are no house consumption; the meter's
-//     entity ID writes "stromzahler" without umlaut. Casora's own pick of such a value is picked again; clearing
+//     entity ID writes "stromzahler" without umlaut. Hestara's own pick of such a value is picked again; clearing
 //     the house sensor in the Studio gives the rooms' sum instead of hiding the badge.
 {
   const { h, ent, dev } = house();
@@ -337,8 +337,8 @@ const ROOM_IDS = ['sensor.fernseher_power', 'sensor.stehlampe_power', 'sensor.ku
   h.states['sensor.stromzahler_emh_power_curr'] = meter;
   same(h, 'sensor.stromzahler_emh_power_curr', 'meter without umlaut in the entity ID');
   assert.equal(B.housePowerOk(h, 'sensor.pv_netzbezugs_spitze_heute'), false);
-  // Casora picked the peak (marker "house"): picked again on the next Studio load.
-  const rooms = () => [{ name: 'Home', path: 'home', variables: { energy_power_entity: 'sensor.pv_netzbezugs_spitze_heute', casora_energy_auto: 'house' } },
+  // Hestara picked the peak (marker "house"): picked again on the next Studio load.
+  const rooms = () => [{ name: 'Home', path: 'home', variables: { energy_power_entity: 'sensor.pv_netzbezugs_spitze_heute', hestara_energy_auto: 'house' } },
     { name: 'Wohnzimmer', path: 'wohnzimmer', variables: { energy_entities: ['sensor.fernseher_power', 'sensor.stehlampe_power'] } },
     { name: 'Küche', path: 'kuche', variables: { energy_entities: ['sensor.kuhlschrank_power'] } }];
   let r = rooms();
@@ -351,19 +351,19 @@ const ROOM_IDS = ['sensor.fernseher_power', 'sensor.stehlampe_power', 'sensor.ku
   assert.equal(r[0].variables.energy_power_entity, undefined);
   assert.deepEqual(sorted(r[0].variables.energy_entities), sorted(['sensor.fernseher_power', 'sensor.stehlampe_power', 'sensor.kuhlschrank_power']));
   // The user's own choice of the same peak stays.
-  r = rooms(); r[0].variables.casora_energy_auto = false;
+  r = rooms(); r[0].variables.hestara_energy_auto = false;
   assert.equal(fixHomePower(h, r), false);
   // Clearing the house sensor in the Studio: marker 2, the sum follows the rooms.
-  r = rooms(); r[0].variables.casora_energy_auto = false;
+  r = rooms(); r[0].variables.hestara_energy_auto = false;
   homeEnergyEdit(r[0].variables, 'energy_power_entity', undefined);
   delete r[0].variables.energy_power_entity;
-  assert.equal(r[0].variables.casora_energy_auto, 2, 'cleared: Casora sums again');
+  assert.equal(r[0].variables.hestara_energy_auto, 2, 'cleared: Hestara sums again');
   assert.equal(fillHomeEnergy(h, r), 1);
   assert.equal(r[0].variables.energy_entities.length, 3, 'sum of the rooms after clearing');
   // A hand-made list stays the user's.
-  r = rooms(); r[0].variables.casora_energy_auto = false; r[0].variables.energy_entities = ['sensor.fernseher_power'];
+  r = rooms(); r[0].variables.hestara_energy_auto = false; r[0].variables.energy_entities = ['sensor.fernseher_power'];
   homeEnergyEdit(r[0].variables, 'energy_power_entity', undefined);
-  assert.equal(r[0].variables.casora_energy_auto, false, 'own list: stays the user\'s');
+  assert.equal(r[0].variables.hestara_energy_auto, false, 'own list: stays the user\'s');
 }
 
 // 12. HA's energy settings come before the names (#44). The grid alone: Home's sensor in the Studio and on the
@@ -371,11 +371,11 @@ const ROOM_IDS = ['sensor.fernseher_power', 'sensor.stehlampe_power', 'sensor.ku
 //     battery discharge and solar positive).
 const prefsLoad = async (h, prefs) => {
   h.callWS = async () => { if (prefs instanceof Error) throw prefs; return prefs; };
-  await window.casoraEnergyPrefs.load(h, true);
+  await window.hestaraEnergyPrefs.load(h, true);
 };
 const notFound = Object.assign(new Error('No prefs'), { code: 'not_found' });
 const homeOf = (h) => { const p = planOf(h); return B.tilesOf(p, h).vars[p.rooms[0].name]; };
-const sumOf = (h, ids) => window._casoraPowerSum({ energy_entities: ids }, h.states).sum;
+const sumOf = (h, ids) => window._hestaraPowerSum({ energy_entities: ids }, h.states).sum;
 function solarHouse() {
   const s = house();
   s.dev('d_m', null, 'Lesekopf');
@@ -403,23 +403,23 @@ const FULL_IDS = ['sensor.energy_grid_power', 'sensor.wechselrichter_ac_power', 
   let home = homeOf(h);
   assert.equal(home.energy_power_entity, 'sensor.zaehler_wirkleistung', 'grid alone: Home\'s sensor, before "Hausverbrauch"');
   assert.equal(home.energy_entities, undefined);
-  assert.equal(home.casora_energy_auto, 'prefs');
+  assert.equal(home.hestara_energy_auto, 'prefs');
   assert.equal(dashPick(h), 'sensor.zaehler_wirkleistung', 'dashboard: the same sensor');
   // Grid, solar (kW) and battery: the list, its sum is the house.
   await prefsLoad(h, FULL);
   home = homeOf(h);
   assert.equal(home.energy_power_entity, undefined);
   assert.deepEqual(home.energy_entities, FULL_IDS);
-  assert.equal(home.casora_energy_auto, 'prefs');
+  assert.equal(home.hestara_energy_auto, 'prefs');
   assert.equal(sumOf(h, home.energy_entities), 1600, '-300 + 2400 - 500 = the house');
-  current = h; delete window._casoraHPGuess;
-  assert.deepEqual(window._casoraHousePowerIds(), FULL_IDS, 'dashboard: the same list');
-  assert.equal(window._casoraHousePower(), null, 'a sum is no single sensor');
+  current = h; delete window._hestaraHPGuess;
+  assert.deepEqual(window._hestaraHousePowerIds(), FULL_IDS, 'dashboard: the same list');
+  assert.equal(window._hestaraHousePower(), null, 'a sum is no single sensor');
   // fillBadges (blank start): the settings' list stays, no rooms' sum over it.
   const t = [{ name: 'Home', home: true, vars: {} }, { name: 'Wohnzimmer', vars: {} }, { name: 'Küche', vars: {} }];
   B.fillBadges(h, t);
   assert.deepEqual(t[0].vars.energy_entities, FULL_IDS);
-  assert.equal(t[0].vars.casora_energy_auto, 'prefs');
+  assert.equal(t[0].vars.hestara_energy_auto, 'prefs');
   // Legacy grid format (flow_from, power: [{ stat_rate }]) works the same.
   await prefsLoad(h, { energy_sources: [{ type: 'grid', flow_from: [{ stat_energy_from: 'sensor.bezug' }], flow_to: [],
     power: [{ stat_rate: 'sensor.zaehler_wirkleistung' }], cost_adjustment_day: 0 }] });
@@ -444,10 +444,10 @@ const FULL_IDS = ['sensor.energy_grid_power', 'sensor.wechselrichter_ac_power', 
   await prefsLoad(h, notFound);
   assert.equal(B.prefsHouse(h), null);
   same(h, 'sensor.hausverbrauch', 'no settings');
-  assert.equal(homeOf(h).casora_energy_auto, 'house');
+  assert.equal(homeOf(h).hestara_energy_auto, 'house');
 }
 
-// 13. Existing dashboards: what Casora chose follows the settings, a user's choice never.
+// 13. Existing dashboards: what Hestara chose follows the settings, a user's choice never.
 {
   const { h } = solarHouse();
   delete h.states['sensor.hausverbrauch'];
@@ -455,15 +455,15 @@ const FULL_IDS = ['sensor.energy_grid_power', 'sensor.wechselrichter_ac_power', 
   const rooms = (V) => [{ name: 'Home', path: 'home', variables: V },
     { name: 'Wohnzimmer', path: 'wohnzimmer', variables: { energy_entities: ['sensor.fernseher_power', 'sensor.stehlampe_power'] } },
     { name: 'Küche', path: 'kueche', variables: { energy_entities: ['sensor.kuhlschrank_power'] } }];
-  // Casora's rooms' sum (2), its house pick ("house"), the old rule's unmarked pick: switched.
-  for (const V of [{ energy_entities: ROOM_IDS.slice(), casora_energy_auto: 2 },
-    { energy_power_entity: 'sensor.zaehler_wirkleistung', casora_energy_auto: 'house' },
+  // Hestara's rooms' sum (2), its house pick ("house"), the old rule's unmarked pick: switched.
+  for (const V of [{ energy_entities: ROOM_IDS.slice(), hestara_energy_auto: 2 },
+    { energy_power_entity: 'sensor.zaehler_wirkleistung', hestara_energy_auto: 'house' },
     { energy_power_entity: 'sensor.wohnzimmer_gesamtleistung' }]) {
     const r = rooms(V);
     assert.equal(prefsHomePower(h, r), true, JSON.stringify(V));
     assert.deepEqual(r[0].variables.energy_entities, FULL_IDS);
     assert.equal(r[0].variables.energy_power_entity, undefined);
-    assert.equal(r[0].variables.casora_energy_auto, 'prefs');
+    assert.equal(r[0].variables.hestara_energy_auto, 'prefs');
     assert.equal(prefsHomePower(h, r), false, 'runs once');
     assert.equal(fillHomeEnergy(h, r), 0, 'no rooms\' sum over the settings');
     assert.equal(fixHomePower(h, r), false, 'the old fix leaves it alone');
@@ -474,24 +474,24 @@ const FULL_IDS = ['sensor.energy_grid_power', 'sensor.wechselrichter_ac_power', 
     const r = rooms({});
     assert.equal(prefsHomePower(h, r), true, 'empty Home badge: filled from the settings');
     assert.deepEqual(r[0].variables.energy_entities, FULL_IDS);
-    assert.equal(r[0].variables.casora_energy_auto, 'prefs');
+    assert.equal(r[0].variables.hestara_energy_auto, 'prefs');
     const u = rooms({ energy_cost_today: 'sensor.kosten_heute' });
     assert.equal(prefsHomePower(h, u), false, 'the user already set a field: untouched');
   }
   // The user's choice stays: marker false, an unmarked sensor that is not the old pick, energy switched off.
-  for (const V of [{ energy_power_entity: 'sensor.kuhlschrank_power', casora_energy_auto: false },
-    { energy_entities: ['sensor.fernseher_power'], casora_energy_auto: false },
+  for (const V of [{ energy_power_entity: 'sensor.kuhlschrank_power', hestara_energy_auto: false },
+    { energy_entities: ['sensor.fernseher_power'], hestara_energy_auto: false },
     { energy_power_entity: 'sensor.kuhlschrank_power' },
-    { energy_entities: ROOM_IDS.slice(), casora_energy_auto: 2, show_energy: false },
+    { energy_entities: ROOM_IDS.slice(), hestara_energy_auto: 2, show_energy: false },
     // The user cleared the house sensor and chose the rooms' sum (review 23.10.2026).
-    { energy_entities: ROOM_IDS.slice(), casora_energy_auto: 2, casora_energy_rooms: true }]) {
+    { energy_entities: ROOM_IDS.slice(), hestara_energy_auto: 2, hestara_energy_rooms: true }]) {
     const r = rooms(Object.assign({}, V));
     assert.equal(prefsHomePower(h, r), false, JSON.stringify(V));
     assert.deepEqual(r[0].variables, V);
   }
   // Settings changed (battery removed): the list follows; without any power in them, back to the name rules, else
   // the rooms' sum.
-  let r = rooms({ energy_entities: FULL_IDS.slice(), casora_energy_auto: 'prefs' });
+  let r = rooms({ energy_entities: FULL_IDS.slice(), hestara_energy_auto: 'prefs' });
   await prefsLoad(h, { energy_sources: FULL.energy_sources.slice(0, 2) });
   assert.equal(prefsHomePower(h, r), true);
   assert.deepEqual(r[0].variables.energy_entities, FULL_IDS.slice(0, 2));
@@ -499,16 +499,16 @@ const FULL_IDS = ['sensor.energy_grid_power', 'sensor.wechselrichter_ac_power', 
   assert.equal(prefsHomePower(h, r), true);
   assert.equal(r[0].variables.energy_power_entity, 'sensor.energy_grid_power', 'name rules: "Grid power"');
   assert.equal(r[0].variables.energy_entities, undefined);
-  assert.equal(r[0].variables.casora_energy_auto, 'house');
+  assert.equal(r[0].variables.hestara_energy_auto, 'house');
   const grid = h.states['sensor.energy_grid_power'];
   delete h.states['sensor.energy_grid_power'];
-  r = rooms({ energy_entities: FULL_IDS.slice(), casora_energy_auto: 'prefs' });
+  r = rooms({ energy_entities: FULL_IDS.slice(), hestara_energy_auto: 'prefs' });
   assert.equal(prefsHomePower(h, r), true);
-  assert.equal(r[0].variables.casora_energy_auto, 2);
+  assert.equal(r[0].variables.hestara_energy_auto, 2);
   assert.deepEqual(sorted(r[0].variables.energy_entities), sorted(ROOM_IDS), 'rooms\' sum again');
   h.states['sensor.energy_grid_power'] = grid;
   // Settings that only lack a sensor for now (not loaded yet in HA): the list stays.
-  const r2 = rooms({ energy_entities: FULL_IDS.slice(), casora_energy_auto: 'prefs' });
+  const r2 = rooms({ energy_entities: FULL_IDS.slice(), hestara_energy_auto: 'prefs' });
   await prefsLoad(h, FULL);
   const bat = h.states['sensor.energy_battery_power'];
   delete h.states['sensor.energy_battery_power'];
@@ -517,22 +517,22 @@ const FULL_IDS = ['sensor.energy_grid_power', 'sensor.wechselrichter_ac_power', 
   h.states['sensor.energy_battery_power'] = bat;
   // The user edits the list: theirs from now on.
   homeEnergyEdit(r2[0].variables, 'energy_entities', FULL_IDS.slice(0, 1));
-  assert.equal(r2[0].variables.casora_energy_auto, false);
+  assert.equal(r2[0].variables.hestara_energy_auto, false);
   assert.equal(prefsHomePower(h, r2), false);
   // The user clears the settings' grid sensor: the rooms' sum, the grid sensor does not come back.
   await prefsLoad(h, GRID_ONLY);
-  const r3 = rooms({ energy_power_entity: 'sensor.zaehler_wirkleistung', casora_energy_auto: 'prefs' });
+  const r3 = rooms({ energy_power_entity: 'sensor.zaehler_wirkleistung', hestara_energy_auto: 'prefs' });
   homeEnergyEdit(r3[0].variables, 'energy_power_entity', undefined);
   delete r3[0].variables.energy_power_entity;
-  assert.equal(r3[0].variables.casora_energy_auto, 2);
+  assert.equal(r3[0].variables.hestara_energy_auto, 2);
   assert.equal(fillHomeEnergy(h, r3), 1);
   assert.equal(prefsHomePower(h, r3), false, 'cleared by the user: stays off');
   assert.deepEqual(sorted(r3[0].variables.energy_entities), sorted(ROOM_IDS));
   // A house sensor entered over the settings' list replaces the list.
-  const W = { energy_entities: FULL_IDS.slice(), casora_energy_auto: 'prefs' };
+  const W = { energy_entities: FULL_IDS.slice(), hestara_energy_auto: 'prefs' };
   homeEnergyEdit(W, 'energy_power_entity', 'sensor.kuhlschrank_power');
   assert.equal(W.energy_entities, undefined);
-  assert.equal(W.casora_energy_auto, false);
+  assert.equal(W.hestara_energy_auto, false);
   await prefsLoad(h, notFound);
 }
 
@@ -543,15 +543,15 @@ const FULL_IDS = ['sensor.energy_grid_power', 'sensor.wechselrichter_ac_power', 
   await prefsLoad(h, FULL);
   current = h;
   const groups = [];
-  window._casoraUI = { more: () => '', label: (t) => '[' + t + ']', group: (rows) => { groups.push(rows); return 'G'; },
+  window._hestaraUI = { more: () => '', label: (t) => '[' + t + ']', group: (rows) => { groups.push(rows); return 'G'; },
     hero: (o) => 'H:' + o.value + '|' + (o.sub || '') };
   window.addEventListener = window.addEventListener || (() => {});
-  new Function(src('custom_components/casora/scripts/local/05-weich-mehr.js'))();
-  const E = window._casoraSoftEnergy;
+  new Function(src('custom_components/hestara/scripts/local/05-weich-mehr.js'))();
+  const E = window._hestaraSoftEnergy;
   // The hero card's code, as the popup builds it (the sources must be known before the hero).
   const heroOf = (ids) => {
     const out = E.build({ hass: h, states: h.states, variables: { power_entities: ids }, powerId: null });
-    const code = JSON.stringify(out).match(/\[\[\[\\n(return window\._casoraSoftEnergy \? window\._casoraSoftEnergy\.sec\(\\"hero\\".*?)\\n\]\]\]/);
+    const code = JSON.stringify(out).match(/\[\[\[\\n(return window\._hestaraSoftEnergy \? window\._hestaraSoftEnergy\.sec\(\\"hero\\".*?)\\n\]\]\]/);
     assert.ok(code, 'hero card found');
     return new Function('states', 'hass', JSON.parse('"' + code[1] + '"'))(h.states, h);
   };
@@ -566,7 +566,7 @@ const FULL_IDS = ['sensor.energy_grid_power', 'sensor.wechselrichter_ac_power', 
   assert.equal(heroOf(FULL_IDS), 'H:700 W|0 % aus Solar und Akku', 'all from the grid');
   h.states['sensor.energy_grid_power'].state = '400';
   h.states['sensor.energy_battery_power'].state = '300';
-  const C = { sum: { energy_entities: FULL_IDS }, sources: window.casoraEnergySources(h, FULL_IDS) };
+  const C = { sum: { energy_entities: FULL_IDS }, sources: window.hestaraEnergySources(h, FULL_IDS) };
   E.sec('sources', C, h.states, h);
   const solarRow = groups.pop().find((r) => r.entity === 'sensor.wechselrichter_ac_power');
   assert.equal(solarRow.value, '0 W', 'sources: solar asleep');
@@ -579,7 +579,7 @@ const FULL_IDS = ['sensor.energy_grid_power', 'sensor.wechselrichter_ac_power', 
   current = null;
 }
 
-// 14. #44: with "individual devices" in HA's energy settings the popup lists exactly those (casoraEnergyConsumers), by
+// 14. #44: with "individual devices" in HA's energy settings the popup lists exactly those (hestaraEnergyConsumers), by
 //     power: stat_rate, else the power sensor on the consumption entity's device, else today's energy; the settings'
 //     name wins; wallbox and inverter power sensors (MPPT1, BDC rated) never appear. The battery row shows the charge
 //     level from a percent sensor sharing the power sensor's id stem. Without entries: the automatic top list as before.
@@ -615,7 +615,7 @@ const FULL_IDS = ['sensor.energy_grid_power', 'sensor.wechselrichter_ac_power', 
   ];
   await prefsLoad(h, { ...FULL, device_consumption: DEVICES });
   current = h;
-  const L = window.casoraEnergyConsumers(h);
+  const L = window.hestaraEnergyConsumers(h);
   assert.deepEqual(L.map((x) => [x.id, x.power, x.name]), [
     ['sensor.waschmaschine_energie', 'sensor.waschmaschine_leistung', 'Waschmaschine'],
     ['sensor.fernseher_energie', 'sensor.fernseher_power', 'Fernseher'],
@@ -624,25 +624,25 @@ const FULL_IDS = ['sensor.energy_grid_power', 'sensor.wechselrichter_ac_power', 
   ], 'consumers: exactly the settings\' devices, by power, without the sources');
   assert.equal(L[0].w, 1200, 'kW → W');
   assert.deepEqual([L[2].kwh, L[2].daily, L[3].kwh, L[3].daily], [1.8, true, 3.2, false], 'energy: today vs. a meter');
-  assert.deepEqual(window.casoraEnergyConsumers.ids(L), ['sensor.waschmaschine_leistung', 'sensor.fernseher_power', 'sensor.ofen_energie_heute', 'sensor.pumpe_energie']);
-  assert.equal(window.casoraEnergyBatterySoc(h, 'sensor.energy_battery_power'), 'sensor.energy_battery_soc', 'SoC by id stem, not the health sensor');
-  assert.equal(window.casoraEnergyBatterySoc(h, 'sensor.zaehler_wirkleistung'), null, 'the meter has no SoC');
+  assert.deepEqual(window.hestaraEnergyConsumers.ids(L), ['sensor.waschmaschine_leistung', 'sensor.fernseher_power', 'sensor.ofen_energie_heute', 'sensor.pumpe_energie']);
+  assert.equal(window.hestaraEnergyBatterySoc(h, 'sensor.energy_battery_power'), 'sensor.energy_battery_soc', 'SoC by id stem, not the health sensor');
+  assert.equal(window.hestaraEnergyBatterySoc(h, 'sensor.zaehler_wirkleistung'), null, 'the meter has no SoC');
 
   // The popup: the "sources" card renders the settings' sources with the charge level, then the consumers.
   const groups = [], labels = [];
-  window._casoraUI = { more: () => '', label: (t) => { labels.push(t); return '[' + t + ']'; }, group: (rows) => { groups.push(rows); return 'G'; },
+  window._hestaraUI = { more: () => '', label: (t) => { labels.push(t); return '[' + t + ']'; }, group: (rows) => { groups.push(rows); return 'G'; },
     hero: (o) => 'H:' + o.value + '|' + (o.sub || '') };
   window.addEventListener = window.addEventListener || (() => {});
-  const E = window._casoraSoftEnergy;
+  const E = window._hestaraSoftEnergy;
   const cardOf = (out, part) => {
-    const code = JSON.stringify(out).match(new RegExp('\\[\\[\\[\\\\n(return window\\._casoraSoftEnergy \\? window\\._casoraSoftEnergy\\.sec\\(\\\\"' + part + '\\\\".*?)\\\\n\\]\\]\\]'));
+    const code = JSON.stringify(out).match(new RegExp('\\[\\[\\[\\\\n(return window\\._hestaraSoftEnergy \\? window\\._hestaraSoftEnergy\\.sec\\(\\\\"' + part + '\\\\".*?)\\\\n\\]\\]\\]'));
     assert.ok(code, part + ' card found');
     return JSON.parse('"' + code[1] + '"');
   };
   const out = E.build({ hass: h, states: h.states, variables: { power_entities: FULL_IDS }, powerId: null });
   // #62: with solar and a battery the popup draws the energy flow; the sources card then lists only the consumers
   // (the sources are the flow's circles). The rows' texts are checked on the card without the flow (srcCode).
-  assert.match(JSON.stringify(out), /_casoraSoftEnergy\.flow\(/, 'the energy flow card is there');
+  assert.match(JSON.stringify(out), /_hestaraSoftEnergy\.flow\(/, 'the energy flow card is there');
   const srcFlow = cardOf(out, 'sources');
   assert.match(srcFlow, /"flowOn":true/, 'the sources card knows the flow');
   const srcCode = srcFlow.replace('"flowOn":true', '"flowOn":false');
@@ -687,8 +687,8 @@ const FULL_IDS = ['sensor.energy_grid_power', 'sensor.wechselrichter_ac_power', 
   assert.deepEqual(labels, ['Verbraucher']);
   assert.equal(groups[0][0].label, 'Waschmaschine');
   // The sub-badge popup "Zuhause" (20-energie-fokus.js) uses the same list; peers() finds the battery's charge level.
-  new Function(src('custom_components/casora/scripts/local/20-energie-fokus.js'))();
-  const F = window._casoraEnergyFocus;
+  new Function(src('custom_components/hestara/scripts/local/20-energie-fokus.js'))();
+  const F = window._hestaraEnergyFocus;
   const P = F.peers(h, {});
   assert.equal(P.battery.soc, 'sensor.energy_battery_soc', 'peers: SoC from the settings\' battery');
   assert.equal(F.peers(h, { energy_entity_1: 'sensor.energy_battery_soh', energy_popup_focus_1: 'battery' }).battery.soc,
@@ -697,7 +697,7 @@ const FULL_IDS = ['sensor.energy_grid_power', 'sensor.wechselrichter_ac_power', 
   const ca = core.indexOf('// 07.10.2026: Größte Verbraucher');
   new Function(core.slice(ca, core.indexOf('// ── Performance mode', ca)))();
   await prefsLoad(h, FULL);
-  assert.equal(window.casoraEnergyConsumers(h), null, 'no entries: null');
+  assert.equal(window.hestaraEnergyConsumers(h), null, 'no entries: null');
   const out3 = E.build({ hass: h, states: h.states, variables: { power_entities: FULL_IDS }, powerId: null });
   R = run(cardOf(out3, 'sources'));
   assert.ok(labels.indexOf('Top 5 Verbraucher') > -1, 'without entries: the automatic list');

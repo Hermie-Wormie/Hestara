@@ -8,13 +8,13 @@ import { loadSaverClock } from './lib/core_clock.mjs';
 
 globalThis.window = globalThis;
 globalThis.document = { querySelector: () => null, querySelectorAll: () => [], addEventListener: () => {} };
-window.casoraLocale = () => 'de-DE';
+window.hestaraLocale = () => 'de-DE';
 const lines = [];
-window._casoraUI = { line: (main, rest) => { lines.push([main, rest]); return '<div class="hui-line"><b>' + main + '</b></div>'; } };
-const src = fs.readFileSync(new URL('../../custom_components/casora/scripts/local/07-weich-spezial.js', import.meta.url), 'utf8');
+window._hestaraUI = { line: (main, rest) => { lines.push([main, rest]); return '<div class="hui-line"><b>' + main + '</b></div>'; } };
+const src = fs.readFileSync(new URL('../../custom_components/hestara/scripts/local/07-weich-spezial.js', import.meta.url), 'utf8');
 loadSaverClock(window);
 try { new Function(src)(); } catch (e) { /* the rest needs a DOM – the alarm helpers exist before */ }
-const AL = window._casoraAlarmSoft;
+const AL = window._hestaraAlarmSoft;
 assert.ok(AL && AL.since && AL.line, 'alarm helpers loaded');
 
 const now = new Date(2026, 10, 1, 18, 0);
@@ -28,27 +28,27 @@ assert.ok(/^<div class="hui-line"><b>Seit \d\d:\d\d<\/b>/.test(html), 'status li
 assert.ok(!/Aktiviert|Zuhause/.test(html), 'not the stage sentence');
 
 // The v3 alarm popup puts that line on top (lifted into the head) before its stage.
-const T = JSON.parse(fs.readFileSync(new URL('../../dashboards/casora/button_card_templates.json', import.meta.url), 'utf8'));
-const c = T.casora_popup_alarm.tap_action.casora_popup.content;
+const T = JSON.parse(fs.readFileSync(new URL('../../dashboards/hestara/button_card_templates.json', import.meta.url), 'utf8'));
+const c = T.hestara_popup_alarm.tap_action.hestara_popup.content;
 const v3 = c.slice(c.indexOf('if (_v3a) {'));
 assert.ok(v3.indexOf("add('hero'") > -1 && v3.indexOf("add('hero'") < v3.indexOf("add('stage'"), 'alarm v3: status line field before the stage');
-assert.ok(/_casoraAlarmSoft\.line\(/.test(v3), 'alarm v3: uses AL.line');
+assert.ok(/_hestaraAlarmSoft\.line\(/.test(v3), 'alarm v3: uses AL.line');
 
 // The frame replaces a head that reads like the stage (fallback „Aus“/„Verriegelt“ …) with since when.
-const core = fs.readFileSync(new URL('../../custom_components/casora/scripts/casora-core.js', import.meta.url), 'utf8');
+const core = fs.readFileSync(new URL('../../custom_components/hestara/scripts/hestara-core.js', import.meta.url), 'utf8');
 const dd = core.slice(core.indexOf('    _dedupeHead() {'), core.indexOf('    _findHeadLine() {'));
 assert.ok(dd.length > 100, 'frame: _dedupeHead');
 const st = core.slice(core.indexOf('    _sinceText(cur) {'), core.indexOf('    _dedupeHead() {'));
 assert.ok(/norm\(mainTxt\) !== norm\(stage\)/.test(dd) && /this\._sinceText\(/.test(dd) && /var since = 'Seit ' \+/.test(st), 'frame: same text → „Seit …“');
 // A state HA has no word for (enum sensor without translations: „failed“) never stands raw in the head (final review).
 const fb = core.slice(core.indexOf('    _headFallback(again) {'), core.indexOf('    _sinceText(cur) {'));
-// Since the search (26.11.2) the word comes from window.casoraStateWord, shared with the search rows: run it.
-const swSrc = core.slice(core.indexOf('  window.casoraStateWord = function'), core.indexOf('  // The state as shown in a list'));
-const sw = new Function('window', swSrc + '; return window.casoraStateWord;')({ _casoraRawWord: (s) => ({ ready: 'Bereit' })[s] || s });
-assert.ok(/window\.casoraStateWord\(/.test(fb) && /this\._sinceText\(/.test(fb)
+// Since the search (26.11.2) the word comes from window.hestaraStateWord, shared with the search rows: run it.
+const swSrc = core.slice(core.indexOf('  window.hestaraStateWord = function'), core.indexOf('  // The state as shown in a list'));
+const sw = new Function('window', swSrc + '; return window.hestaraStateWord;')({ _hestaraRawWord: (s) => ({ ready: 'Bereit' })[s] || s });
+assert.ok(/window\.hestaraStateWord\(/.test(fb) && /this\._sinceText\(/.test(fb)
   && sw({ formatEntityState: () => 'ready' }, { entity_id: 'sensor.x', state: 'ready', attributes: {} }) === 'Bereit'
   && sw({ formatEntityState: () => 'failed' }, { entity_id: 'sensor.x', state: 'failed', attributes: {} }) === null,
-  'frame: raw state word → Casora\'s word („ready“ → „Bereit“), else „Seit …“');
+  'frame: raw state word → Hestara\'s word („ready“ → „Bereit“), else „Seit …“');
 assert.ok(/this\._headerStatus\.hidden = !this\._headerStatus\.textContent\.trim\(\);\n      this\._dedupeHead\(\);/.test(core), 'mirrored line compared');
 assert.ok(/if \(again\) this\._dedupeHead\(\);/.test(core), 'fallback compared');
 const norm = (t) => String(t || '').toLowerCase().replace(/[\s\u00a0\u202f()·.,:–-]+/g, '');

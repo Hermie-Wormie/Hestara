@@ -18,7 +18,7 @@ import sys
 import yaml
 
 ROOT = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
-OUT = os.path.join(ROOT, "custom_components/casora/panel/hemma-originals.json")
+OUT = os.path.join(ROOT, "custom_components/hestara/panel/hemma-originals.json")
 TIP = "v2.1.2"
 DIR = "dashboards/templates/button_cards"
 SKIP = "new popups (untested)"

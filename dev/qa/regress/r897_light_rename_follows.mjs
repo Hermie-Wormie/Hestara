@@ -1,17 +1,17 @@
 // @zustand: arbeit
 // @parallel: allein
-// @deckt: custom_components/casora/entity_renames.py custom_components/casora/__init__.py custom_components/casora/scripts/local/01-basis.js#_casoraHouseLights,_casoraHouseLightsOf
+// @deckt: custom_components/hestara/entity_renames.py custom_components/hestara/__init__.py custom_components/hestara/scripts/local/01-basis.js#_hestaraHouseLights,_hestaraHouseLightsOf
 // Issue 206: after changing a lamp's entity ID in HA, the lamp was gone from its room's light badge and from the
 // house's lighting (tile and popup); adding it again with the new ID on the lighting tile did not bring it back –
 // the room's badge (light_entity_N, where the house's lights come from) still held the old ID.
 // A lamp listed one by one on a room's badge (several slots, as the reporter's living room) is renamed through HA's
-// entity registry. Expected: both Casora dashboards (desktop and phone) hold the new ID wherever they held the old
+// entity registry. Expected: both Hestara dashboards (desktop and phone) hold the new ID wherever they held the old
 // one, and the open dashboard counts the lamp in the house's lights again. Renames back and writes the dashboards back.
-import { open, casoraDashboard, dashboard, check, need, finish, usePage, atFinish } from './lib.mjs';
+import { open, hestaraDashboard, dashboard, check, need, finish, usePage, atFinish } from './lib.mjs';
 import { ws } from '../ws.mjs';
 
-const dash = await casoraDashboard((d) => d.url === (process.env.CASORA_QA_DASH || 'qa-arbeit')) || await casoraDashboard((d) => (d.config.views || []).length > 1);
-await need('Casora dashboard with rooms', dash);
+const dash = await hestaraDashboard((d) => d.url === (process.env.HESTARA_QA_DASH || 'qa-arbeit')) || await hestaraDashboard((d) => (d.config.views || []).length > 1);
+await need('Hestara dashboard with rooms', dash);
 const URLS = [dash.url].concat(dash.phone ? [dash.phone.url] : []);
 const c0 = await ws();
 const saved = {};
@@ -22,7 +22,7 @@ c0.close();
 const isGrp = (id) => S0[id] && Array.isArray(S0[id].attributes.entity_id);
 const OLD = (() => {
   for (const v of saved[dash.url].views.slice(1)) {
-    const hero = (v.cards || []).find((x) => [].concat(x.template || []).includes('casora_room'));
+    const hero = (v.cards || []).find((x) => [].concat(x.template || []).includes('hestara_room'));
     const V = (hero && hero.variables) || {};
     const lamps = Object.keys(V).filter((k) => /^light_entity_\d+$/.test(k)).map((k) => V[k]);
     const lamp = lamps.length >= 2 && lamps.find((x) => typeof x === 'string' && S0[x] && !isGrp(x) && REG.has(x));
@@ -65,7 +65,7 @@ try {
   const o = await open({ width: 1440, height: 900 });
   usePage(o.page);
   await dashboard(o.page, dash.url + '/' + (saved[dash.url].views[0].path || '0'), 3);
-  const ids = await o.page.evaluate(() => (window._casoraHouseLights ? window._casoraHouseLights().ids : null));
+  const ids = await o.page.evaluate(() => (window._hestaraHouseLights ? window._hestaraHouseLights().ids : null));
   await check('dashboard: the renamed lamp counts in the house\'s lights', Array.isArray(ids) && ids.includes(NEW) && !ids.includes(OLD), ids);
   await o.context.close();
 } catch (e) {

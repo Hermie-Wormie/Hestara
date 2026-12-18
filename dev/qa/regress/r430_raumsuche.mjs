@@ -1,5 +1,5 @@
 // @zustand: arbeit
-// @deckt: custom_components/casora/scripts/local/38-search.js
+// @deckt: custom_components/hestara/scripts/local/38-search.js
 // Room search (variant A, 01.11.2026): a field under the title of the phone's Home opens a sheet; typing lists rooms,
 // devices and scenes. Expected on the phone (WebKit, 393 wide): the field sits between the title and the badges, a tap
 // opens the sheet with the keyboard's field focused (a real finger tap: 26.11.2 did nothing in the Companion app),
@@ -7,10 +7,10 @@
 // a device's switch switches it, a scene starts, Esc / "Abbrechen" close. Desktop: Cmd+K opens the same search as a
 // dialog with the same results, Esc closes it. Android (Chromium): a finger tap opens it and typing reaches the field;
 // the desktop finds its scenes, the weather and a tile by its entity's own name (#102).
-import { open, usePage, casoraDashboard, dashboard, check, need, shot, finish } from './lib.mjs';
+import { open, usePage, hestaraDashboard, dashboard, check, need, shot, finish } from './lib.mjs';
 
-const dash = await casoraDashboard((d) => true);
-await need('Casora-Dashboard mit Handy-Gegenstück', dash && dash.phone);
+const dash = await hestaraDashboard((d) => true);
+await need('Hestara-Dashboard mit Handy-Gegenstück', dash && dash.phone);
 const phoneUrl = dash.phone.url + '/' + (dash.phone.config.views[0].path || '0');
 
 const results = (page) => page.evaluate(() => {
@@ -37,17 +37,17 @@ const rowsOf = (r, kind) => ((r && r.groups) || []).flatMap((g) => g.rows).filte
 const { page } = await open({ width: 393, height: 852, mobile: true, safari: true,
   userAgent: 'Mozilla/5.0 (iPhone; CPU iPhone OS 18_0 like Mac OS X) AppleWebKit/605.1.15 (KHTML, like Gecko) Mobile/15E148 Home Assistant/2026.10 (io.robbie.HomeAssistant; build:1; iOS 18.0.0)' });
 usePage(page);
-await page.addInitScript(() => { try { localStorage.removeItem('casora.search.recent'); localStorage.setItem('casora_mobile_filter', 'all'); } catch (e) { /* none */ } });
+await page.addInitScript(() => { try { localStorage.removeItem('hestara.search.recent'); localStorage.setItem('hestara_mobile_filter', 'all'); } catch (e) { /* none */ } });
 await dashboard(page, phoneUrl);
-await page.waitForFunction(() => window.__pierce('[data-casora-search]').length > 0, null, { timeout: 20000 }).catch(() => {});
+await page.waitForFunction(() => window.__pierce('[data-hestara-search]').length > 0, null, { timeout: 20000 }).catch(() => {});
 // The field starts hidden (iOS style): pulling down at the top of Home shows it.
 const fieldBox = () => page.evaluate(() => {
-  const f = window.__pierce('[data-casora-search]')[0];
+  const f = window.__pierce('[data-hestara-search]')[0];
   if (!f) return null;
   const r = f.getBoundingClientRect(), c = f.parentElement.getBoundingClientRect();
-  const title = window.__pierce('button-card').find((b) => [].concat(b._config?.template || []).includes('casora_mobile_weather'));
+  const title = window.__pierce('button-card').find((b) => [].concat(b._config?.template || []).includes('hestara_mobile_weather'));
   const name = title && title.shadowRoot.querySelector('#name').getBoundingClientRect();
-  const badges = window.__pierce('button-card').find((b) => [].concat(b._config?.template || []).includes('casora_mobile_filter_badges'));
+  const badges = window.__pierce('button-card').find((b) => [].concat(b._config?.template || []).includes('hestara_mobile_filter_badges'));
   const br = badges && badges.getBoundingClientRect();
   return { x: r.x, y: r.y, w: r.width, h: r.height, shown: Math.round(c.height), op: Number(getComputedStyle(f.parentElement).opacity),
     text: f.textContent.trim(), nameBottom: name && name.bottom, badgesTop: br && br.top };
@@ -80,7 +80,7 @@ await check('Hochschieben versteckt es wieder', (await fieldBox()).shown <= 1);
 
 // A real finger tap (touch events, not a mouse click): the card's action handler cancels touchend, no click follows.
 const openSheet = async () => {
-  await page.evaluate(() => window._casoraSearch.reveal(true));
+  await page.evaluate(() => window._hestaraSearch.reveal(true));
   await page.waitForTimeout(450);
   const b = await fieldBox();
   await page.touchscreen.tap(b.x + b.w / 2, b.y + b.h / 2);
@@ -109,8 +109,8 @@ const look = await page.evaluate(() => {
     cut: [...root.querySelectorAll('.cs-name')].filter((n) => n.scrollWidth > n.clientWidth + 1).map((n) => n.textContent),
   };
 });
-// Words as everywhere in Casora (wortliste): no HA words like „Ein“/„Leerlauf“, no raw English states.
-await check('Zustände in Casoras Worten (kein „Ein“, „Leerlauf“, Rohwert)', look.subs.every((t) => !/(^|· )(Ein|Leerlauf|ready|idle|on|off)$/.test(t)), look.subs);
+// Words as everywhere in Hestara (wortliste): no HA words like „Ein“/„Leerlauf“, no raw English states.
+await check('Zustände in Hestaras Worten (kein „Ein“, „Leerlauf“, Rohwert)', look.subs.every((t) => !/(^|· )(Ein|Leerlauf|ready|idle|on|off)$/.test(t)), look.subs);
 await check('Blatt und Suchfeld deckend', look.panel === 1 && look.field === 1, look);
 await check('Lange Namen umbrechen statt abgeschnitten', look.cut.length === 0, look.cut);
 
@@ -120,14 +120,14 @@ const roomAt = await page.evaluate(() => { const b = [...document.querySelectorA
   const r = b && b.getBoundingClientRect(); return r ? { x: r.x + r.width / 2, y: r.y + r.height / 2 } : null; });
 if (roomAt) await page.touchscreen.tap(roomAt.x, roomAt.y);
 await page.waitForTimeout(1500);
-const filt = await page.evaluate(() => ({ f: window._casoraFilter && window._casoraFilter.get(), open: !!document.querySelector('.cs-root') }));
+const filt = await page.evaluate(() => ({ f: window._hestaraFilter && window._hestaraFilter.get(), open: !!document.querySelector('.cs-root') }));
 await check('Raum öffnen: Raumseite „Küche“, Suche zu', /^room_k/.test(filt.f || '') && !filt.open, filt);
-await page.evaluate(() => { window._casoraFilter.set('all'); });
+await page.evaluate(() => { window._hestaraFilter.set('all'); });
 await page.waitForTimeout(1200);
 
 // A switchable device: switch in the row
 const lamp = await page.evaluate(() => {
-  const S = window._casoraSearch, h = document.querySelector('home-assistant').hass;
+  const S = window._hestaraSearch, h = document.querySelector('home-assistant').hass;
   const idx = S.index(S._configNow(), h, h.user, { url: location.pathname.split('/')[1] });
   const d = idx.devices.find((x) => S.canToggle(h, x.id));
   return d ? { id: d.id, name: d.name, state: h.states[d.id].state } : null;
@@ -145,16 +145,16 @@ await check('Schalter in der Zeile schaltet das Gerät', after.st !== lamp.state
 // Back as it was (the next tests see the house unchanged).
 await page.evaluate((id) => document.querySelector('home-assistant').hass.callService(id.split('.')[0], 'toggle', { entity_id: id }), lamp.id);
 
-// Tapping the row opens the device's Casora popup
+// Tapping the row opens the device's Hestara popup
 await page.evaluate((id) => document.querySelector('.cs-row[data-id="' + id + '"] .cs-main')?.click(), lamp.id);
-const pop = await page.waitForFunction(() => window.casoraPopup && window.casoraPopup.current, null, { timeout: 8000 }).then(() => true, () => false);
-await check('Tipp auf die Zeile öffnet das Casora-Popup', pop && !(await page.evaluate(() => !!document.querySelector('.cs-root'))));
-await page.evaluate(() => window.casoraPopup && window.casoraPopup.close());
+const pop = await page.waitForFunction(() => window.hestaraPopup && window.hestaraPopup.current, null, { timeout: 8000 }).then(() => true, () => false);
+await check('Tipp auf die Zeile öffnet das Hestara-Popup', pop && !(await page.evaluate(() => !!document.querySelector('.cs-root'))));
+await page.evaluate(() => window.hestaraPopup && window.hestaraPopup.close());
 await page.waitForTimeout(800);
 
 // Scene starts
 const scene = await page.evaluate(() => {
-  const S = window._casoraSearch, h = document.querySelector('home-assistant').hass;
+  const S = window._hestaraSearch, h = document.querySelector('home-assistant').hass;
   const idx = S.index(S._configNow(), h, h.user, { url: location.pathname.split('/')[1] });
   return idx.scenes[0] ? { id: idx.scenes[0].id, name: idx.scenes[0].name } : null;
 });
@@ -189,12 +189,12 @@ await check('„Abbrechen“ schließt die Suche', !(await page.evaluate(() => !
   const a = await open({ width: 412, height: 915, mobile: true,
     userAgent: 'Mozilla/5.0 (Linux; Android 14; Pixel 8; wv) AppleWebKit/537.36 (KHTML, like Gecko) Version/4.0 Chrome/130.0.0.0 Mobile Safari/537.36 Home Assistant/2026.10.1-1 (Android 14; Pixel 8)' });
   usePage(a.page);
-  await a.page.addInitScript(() => { try { localStorage.removeItem('casora.search.recent'); localStorage.setItem('casora_mobile_filter', 'all'); } catch (e) { /* none */ } });
+  await a.page.addInitScript(() => { try { localStorage.removeItem('hestara.search.recent'); localStorage.setItem('hestara_mobile_filter', 'all'); } catch (e) { /* none */ } });
   await dashboard(a.page, phoneUrl);
-  await a.page.waitForFunction(() => window.__pierce('[data-casora-search]').length > 0, null, { timeout: 20000 }).catch(() => {});
-  await a.page.evaluate(() => window._casoraSearch.reveal(true));
+  await a.page.waitForFunction(() => window.__pierce('[data-hestara-search]').length > 0, null, { timeout: 20000 }).catch(() => {});
+  await a.page.evaluate(() => window._hestaraSearch.reveal(true));
   await a.page.waitForTimeout(450);
-  const fb = await a.page.evaluate(() => { const f = window.__pierce('[data-casora-search]')[0]; const b = f && f.getBoundingClientRect(); return b ? { x: b.x + b.width / 2, y: b.y + b.height / 2 } : null; });
+  const fb = await a.page.evaluate(() => { const f = window.__pierce('[data-hestara-search]')[0]; const b = f && f.getBoundingClientRect(); return b ? { x: b.x + b.width / 2, y: b.y + b.height / 2 } : null; });
   if (fb) await a.page.touchscreen.tap(fb.x, fb.y);
   await a.page.waitForTimeout(500);
   await a.page.keyboard.type('kuche', { delay: 30 });
@@ -217,7 +217,7 @@ await check('Desktop: „kuche“ findet „Küche“', rowsOf(r, 'room').some((
 await shot('desktop-cmdk');
 // #102: on the desktop the scenes (Home room's badge), the weather (room's head) and a tile by its entity's own name.
 const desk = await d.page.evaluate(() => {
-  const S = window._casoraSearch, h = document.querySelector('home-assistant').hass;
+  const S = window._hestaraSearch, h = document.querySelector('home-assistant').hass;
   const idx = S.index(S._configNow(), h, h.user, { url: location.pathname.split('/')[1] });
   const fold = (x) => S.fold(x).s;
   const dev = idx.devices.find((x) => (x.alias || []).some((a) => fold(a).split(/[^a-z0-9]+/).some((w) => w.length > 2 && !fold(x.name).includes(w) && !fold(x.room || '').includes(w))));

@@ -35,7 +35,7 @@ fix = {"version": 1, "areas": ["Badezimmer"], "devices": [], "entities": [
 with tempfile.TemporaryDirectory() as tmp:
     src, dst = os.path.join(tmp, "in.json"), os.path.join(tmp, "out.json")
     json.dump(fix, open(src, "w", encoding="utf-8"), ensure_ascii=False)
-    env = dict(os.environ, CASORA_MOCK_FIXTURE=src, CASORA_DEMO_PRIVAT=os.path.join(tmp, "fehlt.json"))
+    env = dict(os.environ, HESTARA_MOCK_FIXTURE=src, HESTARA_DEMO_PRIVAT=os.path.join(tmp, "fehlt.json"))
     subprocess.run([sys.executable, os.path.join(ROOT, "dev/demo/demo_fixture.py"), dst], check=True, env=env,
                    cwd=tmp, capture_output=True)
     out = json.load(open(dst, encoding="utf-8"))

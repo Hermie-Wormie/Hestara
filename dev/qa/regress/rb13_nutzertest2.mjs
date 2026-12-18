@@ -7,10 +7,10 @@
 // Studio folgt dem Dunkelmodus. Handy: „Bearbeitet · N Änderungen“ sichtbar und öffnet die Liste,
 // die Vorschau springt zum gewählten Raum, im Inhalt-Blatt gilt „Einstellungen“ für alle Dashboards.
 // Tablet: Kachel-Editor scrollt bis „Wer sieht das?“. Es wird nichts gespeichert.
-import { open, studio, casoraDashboard, check, need, finish } from './lib.mjs';
+import { open, studio, hestaraDashboard, check, need, finish } from './lib.mjs';
 
-const dash = await casoraDashboard((d) => ((d.config || {}).views || []).length > 3);
-await need('Casora-Dashboard', dash);
+const dash = await hestaraDashboard((d) => ((d.config || {}).views || []).length > 3);
+await need('Hestara-Dashboard', dash);
 const R0 = (H, s) => H((x) => { const e = window.__panel().shadowRoot.querySelector(x); return e ? e.innerText : null; }, s);
 // Zwei Räume mit Kacheln: einer zum Umbenennen, einer für Kachel/Badge.
 const pick = (H) => H(() => { const rs = window.__panel()._state.compact.rooms;

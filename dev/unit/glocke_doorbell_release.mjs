@@ -1,16 +1,16 @@
 // A binary-sensor doorbell that goes back to „off“ (the release) adds no second bell row, for a binary doorbell
 // by name and for a Reolink visitor sensor.
 //   node dev/unit/glocke_doorbell_release.mjs
-// @deckt: custom_components/casora/scripts/casora-core.js#_casoraNotify,isDoorbell
-// @deckt: custom_components/casora/scripts/local/00-finder.js#casoraIsDoorbell,isReolinkVisitor
+// @deckt: custom_components/hestara/scripts/hestara-core.js#_hestaraNotify,isDoorbell
+// @deckt: custom_components/hestara/scripts/local/00-finder.js#hestaraIsDoorbell,isReolinkVisitor
 import fs from 'node:fs';
 import assert from 'node:assert/strict';
 import { phrases } from './lib/i18n_phrases.mjs';
 
-const core = fs.readFileSync(new URL('../../custom_components/casora/scripts/casora-core.js', import.meta.url), 'utf8');
-const finder = fs.readFileSync(new URL('../../custom_components/casora/scripts/local/00-finder.js', import.meta.url), 'utf8');
-const i18n = fs.readFileSync(new URL('../../custom_components/casora/scripts/casora-i18n.js', import.meta.url), 'utf8');
-const start = core.indexOf('(function () {\n  if (window._casoraNotify) return;');
+const core = fs.readFileSync(new URL('../../custom_components/hestara/scripts/hestara-core.js', import.meta.url), 'utf8');
+const finder = fs.readFileSync(new URL('../../custom_components/hestara/scripts/local/00-finder.js', import.meta.url), 'utf8');
+const i18n = fs.readFileSync(new URL('../../custom_components/hestara/scripts/hestara-i18n.js', import.meta.url), 'utf8');
+const start = core.indexOf('(function () {\n  if (window._hestaraNotify) return;');
 assert.ok(start > 0, 'bell module found');
 const mod = core.slice(start, core.indexOf('\n})();', start) + 6);
 
@@ -31,13 +31,13 @@ globalThis.addEventListener = () => {};
 globalThis.dispatchEvent = () => true;
 globalThis.Event = class { constructor(t) { this.type = t; } };
 globalThis.setInterval = () => 0;
-window.__casoraI18nPhrases = phrases();
+window.__hestaraI18nPhrases = phrases();
 try { new Function('customElements', 'MutationObserver', i18n)({ whenDefined: () => new Promise(() => {}), get: () => null }, class { observe() {} }); } catch (e) { /* no browser */ }
-window.casoraSecurityIcon = () => 'shield';
-window.casoraWatchRestarts = () => {};
-window.casoraNeedsRestart = () => false;
-window.casoraClockText = (h, use12, d) => String(d.getHours()).padStart(2, '0') + ':' + String(d.getMinutes()).padStart(2, '0');
-window.CASORA_NOTIFY_EXTENSIONS = [];
+window.hestaraSecurityIcon = () => 'shield';
+window.hestaraWatchRestarts = () => {};
+window.hestaraNeedsRestart = () => false;
+window.hestaraClockText = (h, use12, d) => String(d.getHours()).padStart(2, '0') + ':' + String(d.getMinutes()).padStart(2, '0');
+window.HESTARA_NOTIFY_EXTENSIONS = [];
 new Function(finder)();
 
 // One bell run over the given states, registry and logbook. Returns the rows and the Studio's list.
@@ -48,18 +48,18 @@ async function bell({ states, entities, log }) {
     callWS: (msg) => Promise.resolve(msg.type === 'logbook/get_events' ? log : null),
     connection: {
       sendMessagePromise: () => Promise.resolve(null),
-      subscribeMessage: (cb, m) => { if (m.type === 'casora/notify_hidden/subscribe') cb({ all: 0, rows: {} }); return Promise.resolve(() => {}); },
+      subscribeMessage: (cb, m) => { if (m.type === 'hestara/notify_hidden/subscribe') cb({ all: 0, rows: {} }); return Promise.resolve(() => {}); },
     },
   };
-  delete window._casoraNotify;
+  delete window._hestaraNotify;
   const realTimeout = globalThis.setTimeout;
   globalThis.setTimeout = () => 0;
   new Function(mod)();
   globalThis.setTimeout = realTimeout;
-  const n = window._casoraNotify;
+  const n = window._hestaraNotify;
   n.configureFrom({});
   const rows = await n.refresh();
-  return { rows, studio: window.casoraNotifySources(hass) };
+  return { rows, studio: window.hestaraNotifySources(hass) };
 }
 const on = (id, ms, state = 'on') => ({ entity_id: id, state, when: ms / 1000 });
 const attrs = (name, extra = {}) => ({ friendly_name: name, ...extra });

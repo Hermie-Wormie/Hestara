@@ -1,17 +1,17 @@
 // @zustand: arbeit
-// Gemeldet (03.10.2026): Im Design „Casora“ waren die Symbole der Klima-Unter-Badges
+// Gemeldet (03.10.2026): Im Design „Hestara“ waren die Symbole der Klima-Unter-Badges
 // (Temperatur, Luftfeuchtigkeit) viel kleiner und dünner als die der Haupt-Badges; am Handy
 // standen die Unter-Badges zudem ohne Pille mit weißer Schrift direkt auf dem hellen Foto.
 // Erwartet (Desktop und Handy, Weich hell): Unter-Badges haben denselben Kreis, eine ähnlich
 // große und kräftige Glyphe (Pixelmessung im Kreis), eine deckende Pille und die Schriftfarbe
 // der Haupt-Badges.
-import { open, usePage, casoraDashboard, dashboard, cards, check, need, finish } from './lib.mjs';
+import { open, usePage, hestaraDashboard, dashboard, cards, check, need, finish } from './lib.mjs';
 
-const dash = (await casoraDashboard((d) => d.url === 'qa-arbeit')) || (await casoraDashboard());
-await need('Casora-Dashboard', dash);
+const dash = (await hestaraDashboard((d) => d.url === 'qa-arbeit')) || (await hestaraDashboard());
+await need('Hestara-Dashboard', dash);
 
-const MAIN = ['casora_badge_security_group', 'casora_badge_climate_group', 'casora_badge_light_group', 'casora_badge_energy_group'];
-const SUB = ['casora_badge_temp', 'casora_badge_humidity', 'casora_badge_air_quality'];
+const MAIN = ['hestara_badge_security_group', 'hestara_badge_climate_group', 'hestara_badge_light_group', 'hestara_badge_energy_group'];
+const SUB = ['hestara_badge_temp', 'hestara_badge_humidity', 'hestara_badge_air_quality'];
 
 // Sichtbare Glyphe im Symbolkreis: Höhe (CSS-px) und „Tinte“ (Summe der Abweichung von der
 // Kreisfarbe) – aus einem Bildschirmfoto des Kreises, ausgewertet im Browser per Canvas.
@@ -57,13 +57,13 @@ async function run(label, opts, url) {
   usePage(page);
   await dashboard(page, url);
   await page.evaluate(() => document.querySelector('home-assistant').dispatchEvent(new CustomEvent('settheme',
-    { detail: { theme: 'Casora', dark: false }, bubbles: true, composed: true })));
+    { detail: { theme: 'Hestara', dark: false }, bubbles: true, composed: true })));
   await page.waitForTimeout(5000);
-  const g = (await cards(page, 'casora_badge_climate_group'))[0];
+  const g = (await cards(page, 'hestara_badge_climate_group'))[0];
   await need(label + ': Klima-Badge', g);
   // Since 26.10.63 the phone badge opens a popup; the climate sub-badges are measured on the filter page, so set it.
-  const phone = await page.evaluate(() => !!(window._casoraFilter && document.querySelector('home-assistant').hass && window.innerWidth < 768));
-  if (phone) await page.evaluate(() => window._casoraFilter.set('climate'));
+  const phone = await page.evaluate(() => !!(window._hestaraFilter && document.querySelector('home-assistant').hass && window.innerWidth < 768));
+  if (phone) await page.evaluate(() => window._hestaraFilter.set('climate'));
   else await page.mouse.click(g.x + g.w / 2, g.y + g.h / 2);
   await page.waitForTimeout(2500);
   const subs = [];
@@ -73,10 +73,10 @@ async function run(label, opts, url) {
   for (const t of MAIN) { const c = (await cards(page, t))[0]; if (c && c.y < subs[0].y - 4 && c.x >= 0 && c.x + 48 <= opts.width) mains.push({ ...c, tpl: t }); }
   await need(label + ': Haupt-Badges zum Vergleich', mains.length >= 2);
   const mg = []; for (const m of mains) mg.push(await glyph(page, m.i));
-  const ml = await look(page, mains.find((m) => m.tpl !== 'casora_badge_climate_group').i);
+  const ml = await look(page, mains.find((m) => m.tpl !== 'hestara_badge_climate_group').i);
   const hMin = Math.min(...mg.map((x) => x.h)), inkMin = Math.min(...mg.map((x) => x.ink));
   for (const s of subs) {
-    const sg = await glyph(page, s.i), sl = await look(page, s.i), name = s.tpl.replace('casora_badge_', '');
+    const sg = await glyph(page, s.i), sl = await look(page, s.i), name = s.tpl.replace('hestara_badge_', '');
     await check(`${label}: ${name} – Kreis so groß wie bei den Haupt-Badges`, Math.abs(sg.cell - mg[0].cell) <= 1, { sub: sg.cell, haupt: mg[0].cell });
     await check(`${label}: ${name} – Symbol ähnlich groß (Höhe ≥ 80 % der kleinsten Haupt-Glyphe)`, sg.h >= 0.8 * hMin, { sub: sg.h, hauptMin: hMin });
     await check(`${label}: ${name} – Symbol ähnlich kräftig (Tinte ≥ 80 % der schwächsten Haupt-Glyphe)`, sg.ink >= 0.8 * inkMin, { sub: +sg.ink.toFixed(1), hauptMin: +inkMin.toFixed(1) });

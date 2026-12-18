@@ -1,25 +1,25 @@
 // @zustand: arbeit
 // @parallel: allein   (speichert das Prüf-Dashboard einmal; der vorherige Stand wird zurückgeschrieben)
-// Freigegebene Entscheidungen aus den Nutzertests (07.10.2026), mit echten Klicks im Casora-Look:
+// Freigegebene Entscheidungen aus den Nutzertests (07.10.2026), mit echten Klicks im Hestara-Look:
 // 1) Neben „Fertig“ steht bei Änderungen „Speichern“; ein Klick sichert, das Studio bleibt offen und
 //    der Knopf verschwindet. Am Handy nur als Symbol, nichts überlappt.
 // 2) Antippen einer Kachel öffnet den Editor (einmal mit Hinweis „Zum Ausprobieren lange drücken“);
 //    langes Drücken öffnet das echte Popup, ohne Editor; mit „Vor dem Schalten fragen“ fragt das Popup
 //    und schaltet ohne Bestätigen nicht. Rechtsklick öffnet es ebenso. Am Handy per Finger.
 // 3) „Design“ steht im Menü „Einstellungen“; im Dashboard-Menü „Bedienung“ und ein Verweis aufs Design.
-// 4) Szenenfarben unter „Casora“: „Lila“ und „Dunkelrot“; unter „Hemma 2“ genau einmal „Lila“.
+// 4) Szenenfarben unter „Hestara“: „Lila“ und „Dunkelrot“; unter „Hemma 2“ genau einmal „Lila“.
 // 5) „Wer sieht das?“: Hinweis auf neue Benutzer, sobald jemand ausgeschaltet ist.
-import { open, studio, casoraDashboard, check, need, finish, atFinish } from './lib.mjs';
+import { open, studio, hestaraDashboard, check, need, finish, atFinish } from './lib.mjs';
 import { ws } from '../ws.mjs';
 
-const dash = await casoraDashboard((d) => ((d.config || {}).views || []).length > 3);
-await need('Casora-Dashboard', dash);
+const dash = await hestaraDashboard((d) => ((d.config || {}).views || []).length > 3);
+await need('Hestara-Dashboard', dash);
 const URLS = [dash.url, dash.phone && dash.phone.url].filter(Boolean);
 const orig = {};
 { const c = await ws(); for (const u of URLS) orig[u] = await c.cmd({ type: 'lovelace/config', url_path: u }); c.close(); }
 atFinish(async () => { const c = await ws(); for (const u of URLS) await c.cmd({ type: 'lovelace/config/save', url_path: u, config: orig[u] }); c.close(); });
 // Ein Theme in den Benutzerdaten (Server, z. B. von einem früheren settheme) ginge vor das Theme des Browsers –
-// dann sähe „Hemma 2“ unten die Casora-Palette. Vor jedem Browser und am Ende leeren (wie r20/r39).
+// dann sähe „Hemma 2“ unten die Hestara-Palette. Vor jedem Browser und am Ende leeren (wie r20/r39).
 const noUserTheme = async () => { try { const c = await ws(); await c.cmd({ type: 'frontend/set_user_data', key: 'theme', value: null }); c.close(); } catch (e) { /* ohne Zugang */ } };
 atFinish(noUserTheme);
 
@@ -37,13 +37,13 @@ const pickTile = (pg, ask) => pg.evaluate((ask) => { const p = window.__panel();
 const tileXY = (pg, key) => pg.evaluate((k) => { const p = window.__panel();
   const el = [...p.shadowRoot.querySelectorAll('.card.map .mtile[data-mk^="t:"]')].find((e) => (e.dataset.jump === k || e.dataset.mk === 't:' + k) && e.getClientRects().length);
   if (!el) return null; el.scrollIntoView({ block: 'center', inline: 'center' }); const r = el.getBoundingClientRect(); return [r.left + r.width / 2, r.top + r.height / 2]; }, key);
-const popupOpen = (pg) => pg.evaluate(() => !!(window.casoraPopup && window.casoraPopup.surface));
-const closePopup = async (pg) => { await pg.evaluate(() => window.casoraPopup && window.casoraPopup.close()); await W(pg, 600); };
+const popupOpen = (pg) => pg.evaluate(() => !!(window.hestaraPopup && window.hestaraPopup.surface));
+const closePopup = async (pg) => { await pg.evaluate(() => window.hestaraPopup && window.hestaraPopup.close()); await W(pg, 600); };
 
 // ── Desktop ──────────────────────────────────────────────────────────────
 {
   await noUserTheme();
-  const { page } = await open({ width: 1600, height: 1000, dark: false, theme: 'Casora', studio: 'b' });
+  const { page } = await open({ width: 1600, height: 1000, dark: false, theme: 'Hestara', studio: 'b' });
   await studio(page, dash.url);
   const P = (fn, a) => page.evaluate(fn, a);
   await P(() => window.__panel()._bClose());
@@ -59,7 +59,7 @@ const closePopup = async (pg) => { await pg.evaluate(() => window.casoraPopup &&
   await page.waitForFunction(() => !window.__panel()._isDirty(), null, { timeout: 15000 }).catch(() => {});
   const after = await P(() => { const p = window.__panel(); return { dirty: p._isDirty(), hidden: p.$('savenow').hidden, path: location.pathname, conn: p.isConnected }; });
   await check('1: Klick speichert, Knopf verschwindet', !after.dirty && after.hidden, after);
-  await check('1: Studio bleibt offen', /casora-studio/.test(after.path) && after.conn, after);
+  await check('1: Studio bleibt offen', /hestara-studio/.test(after.path) && after.conn, after);
   const saved = await (async () => { const c = await ws(); const cfg = await c.cmd({ type: 'lovelace/config', url_path: dash.url }); c.close(); return JSON.stringify(cfg).includes(' QA"'); })();
   await check('1: im Dashboard gespeichert', saved);
 
@@ -67,7 +67,7 @@ const closePopup = async (pg) => { await pg.evaluate(() => window.casoraPopup &&
   const tl = await pickTile(page, true);
   await need('2: schaltende Kachel', tl);
   await W(page, 1500);
-  await P(() => localStorage.removeItem('casora.studio.tryHint'));
+  await P(() => localStorage.removeItem('hestara.studio.tryHint'));
   let at = await tileXY(page, tl.key);
   await page.mouse.click(at[0], at[1]);
   await W(page, 1200);
@@ -81,9 +81,9 @@ const closePopup = async (pg) => { await pg.evaluate(() => window.casoraPopup &&
   await page.mouse.down();
   await W(page, 800);
   await page.mouse.up();
-  await page.waitForFunction(() => !!(window.casoraPopup && window.casoraPopup.surface), null, { timeout: 15000 }).catch(() => {});
+  await page.waitForFunction(() => !!(window.hestaraPopup && window.hestaraPopup.surface), null, { timeout: 15000 }).catch(() => {});
   await W(page, 800);
-  const lp = await P(() => ({ pop: !!(window.casoraPopup && window.casoraPopup.surface), sel: window.__panel()._sel }));
+  const lp = await P(() => ({ pop: !!(window.hestaraPopup && window.hestaraPopup.surface), sel: window.__panel()._sel }));
   await check('2: langes Drücken öffnet das echte Popup', lp.pop, lp);
   await check('2: … und nicht den Editor', !lp.sel, lp);
   // Popup bedienen: Schalt-Knopf fragt nach, ohne Bestätigen wird nichts geschaltet
@@ -91,22 +91,22 @@ const closePopup = async (pg) => { await pg.evaluate(() => window.casoraPopup &&
     const ha = document.querySelector('home-assistant');
     const calls = []; const orig = ha.hass.callService;
     ha.hass.callService = function (d, s) { calls.push(d + '.' + s); return Promise.resolve(); };
-    // Schalt-Knopf: data-casora-svc (ältere Popups) oder die Zeile im Licht-Popup (data-lps-tap,
+    // Schalt-Knopf: data-hestara-svc (ältere Popups) oder die Zeile im Licht-Popup (data-lps-tap,
     // „Leuchten im Raum“) – welches Popup kommt, hängt vom Licht ab (dimmbar, Gruppe …).
     const lps = (e) => { try { const d = JSON.parse(e.getAttribute('data-lps-tap')); return d && d.a === 'toggle' && d.id === ent; } catch (x) { return false; } };
-    const find = (root, out) => { root.querySelectorAll('*').forEach((e) => { if (e.dataset && ((e.dataset.casoraSvc && e.dataset.casoraSvc.includes(ent)) || (e.hasAttribute('data-lps-tap') && lps(e)))) out.push(e); if (e.shadowRoot) find(e.shadowRoot, out); }); return out; };
+    const find = (root, out) => { root.querySelectorAll('*').forEach((e) => { if (e.dataset && ((e.dataset.hestaraSvc && e.dataset.hestaraSvc.includes(ent)) || (e.hasAttribute('data-lps-tap') && lps(e)))) out.push(e); if (e.shadowRoot) find(e.shadowRoot, out); }); return out; };
     // Der Popup-Inhalt baut sich nach der Hülle auf – unter Last war der Knopf nach 0,8 s noch nicht da
     // (09.10.2026: im Gate rot, einzeln grün). Bis zu 10 s auf ihn warten.
     let btn = null;
     for (const t0 = Date.now(); !btn && Date.now() - t0 < 10000;) {
-      btn = window.casoraPopup && window.casoraPopup.element && find(window.casoraPopup.element.shadowRoot, [])[0];
+      btn = window.hestaraPopup && window.hestaraPopup.element && find(window.hestaraPopup.element.shadowRoot, [])[0];
       if (!btn) await new Promise((r) => setTimeout(r, 250));
     }
     if (!btn) { ha.hass.callService = orig; return { btn: false }; }
-    window._casoraUILastTap = 0; window._casoraPopupOpenedAt = 0;
+    window._hestaraUILastTap = 0; window._hestaraPopupOpenedAt = 0;
     btn.dispatchEvent(new MouseEvent('click', { bubbles: true, composed: true }));
     await new Promise((r) => setTimeout(r, 500));
-    const box = document.querySelector('.casora-askfirst');
+    const box = document.querySelector('.hestara-askfirst');
     if (box) box.shadowRoot.querySelector('.no').click();
     await new Promise((r) => setTimeout(r, 300));
     ha.hass.callService = orig;
@@ -117,7 +117,7 @@ const closePopup = async (pg) => { await pg.evaluate(() => window.casoraPopup &&
   await closePopup(page);
   at = await tileXY(page, tl.key);
   await page.mouse.click(at[0], at[1], { button: 'right' });
-  await page.waitForFunction(() => !!(window.casoraPopup && window.casoraPopup.surface), null, { timeout: 15000 }).catch(() => {});
+  await page.waitForFunction(() => !!(window.hestaraPopup && window.hestaraPopup.surface), null, { timeout: 15000 }).catch(() => {});
   await check('2: Rechtsklick öffnet das Popup', await popupOpen(page));
   await closePopup(page);
   // Ziehen bleibt Ziehen: Maus drücken, lange halten, bewegen → kein Popup
@@ -136,21 +136,21 @@ const closePopup = async (pg) => { await pg.evaluate(() => window.casoraPopup &&
   const first = await P(() => { const t = window.__panel().shadowRoot.querySelector('#pane .cs-hubtile'); return t ? t.textContent.replace(/\s+/g, ' ').trim() : ''; });
   await check('3: Einstellungen beginnen mit „Aussehen“ (Design und Uhrzeit)', /^Aussehen.*Design/.test(first), first);
   await P(() => { const p = window.__panel(); p._csClose && p._csClose(); p._bOpen = true; p._select({ group: 'rooms', key: 'General', label: 'General' }); }); await W(page, 1500);
-  const link = page.locator('#pane .casora-looklink').first();
+  const link = page.locator('#pane .hestara-looklink').first();
   await check('3: Bedienung: Verweis „Design (für alle Dashboards)“', (await link.count()) > 0 && /^Design \(für alle Dashboards\)/.test(await link.textContent()));
   await link.click();
   await W(page, 1500);
-  await check('3: Verweis öffnet „Einstellungen › Aussehen“ mit der Design-Auswahl', await P(() => { const p = window.__panel(); return p._csOpen && p._csPage === 'n-look' && !!p.shadowRoot.querySelector('#pane [data-pkey="nb-design"] .casora-looks'); }));
+  await check('3: Verweis öffnet „Einstellungen › Aussehen“ mit der Design-Auswahl', await P(() => { const p = window.__panel(); return p._csOpen && p._csPage === 'n-look' && !!p.shadowRoot.querySelector('#pane [data-pkey="nb-design"] .hestara-looks'); }));
   await P(() => { const p = window.__panel(); p._csClose && p._csClose(); p._bClose(); });
   await W(page, 600);
 
-  // 4) Lila unter Casora
+  // 4) Lila unter Hestara
   await P(() => { const p = window.__panel(); p._room = 0; p._renderTabs(); p._bOpen = true; p._select({ group: 'rooms', key: 'Scenes', label: 'Scenes' }); });
   await W(page, 1500);
   const sp = await center(page, '#pane .scpick');
   if (sp) { await page.mouse.click(sp[0], sp[1]); await W(page, 600); }
   const cm = await menu(page);
-  await check('4: Szenenfarben unter „Casora“: „Lila“ und „Dunkelrot“', cm.filter((t) => /^Lila$/.test(t)).length === 1 && cm.includes('Dunkelrot'), cm);
+  await check('4: Szenenfarben unter „Hestara“: „Lila“ und „Dunkelrot“', cm.filter((t) => /^Lila$/.test(t)).length === 1 && cm.includes('Dunkelrot'), cm);
   await page.keyboard.press('Escape');
 
   // 5) Wer sieht das?
@@ -174,7 +174,7 @@ const closePopup = async (pg) => { await pg.evaluate(() => window.casoraPopup &&
 // ── Handy ────────────────────────────────────────────────────────────────
 {
   await noUserTheme();
-  const { page } = await open({ width: 390, height: 844, mobile: true, dark: false, scale: 2, theme: 'Casora', studio: 'b' });
+  const { page } = await open({ width: 390, height: 844, mobile: true, dark: false, scale: 2, theme: 'Hestara', studio: 'b' });
   await studio(page, dash.url);
   const P = (fn, a) => page.evaluate(fn, a);
   await P(() => window.__panel()._bClose());
@@ -204,13 +204,13 @@ const closePopup = async (pg) => { await pg.evaluate(() => window.casoraPopup &&
   await cdp.send('Input.dispatchTouchEvent', { type: 'touchStart', touchPoints: [{ x: at[0], y: at[1] }] });
   await W(page, 800);
   await cdp.send('Input.dispatchTouchEvent', { type: 'touchEnd', touchPoints: [] });
-  await page.waitForFunction(() => !!(window.casoraPopup && window.casoraPopup.surface), null, { timeout: 15000 }).catch(() => {});
-  const lp = await P(() => ({ pop: !!(window.casoraPopup && window.casoraPopup.surface), sel: window.__panel()._sel }));
+  await page.waitForFunction(() => !!(window.hestaraPopup && window.hestaraPopup.surface), null, { timeout: 15000 }).catch(() => {});
+  const lp = await P(() => ({ pop: !!(window.hestaraPopup && window.hestaraPopup.surface), sel: window.__panel()._sel }));
   await check('2 Handy: langes Drücken öffnet das echte Popup über dem Studio', lp.pop && !lp.sel, lp);
   await closePopup(page);
 }
 
-// ── Ohne Casora-Theme (bis 1.6.0 „Hemma 2“): kein zweites Lila ───────────────────────────────────────────
+// ── Ohne Hestara-Theme (bis 1.6.0 „Hemma 2“): kein zweites Lila ───────────────────────────────────────────
 {
   await noUserTheme();
   const { page } = await open({ width: 1600, height: 1000, dark: false, theme: 'default', studio: 'b' });
@@ -220,7 +220,7 @@ const closePopup = async (pg) => { await pg.evaluate(() => window.casoraPopup &&
   const sp = await center(page, '#pane .scpick');
   if (sp) { await page.mouse.click(sp[0], sp[1]); await W(page, 600); }
   const cm = await menu(page);
-  await check('4: ohne Casora-Theme genau ein „Lila“, kein „Dunkelrot“', cm.filter((t) => t === 'Lila').length === 1 && !cm.includes('Dunkelrot'), cm);
+  await check('4: ohne Hestara-Theme genau ein „Lila“, kein „Dunkelrot“', cm.filter((t) => t === 'Lila').length === 1 && !cm.includes('Dunkelrot'), cm);
 }
 
 await finish();

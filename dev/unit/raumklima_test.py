@@ -19,7 +19,7 @@ sys.path.insert(0, ROOT)
 
 from homeassistant.util import dt as dt_util  # noqa: E402
 
-from custom_components.casora import raumklima as R  # noqa: E402
+from custom_components.hestara import raumklima as R  # noqa: E402
 
 fails = 0
 

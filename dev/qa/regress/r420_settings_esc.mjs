@@ -1,13 +1,13 @@
 // @zustand: arbeit
 // @parallel: ui
-// @deckt: custom_components/casora/panel/casora-panel-b.js custom_components/casora/panel/casora-panel-settings.js
+// @deckt: custom_components/hestara/panel/hestara-panel-b.js custom_components/hestara/panel/hestara-panel-settings.js
 // T21 (test 2): Settings › Appearance in the inspector did not close with Esc (twice), and its sheet had another
 // background than the tile sheet. Expected: Esc closes the settings page (focus inside and on the page background),
 // the settings sheet has the inspector's background like the content sheet.
 import { open, usePage, studio, studioDashboard, check, need, finish } from './lib.mjs';
 
 const dash = await studioDashboard();
-await need('Casora-Dashboard fürs Studio', dash);
+await need('Hestara-Dashboard fürs Studio', dash);
 const { page } = await open({ width: 1440, height: 900, dark: true });
 usePage(page);
 await studio(page, dash);

@@ -2,10 +2,10 @@
 
 <picture>
   <source media="(prefers-color-scheme: dark)" srcset="docs/images/readme-title-dark.webp" />
-  <img src="docs/images/readme-title-light.webp" alt="Casora: a calm dashboard for Home Assistant, room by room. Sets itself up. Visual studio. No YAML." />
+  <img src="docs/images/readme-title-light.webp" alt="Hestara: a calm dashboard for Home Assistant, room by room. Sets itself up. Visual studio. No YAML." />
 </picture>
 
-[![Version](https://img.shields.io/badge/dynamic/json?url=https%3A%2F%2Fraw.githubusercontent.com%2FHermie-Wormie%2FHestara%2Fmain%2Fcustom_components%2Fcasora%2Fmanifest.json&query=%24.version&label=version&style=flat-square&color=94603B&labelColor=3A322B)](https://github.com/Hermie-Wormie/Hestara/releases/latest)
+[![Version](https://img.shields.io/badge/dynamic/json?url=https%3A%2F%2Fraw.githubusercontent.com%2FHermie-Wormie%2FHestara%2Fmain%2Fcustom_components%2Fhestara%2Fmanifest.json&query=%24.version&label=version&style=flat-square&color=94603B&labelColor=3A322B)](https://github.com/Hermie-Wormie/Hestara/releases/latest)
 [![Home Assistant](https://img.shields.io/badge/Home%20Assistant-2026.9%2B-94603B?style=flat-square&labelColor=3A322B&logo=homeassistant&logoColor=white)](https://www.home-assistant.io)
 [![Marketplace](https://img.shields.io/badge/Marketplace-default-94603B?style=flat-square&labelColor=3A322B)](https://hacs.xyz)
 
@@ -15,14 +15,14 @@
 
 <br/>
 
-A calm, photo-backed dashboard for Home Assistant that **sets itself up**. Casora reads your device registry, puts every device into its room and builds a layout each for desktop, wall tablet and phone. You shape the rest in **Casora Studio**, a visual editor in the sidebar. No YAML.
+A calm, photo-backed dashboard for Home Assistant that **sets itself up**. Hestara reads your device registry, puts every device into its room and builds a layout each for desktop, wall tablet and phone. You shape the rest in **Hestara Studio**, a visual editor in the sidebar. No YAML.
 
-Casora builds on two cards from the Marketplace, **UI eXtension (UIX)** and **button-card**, and needs dashboards in storage mode, the default.
+Hestara builds on two cards from the Marketplace, **UI eXtension (UIX)** and **button-card**, and needs dashboards in storage mode, the default.
 
 <p align="center">
   <picture>
-    <source media="(prefers-color-scheme: dark)" srcset="docs/images/casora-desktop-dark.webp" />
-    <img src="docs/images/casora-desktop-light.webp" alt="The Casora home view on a desktop display: the house photo, weather, the badges for security, climate, lighting and energy, and the device tiles." />
+    <source media="(prefers-color-scheme: dark)" srcset="docs/images/hestara-desktop-dark.webp" />
+    <img src="docs/images/hestara-desktop-light.webp" alt="The Hestara home view on a desktop display: the house photo, weather, the badges for security, climate, lighting and energy, and the device tiles." />
   </picture>
 </p>
 
@@ -34,7 +34,7 @@ Every popup puts the one thing you opened it for in the middle, usually a large 
 <p align="center">
   <picture>
     <source media="(prefers-color-scheme: dark)" srcset="docs/images/readme-popups-dark.webp" />
-    <img src="docs/images/readme-popups-light.webp" alt="Three Casora popups: floor heating on a phone, the blinds on a desktop display and lighting on a phone, each with its dial and the list beside or below it." />
+    <img src="docs/images/readme-popups-light.webp" alt="Three Hestara popups: floor heating on a phone, the blinds on a desktop display and lighting on a phone, each with its dial and the list beside or below it." />
   </picture>
   <br/><sub>Heating and lighting on the phone, blinds on the desktop: one dial each.</sub>
 </p>
@@ -64,18 +64,18 @@ Every change, release by release, is in the [changelog](CHANGELOG.md).
 
 You need **Home Assistant 2026.9** or newer, [UI eXtension](https://github.com/Lint-Free-Technology/uix) (the successor to card-mod; use it instead of card-mod, not both) and [button-card](https://github.com/custom-cards/button-card). An **AI task** in Home Assistant is optional, for the AI features.
 
-1. **Install it.** Search for **Casora** under **Settings > Marketplace** (called HACS before Home Assistant 2026.11), download it together with **UI eXtension** and **button-card** if you don't have them yet, and restart Home Assistant.
-2. **Add the integrations.** Under **Settings > Devices & services > Add integration** add **Casora**, and **UI eXtension** if it isn't added yet. UIX does nothing until it is added there.
-3. **Open Casora Studio** in the sidebar. It checks the requirements and links you to anything missing.
+1. **Install it.** Search for **Hestara** under **Settings > Marketplace** (called HACS before Home Assistant 2026.11), download it together with **UI eXtension** and **button-card** if you don't have them yet, and restart Home Assistant.
+2. **Add the integrations.** Under **Settings > Devices & services > Add integration** add **Hestara**, and **UI eXtension** if it isn't added yet. UIX does nothing until it is added there.
+3. **Open Hestara Studio** in the sidebar. It checks the requirements and links you to anything missing.
 4. **Pick a look and your rooms.** The setup assistant asks for the design, the font and which rooms get a page. Your Home Assistant areas are the starting point.
 5. **Fill your rooms.** Automatically, with AI (which also places devices without a room and names tiles, after a cost estimate) or empty. A preview shows what goes where before anything is created.
 
-Casora creates its helpers and registers its dashboard resources itself; nothing is written into your configuration. Updates arrive through the Marketplace. Step by step in the [guide](docs/guide.md#the-setup-assistant).
+Hestara creates its helpers and registers its dashboard resources itself; nothing is written into your configuration. Updates arrive through the Marketplace. Step by step in the [guide](docs/guide.md#the-setup-assistant).
 
 <details>
 <summary>Install by hand</summary>
 
-1. Download the [latest release](https://github.com/Hermie-Wormie/Hestara/releases) and copy its `custom_components/casora` folder into `/config/custom_components/`.
+1. Download the [latest release](https://github.com/Hermie-Wormie/Hestara/releases) and copy its `custom_components/hestara` folder into `/config/custom_components/`.
 2. Install UIX and button-card if you don't have them yet, then restart Home Assistant.
 
 To update, replace the folder with the new release and restart. New versions show up under **Settings > Updates**.
@@ -85,20 +85,20 @@ To update, replace the folder with the new release and restart. New versions sho
 <details>
 <summary>Coming from Hemma</summary>
 
-Casora finds your Hemma dashboards, Hemma 1 (YAML) and Hemma 2 (Hemma Studio), and carries over rooms, tiles, the phone layout and your own cards.
+Hestara finds your Hemma dashboards, Hemma 1 (YAML) and Hemma 2 (Hemma Studio), and carries over rooms, tiles, the phone layout and your own cards.
 
 1. **Make a backup** in Home Assistant, just to be safe.
-2. **Install Casora** and open the Studio. It lists everything that will move.
-3. **Choose** for each tile you changed: keep yours, take Casora's, or let AI merge the two.
+2. **Install Hestara** and open the Studio. It lists everything that will move.
+3. **Choose** for each tile you changed: keep yours, take Hestara's, or let AI merge the two.
 
-Casora builds a new dashboard next to your old one and saves a copy of the original first. Your own JS modules, customised popups and folders your automations write to are kept as they are. More in the [guide](docs/guide.md#moving-from-hemma).
+Hestara builds a new dashboard next to your old one and saves a copy of the original first. Your own JS modules, customised popups and folders your automations write to are kept as they are. More in the [guide](docs/guide.md#moving-from-hemma).
 
 </details>
 
 <a id="using-it"></a>
 ## Using it
 
-| You do | Casora does |
+| You do | Hestara does |
 |:--|:--|
 | Tap the icon of a tile | Switches the device |
 | Tap the rest of the tile | Opens its popup |
@@ -106,7 +106,7 @@ Casora builds a new dashboard next to your old one and saves a copy of the origi
 | Pull down on Home (phone), Cmd+K or Ctrl+K (desktop) | Searches rooms, devices and scenes; switch or start them right in the list |
 | Open the bell | What needs attention: open doors, low batteries, finished appliances, updates and Home Assistant's notifications |
 
-Unlock and Open door always ask before they act; the alarm asks before it turns off (not during its entry countdown) and before it arms (always in the quick menu, from the popup when something is open, which Casora names). Any other tile can ask too.
+Unlock and Open door always ask before they act; the alarm asks before it turns off (not during its entry countdown) and before it arms (always in the quick menu, from the popup when something is open, which Hestara names). Any other tile can ask too.
 
 <a id="studio"></a>
 ## Studio
@@ -115,15 +115,15 @@ Rooms, tiles, badges and popups, changed in place with a live preview for deskto
 
 <p align="center">
   <picture>
-    <source media="(prefers-color-scheme: dark)" srcset="docs/images/casora-studio-dark.webp" />
-    <img src="docs/images/casora-studio-light.webp" alt="Casora Studio: the home view in the live preview, with the switches for desktop, tablet and phone, light and dark, and a tile slot to add." />
+    <source media="(prefers-color-scheme: dark)" srcset="docs/images/hestara-studio-dark.webp" />
+    <img src="docs/images/hestara-studio-light.webp" alt="Hestara Studio: the home view in the live preview, with the switches for desktop, tablet and phone, light and dark, and a tile slot to add." />
   </picture>
 </p>
 
 - **Nothing is written until you click Save.** A draft survives a reload, and every save becomes a version: 30 per dashboard, each one can be previewed and restored.
 - **New devices find their place.** The device assistant spots what is new and suggests room and tile.
-- **Export and import.** Save a dashboard as a file, with photos and settings if you like. On import Casora shows a preview, maps missing devices and asks before it replaces anything.
-- **Seven designs,** each light and dark: **Casora** (warm linen), **Casora Nebel** (cool gray with a teal accent), **Casora Glas** (frosted glass over your room photos, opaque in performance mode for older tablets), **Casora Salbei** (sage green), **Casora Marine** (sand and navy blue), **Casora Dämmerung** (gray lilac with a coral accent) and **Casora Farbe** (tiles that are on glow in the color of their device).
+- **Export and import.** Save a dashboard as a file, with photos and settings if you like. On import Hestara shows a preview, maps missing devices and asks before it replaces anything.
+- **Seven designs,** each light and dark: **Hestara** (warm linen), **Hestara Nebel** (cool gray with a teal accent), **Hestara Glas** (frosted glass over your room photos, opaque in performance mode for older tablets), **Hestara Salbei** (sage green), **Hestara Marine** (sand and navy blue), **Hestara Dämmerung** (gray lilac with a coral accent) and **Hestara Farbe** (tiles that are on glow in the color of their device).
 - **Screensavers for wall tablets.** Twelve of them, from sky, word clock and weather to cameras and the month calendar, under **Settings › Screensaver**; they can take turns and move a few pixels against burn-in.
 
 <details>
@@ -133,40 +133,40 @@ Rooms, tiles, badges and popups, changed in place with a live preview for deskto
 <p align="center">
   <picture>
     <source media="(prefers-color-scheme: dark)" srcset="docs/images/readme-screens-dark.webp" />
-    <img src="docs/images/readme-screens-light.webp" alt="Casora on three screens side by side: a bathroom on a desktop display, the home view on a wall tablet and the phone layout." />
+    <img src="docs/images/readme-screens-light.webp" alt="Hestara on three screens side by side: a bathroom on a desktop display, the home view on a wall tablet and the phone layout." />
   </picture>
   <br/><sub>Desktop, wall tablet and phone, each with its own layout.</sub>
 </p>
 
 <p align="center">
-<picture><source media="(prefers-color-scheme: dark)" srcset="docs/images/design-casora-dark.webp" /><img src="docs/images/design-casora-light.webp" width="32%" alt="The Casora design: warm linen tiles on a desktop display and a phone." /></picture>
-<picture><source media="(prefers-color-scheme: dark)" srcset="docs/images/design-nebel-dark.webp" /><img src="docs/images/design-nebel-light.webp" width="32%" alt="The Casora Nebel design: cool grey tiles with a petrol accent." /></picture>
-<picture><source media="(prefers-color-scheme: dark)" srcset="docs/images/design-glas-dark.webp" /><img src="docs/images/design-glas-light.webp" width="32%" alt="The Casora Glas design: frosted glass tiles over the room photo." /></picture>
-<br/><sub>Casora, Casora Nebel and Casora Glas.</sub>
+<picture><source media="(prefers-color-scheme: dark)" srcset="docs/images/design-hestara-dark.webp" /><img src="docs/images/design-hestara-light.webp" width="32%" alt="The Hestara design: warm linen tiles on a desktop display and a phone." /></picture>
+<picture><source media="(prefers-color-scheme: dark)" srcset="docs/images/design-nebel-dark.webp" /><img src="docs/images/design-nebel-light.webp" width="32%" alt="The Hestara Nebel design: cool grey tiles with a petrol accent." /></picture>
+<picture><source media="(prefers-color-scheme: dark)" srcset="docs/images/design-glas-dark.webp" /><img src="docs/images/design-glas-light.webp" width="32%" alt="The Hestara Glas design: frosted glass tiles over the room photo." /></picture>
+<br/><sub>Hestara, Hestara Nebel and Hestara Glas.</sub>
 </p>
 
 </details>
 
 ## Your data
 
-- **No cloud.** Casora runs inside your Home Assistant: no account, no analytics, no telemetry. Dashboards, versions and settings are part of its regular backups.
-- **AI only if you ask.** With an AI task set up, Casora can place and name devices and adds helpers such as an energy, heating and ventilation coach, camera descriptions or a plant doctor. They run on your own provider, show a cost estimate first and all start switched off.
-- **Online only for what you use:** AI, integration logos from `brands.home-assistant.io`, the check for new Casora releases on GitHub and, if you use them, fuel prices, chargers nearby, the football table and the status of your card requests. The full list is in the [guide](docs/guide.md#privacy-in-detail).
+- **No cloud.** Hestara runs inside your Home Assistant: no account, no analytics, no telemetry. Dashboards, versions and settings are part of its regular backups.
+- **AI only if you ask.** With an AI task set up, Hestara can place and name devices and adds helpers such as an energy, heating and ventilation coach, camera descriptions or a plant doctor. They run on your own provider, show a cost estimate first and all start switched off.
+- **Online only for what you use:** AI, integration logos from `brands.home-assistant.io`, the check for new Hestara releases on GitHub and, if you use them, fuel prices, chargers nearby, the football table and the status of your card requests. The full list is in the [guide](docs/guide.md#privacy-in-detail).
 
 <a id="good-to-know"></a>
 ## Good to know
 
-- **Community cards** (Frigate camera, Reolink doorbell, Velair thermostat, Smart Heating Control, chart, pet tracker, Bring! shopping list, kettle, area map, CO detector, Smart Meter, TV remote) ship with Casora but only appear in **Add a tile** once you add them under **Community** in the Studio. Nothing is downloaded from outside your Home Assistant.
-- **Missing a card?** Request it in the Studio under **Community > Request a card**. Casora prepares a GitHub issue without entity names, rooms or places, shows you the text and you submit it yourself. The Studio then shows where it stands.
-- **After an update** Casora brings your dashboards up to its new templates and saves a version first. Templates you changed yourself stay as they are. It never restarts Home Assistant on its own.
+- **Community cards** (Frigate camera, Reolink doorbell, Velair thermostat, Smart Heating Control, chart, pet tracker, Bring! shopping list, kettle, area map, CO detector, Smart Meter, TV remote) ship with Hestara but only appear in **Add a tile** once you add them under **Community** in the Studio. Nothing is downloaded from outside your Home Assistant.
+- **Missing a card?** Request it in the Studio under **Community > Request a card**. Hestara prepares a GitHub issue without entity names, rooms or places, shows you the text and you submit it yourself. The Studio then shows where it stands.
+- **After an update** Hestara brings your dashboards up to its new templates and saves a version first. Templates you changed yourself stay as they are. It never restarts Home Assistant on its own.
 - **Versions** are `YY.M.N`: year, month and the number of the release in that month.
 
 <details>
 <summary>Troubleshooting</summary>
 
-- **Something old after an update.** Open the dashboard in Casora Studio and click **Save**; that brings in the current templates.
+- **Something old after an update.** Open the dashboard in Hestara Studio and click **Save**; that brings in the current templates.
 - **A tile says "Device missing".** The device behind it no longer exists in Home Assistant. See the [guide](docs/guide.md#when-a-device-is-missing).
-- **Layout looks wrong on one device.** Open the dashboard there with `?casora_diag` added to the address (or tap the page title five times quickly) and copy the display diagnosis.
+- **Layout looks wrong on one device.** Open the dashboard there with `?hestara_diag` added to the address (or tap the page title five times quickly) and copy the display diagnosis.
 
 When you open an [issue](https://github.com/Hermie-Wormie/Hestara/issues), add the diagnostics from the Studio (**⋯ > Help > Copy diagnostics**): versions and counts only, no names. More answers in the [FAQ](docs/guide.md#faq-and-troubleshooting).
 
@@ -176,7 +176,7 @@ When you open an [issue](https://github.com/Hermie-Wormie/Hestara/issues), add t
 <summary>Documentation</summary>
 
 - [Guide](docs/guide.md): setup assistant, Studio, looks, moving from Hemma, rewind, AI features, FAQ, actions
-- [Advanced YAML](docs/ADVANCED.md): tuning Casora dashboards by hand (installing without the integration is not supported)
+- [Advanced YAML](docs/ADVANCED.md): tuning Hestara dashboards by hand (installing without the integration is not supported)
 - [Contributing](docs/contributing.md): pull requests and screenshots
 - [Changelog](CHANGELOG.md), also in [German](CHANGELOG.de.md)
 
@@ -185,9 +185,9 @@ When you open an [issue](https://github.com/Hermie-Wormie/Hestara/issues), add t
 <details>
 <summary>Thanks</summary>
 
-Casora gets better with every bug report, every idea and every pull request. A big thank you to:
+Hestara gets better with every bug report, every idea and every pull request. A big thank you to:
 
-- [**@stalakerob**](https://github.com/stalakerob): the most reports of all. The chart card and its heatmap, the Universal tile, own badges with their own popups, the energy flow, entity lists, Frigate streams, the room search, the volume step, the room climate per room type with its own comfort rules and a popup for the garden, "show when" for own badges, and the sharp look at Casora's battery use.
+- [**@stalakerob**](https://github.com/stalakerob): the most reports of all. The chart card and its heatmap, the Universal tile, own badges with their own popups, the energy flow, entity lists, Frigate streams, the room search, the volume step, the room climate per room type with its own comfort rules and a popup for the garden, "show when" for own badges, and the sharp look at Hestara's battery use.
 - [**@Westerloer**](https://github.com/Westerloer): navigation, energy, blinds, climate, network, the history, the weather warnings, new lamps in the lights overview and energy over longer periods, always with clear steps to reproduce.
 - [**@srsly88**](https://github.com/srsly88): from the very first issue on. Fuel prices, plants, waste and the phone layout, the smoke detector list and the UniFi network popup, and a sharp eye on every corner of the new popups.
 - [**@ejetzass**](https://github.com/ejetzass): the most pull requests of all. Camera alerts, the 12-hour clock in the Studio, doorbell times, the white tone in mixed rooms, Reolink visitor doorbells, a wall tablet that closes popups when idle, keyboard focus in popups, a whole series of screensaver ideas (moon on the sky arc, calmer burn-in wander, two calendar weeks, the day line), faster tests and a sturdier test setup, each with a test that proves it.
@@ -207,9 +207,9 @@ Casora gets better with every bug report, every idea and every pull request. A b
 
 ## License
 
-[MIT](LICENSE). Casora is built on [Hemma](https://github.com/willsanderson/Hemma) by [Will Sanderson](https://github.com/willsanderson), which grew out of [Homio](https://github.com/iamtherufus/Homio) by [@iamtherufus](https://github.com/iamtherufus); the original Hemma copyright notice is kept. Thank you both.
+[MIT](LICENSE). Hestara is based on [Casora](https://github.com/SH1FT-W/casora) by [SH1FT-W](https://github.com/SH1FT-W). Casora is built on [Hemma](https://github.com/willsanderson/Hemma) by [Will Sanderson](https://github.com/willsanderson), which grew out of [Homio](https://github.com/iamtherufus/Homio) by [@iamtherufus](https://github.com/iamtherufus); the original copyright notices are kept. Thank you all.
 
-<sub>Casora is an independent project and is not affiliated with Home Assistant or Nabu Casa.</sub>
+<sub>Hestara is an independent project and is not affiliated with Home Assistant or Nabu Casa.</sub>
 
 <br/>
 

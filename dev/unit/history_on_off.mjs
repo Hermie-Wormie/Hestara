@@ -24,17 +24,17 @@ globalThis.window = globalThis;
 globalThis.document = { querySelector: (s) => (s === 'home-assistant' ? { hass } : null), addEventListener: () => {} };
 globalThis.addEventListener = () => {};
 globalThis.setTimeout = () => 0;
-// Casora's shared active states (casora-core.js).
-window.CASORA_ACTIVE_STATES = new Set(['on', 'open', 'opening', 'playing', 'unlocked', 'unlocking', 'cleaning', 'returning',
+// Hestara's shared active states (hestara-core.js).
+window.HESTARA_ACTIVE_STATES = new Set(['on', 'open', 'opening', 'playing', 'unlocked', 'unlocking', 'cleaning', 'returning',
   'cool', 'heat', 'washing', 'rinsing', 'spinning', 'drying', 'running', 'active', 'problem']);
 // Minimal UI kit: the stage reports its tone and passes the band through.
-window._casoraUI = {
+window._hestaraUI = {
   stage: (kind, o) => '<stage tone="' + o.tone + '">' + (o.extra || '') + '</stage>',
   line: () => '', segments: () => '', label: (t) => '<h>' + t + '</h>', group: () => '',
 };
 loadSaverClock(globalThis);
-new Function(fs.readFileSync(new URL('../../custom_components/casora/scripts/local/18-ziele.js', import.meta.url), 'utf8'))();
-const Z = window._casoraZiele;
+new Function(fs.readFileSync(new URL('../../custom_components/hestara/scripts/local/18-ziele.js', import.meta.url), 'utf8'))();
+const Z = window._hestaraZiele;
 
 // on → off after 21 min → on after 1 h 32 → off 12 min ago (oldest first, as HA returns it).
 const t0 = now - 150 * MIN;

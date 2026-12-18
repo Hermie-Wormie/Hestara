@@ -1,31 +1,31 @@
-// Energy audit (b7): the Standard look's energy popup lists consumers like the Casora look.
+// Energy audit (b7): the Standard look's energy popup lists consumers like the Hestara look.
 //   node dev/unit/energy_standard_list.mjs
-// Before, casora_popup_energy (Standard, non-soft) listed only sensors above 0 W (#79: a room whose devices draw
+// Before, hestara_popup_energy (Standard, non-soft) listed only sensors above 0 W (#79: a room whose devices draw
 // nothing showed no consumer at all), read kW sensors as W ("Heizlüfter 1,2 W", sorted below a 12 W light) and
 // showed neither HA's individual devices nor the sources of HA's energy settings on Home (#44). Now the template asks
-// _casoraSoftEnergy.build({ only: 'top' }) for the list card: a room lists every device (0 W too) with kW in watts,
+// _hestaraSoftEnergy.build({ only: 'top' }) for the list card: a room lists every device (0 W too) with kW in watts,
 // Home from HA's energy settings lists its sources as rows (no E1 flow in Standard) and HA's devices.
 import fs from 'node:fs';
 import assert from 'node:assert/strict';
 
 const rd = (p) => fs.readFileSync(new URL('../../' + p, import.meta.url), 'utf8');
 globalThis.window = globalThis;
-const core = rd('custom_components/casora/scripts/casora-core.js');
+const core = rd('custom_components/hestara/scripts/hestara-core.js');
 for (const [from, to] of [['// 06.10.2026: Leistung eines Raums', '})();'], ['// 07.10.2026: Größte Verbraucher', '// ── Performance mode']]) {
   const a = core.indexOf(from), b = core.indexOf(to, a);
   assert.ok(a > 0 && b > a, 'core part missing: ' + from);
   new Function(core.slice(a, b + (to === '})();' ? 5 : 0)))();
 }
 globalThis.document = { querySelector: () => null };
-new Function(rd('custom_components/casora/scripts/local/00-finder.js').split('// ── Is this entity a plant?')[0])();
+new Function(rd('custom_components/hestara/scripts/local/00-finder.js').split('// ── Is this entity a plant?')[0])();
 const groups = [];
-window._casoraUI = {
+window._hestaraUI = {
   label: (t) => '[' + t + ']', group: (rows) => { groups.push(rows); return 'G' + rows.length; },
   more: (id, html, o) => 'M(' + (o && o.label) + ')', hero: () => 'H', soft: () => false,
 };
-window.casoraVisibleIdsNow = (ids) => ids;
-new Function(rd('custom_components/casora/scripts/local/05-weich-mehr.js'))();
-const E = window._casoraSoftEnergy;
+window.hestaraVisibleIdsNow = (ids) => ids;
+new Function(rd('custom_components/hestara/scripts/local/05-weich-mehr.js'))();
+const E = window._hestaraSoftEnergy;
 
 const P = (v, u = 'W', name) => ({ state: String(v), attributes: { device_class: 'power', unit_of_measurement: u, friendly_name: name } });
 // Runs the card's own template code (custom_fields.c) the way button-card does.
@@ -65,7 +65,7 @@ const render = (card, hass) => {
     energy_sources: [{ type: 'grid', stat_rate: 'sensor.h_grid' }, { type: 'solar', stat_rate: 'sensor.h_pv' }, { type: 'battery', stat_rate: 'sensor.h_bat' }],
     device_consumption: [{ stat_consumption: 'sensor.h_wm_energy', stat_rate: 'sensor.h_wm', name: 'Waschmaschine' }],
   }) };
-  await window.casoraEnergyPrefs.load(hass, true);
+  await window.hestaraEnergyPrefs.load(hass, true);
   const v = { power_entities: ['sensor.h_grid', 'sensor.h_pv', 'sensor.h_bat'], room_name: 'Zuhause' };
   const card = E.build({ hass, states: hass.states, variables: v, powerId: null, only: 'top' });
   assert.ok(card && card.card, 'Home gets a list card');
@@ -76,9 +76,9 @@ const render = (card, hass) => {
   assert.deepEqual(src.map((r) => [r.label, r.value]), [['Netz', '300 W'], ['Solar', '1,5 kW'], ['Akku', '600 W']]);
   assert.equal(src[2].sub, 'Lädt', 'HA sign: battery below 0 charges');
   assert.deepEqual(cons.map((r) => [r.label, r.value]), [['Waschmaschine', '2,1 kW']]);
-  // The Casora look keeps the flow instead of the source rows.
+  // The Hestara look keeps the flow instead of the source rows.
   const soft = E.build({ hass, states: hass.states, variables: v, powerId: null, metricCard: null });
-  assert.ok(soft, 'Casora look still builds');
+  assert.ok(soft, 'Hestara look still builds');
 }
 
 // 3. Without a power sensor or list there is nothing to list (the template keeps its old path).
@@ -89,10 +89,10 @@ const render = (card, hass) => {
 
 // 4. The template asks the builder in the Standard look, in the tap and in the hold popup.
 {
-  const T = JSON.parse(rd('dashboards/casora/button_card_templates.json')).casora_popup_energy;
+  const T = JSON.parse(rd('dashboards/hestara/button_card_templates.json')).hestara_popup_energy;
   for (const k of ['tap_action', 'hold_action']) {
-    const c = T[k].casora_popup.content;
-    assert.ok(/_casoraSoftEnergy\.build\(\{[^}]*only: 'top' \}\)/.test(c), k + ': Standard asks the builder for the list');
+    const c = T[k].hestara_popup.content;
+    assert.ok(/_hestaraSoftEnergy\.build\(\{[^}]*only: 'top' \}\)/.test(c), k + ': Standard asks the builder for the list');
     assert.ok(/if \(_std\) add\('top', _std\);/.test(c), k + ': and shows it');
   }
 }

@@ -6,22 +6,22 @@
 // the slot on the room tile in front (#116), and slot 2 said „Entwarnung“ while Frost was still active.
 // Expected: the slot device is one source: one stack, „Entwarnung“ only once no warning is left.
 //   node dev/unit/bell_warning_slot_device_once.mjs
-// @deckt: custom_components/casora/scripts/local/01-basis.js#slotLog,slotFamily,describe,prepare custom_components/casora/scripts/casora-core.js#collect,stackUp
+// @deckt: custom_components/hestara/scripts/local/01-basis.js#slotLog,slotFamily,describe,prepare custom_components/hestara/scripts/hestara-core.js#collect,stackUp
 import fs from 'node:fs';
 import assert from 'node:assert/strict';
 
 const rd = (p) => fs.readFileSync(new URL('../../' + p, import.meta.url), 'utf8');
-const core = rd('custom_components/casora/scripts/casora-core.js');
-const basis = rd('custom_components/casora/scripts/local/01-basis.js');
+const core = rd('custom_components/hestara/scripts/hestara-core.js');
+const basis = rd('custom_components/hestara/scripts/local/01-basis.js');
 const cut = (src, head) => {
   const s = src.indexOf(head);
   assert.ok(s > 0, head.trim() + ' found');
   return src.slice(s, src.indexOf('\n})();', s) + 6);
 };
-const notifyMod = cut(core, '(function () {\n  if (window._casoraNotify) return;');
-const localMod = cut(basis, '(function () {\n  if (window._casoraNotifyLocal) return;');
-// The name cut of the list (popupNames → casoraDropCommonPrefix → roomForTwins, #116), as sections() uses it.
-const a = core.indexOf('  window.casoraDropCommonPrefix = function');
+const notifyMod = cut(core, '(function () {\n  if (window._hestaraNotify) return;');
+const localMod = cut(basis, '(function () {\n  if (window._hestaraNotifyLocal) return;');
+// The name cut of the list (popupNames → hestaraDropCommonPrefix → roomForTwins, #116), as sections() uses it.
+const a = core.indexOf('  window.hestaraDropCommonPrefix = function');
 const b = core.indexOf('  function group(rows, label', a);
 assert.ok(a > 0 && b > a, 'name helpers found');
 
@@ -44,15 +44,15 @@ globalThis.addEventListener = () => {};
 globalThis.dispatchEvent = () => true;
 globalThis.setInterval = () => 0;
 globalThis.setTimeout = () => 0;
-window.casoraSecurityIcon = () => 'exclamation';
-window.CASORA_NOTIFY_EXTENSIONS = [];
+window.hestaraSecurityIcon = () => 'exclamation';
+window.HESTARA_NOTIFY_EXTENSIONS = [];
 
 const ID = (n) => 'binary_sensor.qa_wetter_warnung_' + n;
-// The tile in a room view sits on slot 1: that room is its room for the list (_casoraRoomOf).
-window._casoraRoomOf = (id) => (id === ID(1) ? 'Terrasse' : '');
-const tile = { type: 'custom:button-card', template: 'casora_weather_warning', entity: ID(1), variables: { sensors: [] } };
+// The tile in a room view sits on slot 1: that room is its room for the list (_hestaraRoomOf).
+window._hestaraRoomOf = (id) => (id === ID(1) ? 'Terrasse' : '');
+const tile = { type: 'custom:button-card', template: 'hestara_weather_warning', entity: ID(1), variables: { sensors: [] } };
 const LC = { views: [{ path: 'home', cards: [tile] }, { path: 'terrasse', cards: [JSON.parse(JSON.stringify(tile))] }] };
-window._casoraLovelaceCfg = () => LC;
+window._hestaraLovelaceCfg = () => LC;
 
 const FROST = { severity: 'Minor', headline: 'Amtliche WARNUNG vor FROST', event: 'FROST' };
 const ev = (n, state, ms) => ({ entity_id: ID(n), state, when: ms / 1000 });
@@ -76,16 +76,16 @@ function load(t, states) {
     },
   };
   for (const k of Object.keys(store)) delete store[k];
-  delete window._casoraNotify;
-  delete window._casoraNotifyLocal;
-  window.CASORA_NOTIFY_EXTENSIONS = [];
+  delete window._hestaraNotify;
+  delete window._hestaraNotifyLocal;
+  window.HESTARA_NOTIFY_EXTENSIONS = [];
   new Function(notifyMod)();
   new Function(localMod)();
-  return window._casoraNotify;
+  return window._hestaraNotify;
 }
-const history = (rows) => rows.filter((r) => !String(r.id).startsWith('casora:'));
+const history = (rows) => rows.filter((r) => !String(r.id).startsWith('hestara:'));
 const W = {};
-const names = new Function('window', core.slice(a, b) + '\nreturn popupNames;')(Object.assign(W, { _casoraRoomOf: window._casoraRoomOf }));
+const names = new Function('window', core.slice(a, b) + '\nreturn popupNames;')(Object.assign(W, { _hestaraRoomOf: window._hestaraRoomOf }));
 const shown = (rows) => { const nm = names(rows); return rows.map(nm).map((r) => r.label); };
 
 let fails = 0;

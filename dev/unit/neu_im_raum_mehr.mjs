@@ -5,12 +5,12 @@ import fs from 'node:fs';
 import assert from 'node:assert/strict';
 
 const win = {};
-new Function('window', fs.readFileSync(new URL('../../custom_components/casora/panel/casora-panel-b-ux.js', import.meta.url), 'utf8'))(win);
-const { newInRoom } = win.__casoraStudioUx;
+new Function('window', fs.readFileSync(new URL('../../custom_components/hestara/panel/hestara-panel-b-ux.js', import.meta.url), 'utf8'))(win);
+const { newInRoom } = win.__hestaraStudioUx;
 assert.equal(typeof newInRoom, 'function');
 const d = (entity, type, o) => ({ entity, type, fresh: true, roomIndex: 2, suggested: false, loose: false, ...(o || {}) });
 const all = [
-  d('button.a', 'entity_actions'), d('switch.b', 'casora_switch'), d('remote.c', 'entity_actions'),
+  d('button.a', 'entity_actions'), d('switch.b', 'hestara_switch'), d('remote.c', 'entity_actions'),
   d('cover.j', 'cover', { suggested: 'cover' }), d('fan.p', 'fan', { suggested: 'fan' }),
   d('light.testlampe', 'light'), d('button.x', 'entity_actions'), d('button.y', 'entity_actions'),
   d('light.testlampe_alt', 'light', { fresh: false }), d('light.testraum_decke', 'light', { roomIndex: 1 }),

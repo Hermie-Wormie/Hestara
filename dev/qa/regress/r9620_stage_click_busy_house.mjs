@@ -1,16 +1,16 @@
 // @zustand: arbeit
 // @parallel: ui
-// @deckt: custom_components/casora/scripts/casora-core.js#casoraSinceMs custom_components/casora/scripts/local/18-ziele.js#Z.sec,Z.openMeasure,Z.optionMoons
+// @deckt: custom_components/hestara/scripts/hestara-core.js#hestaraSinceMs custom_components/hestara/scripts/local/18-ziele.js#Z.sec,Z.openMeasure,Z.optionMoons
 // Reported (issue #282, desktop Firefox and Chromium): on the page of Smart Heating Control's house mode (select, the
 // moons Automatik · Abwesend · Urlaub · Mehr, the range 24 Std. · 7 Tage · 30 Tage) most mouse clicks did nothing; the
-// Android app worked. Cause: the stage's „Seit …“ (casoraSinceMs) scanned every state through the states button-card
+// Android app worked. Cause: the stage's „Seit …“ (hestaraSinceMs) scanned every state through the states button-card
 // hands a template, which watches every entity read through it – the stage redrew on any change in the house and
 // replaced its moons and range buttons. A click whose press and release landed on different nodes was lost (a touch
 // keeps its target, so the phone worked).
 // Expected (desktop, unrelated states changing several times a second, only in the browser): the stage stays the same
 // nodes, and real mouse clicks with a normal press pick Abwesend, Urlaub and Automatik and switch to „7 Tage“.
 // The house mode is put back to „auto“ at the end.
-import { open, dashboard, casoraDashboard, check, need, finish, atFinish } from './lib.mjs';
+import { open, dashboard, hestaraDashboard, check, need, finish, atFinish } from './lib.mjs';
 import { ws } from '../ws.mjs';
 
 const ID = 'select.testheizung_mode';
@@ -21,13 +21,13 @@ await need('house mode select of the Smart Heating test house', (await stateOf()
 await setMode('auto');
 atFinish(async () => { const c2 = await ws(); await c2.cmd({ type: 'call_service', domain: 'select', service: 'select_option', service_data: { option: 'auto' }, target: { entity_id: ID } }); c2.close(); });
 
-const d = await casoraDashboard();
-await need('Casora dashboard', d);
+const d = await hestaraDashboard();
+await need('Hestara dashboard', d);
 const { page } = await open({ width: 1440, height: 900, scale: 1, dark: true });
-await dashboard(page, process.env.CASORA_QA_DASH || d.url, 3);
-await page.evaluate((id) => window._casoraZiele.openMeasure(id), ID);
+await dashboard(page, process.env.HESTARA_QA_DASH || d.url, 3);
+await page.evaluate((id) => window._hestaraZiele.openMeasure(id), ID);
 const ready = await page.waitForFunction(() => window.__pierce('.hui-stage .hui-moon').filter((n) => n.getBoundingClientRect().height > 0).length >= 3
-  && window.__pierce('[data-casora-zspan]').length >= 3, null, { timeout: 15000 }).then(() => true, () => false);
+  && window.__pierce('[data-hestara-zspan]').length >= 3, null, { timeout: 15000 }).then(() => true, () => false);
 await need('mode page with moons and range buttons', ready);
 
 // A busy house: an unrelated sensor changes every 150 ms (in the browser only).
@@ -81,7 +81,7 @@ for (const [word, opt] of [['Abwesend', 'away'], ['Urlaub', 'vacation'], ['Autom
   await check(`mouse click on the moon „${word}“ sets ${opt}`, found && got === opt, { found, got });
 }
 await settle(800, 6000);
-const foundR = await press('[data-casora-zspan]', '7 Tage');
+const foundR = await press('[data-hestara-zspan]', '7 Tage');
 const span = await page.waitForFunction(() => window.__pierce('.hui-slbl').some((n) => /Letzte 7 Tage/i.test(n.textContent)), null, { timeout: 6000 })
   .then(() => true, () => false);
 await check('mouse click on „7 Tage“ switches the range', foundR && span, { foundR });

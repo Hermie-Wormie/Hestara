@@ -1,6 +1,6 @@
 // @zustand: arbeit
 // @parallel: ui
-// @deckt: custom_components/casora/panel/casora-panel.js custom_components/casora/panel/casora-panel-b.js custom_components/casora/panel/casora-panel-personal.js custom_components/casora/panel/casora-panel-settings.js
+// @deckt: custom_components/hestara/panel/hestara-panel.js custom_components/hestara/panel/hestara-panel-b.js custom_components/hestara/panel/hestara-panel-personal.js custom_components/hestara/panel/hestara-panel-settings.js
 // Found walking through the Studio (31.10.2026), nothing is saved:
 //   sp-01 Phone, "Content": the room section "Now Playing" showed "Off" without its switch (only the desktop list
 //         showed the section switches) – there was no way to turn it on from the list.
@@ -15,7 +15,7 @@
 import { open, usePage, studio, studioDashboard, check, need, finish } from './lib.mjs';
 
 const dash = await studioDashboard();
-await need('Casora-Dashboard fürs Studio', dash);
+await need('Hestara-Dashboard fürs Studio', dash);
 
 // sp-01: phone (WebKit).
 {
@@ -80,7 +80,7 @@ await need('Casora-Dashboard fürs Studio', dash);
     const p = window.__panel();
     let at = null;
     p._state.compact.rooms.some((r, ri) => (r.tiles || []).some((t) => {
-      if ([].concat(t.template || []).includes('casora_cover')) { at = { ri, key: p._tileKey(t) }; return true; }
+      if ([].concat(t.template || []).includes('hestara_cover')) { at = { ri, key: p._tileKey(t) }; return true; }
       return false;
     }));
     if (!at) return null;

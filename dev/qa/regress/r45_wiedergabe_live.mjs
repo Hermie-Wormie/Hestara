@@ -1,22 +1,22 @@
 // @zustand: arbeit
 // @parallel: allein   (setzt Player-Zustände per REST im Test-HA – andere Tests sähen sie)
 // Gemeldet (05.10.2026): „Die Player sind bei der Wiedergabe nicht automatisch eingeblendet, und man
-// sieht manchmal noch den alten Player vorher.“ Ursache: _casoraNP (casora-core.js) merkte sich die
+// sieht manchmal noch den alten Player vorher.“ Ursache: _hestaraNP (hestara-core.js) merkte sich die
 // Liste nur nach Zustands-Signatur. Ein pausierter Player fällt aber nach der Pausen-Frist heraus,
 // ohne dass sich ein Zustand ändert – er blieb in Welle, Menü und Listen stehen, bis irgendein
 // Player wechselte (dann sprang die Anzeige auf einmal um), und nichts rechnete zur Frist neu.
-// Erwartet (Casora-Look, Desktop): (1) Welle erscheint nach Start ohne Neuladen und verschwindet
+// Erwartet (Hestara-Look, Desktop): (1) Welle erscheint nach Start ohne Neuladen und verschwindet
 // nach Stopp, je in ~2 s. (2) Eine abgelaufene Pause verschwindet von selbst. (3) Zwei Player mit
 // gleichem Titel und Interpret = eine Zeile „Lautsprecher Küche + Bad · Interpret“, Kopf „Läuft
 // gerade“, Play/Pause steuert beide. (4) Nach links wischen gibt „Ausblenden“ frei; Ausblenden
 // entfernt die Zeile, und sind alle ausgeblendet, verschwindet die Welle. (5) Ein neuer Titel bringt
 // den Player zurück. (6) Handy: dieselbe Gruppe als eine Zeile, Ausblenden blendet die Liste aus.
 // Player: eigene Test-Entitäten per REST; die Raumkarten bekommen sie nur im Browser untergeschoben.
-import { open, casoraDashboard, dashboard, check, need, finish, atFinish, usePage, BASE } from './lib.mjs';
+import { open, hestaraDashboard, dashboard, check, need, finish, atFinish, usePage, BASE } from './lib.mjs';
 import { tokens } from '../ws.mjs';
 
-const dash = await casoraDashboard((d) => /"casora_room"/.test(JSON.stringify(d.config)));
-await need('Casora-Dashboard mit Raumkarte und Handy-Gegenstück', dash && dash.phone);
+const dash = await hestaraDashboard((d) => /"hestara_room"/.test(JSON.stringify(d.config)));
+await need('Hestara-Dashboard mit Raumkarte und Handy-Gegenstück', dash && dash.phone);
 
 const IDS = ['media_player.qa_np_live_1', 'media_player.qa_np_live_2', 'media_player.qa_np_live_3'];
 const NAMES = ['Lautsprecher Küche', 'Lautsprecher Bad', 'Lautsprecher Flur'];
@@ -37,7 +37,7 @@ const inject = (ids) => {
     if (!o || typeof o !== 'object') return;
     if (Array.isArray(o)) { o.forEach(fix); return; }
     const t = [].concat(o.template || []);
-    if (o.variables && (t.includes('casora_room') || t.includes('casora_mobile_now_playing'))) {
+    if (o.variables && (t.includes('hestara_room') || t.includes('hestara_mobile_now_playing'))) {
       o.variables.show_now_playing = true;
       o.variables.pause_timeout_minutes = 0.1;
       for (let i = 1; i <= 10; i++) o.variables['media_player_' + i] = ids[i - 1] || null;
@@ -49,16 +49,16 @@ const inject = (ids) => {
     if (t !== 'message') return add.call(this, t, fn, opt);
     return add.call(this, t, function (ev) {
       if (typeof ev.data === 'string' && ev.data.includes('"views"')
-        && (ev.data.includes('"casora_room"') || ev.data.includes('casora_mobile_now_playing'))) {
+        && (ev.data.includes('"hestara_room"') || ev.data.includes('hestara_mobile_now_playing'))) {
         try { const d = JSON.parse(ev.data); fix(d); ev = new MessageEvent('message', { data: JSON.stringify(d) }); } catch (e) { /* unverändert */ }
       }
       return fn.call(this, ev);
     }, opt);
   };
-  try { localStorage.removeItem('casora.np.hidden'); } catch (e) { /* egal */ }
+  try { localStorage.removeItem('hestara.np.hidden'); } catch (e) { /* egal */ }
 };
 
-const desk = await open({ width: 1440, height: 900, dark: false, theme: 'Casora', scale: 1 });
+const desk = await open({ width: 1440, height: 900, dark: false, theme: 'Hestara', scale: 1 });
 const page = desk.page;
 await desk.context.addInitScript(inject, IDS);
 await dashboard(page, dash.url);
@@ -75,7 +75,7 @@ const until = async (fn, want, ms = 2500) => {
   return -1;
 };
 const menu = () => page.evaluate(() => {
-  const m = document.querySelector('.casora-welle-menu');
+  const m = document.querySelector('.hestara-welle-menu');
   if (!m || m.style.opacity === '0') return null;
   const sr = [...m.querySelectorAll('div')].map((d) => d.shadowRoot).filter(Boolean)[0];
   const rows = sr ? [...sr.querySelectorAll('.r')] : [];
@@ -126,7 +126,7 @@ await check('Gruppe: Bühne mit „QA Band“ und „Lautsprecher Küche + Bad�
 await check('Gruppe: Fenster-Name (aria-label) zählt Gruppen („Läuft gerade“)', m && m.head === 'Läuft gerade', m && m.head);
 
 const pbtn = await page.evaluate(() => {
-  const sr = [...document.querySelector('.casora-welle-menu').querySelectorAll('div')].map((d) => d.shadowRoot).filter(Boolean)[0];
+  const sr = [...document.querySelector('.hestara-welle-menu').querySelectorAll('div')].map((d) => d.shadowRoot).filter(Boolean)[0];
   const r = sr.querySelector('.r .p').getBoundingClientRect();
   return { x: r.x + r.width / 2, y: r.y + r.height / 2 };
 });
@@ -138,7 +138,7 @@ await check('Gruppe: Play/Pause steuert beide Player', calls.length === 1 && cal
 
 // Nach links wischen (Maus ziehen) → „Ausblenden“.
 const hdBox = () => page.evaluate(() => {
-  const mm = document.querySelector('.casora-welle-menu');
+  const mm = document.querySelector('.hestara-welle-menu');
   const sr = mm && [...mm.querySelectorAll('div')].map((d) => d.shadowRoot).filter(Boolean)[0];
   const b = sr && sr.querySelector('.r .hd');
   if (!b) return null;
@@ -180,7 +180,7 @@ dt = await until(async () => !(await menu()), true);
 await check('Ausblenden: Menü schließt (keine Wiedergabe mehr übrig)', dt >= 0, dt);
 dt = await until(wave, false);
 await check('Alle ausgeblendet: Welle verschwindet', dt >= 0, dt);
-const stored = await page.evaluate(() => Object.keys(JSON.parse(localStorage.getItem('casora.np.hidden') || '{}')).sort().join());
+const stored = await page.evaluate(() => Object.keys(JSON.parse(localStorage.getItem('hestara.np.hidden') || '{}')).sort().join());
 await check('Ausgeblendet nur auf diesem Gerät (localStorage, beide Player)', stored === IDS.slice(0, 2).join(), stored);
 
 await play(1, 'Neuer Titel');
@@ -196,12 +196,12 @@ await page.keyboard.press('Escape');
 // Handy: dieselbe Gruppe als eine Zeile; Ausblenden blendet die Liste aus.
 await play(0, 'Zu zweit');
 await play(1, 'Zu zweit');
-const ph = await open({ width: 390, height: 844, mobile: true, dark: false, theme: 'Casora', scale: 1 });
+const ph = await open({ width: 390, height: 844, mobile: true, dark: false, theme: 'Hestara', scale: 1 });
 usePage(ph.page);
 await ph.context.addInitScript(inject, IDS);
 await dashboard(ph.page, dash.phone.url + '/' + (dash.phone.config.views[0].path || '0'));
 const plist = () => ph.page.evaluate(() => {
-  const e = (window._casoraNPSoft && window._casoraNPSoft._entries() || []).filter((x) => x.kind === 'phone')[0];
+  const e = (window._hestaraNPSoft && window._hestaraNPSoft._entries() || []).filter((x) => x.kind === 'phone')[0];
   const rows = e && e.host && e.host.shadowRoot ? [...e.host.shadowRoot.querySelectorAll('.r')] : [];
   const h = e ? e.card.getBoundingClientRect().height : 0;
   return { h, rows: rows.map((r) => ({ s: r.querySelector('.s').textContent, n: +r.dataset.n, box: r.getBoundingClientRect().toJSON() })) };
@@ -223,7 +223,7 @@ if (!knownEmpty && pl.rows[0]) {
   await ph.page.mouse.up();
   await ph.page.waitForTimeout(450);
   const hp = await ph.page.evaluate(() => {
-    const e = window._casoraNPSoft._entries().filter((x) => x.kind === 'phone')[0];
+    const e = window._hestaraNPSoft._entries().filter((x) => x.kind === 'phone')[0];
     const bt = e.host.shadowRoot.querySelector('.r.sw .hd');
     if (!bt) return null;
     const r = bt.getBoundingClientRect();

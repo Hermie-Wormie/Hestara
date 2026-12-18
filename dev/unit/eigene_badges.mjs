@@ -1,17 +1,17 @@
-// Own badges (#53, 29-eigene-badges.js + casora_badge_custom) without HA.
+// Own badges (#53, 29-eigene-badges.js + hestara_badge_custom) without HA.
 //   node dev/unit/eigene_badges.mjs
 // Checks: what a badge shows from an entity (state words, numbers, hidden when unavailable) and from a template
 // result (text, "…" while loading, off-like results dim), HTML in names and results stays text, tap actions
 // (popup = more-info, go to room = navigate on the desktop and the room filter on the phone), the shared template
-// subscriber (one subscription per template, release after the last watcher), the row cards in casora_room,
+// subscriber (one subscription per template, release after the last watcher), the row cards in hestara_room,
 // the phone's start page and the derived phone room page, the wrap option (badges_wrap → flex row) and
 // "Who sees this?" per badge (#90) and "Show when" per badge (#238).
 import fs from 'node:fs';
 import assert from 'node:assert/strict';
 
 const read = (p) => fs.readFileSync(new URL('../../' + p, import.meta.url), 'utf8');
-const T = JSON.parse(read('dashboards/casora/button_card_templates.json'));
-const MOD = 'custom_components/casora/scripts/local/29-eigene-badges.js';
+const T = JSON.parse(read('dashboards/hestara/button_card_templates.json'));
+const MOD = 'custom_components/hestara/scripts/local/29-eigene-badges.js';
 
 // ── Module in a bare window ─────────────────────────────────────────────────────
 let subscribed = [];
@@ -25,26 +25,26 @@ globalThis.location = { pathname: '/qa-haus/home' };
 const timers = [];
 globalThis.setTimeout = (fn, ms) => { timers.push({ fn, ms }); return timers.length; };
 globalThis.clearTimeout = (id) => { if (timers[id - 1]) timers[id - 1].fn = null; };
-globalThis.casoraIconUrl = (n) => '/casora_assets/icons/' + n + '.svg';
+globalThis.hestaraIconUrl = (n) => '/hestara_assets/icons/' + n + '.svg';
 new Function(read(MOD))();
-const CB = window._casoraCustomBadge, TP = window._casoraTemplates;
+const CB = window._hestaraCustomBadge, TP = window._hestaraTemplates;
 assert.ok(CB && TP, 'module exports');
-assert.ok(customElements.get('casora-custom-badges'), 'row card defined');
+assert.ok(customElements.get('hestara-custom-badges'), 'row card defined');
 
 // ── view(): entity badges ───────────────────────────────────────────────────────
 const ent = (state, attrs) => ({ entity_id: 'binary_sensor.beispiel_fenster', state, attributes: { friendly_name: 'Fenster Beispiel', ...(attrs || {}) } });
 let v = CB.view({ name: 'Fenster', entity: 'binary_sensor.beispiel_fenster' }, ent('on'), null, null);
 assert.equal(v.hide, false); assert.equal(v.title, 'Fenster'); assert.equal(v.sub, 'An'); assert.equal(v.active, true);
-assert.equal(v.color, 'var(--casora-color-teal, #4E9E95)', 'default color teal');
+assert.equal(v.color, 'var(--hestara-color-teal, #4E9E95)', 'default color teal');
 v = CB.view({ entity: 'binary_sensor.beispiel_fenster' }, ent('off'), null, null);
 assert.equal(v.title, 'Fenster Beispiel', 'name from the entity'); assert.equal(v.sub, 'Aus'); assert.equal(v.active, false);
 v = CB.view({ entity: 'binary_sensor.beispiel_fenster' }, ent('unavailable'), null, null);
 assert.equal(v.hide, true, 'unavailable hides');
 assert.equal(CB.view({ entity: 'sensor.fehlt' }, null, null, null).hide, true, 'missing entity hides');
-v = CB.view({ entity: 'sensor.t', color: 'var(--casora-color-red, #FF4245)', icon: 'temp-medium' },
+v = CB.view({ entity: 'sensor.t', color: 'var(--hestara-color-red, #FF4245)', icon: 'temp-medium' },
   { entity_id: 'sensor.t', state: '21.5', attributes: { unit_of_measurement: '°C' } }, null, null);
 assert.ok(/21[.,]5 °C/.test(v.sub), 'number with unit: ' + v.sub); assert.equal(v.active, true, 'numbers are active');
-assert.equal(v.color, 'var(--casora-color-red, #FF4245)'); assert.equal(v.svg, '/casora_assets/icons/temp-medium.svg'); assert.equal(v.mdi, '');
+assert.equal(v.color, 'var(--hestara-color-red, #FF4245)'); assert.equal(v.svg, '/hestara_assets/icons/temp-medium.svg'); assert.equal(v.mdi, '');
 v = CB.view({ entity: 'sensor.t', icon: 'mdi:water' }, { entity_id: 'sensor.t', state: '3', attributes: {} }, null,
   { formatEntityState: () => '3 l' });
 assert.equal(v.sub, '3 l', "HA's own wording when available"); assert.equal(v.mdi, 'mdi:water'); assert.equal(v.svg, '');
@@ -53,7 +53,7 @@ assert.equal(v.sub, 'Verriegelt'); assert.equal(v.active, false);
 
 // ── view(): template badges ─────────────────────────────────────────────────────
 v = CB.view({ name: 'Sonne', template: "{{ states('sun.sun') }}" }, null, null, null);
-assert.equal(v.tpl, true); assert.equal(v.sub, '…', 'loading'); assert.equal(v.active, false); assert.equal(v.svg, '/casora_assets/icons/default.svg');
+assert.equal(v.tpl, true); assert.equal(v.sub, '…', 'loading'); assert.equal(v.active, false); assert.equal(v.svg, '/hestara_assets/icons/default.svg');
 v = CB.view({ name: 'Sonne', template: 'x' }, null, 'above_horizon', null);
 assert.equal(v.sub, 'above_horizon'); assert.equal(v.active, true);
 v = CB.view({ template: 'x' }, null, 'off', null);
@@ -74,7 +74,7 @@ assert.deepEqual(CB.tap({ tap: 'popup', template: 'x' }, 'room'), { action: 'non
 assert.deepEqual(CB.tap({ tap: 'navigate', navigate: 'kueche', navigate_filter: 'room_kueche' }, 'room'),
   { action: 'navigate', navigation_path: '/qa-haus/kueche', haptic: 'light' });
 assert.deepEqual(CB.tap({ tap: 'navigate', navigate: 'kueche', navigate_filter: 'room_kueche' }, 'phone'),
-  { action: 'fire-dom-event', casora_filter: 'room_kueche', haptic: 'light' });
+  { action: 'fire-dom-event', hestara_filter: 'room_kueche', haptic: 'light' });
 assert.deepEqual(CB.tap({ entity: 'light.x' }, 'room'), { action: 'none' });
 
 // ── shared subscriber ───────────────────────────────────────────────────────────
@@ -105,30 +105,30 @@ assert.equal(unsubscribed, 1, 'unsubscribed after the last watcher left');
 assert.equal(TP.text("{{ states('sun.sun') }}"), null, 'cache dropped with the subscription');
 
 // ── templates: the row cards ────────────────────────────────────────────────────
-const tpl = T.casora_badge_custom;
-assert.ok(tpl, 'casora_badge_custom');
-assert.deepEqual(tpl.template, ['casora_badge_base']);
+const tpl = T.hestara_badge_custom;
+assert.ok(tpl, 'hestara_badge_custom');
+assert.deepEqual(tpl.template, ['hestara_badge_base']);
 assert.equal(tpl.tap_action.haptic, 'light');
-assert.ok(String(tpl.extra_styles).includes('order:var(--casora-badge-order-custom,8)'), 'after the built-in badges');
+assert.ok(String(tpl.extra_styles).includes('order:var(--hestara-badge-order-custom,8)'), 'after the built-in badges');
 const last = (cards) => cards[cards.length - 1];
-const roomRow = T.casora_room.custom_fields.badges.card;
+const roomRow = T.hestara_room.custom_fields.badges.card;
 const own = last(roomRow.cards);
-assert.equal(own.type, 'custom:casora-custom-badges', 'own badges last in the room header');
-assert.ok(/casoraSeen\(variables,'custom',user/.test(own.enabled), '"Who sees this?"');
+assert.equal(own.type, 'custom:hestara-custom-badges', 'own badges last in the room header');
+assert.ok(/hestaraSeen\(variables,'custom',user/.test(own.enabled), '"Who sees this?"');
 assert.ok(/variables\.custom_badges/.test(own.badges));
-const phoneRow = T.casora_mobile_filter_badges.custom_fields.badges.card;
+const phoneRow = T.hestara_mobile_filter_badges.custom_fields.badges.card;
 const pown = last(phoneRow.cards);
-assert.equal(pown.type, 'custom:casora-custom-badges'); assert.equal(pown.place, 'phone');
-assert.ok(/casora_hv/.test(pown.badges) && /variables\.custom_badges/.test(pown.badges), 'phone start: Home at runtime, else the mirrored copy');
-assert.ok('custom_badges' in T.casora_mobile_filter_badges.variables && 'badges_wrap' in T.casora_mobile_filter_badges.variables,
+assert.equal(pown.type, 'custom:hestara-custom-badges'); assert.equal(pown.place, 'phone');
+assert.ok(/hestara_hv/.test(pown.badges) && /variables\.custom_badges/.test(pown.badges), 'phone start: Home at runtime, else the mirrored copy');
+assert.ok('custom_badges' in T.hestara_mobile_filter_badges.variables && 'badges_wrap' in T.hestara_mobile_filter_badges.variables,
   'phone badges declare both (else the Studio does not mirror them)');
-const chipRow = T.casora_mobile_sensor_chips.custom_fields.rooms_row.card;
-const cown = chipRow.cards.find((c) => c.type === 'custom:casora-custom-badges');
+const chipRow = T.hestara_mobile_sensor_chips.custom_fields.rooms_row.card;
+const cown = chipRow.cards.find((c) => c.type === 'custom:hestara-custom-badges');
 assert.ok(cown, 'phone room page carries the own badges (tools/phone_room_badges.py)');
 assert.equal(cown.place, 'phone');
-assert.ok(/_rv\.custom_badges/.test(cown.badges), 'phone room reads the desktop room (casora_rv)');
+assert.ok(/_rv\.custom_badges/.test(cown.badges), 'phone room reads the desktop room (hestara_rv)');
 
-// ── template JS of casora_badge_custom with the module loaded ───────────────────
+// ── template JS of hestara_badge_custom with the module loaded ───────────────────
 const js = (s) => new Function('variables', 'entity', 'states', 'hass', 'user', String(s).trim().replace(/^\[\[\[/, '').replace(/\]\]\]$/, ''));
 const V = { badge: { name: 'A <i>', entity: 'light.x' }, value: null, enabled: true };
 const E = { entity_id: 'light.x', state: 'on', attributes: {} };
@@ -136,37 +136,37 @@ assert.ok(js(tpl.name)(V, E, {}, {}, null).includes('A &lt;i&gt;'), 'name HTML e
 assert.equal(js(tpl.styles.card[0].display)(V, E, {}, {}, null), 'inline-grid');
 assert.equal(js(tpl.styles.card[0].display)(V, { entity_id: 'light.x', state: 'unavailable', attributes: {} }, {}, {}, null), 'none');
 assert.equal(js(tpl.styles.card[0].display)({ ...V, enabled: false }, E, {}, {}, null), 'none', '"Who sees this?" hides');
-assert.match(js(tpl.extra_styles)({ badge: { template: 'x', icon: 'light' }, value: 'An' }, null, {}, {}, null), /mask: url\('\/casora_assets\/icons\/light\.svg'\)/);
+assert.match(js(tpl.extra_styles)({ badge: { template: 'x', icon: 'light' }, value: 'An' }, null, {}, {}, null), /mask: url\('\/hestara_assets\/icons\/light\.svg'\)/);
 assert.equal(js(tpl.icon)({ badge: { icon: 'mdi:water' } }, null, {}, {}, null), 'mdi:water');
-assert.equal(js(tpl.styles.card[1]['--casora-icon-color'])({ badge: { template: 'x' }, value: 'off' }, null, {}, {}, null), 'var(--badge-title-inactive)');
+assert.equal(js(tpl.styles.card[1]['--hestara-icon-color'])({ badge: { template: 'x' }, value: 'off' }, null, {}, {}, null), 'var(--badge-title-inactive)');
 
 // ── wrap option ─────────────────────────────────────────────────────────────────
 const lay = (card, vars) => js(card.layout.display)(vars, null, {}, {}, null);
 assert.equal(lay(roomRow, { badges_wrap: true }), 'flex'); assert.equal(lay(roomRow, {}), 'grid'); assert.equal(lay(roomRow, { badges_wrap: 'true' }), 'grid', 'only true wraps');
 assert.equal(roomRow.layout['flex-wrap'], 'wrap');
-assert.equal(lay(phoneRow, { casora_hv: { badges_wrap: true } }), 'flex'); assert.equal(lay(phoneRow, { badges_wrap: true }), 'flex'); assert.equal(lay(phoneRow, { casora_hv: {} }), 'grid');
-assert.equal(lay(chipRow, { casora_rv: { badges_wrap: true } }), 'flex'); assert.equal(lay(chipRow, {}), 'grid');
+assert.equal(lay(phoneRow, { hestara_hv: { badges_wrap: true } }), 'flex'); assert.equal(lay(phoneRow, { badges_wrap: true }), 'flex'); assert.equal(lay(phoneRow, { hestara_hv: {} }), 'grid');
+assert.equal(lay(chipRow, { hestara_rv: { badges_wrap: true } }), 'flex'); assert.equal(lay(chipRow, {}), 'grid');
 assert.equal(chipRow.layout['flex-wrap'], 'wrap');
 // Phone rows: the inner card is max-content wide (so the row scrolls); with the wrap option it takes the row's width.
-for (const [name, field] of [['casora_mobile_filter_badges', 'badges'], ['casora_mobile_sensor_chips', 'rooms_row']]) {
-  assert.ok(T[name].extra_styles.includes('width:var(--casora-badge-row-child-w, max-content)!important'), name + ': inner card width follows the wrap option');
-  const e = T[name].styles.custom_fields[field].find((x) => '--casora-badge-row-child-w' in x);
-  assert.ok(e, name + ': sets --casora-badge-row-child-w');
-  const f = js(e['--casora-badge-row-child-w']);
-  const on = field === 'badges' ? { casora_hv: { badges_wrap: true } } : { casora_rv: { badges_wrap: true } };
+for (const [name, field] of [['hestara_mobile_filter_badges', 'badges'], ['hestara_mobile_sensor_chips', 'rooms_row']]) {
+  assert.ok(T[name].extra_styles.includes('width:var(--hestara-badge-row-child-w, max-content)!important'), name + ': inner card width follows the wrap option');
+  const e = T[name].styles.custom_fields[field].find((x) => '--hestara-badge-row-child-w' in x);
+  assert.ok(e, name + ': sets --hestara-badge-row-child-w');
+  const f = js(e['--hestara-badge-row-child-w']);
+  const on = field === 'badges' ? { hestara_hv: { badges_wrap: true } } : { hestara_rv: { badges_wrap: true } };
   assert.equal(f(on, null, {}, {}, null), '100%'); assert.equal(f({}, null, {}, {}, null), 'max-content');
 }
-const lc = read('custom_components/casora/scripts/layout-card-modified.js');
+const lc = read('custom_components/hestara/scripts/layout-card-modified.js');
 assert.ok(/"flex-wrap" === o/.test(lc) && /"row-gap" === o/.test(lc), 'layout-card passes flex-wrap and row-gap through');
-assert.ok(/'29-eigene-badges'/.test(read('custom_components/casora/scripts/casora-local.js')), 'module loaded');
+assert.ok(/'29-eigene-badges'/.test(read('custom_components/hestara/scripts/hestara-local.js')), 'module loaded');
 
 // ── Studio ──────────────────────────────────────────────────────────────────────
-const panel = read('custom_components/casora/panel/casora-panel.js');
+const panel = read('custom_components/hestara/panel/hestara-panel.js');
 assert.ok(/label: "Own badges", bid: "custom"/.test(panel), 'section "Own badges"');
 assert.ok(/key: "badges_wrap", sub: "chrome"/.test(panel), 'wrap option in Controls › Screen');
 assert.ok(/_customBadgesField\(room, fs, f, setVar\)/.test(panel), 'field renders the list');
-assert.ok(/\["custom", "Own badges"\]/.test(read('custom_components/casora/panel/casora-panel-b-mehr.js')), '"Who sees this?" knows the section');
-const de = JSON.parse(read('custom_components/casora/translations/panel/de.json')).exact;
+assert.ok(/\["custom", "Own badges"\]/.test(read('custom_components/hestara/panel/hestara-panel-b-mehr.js')), '"Who sees this?" knows the section');
+const de = JSON.parse(read('custom_components/hestara/translations/panel/de.json')).exact;
 assert.equal(de['Own badges'], 'Eigene Badges'); assert.equal(de['Wrap badges onto more lines'], 'Badges umbrechen');
 
 // ── Studio field with a minimal DOM: a template badge can be created, the preview releases its subscriptions ──
@@ -185,7 +185,7 @@ class El {
   set textContent(v) { this._t = String(v); }
 }
 const stub = () => new Proxy(function () {}, { get: (t, k) => (k === Symbol.toPrimitive ? () => '' : stub()), apply: () => stub(), construct: () => stub() });
-const Row = customElements.get('casora-custom-badges');
+const Row = customElements.get('hestara-custom-badges');
 let Panel = null;
 const set = (k, v) => Object.defineProperty(globalThis, k, { value: v, configurable: true, writable: true });
 set('document', new Proxy({ createElement: (t) => new El(t), querySelector: (s) => (s === 'home-assistant' ? { hass } : null) }, { get: (t, k) => (k in t ? t[k] : stub()) }));
@@ -195,9 +195,9 @@ set('matchMedia', () => ({ matches: false, addEventListener() {} }));
 set('fetch', () => Promise.reject(new Error('offline')));
 set('HTMLElement', class {}); set('innerWidth', 1400); set('innerHeight', 900);
 set('localStorage', { getItem: () => null, setItem() {}, removeItem() {} });
-const fix = (s) => s.replace(/import\.meta\.url/g, '"http://x/casora-panel.js?v=0"');
+const fix = (s) => s.replace(/import\.meta\.url/g, '"http://x/hestara-panel.js?v=0"');
 const info = console.info; console.info = () => {};
-new Function(fix(read('custom_components/casora/panel/casora-panel-types.js')))();
+new Function(fix(read('custom_components/hestara/panel/hestara-panel-types.js')))();
 new Function(fix(panel))();
 await new Promise((r) => setImmediate(r));
 console.info = info;
@@ -287,7 +287,7 @@ P.disconnectedCallback.call(p);
 await flush();
 assert.equal(unsubscribed, freed + 2, 'panel gone: all released');
 // Without the dashboard module: HA's connection directly, unsubscribed just the same.
-const sharedTP = window._casoraTemplates; window._casoraTemplates = undefined;
+const sharedTP = window._hestaraTemplates; window._hestaraTemplates = undefined;
 p = studio();
 P._customBadgeText.call(p, '{{ 3 }}');
 assert.equal(subscribed.length, before + 3, 'direct subscription');
@@ -296,16 +296,16 @@ room.variables.custom_badges = [];
 P._customBadgeSweep.call(p);
 await flush();
 assert.equal(unsubscribed, freed + 3, 'direct subscription released');
-window._casoraTemplates = sharedTP;
+window._hestaraTemplates = sharedTP;
 
 // ── #90: tap "Run it" for a script, scene or button, optionally after a question ──
 {
-  const core = read('custom_components/casora/scripts/casora-core.js');
-  const runSvc = core.match(/var RUN_SVC = \{[^}]+\};\n\s*window\.casoraRunService = function[^\n]+/);
-  assert.ok(runSvc, 'casoraRunService in casora-core.js');
+  const core = read('custom_components/hestara/scripts/hestara-core.js');
+  const runSvc = core.match(/var RUN_SVC = \{[^}]+\};\n\s*window\.hestaraRunService = function[^\n]+/);
+  assert.ok(runSvc, 'hestaraRunService in hestara-core.js');
   new Function('window', runSvc[0])(window);
   const t = CB.tap({ tap: 'run', entity: 'script.example_door' }, 'room');
-  assert.deepEqual(t, { action: 'call-service', service: 'script.turn_on', service_data: { entity_id: 'script.example_door' }, casora_run: true, haptic: 'medium' });
+  assert.deepEqual(t, { action: 'call-service', service: 'script.turn_on', service_data: { entity_id: 'script.example_door' }, hestara_run: true, haptic: 'medium' });
   assert.equal(CB.tap({ tap: 'run', entity: 'button.example_bell' }).service, 'button.press');
   assert.equal(CB.tap({ tap: 'run', entity: 'scene.example_evening' }).service, 'scene.turn_on');
   assert.deepEqual(CB.tap({ tap: 'run', entity: 'sensor.example' }), { action: 'none' }, 'a sensor cannot run');
@@ -325,7 +325,7 @@ window._casoraTemplates = sharedTP;
   assert.equal(CB.view({ entity: 'light.x', tap: 'run' }, re('light.x', 'off'), null, hf).sub, 'Aus', 'a light keeps its words');
   assert.equal(CB.view({ entity: 'button.example_bell' }, re('button.example_bell', 'unknown'), null, hf).hide, true, 'without run as before');
   assert.equal(CB.view({ name: 'Tür', entity: 'script.example_door', tap: 'run' }, re('script.example_door', 'off'), null, hf).title, 'Tür');
-  // The row card: ask → the tile's switch confirm_toggle on the badge card (casora-core.js asks before the call).
+  // The row card: ask → the tile's switch confirm_toggle on the badge card (hestara-core.js asks before the call).
   const made = [];
   const keep = window.loadCardHelpers;
   window.loadCardHelpers = () => Promise.resolve({ createCardElement: (cfg) => { made.push(cfg); return { classList: { add() {} } }; } });
@@ -384,8 +384,8 @@ window._casoraTemplates = sharedTP;
   row.setConfig({ badges: [{ entity: 'light.b', users: ['u1'] }], enabled: false });
   assert.deepEqual(row._config.badges, [], 'section off still hides all');
   window.loadCardHelpers = keep; hass = keepHass;
-  // Phone: a room whose only own badge this user does not see gets no badge row (casora-core.js ownBadge).
-  const core = read('custom_components/casora/scripts/casora-core.js');
+  // Phone: a room whose only own badge this user does not see gets no badge row (hestara-core.js ownBadge).
+  const core = read('custom_components/hestara/scripts/hestara-core.js');
   assert.ok(/CB\.sees\(b, hassUserOf\(\)\)/.test(core), 'phone badge row asks the badge');
   assert.ok(/this\._uxAs && Array\.isArray\(b\.users\) && b\.users\.length && b\.users\.indexOf\(this\._uxAs\) < 0\) return;/.test(panel), 'Studio "View as" hides it too');
   // Studio: the tile's "Who sees this?" row in every badge block, stored as users on the badge, none = removed.
@@ -445,7 +445,7 @@ window._casoraTemplates = sharedTP;
   assert.deepEqual(row._config.badges.map((b) => b.entity), ['light.a'], 'hidden again');
   for (let n = 0; n < 6; n++) await Promise.resolve();
   window.loadCardHelpers = keep; hass = keepHass;
-  assert.ok(/CB\.shows\(b, hassNowOf\(\)\)/.test(read('custom_components/casora/scripts/casora-core.js')), 'phone badge row asks the conditions');
+  assert.ok(/CB\.shows\(b, hassNowOf\(\)\)/.test(read('custom_components/hestara/scripts/hestara-core.js')), 'phone badge row asks the conditions');
   // Studio: every badge block has the tile's "Show when" editor; a filled row is stored as conditions on the badge,
   // the last row removed takes the field away.
   const find = (el, ok, out = []) => { el.children.forEach((c) => { if (ok(c)) out.push(c); find(c, ok, out); }); return out; };

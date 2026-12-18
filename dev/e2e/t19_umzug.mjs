@@ -1,15 +1,15 @@
-// @deckt: custom_components/casora/panel/casora-panel-umzug.js custom_components/casora/hemma_cleanup.py
+// @deckt: custom_components/hestara/panel/hestara-panel-umzug.js custom_components/hestara/hemma_cleanup.py
 // Umzugsassistent: findet Hemma-Dashboards, wertet sie aus (Räume, Kacheln, angepasste
 // Vorlagen), zieht eines um und räumt danach auf (neue Dashboards, Merker).
 import { open, ready, PIERCE } from './harness.mjs';
 import { check, ende, echteFehler } from './ergebnis.mjs';
 
 const { browser, page, errors } = await open({ width: 1440, height: 1000 });
-await ready(page, '/casora-studio', () => { const p = window.__panel && window.__panel(); return p && p._hass && p._casoraUmzug && window.casoraUmzug; });
+await ready(page, '/hestara-studio', () => { const p = window.__panel && window.__panel(); return p && p._hass && p._hestaraUmzug && window.hestaraUmzug; });
 const res = await page.evaluate(async () => {
-  const p = window.__panel(); const h = p._hass; const U = window.casoraUmzug;
-  const s0 = (await h.callWS({ type: 'casora/settings/get' })).settings || {};
-  delete s0.umzug; await h.callWS({ type: 'casora/settings/set', settings: s0 });
+  const p = window.__panel(); const h = p._hass; const U = window.hestaraUmzug;
+  const s0 = (await h.callWS({ type: 'hestara/settings/get' })).settings || {};
+  delete s0.umzug; await h.callWS({ type: 'hestara/settings/set', settings: s0 });
   const list = await U.candidates(p);
   const bundle = await p._bundleOnce();
   // Unlesbare Hemma-YAML-Dashboards: genannt, nicht auswählbar (Entscheidung 03.10.2026).
@@ -24,7 +24,7 @@ const res = await page.evaluate(async () => {
   if (target) {
     const before = (await h.callWS({ type: 'lovelace/dashboards/list' })).map((d) => d.url_path);
     const done = new Promise((resolve) => { const o = p._flowDone; p._flowDone = function (x) { p._flowDone = o; const r = o.call(this, x); resolve(x && x.url_path); return r; }; });
-    p._casoraUmzugRun(target, {});
+    p._hestaraUmzugRun(target, {});
     const url = await Promise.race([done, new Promise((r) => setTimeout(() => r(null), 60000))]);
     const after = await h.callWS({ type: 'lovelace/dashboards/list' });
     const neu = after.filter((d) => !before.includes(d.url_path));
@@ -33,7 +33,7 @@ const res = await page.evaluate(async () => {
     // unter Last direkt danach noch leer, Test rot).
     let merker = [];
     for (let i = 0; i < 60; i++) {
-      merker = ((await h.callWS({ type: 'casora/settings/get' })).settings.umzug || {}).done || [];
+      merker = ((await h.callWS({ type: 'hestara/settings/get' })).settings.umzug || {}).done || [];
       if (merker.some((x) => (typeof x === 'string' ? x : x && x.src) === target.c.url_path)) break;
       await new Promise((r) => setTimeout(r, 250));
     }
@@ -41,8 +41,8 @@ const res = await page.evaluate(async () => {
       // Nach einem erfolgreichen Umzug bietet das Studio die übrigen nicht erneut von selbst an.
       keinNeuesAngebot: await U.movedAny(h, merker) };
     for (const d of neu) await h.callWS({ type: 'lovelace/dashboards/delete', dashboard_id: d.id });
-    const s1 = (await h.callWS({ type: 'casora/settings/get' })).settings || {}; delete s1.umzug;
-    await h.callWS({ type: 'casora/settings/set', settings: s1 });
+    const s1 = (await h.callWS({ type: 'hestara/settings/get' })).settings || {}; delete s1.umzug;
+    await h.callWS({ type: 'hestara/settings/set', settings: s1 });
   }
   return out;
 });

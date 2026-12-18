@@ -6,17 +6,17 @@
 import fs from 'node:fs';
 import assert from 'node:assert/strict';
 
-const src = fs.readFileSync(new URL('../../custom_components/casora/scripts/local/03-popups.js', import.meta.url), 'utf8');
-const a = src.indexOf('(function () {\n  if (window._casoraCar) return;');
+const src = fs.readFileSync(new URL('../../custom_components/hestara/scripts/local/03-popups.js', import.meta.url), 'utf8');
+const a = src.indexOf('(function () {\n  if (window._hestaraCar) return;');
 const b = src.indexOf('\n})();', a);
 assert.ok(a > 0 && b > a, 'car block not found');
 const block = src.slice(a, b + 6);
 
 function load(entities) {
-  const window = { _casoraUI: { stage: (type, o) => o, line: (first, rest) => [first].concat(rest || []) } };
+  const window = { _hestaraUI: { stage: (type, o) => o, line: (first, rest) => [first].concat(rest || []) } };
   const document = { querySelector: () => ({ hass: { entities } }) };
   new Function('window', 'document', block)(window, document);
-  return window._casoraCar;
+  return window._hestaraCar;
 }
 const reg = (ids) => Object.fromEntries(ids.map((id) => [id, { entity_id: id, device_id: 'car', translation_key: null, platform: 'x' }]));
 const st = (pairs) => Object.fromEntries(pairs.map(([id, s, attrs]) => [id, { entity_id: id, state: s, attributes: attrs || {} }]));

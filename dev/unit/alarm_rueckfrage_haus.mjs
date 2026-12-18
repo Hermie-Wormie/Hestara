@@ -5,7 +5,7 @@
 // tilted and merged contacts are judged like the badge; a contact the arming user may not see is neither named nor
 // counted, also from the house list and before any card has rendered; locks and gates stay.
 //   node dev/unit/alarm_rueckfrage_haus.mjs
-// @deckt: custom_components/casora/scripts/casora-core.js#casoraArmIds,casoraArmWarnings,casoraConfirmArm,guard custom_components/casora/scripts/local/00-finder.js#casoraArmContacts
+// @deckt: custom_components/hestara/scripts/hestara-core.js#hestaraArmIds,hestaraArmWarnings,hestaraConfirmArm,guard custom_components/hestara/scripts/local/00-finder.js#hestaraArmContacts
 import assert from 'node:assert/strict';
 import { testhaus } from './lib/testhaus.mjs';
 import { armEnv } from './lib/arm_warning_env.mjs';
@@ -18,22 +18,22 @@ const NAMES = { 'binary_sensor.patio_left': 'Patio left', 'binary_sensor.patio_r
 const reset = () => {
   env.states = {};
   env.hass.entities = {};
-  w.casoraEntityUsersFrom({ show_security: true });
+  w.hestaraEntityUsersFrom({ show_security: true });
   DOORS.forEach((id) => set(id, 'off', { device_class: 'door', friendly_name: NAMES[id] }));
   set('binary_sensor.guest_window', 'off', { device_class: 'window', friendly_name: 'Guest window' });
   set('binary_sensor.air_window', 'off', { device_class: 'window', friendly_name: 'Air window' });
   set('person.alex', 'home');
   set('alarm_control_panel.house', 'disarmed');
-  globalThis.CASORA_SETTINGS = {};
+  globalThis.HESTARA_SETTINGS = {};
 };
 const device = (dev, ...ids) => ids.forEach((id) => { env.hass.entities[id] = { device_id: dev }; });
 const open = (...ids) => ids.forEach((id) => { env.states[id].state = 'on'; });
-const room = (v) => ({ type: 'custom:button-card', template: 'casora_room', variables: { show_security: true, ...v } });
+const room = (v) => ({ type: 'custom:button-card', template: 'hestara_room', variables: { show_security: true, ...v } });
 const cfgOf = (v) => ({ views: [{ cards: [room(v)] }] });
 const listed = cfgOf({ security_entity_1: 'binary_sensor.guest_window' });
 // The house list has its own order: compare as sets.
 const eq = (got, want, msg) => assert.deepEqual([...got].sort(), [...want].sort(), msg);
-const warn = (cfg, svc, user = hass.user) => w.casoraArmWarnings(hass, w.casoraArmIds(cfg, user, hass, svc));
+const warn = (cfg, svc, user = hass.user) => w.hestaraArmWarnings(hass, w.hestaraArmIds(cfg, user, hass, svc));
 
 // 1) Doors no room lists, but the badge counts: the question names them.
 reset(); open(...DOORS);
@@ -56,7 +56,7 @@ eq(warn(cfgOf({ security_entity_1: 'binary_sensor.all_windows' }), 'alarm_arm_aw
 
 // 4) Away-only (#141): by arm mode, not by presence (a person is home here).
 reset(); open('binary_sensor.air_window');
-globalThis.CASORA_SETTINGS = { contacts: { away_only: ['binary_sensor.air_window'] } };
+globalThis.HESTARA_SETTINGS = { contacts: { away_only: ['binary_sensor.air_window'] } };
 eq(warn(listed, 'alarm_arm_away'), ['Air window offen'], 'Away counts it with a person home');
 eq(warn(listed, 'alarm_control_panel.alarm_arm_away'), ['Air window offen'], 'a full service name works too');
 eq(warn(listed, 'alarm_arm_vacation'), ['Air window offen'], 'Vacation is like Away');
@@ -67,12 +67,12 @@ set('person.alex', 'not_home');
 eq(warn(listed, 'alarm_arm_home'), [], 'Home leaves it out, nobody home too');
 set('person.alex', 'home'); env.states['alarm_control_panel.house'].state = 'armed_away';
 eq(warn(listed, 'alarm_arm_night'), [], 'Night leaves it out, also while armed away');
-globalThis.CASORA_SETTINGS = { contacts: { away_only: ['binary_sensor.air_window'], hidden: ['binary_sensor.air_window'] } };
+globalThis.HESTARA_SETTINGS = { contacts: { away_only: ['binary_sensor.air_window'], hidden: ['binary_sensor.air_window'] } };
 eq(warn(listed, 'alarm_arm_away'), [], 'hidden in the settings: never');
 
 // 5) Hidden from user "kind" ("Who sees this?"): not named, not counted; named for the admin.
 reset(); open(...DOORS);
-const hiddenCfg = cfgOf({ security_entity_1: 'binary_sensor.guest_window', casora_entity_users: { 'binary_sensor.front_door': ['admin'] } });
+const hiddenCfg = cfgOf({ security_entity_1: 'binary_sensor.guest_window', hestara_entity_users: { 'binary_sensor.front_door': ['admin'] } });
 eq(warn(hiddenCfg, 'alarm_arm_away', { id: 'kind' }), ['Patio left offen', 'Patio right offen'], 'kind: not named');
 eq(warn(hiddenCfg, 'alarm_arm_away', { id: 'admin' }), ['Patio left offen', 'Patio right offen', 'Front door offen'], 'admin: named');
 open('binary_sensor.guest_window', 'binary_sensor.air_window');
@@ -101,20 +101,20 @@ reset();
 set('binary_sensor.pantry_a', 'off', { device_class: 'window', friendly_name: 'Pantry window a' });
 set('binary_sensor.pantry_b', 'off', { device_class: 'window', friendly_name: 'Pantry window b' });
 set('binary_sensor.pantry_both', 'on', { friendly_name: 'Pantry window', tilt: false });
-globalThis.CASORA_SETTINGS = { notify: { contact_merged: { 'binary_sensor.pantry_both': ['binary_sensor.pantry_a', 'binary_sensor.pantry_b'] } } };
+globalThis.HESTARA_SETTINGS = { notify: { contact_merged: { 'binary_sensor.pantry_both': ['binary_sensor.pantry_a', 'binary_sensor.pantry_b'] } } };
 eq(warn(listed, 'alarm_arm_away'), ['Pantry window offen'], 'merged in the settings: the combined sensor says open');
 
 // 5c) No room has security devices: the house list alone asks. The "Who sees this?" map comes from the dashboard
 // config, not from what a card rendered before; without any map the cards' own is used (fail closed).
 reset(); open(...DOORS);
-const bare = (map) => ({ views: [{ cards: [{ type: 'custom:button-card', template: 'casora_room',
-  variables: { show_climate: true, ...(map ? { casora_entity_users: map } : {}) } }] }] });
+const bare = (map) => ({ views: [{ cards: [{ type: 'custom:button-card', template: 'hestara_room',
+  variables: { show_climate: true, ...(map ? { hestara_entity_users: map } : {}) } }] }] });
 eq(warn(bare(), 'alarm_arm_away'), ['Patio left offen', 'Patio right offen', 'Front door offen'], 'no security rooms: still asks');
 eq(warn(bare({ 'binary_sensor.front_door': ['admin'] }), 'alarm_arm_away', { id: 'kind' }), ['Patio left offen', 'Patio right offen'], 'kind: from the config map');
 eq(warn(bare({ 'binary_sensor.front_door': ['admin'] }), 'alarm_arm_away', { id: 'admin' }), ['Patio left offen', 'Patio right offen', 'Front door offen']);
-w.casoraEntityUsersFrom({ casora_entity_users: { 'binary_sensor.front_door': ['admin'] } });
+w.hestaraEntityUsersFrom({ hestara_entity_users: { 'binary_sensor.front_door': ['admin'] } });
 eq(warn(bare(), 'alarm_arm_away', { id: 'kind' }), ['Patio left offen', 'Patio right offen'], 'no map in the config: the cards\' map still hides it');
-w.casoraEntityUsersFrom({ show_security: true });
+w.hestaraEntityUsersFrom({ show_security: true });
 
 // 6) Locks and gates stay as they were, also beside the house list.
 reset(); open('binary_sensor.front_door');
@@ -128,11 +128,11 @@ eq(warn(lockCfg, 'alarm_arm_away'), ['Front door offen']);
 
 // 7) The mode reaches the question from the service call (guard path): Away asks, Night does not.
 reset(); open('binary_sensor.air_window');
-globalThis.CASORA_SETTINGS = { contacts: { away_only: ['binary_sensor.air_window'] } };
-w._casoraLovelaceCfg = () => listed;
+globalThis.HESTARA_SETTINGS = { contacts: { away_only: ['binary_sensor.air_window'] } };
+w._hestaraLovelaceCfg = () => listed;
 const sent = [];
 const conn = { sendMessagePromise(msg) { sent.push(msg.service); return Promise.resolve({ context: {} }); } };
-w.__casoraArmGuard(conn);
+w.__hestaraArmGuard(conn);
 const send = async (service, yes) => {
   env.host = null;
   const p = conn.sendMessagePromise({ type: 'call_service', domain: 'alarm_control_panel', service, service_data: { entity_id: 'alarm_control_panel.house' } });
@@ -149,7 +149,7 @@ assert.deepEqual(sent, ['alarm_arm_away', 'alarm_arm_night', 'alarm_arm_home']);
 
 // 8) Invariant, Away and Vacation, over many generated houses (plain, tilt-sensor and merged contacts, groups, rooms or
 // none, away-only, hidden in the settings, hidden from "kind" by the config map, persons home or away, empty card map):
-//  a) every door and window the badge counts as open or tilted for the user (casoraHouseContactsOf + casoraContactsEntity,
+//  a) every door and window the badge counts as open or tilted for the user (hestaraHouseContactsOf + hestaraContactsEntity,
 //     persons gone so that away-only ones count) is named or counted: at least, and exactly when no room lists contacts;
 //  b) nothing hidden from the user counts: closing the hidden contacts does not change the warning.
 {
@@ -162,10 +162,10 @@ assert.deepEqual(sent, ['alarm_arm_away', 'alarm_arm_night', 'alarm_arm_home']);
   const badgeCount = (user, map) => {
     // The badge memoizes per hass object (button-card hands it a new one per update): a fresh one per house.
     const hh = { ...hass, states: env.states };
-    const v = { place: 'home', casora_entity_users: map };
+    const v = { place: 'home', hestara_entity_users: map };
     return ['door', 'window'].reduce((n, kind) => {
-      const list = globalThis.casoraHouseContactsOf(hh, v, kind, user, 'home');
-      return n + (list.length ? globalThis.casoraContactsEntity(hh, null, { contacts: list, contacts_kind: kind }).attributes.casora_open : 0);
+      const list = globalThis.hestaraHouseContactsOf(hh, v, kind, user, 'home');
+      return n + (list.length ? globalThis.hestaraContactsEntity(hh, null, { contacts: list, contacts_kind: kind }).attributes.hestara_open : 0);
     }, 0);
   };
   const seen = { open: 0, tilt: 0, combined: 0, hiddenOpen: 0, bare: 0, exact: 0 };
@@ -194,17 +194,17 @@ assert.deepEqual(sent, ['alarm_arm_away', 'alarm_arm_night', 'alarm_arm_home']);
     // A settings or "Who sees this?" entry for a merged contact names its combined sensor too (the one the tile shows).
     const pick = () => ids.filter(() => rnd(4) === 0).flatMap((id) => [id, ...related[id].filter((x) => x.endsWith('_combined'))]);
     const hidden = pick(), awayOnly = pick(), blocked = pick();
-    globalThis.CASORA_SETTINGS = { contacts: { hidden, away_only: awayOnly } };
+    globalThis.HESTARA_SETTINGS = { contacts: { hidden, away_only: awayOnly } };
     const grouped = ids.filter((id) => !blocked.includes(id) && rnd(3) === 0);
     set('binary_sensor.group', 'on', { friendly_name: 'Group', entity_id: grouped });
     const entries = ids.filter(() => rnd(3) === 0).concat(grouped.length > 1 && rnd(2) ? ['binary_sensor.group'] : []).slice(0, 8);
     const map = Object.fromEntries(blocked.map((id) => [id, ['admin']]));
-    const v = { security_locks: [], casora_entity_users: map };
+    const v = { security_locks: [], hestara_entity_users: map };
     entries.forEach((id, i) => { v['security_entity_' + (i + 1)] = id; });
     // One in five houses has no room with security devices: the map then sits in a room without them.
     const noRooms = rnd(5) === 0;
-    const cfg = noRooms ? { views: [{ cards: [{ type: 'custom:button-card', template: 'casora_room',
-      variables: { show_climate: true, casora_entity_users: map } }] }] } : cfgOf(v);
+    const cfg = noRooms ? { views: [{ cards: [{ type: 'custom:button-card', template: 'hestara_room',
+      variables: { show_climate: true, hestara_entity_users: map } }] }] } : cfgOf(v);
     seen.bare += noRooms;
     const user = { id: rnd(2) ? 'admin' : 'kind' };
     const roomEntries = noRooms ? 0 : entries.length;
@@ -213,7 +213,7 @@ assert.deepEqual(sent, ['alarm_arm_away', 'alarm_arm_night', 'alarm_arm_home']);
     const expected = badgeCount(user, map);
     env.states['person.alex'].state = person;
     for (const svc of ['alarm_arm_away', 'alarm_arm_vacation']) {
-      w.casoraEntityUsersFrom({ show_security: true });
+      w.hestaraEntityUsersFrom({ show_security: true });
       const parts = warn(cfg, svc, user), got = countOf(parts);
       const msg = `house ${h} ${svc}: the badge counts ${expected} open or tilted, the warning ${JSON.stringify(parts)}`;
       if (roomEntries) assert.ok(got >= expected, msg); else assert.equal(got, expected, msg);
@@ -232,16 +232,16 @@ assert.deepEqual(sent, ['alarm_arm_away', 'alarm_arm_night', 'alarm_arm_home']);
     'the generated houses really cover open, tilted, merged, hidden and room-less cases: ' + JSON.stringify(seen));
 }
 
-// 9) The same invariant over the made-up test house (dev/casora_mock, public part) with more contacts: open every door and window,
+// 9) The same invariant over the made-up test house (dev/hestara_mock, public part) with more contacts: open every door and window,
 // and the warning must hold every one the badge's house list reports, whatever the rooms list.
 {
   const th = testhaus({ publicOnly: true });
   env.states = th.states;
   Object.assign(hass, { entities: th.entities, devices: th.devices, areas: th.areas });
-  globalThis.CASORA_SETTINGS = {};
+  globalThis.HESTARA_SETTINGS = {};
   // The public part has one contact of its own; three more made-up ones, as in the cases above.
   DOORS.forEach((id) => set(id, 'off', { device_class: 'door', friendly_name: NAMES[id] }));
-  const house = globalThis.casoraHouseContacts(hass);
+  const house = globalThis.hestaraHouseContacts(hass);
   assert.ok(house.length >= 4 && house.includes('binary_sensor.testheizraum_window_open'), 'the test house has door and window contacts');
   house.forEach((id) => { env.states[id].state = 'on'; });
   for (const entries of [{}, { security_entity_1: house[0] }, { security_entity_1: house[1], security_entity_2: house[2] }]) {
@@ -251,15 +251,15 @@ assert.deepEqual(sent, ['alarm_arm_away', 'alarm_arm_night', 'alarm_arm_home']);
   }
 }
 
-// 10) Doors and windows carry the badge's row name (casoraContactRowName), not the "<device> <entity part>" friendly name;
+// 10) Doors and windows carry the badge's row name (hestaraContactRowName), not the "<device> <entity part>" friendly name;
 // an own name from Settings > Doors and windows comes first. Locks keep their naming.
 reset();
 set('binary_sensor.kitchen_left', 'on', { device_class: 'window', friendly_name: 'Kitchen Left window' });
 device('dev_kitchen', 'binary_sensor.kitchen_left');
 env.hass.devices.dev_kitchen = { name: 'Kitchen' };
 set('binary_sensor.hall_door', 'on', { device_class: 'door', friendly_name: 'Hall Contact door' });
-globalThis.CASORA_SETTINGS = { contacts: { names: { 'binary_sensor.hall_door': 'Hall entrance' } } };
-const rowLabel = (id) => w.casoraContactRowName(hass, id).label;
+globalThis.HESTARA_SETTINGS = { contacts: { names: { 'binary_sensor.hall_door': 'Hall entrance' } } };
+const rowLabel = (id) => w.hestaraContactRowName(hass, id).label;
 assert.notEqual(rowLabel('binary_sensor.kitchen_left'), 'Kitchen Left window', 'setup: the row name differs from the doubled name');
 assert.equal(rowLabel('binary_sensor.hall_door'), 'Hall entrance');
 eq(warn(listed, 'alarm_arm_away'), [rowLabel('binary_sensor.kitchen_left') + ' offen', 'Hall entrance offen'], 'named as in the badge rows');
@@ -270,12 +270,12 @@ eq(warn(listed, 'alarm_arm_away'), [rowLabel('binary_sensor.kitchen_left') + ' o
 }
 // A lock keeps its friendly name.
 set('lock.front', 'unlocked', { friendly_name: 'Front lock' });
-eq(w.casoraArmWarnings(hass, ['lock.front']), ['Front lock entriegelt']);
+eq(w.hestaraArmWarnings(hass, ['lock.front']), ['Front lock entriegelt']);
 // Without the badge's function the old naming stays.
 {
-  const f = w.casoraContactRowName; delete w.casoraContactRowName;
-  eq(w.casoraArmWarnings(hass, ['binary_sensor.kitchen_left']), ['Kitchen Left window offen'], 'fallback');
-  w.casoraContactRowName = f;
+  const f = w.hestaraContactRowName; delete w.hestaraContactRowName;
+  eq(w.hestaraArmWarnings(hass, ['binary_sensor.kitchen_left']), ['Kitchen Left window offen'], 'fallback');
+  w.hestaraContactRowName = f;
 }
 
 console.log('alarm_rueckfrage_haus: ok');

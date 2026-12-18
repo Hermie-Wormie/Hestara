@@ -7,13 +7,13 @@
 // Szenen-Seite mit „Name auf dem Badge“ (F-02); die Zeitreise steht als Knopf neben Rückgängig,
 // nicht mehr im Titelmenü; Esc schließt das Blatt „Desktop und Handy angleichen“.
 // Die Einführung erscheint beim ersten Öffnen einmal. Es wird nichts gespeichert.
-import { open, studio, casoraDashboard, check, need, finish } from './lib.mjs';
+import { open, studio, hestaraDashboard, check, need, finish } from './lib.mjs';
 
-const dash = await casoraDashboard();
-await need('Casora-Dashboard', dash);
+const dash = await hestaraDashboard();
+await need('Hestara-Dashboard', dash);
 const { page, context } = await open({ width: 1440, height: 900, dark: false, studio: 'b' });
 // Einführung: der Test-Rahmen schaltet sie ab – hier einmal wie beim ersten Öffnen.
-await context.addInitScript(() => { if (!sessionStorage.getItem('qa-intro')) { sessionStorage.setItem('qa-intro', '1'); localStorage.removeItem('casora.studio.intro'); } });
+await context.addInitScript(() => { if (!sessionStorage.getItem('qa-intro')) { sessionStorage.setItem('qa-intro', '1'); localStorage.removeItem('hestara.studio.intro'); } });
 await studio(page, dash.url);
 const H = (fn, a) => page.evaluate(fn, a);
 await page.waitForTimeout(2600);
@@ -23,7 +23,7 @@ if (intro) {
   await page.keyboard.press('Escape');
   await page.waitForTimeout(500);
 }
-const introGone = await H(() => ({ gone: !window.__panel().shadowRoot.querySelector('.bintro'), ls: localStorage.getItem('casora.studio.intro') }));
+const introGone = await H(() => ({ gone: !window.__panel().shadowRoot.querySelector('.bintro'), ls: localStorage.getItem('hestara.studio.intro') }));
 await check('Esc beendet die Einführung, sie kommt nicht wieder', introGone.gone && introGone.ls === '1', introGone);
 
 const toast = () => H(() => { const t = window.__panel().shadowRoot.querySelector('.btoast'); return t && t.classList.contains('on') ? t.innerText : ''; });

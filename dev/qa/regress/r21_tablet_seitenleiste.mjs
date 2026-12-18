@@ -5,20 +5,20 @@
 // hervor; die Kachelreihe begann ebenfalls bei x=0, die erste Kachel war verdeckt.
 // Erwartet: Kopf und Kachelreihe beginnen rechts neben der angedockten Seitenleiste; ist die
 // Seitenleiste ausgeblendet (HA „Seitenleiste ausblenden“, Kiosk), bleibt alles ganz links.
-// CASORA_LOCAL=1: zusätzlich casora_shared/casora_room aus diesem Checkout nur im Browser
+// HESTARA_LOCAL=1: zusätzlich hestara_shared/hestara_room aus diesem Checkout nur im Browser
 // unterschieben (das Test-HA hat sonst die eingespielten Vorlagen) – gespeichert wird nichts.
 import fs from 'node:fs';
-import { open, usePage, ready, casoraDashboard, check, need, finish } from './lib.mjs';
+import { open, usePage, ready, hestaraDashboard, check, need, finish } from './lib.mjs';
 
-const dash = await casoraDashboard((d) => (d.config.views || []).length > 1);
-await need('Casora-Dashboard mit Räumen', dash);
+const dash = await hestaraDashboard((d) => (d.config.views || []).length > 1);
+await need('Hestara-Dashboard mit Räumen', dash);
 const view = (dash.config.views || [])[1];
 const url = '/' + dash.url + '/' + (view.path || '1');
 
 const IPAD_UA = 'Mozilla/5.0 (iPad; CPU OS 18_0 like Mac OS X) AppleWebKit/605.1.15 (KHTML, like Gecko) Version/18.0 Mobile/15E148 Safari/604.1';
 const TABLET = { width: 1024, height: 768, mobile: true, touch: true, userAgent: IPAD_UA };
-const LOCAL_TPL = process.env.CASORA_LOCAL
-  ? JSON.parse(fs.readFileSync(new URL('../../../dashboards/casora/button_card_templates.json', import.meta.url), 'utf8'))
+const LOCAL_TPL = process.env.HESTARA_LOCAL
+  ? JSON.parse(fs.readFileSync(new URL('../../../dashboards/hestara/button_card_templates.json', import.meta.url), 'utf8'))
   : null;
 
 async function measure(sidebar) {
@@ -26,12 +26,12 @@ async function measure(sidebar) {
   usePage(page);
   // HA merkt sich die Seitenleiste im localStorage: docked = angedockt, always_hidden = aus.
   await context.addInitScript((m) => localStorage.setItem('dockedSidebar', JSON.stringify(m)), sidebar);
-  await ready(page, url, () => window.__pierce('#badges_media').length > 0 && window.__pierce('casora-smart-row').length > 0, 90000);
+  await ready(page, url, () => window.__pierce('#badges_media').length > 0 && window.__pierce('hestara-smart-row').length > 0, 90000);
   if (LOCAL_TPL) {
     await page.evaluate((T) => {
       const pl = window.__pierce('ha-panel-lovelace')[0];
       const L = pl.lovelace;
-      const bct = { ...(L.config.button_card_templates || {}), casora_shared: T.casora_shared, casora_room: T.casora_room };
+      const bct = { ...(L.config.button_card_templates || {}), hestara_shared: T.hestara_shared, hestara_room: T.hestara_room };
       pl._setLovelaceConfig({ ...L.config, button_card_templates: bct }, L.rawConfig, L.mode);
     }, LOCAL_TPL);
   }
@@ -43,7 +43,7 @@ async function measure(sidebar) {
     const sbBox = sb ? box(sb) : null;
     const root = window.__pierce('#badges_media')[0].getRootNode();
     const name = root.querySelector('#name');
-    const row = window.__pierce('casora-smart-row').filter((e) => e.getClientRects().length && e.getBoundingClientRect().width > 0)[0];
+    const row = window.__pierce('hestara-smart-row').filter((e) => e.getClientRects().length && e.getBoundingClientRect().width > 0)[0];
     const n = box(name);
     // Sichtbar: der Punkt in der Titelmitte gehört zum Raum-Kopf, nicht zur Seitenleiste.
     let hit = document.elementFromPoint(n.l + 4, (n.t + n.b) / 2);

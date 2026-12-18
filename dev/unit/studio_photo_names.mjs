@@ -5,7 +5,7 @@ import fs from 'node:fs';
 import assert from 'node:assert/strict';
 
 const read = (p) => fs.readFileSync(new URL('../../' + p, import.meta.url), 'utf8');
-const SRC = read('custom_components/casora/panel/casora-panel.js');
+const SRC = read('custom_components/hestara/panel/hestara-panel.js');
 const i = SRC.indexOf('const send = async (blob, variantValue) => {');
 const send = SRC.slice(i, SRC.indexOf('pick = (variantValue) => {', i));
 assert.ok(i > 0 && send.includes('body.append("name", name)'), 'upload code found');
@@ -26,8 +26,8 @@ assert.ok(/trLabel\("Own photo"\) \+ " \\u00b7 " \+ nice0\(n\.replace\(TAIL, ""\
 assert.ok(/\(i\.night \? "" : " \\u00b7 " \+ trLabel\("no night image"\)\)/.test(SRC), 'translated night note');
 assert.ok(!SRC.includes('"   no night image"'), 'no raw English note');
 for (const l of ['de', 'es', 'fr', 'it', 'nl', 'pl', 'pt', 'nb']) {
-  const T = JSON.parse(read(`custom_components/casora/translations/panel/${l}.json`)).exact;
+  const T = JSON.parse(read(`custom_components/hestara/translations/panel/${l}.json`)).exact;
   ['Own photo', 'no night image', 'not on disk', 'Photo uploaded', 'Night photo uploaded'].forEach((k) => assert.ok(T[k], l + ': ' + k));
 }
-assert.equal(JSON.parse(read('custom_components/casora/translations/panel/de.json')).exact['no night image'], 'ohne Nachtbild');
+assert.equal(JSON.parse(read('custom_components/hestara/translations/panel/de.json')).exact['no night image'], 'ohne Nachtbild');
 console.log('ok photo names');

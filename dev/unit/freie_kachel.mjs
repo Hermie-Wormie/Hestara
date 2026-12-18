@@ -72,10 +72,10 @@ assert.equal(F.iconService(states['sensor.qa_weg']), 'none');
 assert.equal(F.on(states['switch.qa_pumpe']), true); assert.equal(F.on(states['lock.qa_tor']), false);
 assert.equal(F.on(states['cover.qa_rollo']), true); assert.equal(F.on(states['climate.qa_thermostat']), true);
 assert.equal(F.on(states['sensor.qa_temp']), false); assert.equal(F.on(states['sensor.qa_weg']), false);
-assert.match(F.color(states['light.qa_stehlampe']), /--casora-tone-light/);
-assert.match(F.color(states['climate.qa_thermostat']), /--casora-tone-heat/);
-assert.match(F.color(states['switch.qa_pumpe']), /--casora-tone-general/);
-assert.match(F.color(null), /--casora-tone-general/);
+assert.match(F.color(states['light.qa_stehlampe']), /--hestara-tone-light/);
+assert.match(F.color(states['climate.qa_thermostat']), /--hestara-tone-heat/);
+assert.match(F.color(states['switch.qa_pumpe']), /--hestara-tone-general/);
+assert.match(F.color(null), /--hestara-tone-general/);
 
 // ── Plan: which sections the popup gets ──────────────────────────────────
 const V = { free_values: ['sensor.qa_temp', 'binary_sensor.qa_tuer', 'sensor.qa_nicht_da'], free_chart: true, free_controls: true };
@@ -101,13 +101,13 @@ assert.equal(C.chart, 'sensor.qa_temp', 'history of the tile entity itself'); as
 
 // ── Popup assembly (kit stubbed) ─────────────────────────────────────────
 stubKit();
-window._casoraUI = {};
+window._hestaraUI = {};
 let L = F.popup(states['light.qa_stehlampe'], states, hass, { ...V, free_chart_entity: 'sensor.qa_temp' });
 assert.deepEqual(Object.keys(L.fields), ['hero', 'chart', 'ctl', 'vals', 'more']);
 assert.deepEqual(L.top, ['hero', 'chart']); assert.deepEqual(L.left, ['ctl']); assert.deepEqual(L.right, ['vals', 'more']);
 assert.deepEqual(L.narrowOrder, ['ctl', 'vals', 'more'], 'phone: controls, then values, then more');
 const ch = L.fields.chart.card;
-assert.equal(ch.type, 'custom:casora-chart'); assert.equal(ch.span, '24h'); assert.equal(ch.source, 'history');
+assert.equal(ch.type, 'custom:hestara-chart'); assert.equal(ch.span, '24h'); assert.equal(ch.source, 'history');
 // Name and unit come from the entity while the chart draws, the chart is left to itself (HACS review 5).
 assert.deepEqual(ch.series, [{ entity: 'sensor.qa_temp', entity_name: true }]);
 assert.equal(L.fields.chart.do_not_eval, true);
@@ -132,28 +132,28 @@ const sec = (part, ent, vars) => F.sec(part, F.plan(ent, states, hass, vars || {
 
 // Issue 128: the device is optional – live a calm line, the Studio preview keeps its hint (free_tile_no_device.mjs).
 assert.equal(sec('hero', null), '<line>Noch nicht eingerichtet|</line>');
-window.casoraInStudio = () => true;
+window.hestaraInStudio = () => true;
 assert.equal(sec('hero', null), '<line>Kein Gerät gewählt|</line><note>Wähle im Studio ein Gerät oder ergänze Werte, Verlauf und eigene Karten.</note>');
-delete window.casoraInStudio;
+delete window.hestaraInStudio;
 assert.match(sec('hero', states['switch.qa_pumpe'], V), /^<line>An\|seit 2 Std\.<\/line>/);
 // DD-30 (test 2): a wanted chart of a non-number shows no technical note in the popup (§8 clean).
 assert.doesNotMatch(sec('hero', states['switch.qa_pumpe'], V), /Kein Verlauf/, 'no developer note');
 {
-  const UI0 = window._casoraUI, seen = [];
-  window._casoraUI = Object.assign({}, UI0, { stage: (t, o) => { seen.push(JSON.stringify(o)); return ''; }, note: (n) => '<note>' + n + '</note>' });
+  const UI0 = window._hestaraUI, seen = [];
+  window._hestaraUI = Object.assign({}, UI0, { stage: (t, o) => { seen.push(JSON.stringify(o)); return ''; }, note: (n) => '<note>' + n + '</note>' });
   sec('stage', states['switch.qa_pumpe'], V);
-  window._casoraUI = UI0;
+  window._hestaraUI = UI0;
   assert.ok(seen.length && !/Kein Verlauf/.test(seen.join()), 'stage: no developer note');
 }
 // Popup v3 (prod test 01.11.2026): the status line says the stage's word („An“, never HA's „Ein“); a ring only when it
 // measures something – a switch keeps the plate (no meaningless full ring), a percentage fills a level; „Seit 2 Std.“.
 {
-  const UI0 = window._casoraUI, seen = [];
-  window._casoraUI = Object.assign({}, UI0, { stage: (t, o) => { seen.push([t, o]); return ''; } });
+  const UI0 = window._hestaraUI, seen = [];
+  window._hestaraUI = Object.assign({}, UI0, { stage: (t, o) => { seen.push([t, o]); return ''; } });
   sec('stage', states['switch.qa_pumpe'], V);
   sec('stage', states['sensor.qa_prozent']);
   sec('stage', states['sensor.qa_temp']);
-  window._casoraUI = UI0;
+  window._hestaraUI = UI0;
   const [sw, pc, tp] = seen;
   assert.equal(sw[0], 'status'); assert.equal(sw[1].dial, false, 'switch: plate, no ring'); assert.equal(sw[1].text, 'An');
   assert.deepEqual(sw[1].facts, [{ label: '', value: 'Seit 2 Std.' }], 'word first: „Seit 2 Std.“');
@@ -164,10 +164,10 @@ assert.doesNotMatch(sec('hero', states['switch.qa_pumpe'], V), /Kein Verlauf/, '
   assert.match(sec('line', states['sensor.qa_prozent']), /^<line>Seit /, 'percentage: the line says since when, the value is on the wheel');
 }
 // The "add more" hint only in the Studio preview (issue #125, free_tile_studio_hint.mjs).
-window.casoraInStudio = () => true;
+window.hestaraInStudio = () => true;
 assert.equal(sec('hero', states['sensor.qa_temp']), '<line>21,5 °C|seit 2 Std.</line><note>Im Studio kannst du Werte, Verlauf, Bedienung und eigene Karten ergänzen.</note>');
 assert.equal(sec('hero', states['sensor.qa_weg']), '<line>Nicht verfügbar|</line><note>Im Studio kannst du Werte, Verlauf, Bedienung und eigene Karten ergänzen.</note>');
-delete window.casoraInStudio;
+delete window.hestaraInStudio;
 assert.equal(F.sec('hero', { id: 'sensor.qa_fehlt', values: [], labels: {} }, states, hass), '<line>Gerät fehlt|sensor.qa_fehlt</line>');
 
 // Controls per domain.
@@ -187,7 +187,7 @@ ctl = sec('ctl', states['climate.qa_thermostat']);
 assert.match(ctl, /<seg Zieltemperatur · 21°>20°>climate\.set_temperature\{"temperature":20\};20,5°>[^;]*;\*21°>[^;]*;21,5°>[^;]*;22°>/);
 assert.equal(sec('ctl', states['sensor.qa_temp']), '', 'nothing to control');
 assert.equal(sec('ctl', states['sensor.qa_weg']), '');
-delete window._casoraHold;
+delete window._hestaraHold;
 assert.equal(sec('ctl', states['cover.qa_rollo']), '', 'without the hold module no cover controls, no error');
 assert.equal(sec('ctl', states['switch.qa_pumpe']), '', 'switch without the hold module: still nothing (header switch)');
 
@@ -195,17 +195,17 @@ assert.equal(sec('ctl', states['switch.qa_pumpe']), '', 'switch without the hold
 const vals = sec('vals', states['switch.qa_pumpe'], { free_values: ['sensor.qa_temp', 'binary_sensor.qa_tuer', 'sensor.qa_weg'], free_value_labels: { 'sensor.qa_temp': ' Innen ' } });
 assert.equal(vals, '<group Werte>sensor.qa_temp:Innen=21,5 °C;binary_sensor.qa_tuer:tuer=Geöffnet;sensor.qa_weg:weg=Nicht verfügbar</group>');
 assert.equal(sec('vals', states['switch.qa_pumpe']), '', 'no values configured: no section');
-window._casoraUI.settings = (id) => window._casoraUI.group([{ entity: id, label: 'Weitere Einstellungen' }], 'Einstellungen');
+window._hestaraUI.settings = (id) => window._hestaraUI.group([{ entity: id, label: 'Weitere Einstellungen' }], 'Einstellungen');
 assert.equal(sec('more', states['switch.qa_pumpe']), '<group Einstellungen>switch.qa_pumpe:Weitere Einstellungen=</group>');
 assert.equal(sec('more', null), '');
 
 // ── Template and Studio entry ────────────────────────────────────────────
-const T = JSON.parse(src('dashboards/casora/button_card_templates.json'));
-const tile = T.casora_free, pop = T.casora_popup_free;
+const T = JSON.parse(src('dashboards/hestara/button_card_templates.json'));
+const tile = T.hestara_free, pop = T.hestara_popup_free;
 assert.ok(tile && pop, 'templates exist');
-assert.deepEqual(tile.template, ['casora_entity', 'casora_popup_free']);
+assert.deepEqual(tile.template, ['hestara_entity', 'hestara_popup_free']);
 assert.equal(tile.variables.show_toggle, undefined, 'no toggle control in the tile corner');
-assert.match(tile.icon_tap_action.service, /_casoraFree\.iconService/);
+assert.match(tile.icon_tap_action.service, /_hestaraFree\.iconService/);
 // The icon calls a service only when there is one; a jammed lock or a TV without a power feature opens the popup.
 const iconAction = (ent) => new Function('entity', 'window', 'states', 'hass', tile.icon_tap_action.action.replace(/^\s*\[\[\[|\]\]\]\s*$/g, ''))(ent, window, states, hass);
 assert.equal(iconAction(states['switch.qa_pumpe']), 'call-service');
@@ -216,27 +216,27 @@ assert.equal(iconAction({ entity_id: 'media_player.qa_tv', state: 'playing', att
 assert.equal(iconAction(states['sensor.qa_temp']), 'none');
 assert.equal(iconAction(null), 'none');
 assert.equal(tile.icon_tap_action.haptic, 'light');
-assert.equal(tile.variables.casora_default_name, 'Universal-Kachel');
+assert.equal(tile.variables.hestara_default_name, 'Universal-Kachel');
 assert.match(tile.state_display, /tileState/);
-// Highlighting is casora_entity's (its active state wins for on/open/…): only extra words and the circle colour here.
-assert.equal(tile.state, undefined, 'no own state block – casora_entity highlights');
+// Highlighting is hestara_entity's (its active state wins for on/open/…): only extra words and the circle colour here.
+assert.equal(tile.state, undefined, 'no own state block – hestara_entity highlights');
 assert.ok(tile.variables.active_states.includes('home') && tile.variables.active_states.includes('mowing'));
-assert.ok(tile.styles.card.some((o) => /_casoraFree[\s\S]*F\.color\(/.test(o['--casora-icon-fallback-color'] || '')), 'circle colour by domain tone');
-assert.match(pop.tap_action.casora_popup.content, /_casoraFree\.popup\(entity, states, hass, variables\)/);
-assert.match(pop.tap_action.casora_popup.extra, /casoraPopupExtras/, 'own cards work here too');
-assert.match(pop.tap_action.casora_popup.title, /'Universal-Kachel'/);
-assert.match(pop.tap_action.casora_popup.popup_styles[0].styles, /prefers-reduced-motion/);
-assert.equal(pop.tap_action.haptic, undefined, 'haptic comes from casora_popup_base');
-assert.deepEqual(pop.template, ['casora_popup_base']);
-const built = JSON.parse(src('custom_components/casora/panel/casora-templates.json')).templates;
-assert.ok(built.casora_free && built.casora_popup_free, 'built templates contain the tile (tools/build-templates.py)');
-assert.match(src('custom_components/casora/scripts/casora-local.js'), /'28-free-tile'/, 'module is loaded');
+assert.ok(tile.styles.card.some((o) => /_hestaraFree[\s\S]*F\.color\(/.test(o['--hestara-icon-fallback-color'] || '')), 'circle colour by domain tone');
+assert.match(pop.tap_action.hestara_popup.content, /_hestaraFree\.popup\(entity, states, hass, variables\)/);
+assert.match(pop.tap_action.hestara_popup.extra, /hestaraPopupExtras/, 'own cards work here too');
+assert.match(pop.tap_action.hestara_popup.title, /'Universal-Kachel'/);
+assert.match(pop.tap_action.hestara_popup.popup_styles[0].styles, /prefers-reduced-motion/);
+assert.equal(pop.tap_action.haptic, undefined, 'haptic comes from hestara_popup_base');
+assert.deepEqual(pop.template, ['hestara_popup_base']);
+const built = JSON.parse(src('custom_components/hestara/panel/hestara-templates.json')).templates;
+assert.ok(built.hestara_free && built.hestara_popup_free, 'built templates contain the tile (tools/build-templates.py)');
+assert.match(src('custom_components/hestara/scripts/hestara-local.js'), /'28-free-tile'/, 'module is loaded');
 
-const typesSrc = src('custom_components/casora/panel/casora-panel-types.js');
-new Function(typesSrc.slice(0, typesSrc.indexOf('// Symbole, die Casora mitliefert')))();
-const type = window.CASORA_TILE_TYPES.find((t) => t.id === 'casora_free');
+const typesSrc = src('custom_components/hestara/panel/hestara-panel-types.js');
+new Function(typesSrc.slice(0, typesSrc.indexOf('// Symbole, die Hestara mitliefert')))();
+const type = window.HESTARA_TILE_TYPES.find((t) => t.id === 'hestara_free');
 assert.ok(type, 'Studio offers the tile');
-assert.equal(type.template, 'casora_free');
+assert.equal(type.template, 'hestara_free');
 assert.equal(type.ownData, true, 'entity optional: added without a device');
 assert.equal(type.emptyWord, '', 'preview says nothing instead of "Automatic"');
 assert.equal(type.community, undefined, 'a core tile, not a community card');
@@ -249,12 +249,12 @@ assert.equal(fld.free_chart.type, 'bool'); assert.equal(fld.free_chart_entity.wh
 assert.equal(fld.free_controls.boolDefault, true);
 assert.equal(fld.room_name.advanced, false, 'title visible right away');
 for (const lang of ['de', 'es']) {
-  const tr = JSON.parse(src('custom_components/casora/translations/panel/' + lang + '.json')).exact;
+  const tr = JSON.parse(src('custom_components/hestara/translations/panel/' + lang + '.json')).exact;
   for (const s of [type.label, type.entityPlaceholder].concat(type.fields.flatMap((f) => [f.label, f.hint, f.placeholder]).filter(Boolean)))
     assert.ok(tr[s], lang + ' translation missing for: ' + s);
 }
 for (const lang of ['en', 'es']) {
-  const ph = JSON.parse(src('custom_components/casora/translations/dashboard/phrases/' + lang + '.json')).exact;
+  const ph = JSON.parse(src('custom_components/hestara/translations/dashboard/phrases/' + lang + '.json')).exact;
   for (const s of ['Universal-Kachel', 'Kein Gerät gewählt', 'Werte', 'Bedienung',
     'Im Studio kannst du Werte, Verlauf, Bedienung und eigene Karten ergänzen.', 'Wähle im Studio ein Gerät oder ergänze Werte, Verlauf und eigene Karten.'])
     assert.ok(ph[s], lang + ' phrase missing for: ' + s);

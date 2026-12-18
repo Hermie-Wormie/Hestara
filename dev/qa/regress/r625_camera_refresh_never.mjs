@@ -1,19 +1,19 @@
 // @zustand: arbeit
 // @parallel: ui
-// @deckt: custom_components/casora/scripts/casora-core.js#casoraCamRefresh,casoraCamFresh,casoraCamAge
+// @deckt: custom_components/hestara/scripts/hestara-core.js#hestaraCamRefresh,hestaraCamFresh,hestaraCamAge
 // Issue #261: "Refresh image" could not be turned off. The tile fetched a still every 5 to 60 s and again on every
 // token change (about every 5 min), so a battery doorbell (Reolink) woke up again and again. Expected with
 // "Never" (refresh_s 0): one still when the tile appears, no fetch on a timer or a token change, the picture stays,
 // the text does not turn into a warning. A tile without the setting still refreshes every 10 s.
 // Creates a neutral camera state and the dashboard qa-kamera-nie, and removes both. Stills come from page.route.
 import zlib from 'node:zlib';
-import { open, usePage, casoraDashboard, dashboard, check, need, finish, atFinish } from './lib.mjs';
+import { open, usePage, hestaraDashboard, dashboard, check, need, finish, atFinish } from './lib.mjs';
 
 const URL_PATH = 'qa-kamera-nie';
 const NEVER = 'camera.qa_nie_klingel', NORMAL = 'camera.qa_nie_normal';
 const pic = (id, t) => `/api/camera_proxy/${id}?token=${t}`;
 
-// Small PNG with a gradient (a one-colour picture counts as a placeholder in the Casora theme).
+// Small PNG with a gradient (a one-colour picture counts as a placeholder in the Hestara theme).
 const T = []; for (let n = 0; n < 256; n++) { let c = n; for (let k = 0; k < 8; k++) c = c & 1 ? 0xedb88320 ^ (c >>> 1) : c >>> 1; T[n] = c >>> 0; }
 const crc = (b) => { let r = 0xffffffff; for (const x of b) r = T[(r ^ x) & 255] ^ (r >>> 8); return (r ^ 0xffffffff) >>> 0; };
 const chunk = (ty, d) => { const l = Buffer.alloc(4); l.writeUInt32BE(d.length); const td = Buffer.concat([Buffer.from(ty), d]);
@@ -27,9 +27,9 @@ function png(seed, w = 64, h = 36) {
     chunk('IDAT', zlib.deflateSync(raw)), chunk('IEND', Buffer.alloc(0))]);
 }
 
-const src = await casoraDashboard();
-await need('a Casora dashboard as template', src);
-const roomView = src.config.views.find((v, i) => i > 0 && ((v.cards || [])[0] || {}).template === 'casora_room');
+const src = await hestaraDashboard();
+await need('a Hestara dashboard as template', src);
+const roomView = src.config.views.find((v, i) => i > 0 && ((v.cards || [])[0] || {}).template === 'hestara_room');
 await need('a room view', roomView);
 
 const S = { [NEVER]: { token: 't1', n: 0 }, [NORMAL]: { token: 't1', n: 0 } };
@@ -42,7 +42,7 @@ const route = async (r) => {
   return r.fulfill({ status: 200, contentType: 'image/png', body: png(s.n * 37) });
 };
 
-const { page } = await open({ width: 1440, height: 900, dark: false, theme: 'Casora' });
+const { page } = await open({ width: 1440, height: 900, dark: false, theme: 'Hestara' });
 usePage(page);
 await page.route('**/api/camera_proxy/**', route);
 const H = (fn, arg) => page.evaluate(fn, arg);
@@ -65,8 +65,8 @@ await setState(NORMAL, 't1');
 const cfg = JSON.parse(JSON.stringify(src.config));
 const view = JSON.parse(JSON.stringify(roomView));
 view.cards[2].cards = [
-  { type: 'custom:button-card', template: 'casora_doorbell', entity: NEVER, name: 'QA Akku', variables: { refresh_s: '0' } },
-  { type: 'custom:button-card', template: 'casora_camera', entity: NORMAL, name: 'QA Normal' },
+  { type: 'custom:button-card', template: 'hestara_doorbell', entity: NEVER, name: 'QA Akku', variables: { refresh_s: '0' } },
+  { type: 'custom:button-card', template: 'hestara_camera', entity: NORMAL, name: 'QA Normal' },
 ];
 view.path = 'raum';
 cfg.views = [view];
@@ -84,9 +84,9 @@ const look = (id) => page.evaluate((i) => {
   if (!b) return null;
   const c = b.shadowRoot.querySelector('ha-card');
   const st = b.shadowRoot.querySelector('#state');
-  const probe = document.createElement('span'); probe.style.color = 'var(--casora-color-orange, #FF9230)';
+  const probe = document.createElement('span'); probe.style.color = 'var(--hestara-color-orange, #FF9230)';
   b.shadowRoot.appendChild(probe); const warnColor = getComputedStyle(probe).color; probe.remove();
-  const blob = (b.style.getPropertyValue('--casora-cam-img').match(/blob:[^")]+/) || [''])[0];
+  const blob = (b.style.getPropertyValue('--hestara-cam-img').match(/blob:[^")]+/) || [''])[0];
   return { shown: !!blob, warn: !!st && getComputedStyle(st).color === warnColor, text: c.innerText.replace(/\s+/g, ' ').trim() };
 }, id);
 

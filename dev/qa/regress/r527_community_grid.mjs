@@ -1,6 +1,6 @@
 // @zustand: arbeit
 // @parallel: ui
-// @deckt: custom_components/casora/panel/casora-panel-community.js
+// @deckt: custom_components/hestara/panel/hestara-panel-community.js
 // Owner 03.11.2026: the Community dialog showed one card per row – much scrolling. On tablet and desktop the cards are a
 // grid (two columns, three in a window of 1500 px and more), the description cut to three lines with „Mehr“/„Weniger“;
 // the phone keeps the list. Checks per size: column count, „Mehr“ toggles, „Popup ansehen“ opens the large preview,
@@ -8,21 +8,21 @@
 import { open, usePage, studio, studioDashboard, check, need, finish, atFinish } from './lib.mjs';
 
 const dash = await studioDashboard();
-await need('Casora-Dashboard', dash);
+await need('Hestara-Dashboard', dash);
 const SIZES = [['Desktop 1440', { width: 1440, height: 900 }, 2], ['Desktop 1920', { width: 1920, height: 1080 }, 3],
   ['Tablet 1024', { width: 1024, height: 768 }, 2], ['Handy', { width: 393, height: 852, mobile: true }, 1]];
 let first = true;
 for (const [name, size, cols] of SIZES) {
-  const { page, context } = await open({ ...size, dark: false, theme: 'Casora' });
+  const { page, context } = await open({ ...size, dark: false, theme: 'Hestara' });
   usePage(page);
   await context.route(/api\.github\.com\/search\/issues/, (r) => r.fulfill({ status: 200, contentType: 'application/json', body: '{"total_count":0,"items":[]}' }));
   await studio(page, dash);
   if (first) {
-    const s0 = await page.evaluate(() => document.querySelector('home-assistant').hass.callWS({ type: 'casora/settings/get' }));
-    atFinish(() => page.evaluate((s) => document.querySelector('home-assistant').hass.callWS({ type: 'casora/settings/set', settings: s }), (s0 || {}).settings || {}).catch(() => {}));
+    const s0 = await page.evaluate(() => document.querySelector('home-assistant').hass.callWS({ type: 'hestara/settings/get' }));
+    atFinish(() => page.evaluate((s) => document.querySelector('home-assistant').hass.callWS({ type: 'hestara/settings/set', settings: s }), (s0 || {}).settings || {}).catch(() => {}));
     first = false;
   }
-  await page.evaluate(() => { window.casoraCommunityOn = new Set(); window.__panel()._comCatalog(); });
+  await page.evaluate(() => { window.hestaraCommunityOn = new Set(); window.__panel()._comCatalog(); });
   await page.waitForTimeout(2500);
   const pane = (src) => page.evaluate((src) => {
     const ps = window.__panel().shadowRoot.querySelectorAll('.askpane'); const a = ps[ps.length - 1];
@@ -55,7 +55,7 @@ for (const [name, size, cols] of SIZES) {
   await page.waitForTimeout(400);
   const added = await pane(`const b = a.querySelector('.comchip[data-com]'); if (!b) return null; const id = b.getAttribute('data-com'); b.click(); return id;`);
   await page.waitForTimeout(2500);
-  await check(`${name}: „Hinzufügen“ nimmt die Karte auf`, added && await page.evaluate((id) => window.casoraCommunityOn.has(id), added), added);
+  await check(`${name}: „Hinzufügen“ nimmt die Karte auf`, added && await page.evaluate((id) => window.hestaraCommunityOn.has(id), added), added);
   await page.context().close();
 }
 await finish();

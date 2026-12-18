@@ -6,10 +6,10 @@
 // „…“ trägt „Auf Handy öffnen“, das Raummenü nennt ausgeblendete Räume oben; der Szenen-Dialog
 // hat eine Farbe; „Ansehen als“ zählt im Sicherheits-Badge nur Sichtbares; lange Menüs klappen
 // nach oben, wenn sie nur dort ganz hinpassen. Es wird nichts gespeichert.
-import { open, studio, casoraDashboard, check, need, finish } from './lib.mjs';
+import { open, studio, hestaraDashboard, check, need, finish } from './lib.mjs';
 
-const dash = await casoraDashboard((d) => ((d.config || {}).views || []).length > 3);
-await need('Casora-Dashboard', dash);
+const dash = await hestaraDashboard((d) => ((d.config || {}).views || []).length > 3);
+await need('Hestara-Dashboard', dash);
 
 const { page, browser } = await open({ width: 1600, height: 1000, dark: false });
 await studio(page, dash.url);
@@ -40,14 +40,14 @@ if (/^switch\./.test(dev.entity)) {
   await page.waitForTimeout(900);
   await H(() => { const b = window.__panel().shadowRoot.querySelector('.cp-show'); if (b) b.click(); });
   await page.waitForTimeout(3500);
-  const ids = await H(() => window.__casoraConfirmIds || []);
+  const ids = await H(() => window.__hestaraConfirmIds || []);
   await check('Vorschau kennt die Rückfrage (ungespeichert)', ids.indexOf(dev.entity) >= 0, ids);
   // Schaltaktion wie button-card sie schickt, aus dem Popup heraus
-  await H((e) => { const pop = window.__panel().shadowRoot.querySelector('casora-popup');
+  await H((e) => { const pop = window.__panel().shadowRoot.querySelector('hestara-popup');
     (pop || document.body).dispatchEvent(new CustomEvent('hass-action', { bubbles: true, composed: true,
       detail: { action: 'tap', config: { entity: e, tap_action: { action: 'toggle' } } } })); }, dev.entity);
   await page.waitForTimeout(500);
-  await check('Schalten im Vorschau-Popup fragt nach', await H(() => !!document.querySelector('.casora-askfirst')));
+  await check('Schalten im Vorschau-Popup fragt nach', await H(() => !!document.querySelector('.hestara-askfirst')));
   await page.keyboard.press('Escape');
   await page.waitForTimeout(400);
   await H(() => window.__panel()._cpClose && window.__panel()._cpClose(true));
@@ -82,7 +82,7 @@ await check('„…“ enthält „Auf Handy öffnen“', /Auf Handy öffnen/.te
 await page.keyboard.press('Escape');
 
 // Raummenü: Hinweis auf ausgeblendete Räume
-await H(() => { const p = window.__panel(); const rs = p._state.compact.rooms; const i = rs.length - 1; rs[i].variables = rs[i].variables || {}; rs[i].variables.casora_hidden = true; p._markDirty(); });
+await H(() => { const p = window.__panel(); const rs = p._state.compact.rooms; const i = rs.length - 1; rs[i].variables = rs[i].variables || {}; rs[i].variables.hestara_hidden = true; p._markDirty(); });
 await H(() => window.__panel()._roomTitleMenu(window.__panel().shadowRoot.getElementById('roomtitle')));
 await page.waitForTimeout(500);
 const rm = await H(() => [...window.__panel().shadowRoot.querySelectorAll('[role=menu] .combo-opt, [role=menu] [role=menuitem]')].map((e) => e.innerText.trim()).join(' | '));

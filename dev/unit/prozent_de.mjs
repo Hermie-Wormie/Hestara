@@ -1,15 +1,15 @@
 // V1 (1.3): Deutsch schreibt Prozent einheitlich „62 %“ mit schmalem geschütztem Leerzeichen (U+202F),
-// egal ob der Code „62%“ oder „62 %“ baut; Englisch bleibt „62%“. Läuft über casoraTr (button-card-Texte).
+// egal ob der Code „62%“ oder „62 %“ baut; Englisch bleibt „62%“. Läuft über hestaraTr (button-card-Texte).
 //   node dev/unit/prozent_de.mjs
 import fs from 'node:fs';
 import assert from 'node:assert/strict';
 import { phrases } from './lib/i18n_phrases.mjs';
-const src = fs.readFileSync(new URL('../../custom_components/casora/scripts/casora-i18n.js', import.meta.url), 'utf8');
+const src = fs.readFileSync(new URL('../../custom_components/hestara/scripts/hestara-i18n.js', import.meta.url), 'utf8');
 const load = (language) => {
-  const win = { __casoraI18nPhrases: phrases() };
+  const win = { __hestaraI18nPhrases: phrases() };
   const doc = { querySelector: (q) => (q === 'home-assistant' ? { hass: { locale: { language } } } : null), addEventListener() {} };
   try { new Function('window', 'document', 'customElements', 'MutationObserver', src)(win, doc, { whenDefined: () => new Promise(() => {}), get: () => null }, class { observe() {} }); } catch (e) { /* DOM-Wächter */ }
-  return win.casoraTr;
+  return win.hestaraTr;
 };
 const N = ' ';
 const de = load('de');

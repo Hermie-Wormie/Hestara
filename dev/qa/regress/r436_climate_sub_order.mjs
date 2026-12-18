@@ -1,20 +1,20 @@
 // @zustand: arbeit
 // @parallel: allein
-// @deckt: custom_components/casora/scripts/local/00-finder.js custom_components/casora/scripts/local/35-phone-hub.js
+// @deckt: custom_components/hestara/scripts/local/00-finder.js custom_components/hestara/scripts/local/35-phone-hub.js
 // Owner (01.11.2026): the climate badge gets the same "Order" as the security badge (r381). Studio › Climate ›
 // "Order" lists the sub-badges the badge has (temperature, humidity, air quality, blinds on Home); dragged (mouse) or
 // moved with the arrow keys and saved, the order holds for the badge's sub-row on the desktop, the phone's sub-row and
 // the phone's climate popup. Without an order everything stays as before (temperature, humidity, air quality, blinds).
 // The climate badge's sub-line is one value (the temperature span) – nothing to order there. The dashboard pair is
 // restored at the end.
-//   CASORA_QA_SHOTS=<dir>: before/after pictures there as well (light theme).
+//   HESTARA_QA_SHOTS=<dir>: before/after pictures there as well (light theme).
 import fs from 'node:fs';
 import path from 'node:path';
-import { open, usePage, shot, studio, casoraDashboard, dashboard, check, need, finish } from './lib.mjs';
+import { open, usePage, shot, studio, hestaraDashboard, dashboard, check, need, finish } from './lib.mjs';
 
-const dash = await casoraDashboard((d) => (d.config.views || []).length > 1);
-await need('Casora dashboard with its phone counterpart', dash && dash.phone);
-const OUT = process.env.CASORA_QA_SHOTS || null;
+const dash = await hestaraDashboard((d) => (d.config.views || []).length > 1);
+await need('Hestara dashboard with its phone counterpart', dash && dash.phone);
+const OUT = process.env.HESTARA_QA_SHOTS || null;
 if (OUT) fs.mkdirSync(OUT, { recursive: true });
 const keep = async (pg, name, clip) => {
   if (!OUT) return;
@@ -65,20 +65,20 @@ const shownKeys = (fieldSel, host) => H(([fieldSel, host]) => {
   return window.__pierce('button-card', field).filter((b) => {
     const hc = b.shadowRoot && b.shadowRoot.querySelector('ha-card');
     return hc && getComputedStyle(hc).display !== 'none' && b.getBoundingClientRect().width > 0;
-  }).map((b) => window.casoraClimSub.keyOfCard(b._config)).filter(Boolean);
+  }).map((b) => window.hestaraClimSub.keyOfCard(b._config)).filter(Boolean);
 }, [fieldSel, host]);
 const openRow = async (pg) => {
   // A busy test HA may drop the socket (error 3): try again.
   for (let i = 0; i < 4; i++) {
     const ok = await pg.evaluate(() => document.querySelector('home-assistant').hass.callService('input_select', 'select_option',
-      { entity_id: 'input_select.casora_expanded_row', option: 'climate' }).then(() => true, () => false)).catch(() => false);
+      { entity_id: 'input_select.hestara_expanded_row', option: 'climate' }).then(() => true, () => false)).catch(() => false);
     if (ok) break;
     await pg.waitForTimeout(2500);
   }
   await pg.waitForTimeout(2000);
 };
 const headClip = (pg) => pg.evaluate(() => {
-  const g = window.__pierce('button-card').find((b) => [].concat((b._config || {}).template || []).includes('casora_badge_climate_group')
+  const g = window.__pierce('button-card').find((b) => [].concat((b._config || {}).template || []).includes('hestara_badge_climate_group')
     && b.getBoundingClientRect().width > 0);
   if (!g) return null;
   const r = g.getBoundingClientRect();
@@ -92,23 +92,23 @@ await check('desktop: without an order the usual one (temperature, humidity, air
 await keep(page, 'vorher_desktop_klima', await headClip(page));
 
 // Phone: Home's climate sub-row and the climate popup's rows.
-const phone = await open({ width: 393, height: 852, mobile: true, scale: 2, dark: false, theme: 'Casora' });
+const phone = await open({ width: 393, height: 852, mobile: true, scale: 2, dark: false, theme: 'Hestara' });
 const P = (fn, arg) => phone.page.evaluate(fn, arg);
 const NAME = [[/^Temperatur/, 'temp'], [/^Luftfeuchtigkeit/, 'humidity'], [/^Luftqualit/, 'quality'], [/^Jalousien/, 'covers']];
 const keysOf = (rows) => rows.map((t) => (NAME.find(([re]) => re.test(t)) || [])[1]).filter(Boolean);
 const phoneState = async (name) => {
   await dashboard(phone.page, dash.phone.url + '/home', 2);
-  await P(() => window._casoraFilter && window._casoraFilter.set('all'));
+  await P(() => window._hestaraFilter && window._hestaraFilter.set('all'));
   await phone.page.waitForTimeout(800);
   const row = await P(() => {
-    const host = window.__pierce('button-card').find((b) => [].concat((b._config || {}).template || []).includes('casora_mobile_sensor_chips'));
+    const host = window.__pierce('button-card').find((b) => [].concat((b._config || {}).template || []).includes('hestara_mobile_sensor_chips'));
     const f = host && host.shadowRoot.querySelector('#climate_row');
     return f ? window.__pierce('button-card', f).filter((b) => {
       const hc = b.shadowRoot && b.shadowRoot.querySelector('ha-card'); return hc && getComputedStyle(hc).display !== 'none';
-    }).map((b) => window.casoraClimSub.keyOfCard(b._config)).filter(Boolean) : [];
+    }).map((b) => window.hestaraClimSub.keyOfCard(b._config)).filter(Boolean) : [];
   });
   const at = await P(() => {
-    const b = window.__pierce('button-card').find((x) => [].concat((x._config || {}).template || []).includes('casora_badge_climate_group') && x.getBoundingClientRect().width > 20);
+    const b = window.__pierce('button-card').find((x) => [].concat((x._config || {}).template || []).includes('hestara_badge_climate_group') && x.getBoundingClientRect().width > 20);
     if (!b) return null;
     b.scrollIntoView({ block: 'center', inline: 'center' });
     const r = b.getBoundingClientRect();
@@ -119,12 +119,12 @@ const phoneState = async (name) => {
   await phone.page.touchscreen.tap(at.x, at.y);
   await phone.page.waitForTimeout(3000);
   const rows = await P(() => {
-    const s = window.casoraPopup && window.casoraPopup.surface;
+    const s = window.hestaraPopup && window.hestaraPopup.surface;
     return s ? window.__pierce('.hui-row', s).filter((n) => n.getBoundingClientRect().height > 0)
       .map((n) => n.textContent.replace(/\s+/g, ' ').trim()) : [];
   });
   await keep(phone.page, name);
-  await P(() => window.casoraPopup && window.casoraPopup.close());
+  await P(() => window.hestaraPopup && window.hestaraPopup.close());
   return { row, rows };
 };
 const phoneBefore = await phoneState('vorher_handy_klima_popup');
@@ -135,7 +135,7 @@ await check('phone: without an order the popup rows are the usual one (blinds la
 // ── Studio: the "Order" list in the climate badge ────────────────────────────
 await studio(page, dash.url);
 const sel = (pg) => pg.evaluate(async () => {
-  const p = window.__panel(), I = window.__casoraPanelInternals || {};
+  const p = window.__panel(), I = window.__hestaraPanelInternals || {};
   const rooms = p._state.compact.rooms;
   p._room = Math.max(0, rooms.findIndex((r) => I.isHomeRoom ? I.isHomeRoom(r, rooms) : r === rooms[0]));
   p._sel = null; p._renderTabs(); p._renderForm();
@@ -235,5 +235,5 @@ usePage(phone.page);
 await shot('phone_popup_after');
 usePage(page);
 
-if (!process.env.CASORA_QA_KEEP) await restore();
+if (!process.env.HESTARA_QA_KEEP) await restore();
 await finish();

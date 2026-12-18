@@ -6,7 +6,7 @@
 import fs from 'node:fs';
 import assert from 'node:assert/strict';
 
-const tpl = JSON.parse(fs.readFileSync(new URL('../../dashboards/casora/button_card_templates.json', import.meta.url), 'utf8'));
+const tpl = JSON.parse(fs.readFileSync(new URL('../../dashboards/hestara/button_card_templates.json', import.meta.url), 'utf8'));
 
 const hass = {
   areas: { fl: { name: 'Flur' }, sz: { name: 'Schlafzimmer' }, wz: { name: 'Wohnzimmer' }, ku: { name: 'Küche' } },
@@ -36,24 +36,24 @@ const states = {
 hass.states = states;
 
 globalThis.window = globalThis;
-// Row names come from casoraContactRowName (issue 135), loaded before the popups as in the browser.
+// Row names come from hestaraContactRowName (issue 135), loaded before the popups as in the browser.
 globalThis.document = { querySelector: () => null };
 globalThis.addEventListener = () => {};
-new Function(fs.readFileSync(new URL('../../custom_components/casora/scripts/local/00-finder.js', import.meta.url), 'utf8'))();
-window.casoraContacts =() => ({ groups: [{ label: 'Kontakte', members: Object.keys(states) }], sub: {}, excl: [] });
+new Function(fs.readFileSync(new URL('../../custom_components/hestara/scripts/local/00-finder.js', import.meta.url), 'utf8'))();
+window.hestaraContacts =() => ({ groups: [{ label: 'Kontakte', members: Object.keys(states) }], sub: {}, excl: [] });
 const rowsOf = (name, soft) => {
   let rows = null;
-  window._casoraUI = {
+  window._hestaraUI = {
     soft: () => soft, hero: () => '', group: (r) => { rows = (rows || []).concat(r); return ''; },
     col: () => '', cols: () => '', rows: () => '', label: () => '',
   };
-  const src = tpl[name].tap_action.casora_popup.content.trim().replace(/^\[\[\[/, '').replace(/\]\]\]$/, '');
+  const src = tpl[name].tap_action.hestara_popup.content.trim().replace(/^\[\[\[/, '').replace(/\]\]\]$/, '');
   try { new Function('states', 'entity', 'user', 'hass', 'variables', 'html', src)(states, { entity_id: 'binary_sensor.haustuer' }, {}, hass, {}, null); } catch (e) { /* Rest der Vorlage braucht mehr */ }
   assert.ok(rows, name + ': Zeilen gebaut');
   return Object.fromEntries(rows.filter((r) => r.entity).map((r) => [r.entity, [r.label, r.sub]]));
 };
 
-for (const name of ['casora_popup_contacts', 'casora_popup_alarm']) {
+for (const name of ['hestara_popup_contacts', 'hestara_popup_alarm']) {
   const r = rowsOf(name, true);
   assert.deepEqual(r['binary_sensor.haustuer'], ['Haustür', 'Flur'], name + ': einziger Kontakt im Flur → Gerätename + Raum: ' + JSON.stringify(r['binary_sensor.haustuer']));
   assert.deepEqual(r['binary_sensor.sz_fenster'], ['Schlafzimmer Fenster', 'Schlafzimmer'], name + ': einziger Kontakt im Schlafzimmer');

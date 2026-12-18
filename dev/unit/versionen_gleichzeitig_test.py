@@ -17,7 +17,7 @@ import threading
 ROOT = os.path.dirname(os.path.dirname(os.path.dirname(os.path.abspath(__file__))))
 sys.path.insert(0, ROOT)
 
-from custom_components.casora import versions  # noqa: E402
+from custom_components.hestara import versions  # noqa: E402
 
 fails: list[str] = []
 
@@ -29,7 +29,7 @@ def check(name, cond, info=""):
 
 
 root = tempfile.mkdtemp()
-TPL = {"casora_x": {"variables": {"a": 1}}}
+TPL = {"hestara_x": {"variables": {"a": 1}}}
 y = versions._Store(root, "y")
 # Ältester Stand von Y nutzt die Vorlage, alle späteren nicht.
 y.add("y", None, {"views": [], versions.TPL: TPL}, None, {"kind": "save"})

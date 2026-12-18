@@ -8,9 +8,9 @@ around the whole line.
 
 Opt-in (.gitattributes names the driver, this line switches it on in your clone):
 
-  git config merge.casora-code.driver "python3 tools/merge-templates.py %O %A %B"
+  git config merge.hestara-code.driver "python3 tools/merge-templates.py %O %A %B"
 
-Off again: git config --unset merge.casora-code.driver
+Off again: git config --unset merge.hestara-code.driver
 
 Called by git with base, ours, theirs; the result goes into ours. Exit 0 = clean, 1 = conflict.
 """

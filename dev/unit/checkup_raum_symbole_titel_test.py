@@ -16,7 +16,7 @@ from types import SimpleNamespace
 ROOT = os.path.dirname(os.path.dirname(os.path.dirname(os.path.abspath(__file__))))
 sys.path.insert(0, ROOT)
 
-from custom_components.casora import room_icons  # noqa: E402
+from custom_components.hestara import room_icons  # noqa: E402
 
 
 class Dash:
@@ -30,7 +30,7 @@ class Dash:
         return self._cfg
 
 
-ICON = "/local/casora/rooms/icons/sofa.svg"
+ICON = "/local/hestara/rooms/icons/sofa.svg"
 dashes = {
     "mein-haus": Dash({"title": "Mein Haus", "url_path": "mein-haus"}, {"views": [{"icon": ICON}]}),
     "ohne-titel": Dash({"url_path": "ohne-titel"}, {"views": [{"icon": ICON}]}),

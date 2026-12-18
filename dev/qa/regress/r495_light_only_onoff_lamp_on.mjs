@@ -1,35 +1,35 @@
 // @zustand: arbeit
 // @parallel: ui
-// @deckt: custom_components/casora/scripts/local/03-popups.js#sweep,sweepInline,v3On,S.lampTones,v3Stage,lampNamesOf,S.refresh,_casoraBackNext,_casoraCoach,_casoraSuppressDismiss custom_components/casora/scripts/casora-core.js
+// @deckt: custom_components/hestara/scripts/local/03-popups.js#sweep,sweepInline,v3On,S.lampTones,v3Stage,lampNamesOf,S.refresh,_hestaraBackNext,_hestaraCoach,_hestaraSuppressDismiss custom_components/hestara/scripts/hestara-core.js
 // Reported (02.11.2026): in a room with dimmable lamps only one on/off lamp was lit (color_mode „onoff“, no brightness –
 // the status LED of a network device). The head said „1 von n an“, but the light dial of the house and of the room
 // popup said „Aus“ with an empty ring: the stage counted only the dimmable lamps. Expected: the dial is on (an on/off
 // lamp is fully on: 100 %, word „An“), the ring is filled; the count (list heading), dial and the room row never
 // contradict each other.
-// A dimmable lamp lit next to it keeps the dial on its brightness. Phone 393×852 and desktop 1440×900, theme Casora.
+// A dimmable lamp lit next to it keeps the dial on its brightness. Phone 393×852 and desktop 1440×900, theme Hestara.
 // Every state is faked in the browser only (fakeStates), nothing is switched or saved.
-import { open, casoraDashboard, dashboard, fakeStates, check, need, finish, usePage, shot } from './lib.mjs';
+import { open, hestaraDashboard, dashboard, fakeStates, check, need, finish, usePage, shot } from './lib.mjs';
 
 // test-neu first (as r425): rooms with a room group of their own. The house popup comes from a badge made in the
 // browser below, so neither dashboard's own house badge matters.
 const multi = (d) => (d.config.views || []).length > 1;
-const dash = await casoraDashboard((d) => d.url === 'test-neu' && multi(d)) || await casoraDashboard(multi);
-await need('Casora dashboard with a phone layout', dash && dash.phone, dash && dash.url);
+const dash = await hestaraDashboard((d) => d.url === 'test-neu' && multi(d)) || await hestaraDashboard(multi);
+await need('Hestara dashboard with a phone layout', dash && dash.phone, dash && dash.url);
 const shots = process.env.R495_SHOTS;
 
 for (const [label, size, url] of [
   ['phone', { width: 393, height: 852, mobile: true, safari: true }, dash.phone && dash.phone.url + '/home'],
   ['desktop', { width: 1440, height: 900 }, dash.url],
 ]) {
-  const ph = await open({ ...size, dark: false, theme: 'Casora' });
+  const ph = await open({ ...size, dark: false, theme: 'Hestara' });
   const pg = ph.page; usePage(pg);
   await dashboard(pg, url, 2);
-  await pg.evaluate(() => window._casoraFilter && window._casoraFilter.set('all'));
+  await pg.evaluate(() => window._hestaraFilter && window._hestaraFilter.set('all'));
   await pg.waitForTimeout(1500);
 
   // A house room with a room group and at least two dimmable lamps of its own.
   const house = await pg.evaluate(() => {
-    const h = document.querySelector('home-assistant').hass, hl = window._casoraHouseLights && window._casoraHouseLights(h);
+    const h = document.querySelector('home-assistant').hass, hl = window._hestaraHouseLights && window._hestaraHouseLights(h);
     const st = (x) => h.states[x] && h.states[x].attributes;
     const lamp = (x) => st(x) && !Array.isArray(st(x).entity_id);
     const room = ((hl && hl.rooms) || []).find((r) => r.rid && h.states[r.rid] && (r.lights || []).filter(lamp).length >= 2);
@@ -52,7 +52,7 @@ for (const [label, size, url] of [
   };
 
   const look = () => pg.evaluate((roomName) => {
-    const p = window.casoraPopup && window.casoraPopup.element;
+    const p = window.hestaraPopup && window.hestaraPopup.element;
     if (!p) return null;
     const vis = (e) => e && e.getBoundingClientRect().width > 0;
     const txt = (e) => (e && e.textContent || '').replace(/\s+/g, ' ').trim();
@@ -66,20 +66,20 @@ for (const [label, size, url] of [
       ring: !!ln, head: txt(head), row: row ? txt(row.querySelector('.lps-tx small')) : null };
   }, house.name);
 
-  const closeAll = () => pg.evaluate(async () => { if (window.casoraPopup && window.casoraPopup.close) window.casoraPopup.close(); await new Promise((r) => setTimeout(r, 700)); });
+  const closeAll = () => pg.evaluate(async () => { if (window.hestaraPopup && window.hestaraPopup.close) window.hestaraPopup.close(); await new Promise((r) => setTimeout(r, 700)); });
   const settle = async () => {
     for (let i = 0; i < 20; i++) { await pg.waitForTimeout(300); const l = await look(); if (l && !l.none && l.value) return l; }
     return look();
   };
   // The house light popup from a house light badge made in the browser (light_rooms_auto: the rooms of the dashboard,
-  // as _casoraHouseLights lists them above). The dashboard's own badge may carry a fixed lamp list without the chosen
+  // as _hestaraHouseLights lists them above). The dashboard's own badge may carry a fixed lamp list without the chosen
   // room (gate 26.11.7: e2e t03 rebuilds test-neu with the setup's ten-lamp list), then the faked lamp never reached it.
   // Held like the badge (hold_action opens the popup); nothing saved.
   const holdHouseBadge = (id) => pg.evaluate(async (id) => {
     const ha = document.querySelector('home-assistant');
     const old = ha.shadowRoot.getElementById(id); if (old) old.remove();
     const h = await window.loadCardHelpers();
-    const el = h.createCardElement({ type: 'custom:button-card', template: 'casora_badge_light_group', entity: 'input_select.casora_expanded_row',
+    const el = h.createCardElement({ type: 'custom:button-card', template: 'hestara_badge_light_group', entity: 'input_select.hestara_expanded_row',
       variables: { enabled: true, light_rooms_auto: true } });
     el.id = id; el.hass = ha.hass; el.style.cssText = 'position:fixed;left:10px;top:500px;z-index:0;opacity:0;';
     ha.shadowRoot.appendChild(el);
@@ -100,7 +100,7 @@ for (const [label, size, url] of [
       const ha = document.querySelector('home-assistant');
       const old = ha.shadowRoot.getElementById('qa-r495'); if (old) old.remove();
       const h = await window.loadCardHelpers();
-      const el = h.createCardElement({ type: 'custom:button-card', template: 'casora_light', entity, variables: {} });
+      const el = h.createCardElement({ type: 'custom:button-card', template: 'hestara_light', entity, variables: {} });
       el.id = 'qa-r495'; el.hass = ha.hass; el.style.cssText = 'position:fixed;left:10px;top:500px;width:160px;height:120px;z-index:0;opacity:0;';
       ha.shadowRoot.appendChild(el);
       await new Promise((r) => setTimeout(r, 1200));

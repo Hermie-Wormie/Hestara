@@ -1,6 +1,6 @@
 // @zustand: arbeit
 // @parallel: allein
-// @deckt: custom_components/casora/panel/casora-panel-versions.js custom_components/casora/versions.py
+// @deckt: custom_components/hestara/panel/hestara-panel-versions.js custom_components/hestara/versions.py
 // Speichern, Rückgängig, ungespeicherte Änderungen und Zeitreise im neuen Studio (Desktop, Chromium).
 // Erwartet: (1) Badge per Alt+Pfeil verschieben, „Rückgängig“ in der Werkzeugleiste stellt die
 // Reihenfolge wieder her und nichts ist mehr ungespeichert. (2) Wieder verschieben, Studio ohne
@@ -8,30 +8,30 @@
 // Änderung wieder da (ungespeichert). (3) ⌘S sichert sie in HA. (4) Zeitreise (Uhr neben Rückgängig):
 // den Stand davor wählen, „Diesen Stand wiederherstellen“ + bestätigen – HA hat wieder die
 // alte Reihenfolge. Schreibt ins Prüf-Dashboard – am Ende wird der vorherige Stand zurückgeschrieben.
-import { open, studio, ready, casoraDashboard, check, need, finish, usePage, atFinish, BASE } from './lib.mjs';
+import { open, studio, ready, hestaraDashboard, check, need, finish, usePage, atFinish, BASE } from './lib.mjs';
 import { ws } from '../ws.mjs';
 
-const dash = await casoraDashboard();
-await need('Casora-Dashboard', dash);
+const dash = await hestaraDashboard();
+await need('Hestara-Dashboard', dash);
 const URLS = [dash.url, dash.phone && dash.phone.url].filter(Boolean);
 const saved0 = {};
 { const c = await ws(); for (const u of URLS) saved0[u] = await c.cmd({ type: 'lovelace/config', url_path: u }); c.close(); }
 atFinish(async () => { const c = await ws();
   for (const u of URLS) await c.cmd({ type: 'lovelace/config/save', url_path: u, config: saved0[u] }); c.close(); });
-// The time travel groups plain saves within 2 minutes into one entry (casora-panel-versions.js, GROUP_MS): a Studio
+// The time travel groups plain saves within 2 minutes into one entry (hestara-panel-versions.js, GROUP_MS): a Studio
 // test just before (r42 in the gate for 26.11.2) put its saves in the same group as ours, and „the state before“ was
 // the state before that test (energy_subs_auto missing). The starting state is recorded and named here – a named
 // entry stays on its own – and the name is removed at the end.
 let startVid = null;
 { const c = await ws();
   try {
-    await c.cmd({ type: 'casora/versions/snap', url_path: dash.url, mobile_url: (dash.phone && dash.phone.url) || null, kind: 'initial' });
-    const L = await c.cmd({ type: 'casora/versions/list', url_path: dash.url });
+    await c.cmd({ type: 'hestara/versions/snap', url_path: dash.url, mobile_url: (dash.phone && dash.phone.url) || null, kind: 'initial' });
+    const L = await c.cmd({ type: 'hestara/versions/list', url_path: dash.url });
     startVid = L && L.versions && L.versions[0] && L.versions[0].id;
-    if (startVid) await c.cmd({ type: 'casora/versions/label', url_path: dash.url, version: startVid, name: 'QA rf03 Start' });
+    if (startVid) await c.cmd({ type: 'hestara/versions/label', url_path: dash.url, version: startVid, name: 'QA rf03 Start' });
   } finally { c.close(); } }
 atFinish(async () => { if (!startVid) return; const c = await ws();
-  try { await c.cmd({ type: 'casora/versions/label', url_path: dash.url, version: startVid, name: '' }); } catch (e) { /* gone */ } finally { c.close(); } });
+  try { await c.cmd({ type: 'hestara/versions/label', url_path: dash.url, version: startVid, name: '' }); } catch (e) { /* gone */ } finally { c.close(); } });
 const cfgOf = async (u) => { const c = await ws(); try { return await c.cmd({ type: 'lovelace/config', url_path: u }); } finally { c.close(); } };
 
 const o = await open({ width: 1600, height: 1000, dark: false });
@@ -76,7 +76,7 @@ try {
   await pg.waitForTimeout(3000);
   // Studio wie ein Nutzer öffnen (lädt das zuletzt bearbeitete Dashboard selbst) – studio() lädt
   // zusätzlich von Hand, dann käme die Rückfrage doppelt.
-  await ready(pg, '/casora-studio', () => { const p = window.__panel && window.__panel(); return !!(p && p._state && p._state.compact); });
+  await ready(pg, '/hestara-studio', () => { const p = window.__panel && window.__panel(); return !!(p && p._state && p._state.compact); });
   const offer = pg.locator('button:visible').filter({ hasText: /^(Wiederherstellen|Restore)$/ });
   await offer.first().waitFor({ timeout: 15000 }).catch(() => {});
   await check('Rückkehr: „Wiederherstellen“ wird angeboten', (await offer.count()) > 0);
@@ -99,7 +99,7 @@ try {
   for (let i = 0; i < 40; i++) {
     const c = await ws();
     let top = null;
-    try { const L = await c.cmd({ type: 'casora/versions/list', url_path: dash.url }); top = L && L.versions && L.versions[0] && L.versions[0].id; } finally { c.close(); }
+    try { const L = await c.cmd({ type: 'hestara/versions/list', url_path: dash.url }); top = L && L.versions && L.versions[0] && L.versions[0].id; } finally { c.close(); }
     if (top && top !== startVid) break;
     await pg.waitForTimeout(500);
   }

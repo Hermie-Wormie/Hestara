@@ -1,6 +1,6 @@
 // @zustand: arbeit
 // @parallel: ui
-// @deckt: custom_components/casora/scripts/layout-offsets.js
+// @deckt: custom_components/hestara/scripts/layout-offsets.js
 // Reported (26.10.2026, 8.7" tablet in a kiosk browser, 1340×800): on Home the weather line, the room title and
 // the badge row sat so low that the badges touched the tiles, while photo space stayed empty above.
 // Expected: only when it gets tight (badge row closer than 28 px to the tiles) the hero moves up and the title
@@ -8,13 +8,13 @@
 // Playing list, the title keeps at least 62 % of its size. Where it fits, the layout is exactly the unfitted one
 // (same positions, same title size, nothing set on the card) - except on short landscape screens, where the
 // hero only moves up into the empty band under the nav bar (issue 123, r566). Each case is measured fitted, then with the fit
-// switched off (window.CASORA_QA_NO_HERO_FIT, the base behaviour), then fitted again (same result, no loop).
+// switched off (window.HESTARA_QA_NO_HERO_FIT, the base behaviour), then fitted again (same result, no loop).
 // The tablet's own geometry (hero ~110 px lower than in the test house) is rebuilt with --header-top-desktop
 // on the room card.
-import { open, casoraDashboard, dashboard, fakeStates, check, need, finish } from './lib.mjs';
+import { open, hestaraDashboard, dashboard, fakeStates, check, need, finish } from './lib.mjs';
 
-const dash = await casoraDashboard((d) => /"casora_room"/.test(JSON.stringify(d.config)));
-await need('Casora dashboard with room card', dash);
+const dash = await hestaraDashboard((d) => /"hestara_room"/.test(JSON.stringify(d.config)));
+await need('Hestara dashboard with room card', dash);
 
 const GAP = 28;
 
@@ -24,20 +24,20 @@ const nowPlaying = () => {
     if (!o || typeof o !== 'object') return;
     if (Array.isArray(o)) { o.forEach(fix); return; }
     const t = [].concat(o.template || []);
-    if (o.variables && t.includes('casora_room')) o.variables.show_now_playing = true;
+    if (o.variables && t.includes('hestara_room')) o.variables.show_now_playing = true;
     for (const k in o) fix(o[k]);
   };
   const add = WebSocket.prototype.addEventListener;
   WebSocket.prototype.addEventListener = function (t, fn, opt) {
     if (t !== 'message') return add.call(this, t, fn, opt);
     return add.call(this, t, function (ev) {
-      if (typeof ev.data === 'string' && ev.data.includes('"views"') && ev.data.includes('"casora_room"')) {
+      if (typeof ev.data === 'string' && ev.data.includes('"views"') && ev.data.includes('"hestara_room"')) {
         try { const d = JSON.parse(ev.data); fix(d); ev = new MessageEvent('message', { data: JSON.stringify(d) }); } catch (e) { /* unchanged */ }
       }
       return fn.call(this, ev);
     }, opt);
   };
-  try { localStorage.removeItem('casora.np.hidden'); } catch (e) { /* ignore */ }
+  try { localStorage.removeItem('hestara.np.hidden'); } catch (e) { /* ignore */ }
 };
 
 const measure = (pg) => pg.evaluate(() => {
@@ -53,13 +53,13 @@ const measure = (pg) => pg.evaluate(() => {
   // The visible badges themselves (for the overlap with the Now Playing list).
   const pills = [...sr.querySelectorAll('#container > [id^="badges"]')].flatMap((a) => window.__pierce('button-card', a))
     .map(box).filter((r) => r && r.b - r.t < 120);
-  const tiles = window.__pierce('casora-smart-row').filter((r) => r._scrollMode === false)
+  const tiles = window.__pierce('hestara-smart-row').filter((r) => r._scrollMode === false)
     .flatMap((r) => (r._wrappers || []).map(box)).filter(Boolean);
-  const nav = window.__pierce('casora-nav-bar').map((n) => n.shadowRoot && box(n.shadowRoot.querySelector('.bar'))).find(Boolean);
+  const nav = window.__pierce('hestara-nav-bar').map((n) => n.shadowRoot && box(n.shadowRoot.querySelector('.bar'))).find(Boolean);
   const title = ['#name', '#n'].map((s) => sr.querySelector(s)).find((e) => box(e));
-  const menu = [...document.querySelectorAll('body > .casora-welle-menu')].map(box).find(Boolean) || null;
+  const menu = [...document.querySelectorAll('body > .hestara-welle-menu')].map(box).find(Boolean) || null;
   return {
-    fit: host._casoraHeroFit || null,
+    fit: host._hestaraHeroFit || null,
     inline: ['--hero-top', '--hero-room-name-size-current'].map((p) => host.style.getPropertyValue(p)).filter(Boolean),
     temp: box(sr.querySelector('#temperature')), title: box(title), fs: title ? parseFloat(getComputedStyle(title).fontSize) : 0,
     badges, pills, tilesTop: tiles.length ? Math.min(...tiles.map((t) => t.t)) : null, navBottom: nav ? nav.b : 0, menu,
@@ -80,7 +80,7 @@ const same = (a, b) => !!a === !!b && (!a || ['l', 't', 'r', 'b'].every((k) => M
 const hit = (a, b) => a && b && a.l < b.r && b.l < a.r && a.t < b.b && b.t < a.b;
 
 async function run(label, { width, height, touch = false, heroTop = null, media = false }) {
-  const o = await open({ width, height, touch, scale: 1, dark: true, theme: 'Casora', welleAuto: media });
+  const o = await open({ width, height, touch, scale: 1, dark: true, theme: 'Hestara', welleAuto: media });
   await o.context.addInitScript(() => localStorage.setItem('dockedSidebar', '"always_hidden"'));
   if (media) await o.context.addInitScript(nowPlaying);
   const pg = o.page;
@@ -97,17 +97,17 @@ async function run(label, { width, height, touch = false, heroTop = null, media 
         media_artist: 'QA', media_duration: 1800, media_position: 600, media_position_updated_at: new Date().toISOString(),
         media_content_type: 'music', supported_features: 4127295 } } }, { sticky: true });
     }
-    await pg.waitForFunction(() => !!document.querySelector('body > .casora-welle-menu'), null, { timeout: 8000 }).catch(() => {});
+    await pg.waitForFunction(() => !!document.querySelector('body > .hestara-welle-menu'), null, { timeout: 8000 }).catch(() => {});
   }
   if (heroTop) {
     await pg.evaluate((v) => window.__pierce('#badges_media').forEach((e) => e.getRootNode().host.style.setProperty('--header-top-desktop', v)), heroTop);
   }
   await settle(pg);
   const fitted = await measure(pg);
-  await pg.evaluate(() => { window.CASORA_QA_NO_HERO_FIT = true; });
+  await pg.evaluate(() => { window.HESTARA_QA_NO_HERO_FIT = true; });
   await settle(pg);
   const base = await measure(pg);
-  await pg.evaluate(() => { window.CASORA_QA_NO_HERO_FIT = false; });
+  await pg.evaluate(() => { window.HESTARA_QA_NO_HERO_FIT = false; });
   await settle(pg);
   const again = await measure(pg);
   await o.browser.close();
@@ -163,7 +163,7 @@ for (const [w, h, touch] of [[1440, 900, false], [1920, 1080, false], [820, 1180
 // container keeps its height, only the row's grid area grows. Expected: the hero follows up, the lower row
 // clears the tiles, and closing it again goes back to the plain fit.
 {
-  const o = await open({ width: 1006, height: 528, touch: true, scale: 1, dark: true, theme: 'Casora' });
+  const o = await open({ width: 1006, height: 528, touch: true, scale: 1, dark: true, theme: 'Hestara' });
   await o.context.addInitScript(() => localStorage.setItem('dockedSidebar', '"always_hidden"'));
   const pg = o.page;
   await dashboard(pg, dash.url + '/' + ((dash.config.views || [])[0]?.path || '0'));
@@ -171,11 +171,11 @@ for (const [w, h, touch] of [[1440, 900, false], [1920, 1080, false], [820, 1180
   const closed = await measure(pg);
   const opened = {};
   for (const row of ['lights', 'climate', 'scenes']) {
-    await fakeStates(pg, { 'input_select.casora_expanded_row': { state: row } }, { sticky: true });
+    await fakeStates(pg, { 'input_select.hestara_expanded_row': { state: row } }, { sticky: true });
     await settle(pg);
     opened[row] = await measure(pg);
   }
-  await fakeStates(pg, { 'input_select.casora_expanded_row': { state: 'none' } }, { sticky: true });
+  await fakeStates(pg, { 'input_select.hestara_expanded_row': { state: 'none' } }, { sticky: true });
   await settle(pg);
   const back = await measure(pg);
   await o.browser.close();
@@ -192,11 +192,11 @@ for (const [w, h, touch] of [[1440, 900, false], [1920, 1080, false], [820, 1180
 
 // Phone: no fit anywhere.
 {
-  const o = await open({ width: 393, height: 852, mobile: true, scale: 1, dark: true, theme: 'Casora' });
+  const o = await open({ width: 393, height: 852, mobile: true, scale: 1, dark: true, theme: 'Hestara' });
   await dashboard(o.page, (dash.phone ? dash.phone.url : dash.url), 3);
   await o.page.waitForTimeout(800);
   const set = await o.page.evaluate(() => window.__pierce('button-card')
-    .filter((b) => b._casoraHeroFit || b.style.getPropertyValue('--hero-room-name-size-current')).length);
+    .filter((b) => b._hestaraHeroFit || b.style.getPropertyValue('--hero-room-name-size-current')).length);
   await check('Phone 393×852: no hero fit', set === 0, set);
   await o.browser.close();
 }

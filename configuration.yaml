@@ -1,7 +1,7 @@
-# Casora - configuration.yaml reference
+# Hestara - configuration.yaml reference
 # ============================================================================
-# Casora needs nothing in configuration.yaml: the integration creates its
-# helpers, designs, resources and dashboards itself. Installing Casora without
+# Hestara needs nothing in configuration.yaml: the integration creates its
+# helpers, designs, resources and dashboards itself. Installing Hestara without
 # the integration is no longer supported. `frontend: themes:` is only needed
 # for a theme you copy and change yourself (docs/ADVANCED.md).
 # ============================================================================

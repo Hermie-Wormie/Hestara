@@ -17,7 +17,7 @@ const sandbox = {
   requestAnimationFrame: (f) => { frames.push(f); return frames.length; }, cancelAnimationFrame() {},
   setTimeout: () => 0, clearTimeout() {}, ResizeObserver: class { observe() {} disconnect() {} },
 };
-const src = fs.readFileSync(new URL('../../custom_components/casora/scripts/smart-row.js', import.meta.url), 'utf8');
+const src = fs.readFileSync(new URL('../../custom_components/hestara/scripts/smart-row.js', import.meta.url), 'utf8');
 new Function(...Object.keys(sandbox), src)(...Object.values(sandbox));
 assert.ok(RowClass, 'class defined');
 
@@ -47,7 +47,7 @@ while (frames.length && n < 1000) { const f = frames; frames = []; f.forEach((x)
 
 for (const c of [ownCard, nestedCard]) {
   assert.equal(c.props.filter, 'none', 'ha-card hover filter off');
-  assert.equal(c.props['--casora-card-hover-filter'], 'none', 'ha-card hover token off');
+  assert.equal(c.props['--hestara-card-hover-filter'], 'none', 'ha-card hover token off');
 }
 // tile + nested card only; before: 14 calls right away plus 40 retry frames for each of the 12 leaf shadow roots.
 assert.equal(calls, 2, `only the tile and the nested card are walked (got ${calls})`);

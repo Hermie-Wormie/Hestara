@@ -1,17 +1,17 @@
 // @zustand: arbeit
-// @deckt: custom_components/casora/scripts/casora-core.js custom_components/casora/scripts/local/04-navigation.js#_iconHtml,_openMenu,_hmnOwner,_hmnExt,_hmnResvObs,_casoraHomeSlim,casora-mobile-nav,casoraNavScenes custom_components/casora/scripts/local/03-popups.js#_casoraUpdAi,F.stepper,_casoraFbhPopup,R.calSoft,R.weekHtml,head,boxHtml,sweep,sweepInline,icon custom_components/casora/scripts/local/06-kalender.js#monthHtml,wasteHtml,K.wsec,casoraRingUrl tools/html-escape-check.mjs
+// @deckt: custom_components/hestara/scripts/hestara-core.js custom_components/hestara/scripts/local/04-navigation.js#_iconHtml,_openMenu,_hmnOwner,_hmnExt,_hmnResvObs,_hestaraHomeSlim,hestara-mobile-nav,hestaraNavScenes custom_components/hestara/scripts/local/03-popups.js#_hestaraUpdAi,F.stepper,_hestaraFbhPopup,R.calSoft,R.weekHtml,head,boxHtml,sweep,sweepInline,icon custom_components/hestara/scripts/local/06-kalender.js#monthHtml,wasteHtml,K.wsec,hestaraRingUrl tools/html-escape-check.mjs
 // HTML escaping (HACS review hacs/default#12143, point 4): entity names and config strings went into innerHTML
 // unescaped. A device or integration can name an entity "<img src=x onerror=…>". Here a light, a person, a scene,
 // a calendar, the room's area and the room's name in the dashboard get markup as their names (calendar event
 // text and a media title as well, in this browser only). Expected on Home, the room page, the light, presence and
 // calendar popups, the scene menu and in the Studio: the names show as plain characters, no element or attribute
 // from them exists in the DOM, no page error. Renames on the test HA only, restored at the end.
-import { open, usePage, casoraDashboard, dashboard, cards, stable, check, need, finish, atFinish, studio, fakeStates } from './lib.mjs';
+import { open, usePage, hestaraDashboard, dashboard, cards, stable, check, need, finish, atFinish, studio, fakeStates } from './lib.mjs';
 import { ws } from '../ws.mjs';
 
 const H = (what) => 'QA' + what + '<xss-a>" xss-e="1\' xss-f=\'1 &amp;';
-const dash = await casoraDashboard((d) => (d.config.views || []).length > 1);
-await need('Casora dashboard', dash);
+const dash = await hestaraDashboard((d) => (d.config.views || []).length > 1);
+await need('Hestara dashboard', dash);
 const c = await ws();
 const reg = await c.cmd({ type: 'config/entity_registry/list' });
 const areas = await c.cmd({ type: 'config/area_registry/list' });
@@ -60,9 +60,9 @@ atFinish(async () => {
 if (typeof roomName0 === 'string' || roomName0 == null) view.cards[0].name = H('Raum');
 RV.lights_title = H('Badge');
 // A light tile, a presence badge and a calendar tile on the room page (the house has no such card there).
-view.cards.push({ type: 'custom:button-card', template: 'casora_light', entity: light });
-if (person) view.cards.push({ type: 'custom:button-card', template: 'casora_badge_presence', entity: person });
-if (calendar) view.cards.push({ type: 'custom:button-card', template: 'casora_calendar', entity: calendar });
+view.cards.push({ type: 'custom:button-card', template: 'hestara_light', entity: light });
+if (person) view.cards.push({ type: 'custom:button-card', template: 'hestara_badge_presence', entity: person });
+if (calendar) view.cards.push({ type: 'custom:button-card', template: 'hestara_calendar', entity: calendar });
 await save(d);
 
 // Injected elements or attributes anywhere in the page (through all shadow roots), and literal text found.
@@ -86,7 +86,7 @@ const scan = (pg) => pg.evaluate(() => {
   const twice = els.some((e) => e.shadowRoot && /&lt;xss-a/.test(e.shadowRoot.textContent || '')) || /&lt;xss-a/.test(document.body.innerText || '');
   return { tags, attrs, text, twice, at };
 });
-const popupOpen = (pg) => pg.evaluate(() => window.__pierce('casora-popup').some((x) => { const b = x.getBoundingClientRect(); return b.width > 0 && b.height > 0; })
+const popupOpen = (pg) => pg.evaluate(() => window.__pierce('hestara-popup').some((x) => { const b = x.getBoundingClientRect(); return b.width > 0 && b.height > 0; })
   || !!document.querySelector('home-assistant').shadowRoot.querySelector('ha-more-info-dialog'));
 // Tap a card the way the user does, also when another layer covers its centre.
 const tap = (pg, c) => pg.evaluate((i) => {
@@ -120,8 +120,8 @@ await check('Room page: no element or attribute from names', clean(r), r);
 await check('Room page: the names show as plain characters', r.text, r);
 
 // Light, presence and calendar popups (cards added to the room page above).
-for (const [tpl, label] of [['casora_light', 'Light popup'], ['casora_badge_presence', 'Presence popup'], ['casora_calendar', 'Calendar popup']]) {
-  if ((tpl === 'casora_badge_presence' && !person) || (tpl === 'casora_calendar' && !calendar)) continue;
+for (const [tpl, label] of [['hestara_light', 'Light popup'], ['hestara_badge_presence', 'Presence popup'], ['hestara_calendar', 'Calendar popup']]) {
+  if ((tpl === 'hestara_badge_presence' && !person) || (tpl === 'hestara_calendar' && !calendar)) continue;
   await dashboard(page, dash.url + '/' + view.path, 2);
   await fakeStates(page, patch, { sticky: true });
   const c0 = (await cards(page, tpl))[0];
@@ -146,7 +146,7 @@ usePage(ph.page);
 watchErrors(ph.page);
 if (dash.phone) {
   await dashboard(ph.page, dash.phone.url + '/home', 2);
-  await ph.page.evaluate(() => { const n = window.__pierce('casora-mobile-nav')[0]; if (n && n._openMenu) try { n._openMenu('scenes'); } catch (e) { /* other menu API */ } });
+  await ph.page.evaluate(() => { const n = window.__pierce('hestara-mobile-nav')[0]; if (n && n._openMenu) try { n._openMenu('scenes'); } catch (e) { /* other menu API */ } });
   await ph.page.waitForTimeout(1500);
   r = await scan(ph.page);
   await check('Phone: nothing injected', clean(r), r);

@@ -1,6 +1,6 @@
 // @zustand: arbeit
 // @parallel: ui   (legt kurz eine Szene und ggf. einen Benutzer „QA Zweitkonto“ an und löscht beide wieder; das Dashboard wird nicht gespeichert)
-// Nutzertest 7 (07.10.2026), mit echten Klicks im Casora-Look:
+// Nutzertest 7 (07.10.2026), mit echten Klicks im Hestara-Look:
 // 1) Szene aus dem jetzigen Zustand mit Farbe: Meldung hat „Jetzt speichern“ und steht nach 10 s noch.
 // 2) Langes Drücken auf ein Badge öffnet das echte Popup (nicht den Editor).
 // 3) Tablet-Kopfleiste: Knöpfe bleiben beim Raumwechsel an ihrem Platz; mit „Speichern“ überlappt
@@ -8,11 +8,11 @@
 // 4) „Wer sieht das?“: Satz an der Kachel und Zähler „N ausgeblendet“ sofort aktuell.
 // 5) Badge-Editor: „Wer sieht das?“ oben unter dem Namen.
 // 6) Zeitreise am Handy: „…“ am Stand bietet „Diesen Stand wiederherstellen“.
-import { open, studio, casoraDashboard, check, need, finish, atFinish, BASE } from './lib.mjs';
+import { open, studio, hestaraDashboard, check, need, finish, atFinish, BASE } from './lib.mjs';
 import { ws } from '../ws.mjs';
 
-const dash = await casoraDashboard((d) => ((d.config || {}).views || []).length > 3);
-await need('Casora-Dashboard', dash);
+const dash = await hestaraDashboard((d) => ((d.config || {}).views || []).length > 3);
+await need('Hestara-Dashboard', dash);
 // 4) braucht einen zweiten Benutzer zum Ausschalten. Im Zustand „arbeit“ gibt es nur den Admin
 // („Kind“ legt erst dev/qa/wegwerf-ha.sh konten an, das Gate nicht) – dann kurz einen ohne Anmeldung
 // anlegen und am Ende wieder löschen.
@@ -51,7 +51,7 @@ const makeDirty = (pg) => pg.evaluate(() => { const p = window.__panel(); p._und
 
 // ── Tablet (3) ───────────────────────────────────────────────────────────
 for (const [w, h, dock] of [[768, 1024, false], [1024, 768, true]]) {
-  const o = await open({ width: w, height: h, dark: false, touch: true, scale: 1, theme: 'Casora', studio: 'b' });
+  const o = await open({ width: w, height: h, dark: false, touch: true, scale: 1, theme: 'Hestara', studio: 'b' });
   await o.context.addInitScript((d) => localStorage.setItem('dockedSidebar', d ? '"docked"' : '"always_hidden"'), dock);
   const pg = o.page;
   await studio(pg, dash.url);
@@ -83,7 +83,7 @@ for (const [w, h, dock] of [[768, 1024, false], [1024, 768, true]]) {
 
 // ── Desktop (1, 2, 4, 5) ───────────────────────────────────────────────────
 {
-  const o = await open({ width: 1600, height: 1000, dark: false, theme: 'Casora', studio: 'b' });
+  const o = await open({ width: 1600, height: 1000, dark: false, theme: 'Hestara', studio: 'b' });
   const pg = o.page;
   const P = (fn, a) => pg.evaluate(fn, a);
   await studio(pg, dash.url);
@@ -97,13 +97,13 @@ for (const [w, h, dock] of [[768, 1024, false], [1024, 768, true]]) {
   const bp = await at(pg, '.card.map .pbadge[data-mk^="b:lights"]');
   await need('Licht-Badge in der Vorschau', bp);
   await pg.mouse.move(bp[0], bp[1]); await pg.mouse.down(); await W(pg, 800); await pg.mouse.up();
-  await pg.waitForFunction(() => !!(window.casoraPopup && window.casoraPopup.surface), null, { timeout: 15000 }).catch(() => {});
+  await pg.waitForFunction(() => !!(window.hestaraPopup && window.hestaraPopup.surface), null, { timeout: 15000 }).catch(() => {});
   await W(pg, 600);
-  const lp = await P(() => ({ pop: !!(window.casoraPopup && window.casoraPopup.surface), sel: window.__panel()._sel }));
+  const lp = await P(() => ({ pop: !!(window.hestaraPopup && window.hestaraPopup.surface), sel: window.__panel()._sel }));
   await check('2: langes Drücken auf das Badge öffnet das echte Popup', lp.pop, lp);
   await check('2: … und nicht den Editor', !lp.sel, lp);
   await pg.keyboard.press('Escape'); await W(pg, 1000);
-  if (await P(() => !!(window.casoraPopup && window.casoraPopup.surface))) { await P(() => window.casoraPopup.close && window.casoraPopup.close()); await W(pg, 800); }
+  if (await P(() => !!(window.hestaraPopup && window.hestaraPopup.surface))) { await P(() => window.hestaraPopup.close && window.hestaraPopup.close()); await W(pg, 800); }
 
   // 1) Szene mit Farbe: „Jetzt speichern“ in der Meldung, nach 10 s noch da
   await P(() => window.__panel()._bSceneFromState());
@@ -114,7 +114,7 @@ for (const [w, h, dock] of [[768, 1024, false], [1024, 768, true]]) {
   atFinish(async () => {
     const c = await ws(); const st = await c.cmd({ type: 'get_states' }); c.close();
     const sc = st.find((s) => s.entity_id.startsWith('scene.') && s.attributes.friendly_name === name);
-    const tok = JSON.parse(process.env.CASORA_TOKENS || '{}').access_token;
+    const tok = JSON.parse(process.env.HESTARA_TOKENS || '{}').access_token;
     if (sc && tok) await fetch(BASE + '/api/config/scene/config/' + sc.attributes.id, { method: 'DELETE', headers: { Authorization: 'Bearer ' + tok } }).catch(() => {});
   });
   await tap(pg, '.bsgo');
@@ -151,7 +151,7 @@ for (const [w, h, dock] of [[768, 1024, false], [1024, 768, true]]) {
   await P(() => { const p = window.__panel(); while (p._isDirty() && p._undoStack.length) p._undo(); });
 
   // 4) Zähler „N ausgeblendet“ nach Aus- und Einblenden eines Raums
-  const ri = await P(() => { const p = window.__panel(); return p._state.compact.rooms.findIndex((r, i) => i > 0 && !(r.variables || {}).casora_hidden); });
+  const ri = await P(() => { const p = window.__panel(); return p._state.compact.rooms.findIndex((r, i) => i > 0 && !(r.variables || {}).hestara_hidden); });
   const chip = () => P(() => { const c = window.__panel().shadowRoot.querySelector('.canvas .bhid'); const m = c && /(\d+)/.exec(c.textContent); return m ? +m[1] : 0; });
   await P(() => window.__panel()._bClose()); await goRoom(pg, 0); await W(pg, 1200);
   const n0 = await chip();
@@ -173,7 +173,7 @@ for (const [w, h, dock] of [[768, 1024, false], [1024, 768, true]]) {
 
 // ── Handy (6) ────────────────────────────────────────────────────────────
 {
-  const o = await open({ width: 390, height: 844, mobile: true, dark: false, theme: 'Casora', scale: 2, studio: 'b' });
+  const o = await open({ width: 390, height: 844, mobile: true, dark: false, theme: 'Hestara', scale: 2, studio: 'b' });
   const pg = o.page;
   await studio(pg, dash.url);
   await W(pg, 600);

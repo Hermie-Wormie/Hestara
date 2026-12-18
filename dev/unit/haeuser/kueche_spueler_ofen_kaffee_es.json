@@ -410,12 +410,12 @@
  },
  "expect": {
   "studio_main": {
-   "casora_dishwasher": [
+   "hestara_dishwasher": [
     "sensor.lavavajillas_estado_de_funcionamiento"
    ]
   },
   "assist": {
-   "casora_dishwasher": [
+   "hestara_dishwasher": [
     "sensor.lavavajillas_estado_de_funcionamiento"
    ]
   },

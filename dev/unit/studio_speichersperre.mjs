@@ -9,7 +9,7 @@ import assert from 'node:assert/strict';
 
 globalThis.window = globalThis;
 
-const src = fs.readFileSync(new URL('../../custom_components/casora/panel/casora-panel.js', import.meta.url), 'utf8');
+const src = fs.readFileSync(new URL('../../custom_components/hestara/panel/hestara-panel.js', import.meta.url), 'utf8');
 const at = src.indexOf('\n  async _save() {');
 assert.ok(at > 0, '_save nicht gefunden');
 const end = src.indexOf('\n  }\n', at);
@@ -18,7 +18,7 @@ const save = new Function('return async function () {' + body + '\n};')();
 
 const writes = [];
 const panel = {
-  _state: { compact: { rooms: [] } }, _saveBlocked: true, _dashUrl: 'casora-test', _stateUrl: 'casora-test',
+  _state: { compact: { rooms: [] } }, _saveBlocked: true, _dashUrl: 'hestara-test', _stateUrl: 'hestara-test',
   _hass: { callWS: async (m) => { writes.push(m); return {}; } },
   _ws: async (m) => { writes.push(m); return {}; },
   _status(msg, kind) { this.msg = [msg, kind]; }, _log() {}, _print: () => 'x',

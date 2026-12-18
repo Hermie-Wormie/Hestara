@@ -9,7 +9,7 @@ import assert from 'node:assert/strict';
 globalThis.window = globalThis;
 window.matchMedia = () => ({ matches: true });   // ohne Animation: done() läuft sofort
 
-const src = fs.readFileSync(new URL('../../custom_components/casora/panel/casora-panel.js', import.meta.url), 'utf8');
+const src = fs.readFileSync(new URL('../../custom_components/hestara/panel/hestara-panel.js', import.meta.url), 'utf8');
 const method = (head) => {
   const at = src.indexOf('\n  ' + head);
   assert.ok(at > 0, head + ' nicht gefunden');

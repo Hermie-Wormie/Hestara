@@ -1,4 +1,4 @@
-// Velair community card (#32, 31-velair.js + casoraVelairFind in 00-finder.js) without HA: detection by the platform
+// Velair community card (#32, 31-velair.js + hestaraVelairFind in 00-finder.js) without HA: detection by the platform
 // velair, reading Velair's schedule response (default week, profiles, pauses), today/week with the carry-over across
 // midnight, editing a day and the service calls it sends. Responses shaped like Velair 1.8 (docs/developer/api.md).
 //   node dev/unit/velair.mjs
@@ -14,10 +14,10 @@ globalThis.addEventListener = () => {};
 globalThis.setTimeout = () => 0;
 globalThis.history = { pushState: () => {} };
 const esc = (t) => String(t == null ? '' : t).replace(/[&<>"']/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
-// Stand-in for casora-core's _casoraUI: same escaping, rows kept for the assertions.
+// Stand-in for hestara-core's _hestaraUI: same escaping, rows kept for the assertions.
 const rowsSeen = [];
 // Switch rows (UI.row.toggle, issue 105): the stub shows the switch's state as „An“/„Aus“; the real markup is checked in popup_switch_rows.mjs.
-window._casoraUI = {
+window._hestaraUI = {
   row: { toggle: (o) => Object.assign({}, o, { value: o.disabled ? undefined : o.on ? 'An' : 'Aus', sub: o.disabled && o.reason ? o.reason : o.sub }) },
   esc, tokens: { font: 'x', ink: 'i', ink2: 'i2' },
   line: (main, rest) => '<div class="hui-line">' + esc(main) + (rest || []).map((r) => ' · ' + esc(r)).join('') + '</div>',
@@ -26,12 +26,12 @@ window._casoraUI = {
   label: (t) => '<div class="lbl">' + esc(t) + '</div>',
   note: (t) => '<div class="note">' + esc(t) + '</div>',
 };
-window._casoraSoftKit = { secCard: (watch, code) => ({ watch, code }), layout: (o) => ({ custom_fields: o.fields, o }) };
-window.casoraAsk = (o) => { asks.push(o); return Promise.resolve(true); };
-const load = (p) => new Function(fs.readFileSync(new URL('../../custom_components/casora/scripts/local/' + p, import.meta.url), 'utf8'))();
+window._hestaraSoftKit = { secCard: (watch, code) => ({ watch, code }), layout: (o) => ({ custom_fields: o.fields, o }) };
+window.hestaraAsk = (o) => { asks.push(o); return Promise.resolve(true); };
+const load = (p) => new Function(fs.readFileSync(new URL('../../custom_components/hestara/scripts/local/' + p, import.meta.url), 'utf8'))();
 load('00-finder.js');
 load('31-velair.js');
-const F = window.casoraVelairFind, V = window._casoraVelair;
+const F = window.hestaraVelairFind, V = window._hestaraVelair;
 assert.ok(F && V, 'modules loaded');
 
 const ID = 'climate.test_ac';
@@ -159,12 +159,12 @@ z = V.zone(F.data(), ID);
 
 // The Velair tile offers the trend line of the thermostat tile it is built on (issue 170).
 {
-  const types = fs.readFileSync(new URL('../../custom_components/casora/panel/casora-panel-types.js', import.meta.url), 'utf8');
-  const velair = types.slice(types.indexOf('id: "casora_velair"'), types.indexOf('// Chart (community card'));
+  const types = fs.readFileSync(new URL('../../custom_components/hestara/panel/hestara-panel-types.js', import.meta.url), 'utf8');
+  const velair = types.slice(types.indexOf('id: "hestara_velair"'), types.indexOf('// Chart (community card'));
   assert.ok(/key: "sparkline", label: "Trend on tile"/.test(velair), 'Studio field „Trend on tile“ on the Velair tile');
-  const tpl = JSON.parse(fs.readFileSync(new URL('../../dashboards/casora/button_card_templates.json', import.meta.url), 'utf8'));
+  const tpl = JSON.parse(fs.readFileSync(new URL('../../dashboards/hestara/button_card_templates.json', import.meta.url), 'utf8'));
   const T = tpl.templates || tpl;
-  assert.ok([].concat(T.casora_velair.template).includes('casora_thermostat') && JSON.stringify(T.casora_thermostat).includes('sparkline'), 'the tile template draws it');
+  assert.ok([].concat(T.hestara_velair.template).includes('hestara_thermostat') && JSON.stringify(T.hestara_thermostat).includes('sparkline'), 'the tile template draws it');
 }
 
 // ── States of the zone ──
@@ -208,7 +208,7 @@ assert.equal(V.svc.resumeAuto(ID).service, 'resume_automatic_control');
 
 // ── Taps in the popup: choose Tuesday, edit its first slot, +0,5° twice, 15 min earlier, save ──
 F._seed(response());
-const tap = (mid) => window._casoraMiHooks.some((fn) => fn(mid));
+const tap = (mid) => window._hestaraMiHooks.some((fn) => fn(mid));
 const popup = V.popup({ entity_id: ID }, states, hass, {});
 assert.deepEqual([popup.o.top, popup.o.left, popup.o.right], [['hero'], ['ctl'], ['plan', 'opts']], 'controls left, schedule right');
 assert.deepEqual(popup.o.narrowOrder, ['ctl', 'plan', 'opts'], 'phone: controls, then the schedule');
@@ -265,7 +265,7 @@ F._seed(response());
 html = V.sec('ctl', ID, states, hass, null);
 assert.ok(/Modus/.test(html) && /Aus,Heizen,Kühlen/.test(html), 'modes');
 assert.ok(/Lüfter/.test(html) && /Auto,Niedrig/.test(html), 'fan modes');
-assert.ok(/data-casora-step="0.5"/.test(html) && /21,0/.test(html), 'target stepper');
+assert.ok(/data-hestara-step="0.5"/.test(html) && /21,0/.test(html), 'target stepper');
 assert.equal(V.sec('hero', ID, states, hass, null), '<div class="hui-line">20,4° · Ziel 21° · ' + esc(V.status(V.zone(F.data(), ID))) + '</div>');
 
 // ── Without data for this climate: a quiet line, no empty area ──
@@ -284,7 +284,7 @@ assert.ok(modeRow && modeRow.value === 'Nacht' && modeRow.entity === 'select.vel
 
 // ── Popup v3 (#32, popup-richtlinien-v3.md §8 exception): rows „Zeitplan ›“ and „Velair-Modus“ under the dial; the row
 //    opens the week as a sub page with the same live, editable part 'plan' ──
-window._casoraUI.v3 = () => true;
+window._hestaraUI.v3 = () => true;
 const pv3 = V.popup({ entity_id: ID }, states, hass, {});
 assert.deepEqual([pv3.o.stage, pv3.o.left], ['stage', ['rows']], 'v3: stage, then the rows');
 assert.ok(pv3.custom_fields.rows.card.watch.includes('select.velair_mode'), 'v3: the mode row follows the select');
@@ -296,23 +296,23 @@ assert.ok(planRow && planRow.page === 'velair-plan|' + ID + '|', 'v3: „Zeitpla
 assert.equal(planRow.sub, V.status(V.zone(F.data(), ID)), 'v3: the schedule state on the row');
 assert.ok(v3rows.some((r) => r.label === 'Velair-Modus' && r.value === 'Nacht' && r.entity === 'select.velair_mode'), 'v3: „Velair-Modus“');
 let sub = null;
-window.casoraPopup = { sub: (o) => { sub = o; } };
-window._casoraPages['velair-plan'](ID + '|');
+window.hestaraPopup = { sub: (o) => { sub = o; } };
+window._hestaraPages['velair-plan'](ID + '|');
 assert.equal(sub && sub.title, 'Zeitplan', 'v3: the sub page opens');
 const subCode = sub.content.custom_fields.p.card.code;
-assert.match(subCode, /_casoraVelair\.sec\("plan"/, 'v3: the sub page is the week with editing');
+assert.match(subCode, /_hestaraVelair\.sec\("plan"/, 'v3: the sub page is the week with editing');
 rowsSeen.length = 0;
 html = new Function('states', 'hass', subCode).call(null, states, hass);
 assert.ok(/velair-day:/.test(html), 'v3: the week on the sub page');
 assert.ok(rowsSeen.flatMap((g) => g.rows).some((r) => /^velair-(edit|add):/.test(r.entity || '')), 'v3: editable slots on the sub page');
-delete window._casoraUI.v3;
+delete window._hestaraUI.v3;
 // Detail round #4: the v3 head is the word only (the dial shows target and room temperature).
 {
   const st = { entity_id: ID, state: 'heat', attributes: { temperature: 21, current_temperature: 20.4, hvac_action: 'heating' } };
-  const was = window.casoraClimateActive;
-  window.casoraClimateActive = () => ({ heating: true });
+  const was = window.hestaraClimateActive;
+  window.hestaraClimateActive = () => ({ heating: true });
   assert.equal(V.climateText(st, 20.4, true), 'Heizt', 'v3 head: word only');
   assert.ok(/Heizt auf/.test(V.climateText(st, 20.4)), 'earlier look keeps the numbers');
-  window.casoraClimateActive = was;
+  window.hestaraClimateActive = was;
 }
 console.log('velair: ok');

@@ -1,14 +1,14 @@
 // @zustand: arbeit
 // @parallel: ui
 // Gewünscht (08.10.2026, 1.1.2, Richtung A „Leiste unter dem Kopf“): Die Geräte-Popups von Geschirrspüler,
-// Waschmaschine und Trockner zeigen den Fortschritt im Casora-Look nicht mehr als 66-px-Verlaufsblock
+// Waschmaschine und Trockner zeigen den Fortschritt im Hestara-Look nicht mehr als 66-px-Verlaufsblock
 // (Regler-Optik ohne Reglerfunktion), sondern als 6-px-Leiste über die volle Breite direkt unter der
 // Kopfzeile, darunter „25 %“ links und „Fertig gegen … Uhr“ rechts. Energie- und Wasserbedarf sind eine
 // Zeile mit zwei Mini-Balken; Phase/Programm stehen nur in der Kopfzeile; rechts beim Geschirrspüler die
 // volle Pflege-Liste (am Handy nur Fälliges bzw. „Alles aufgefüllt“); „Programm abbrechen“ ist eine ruhige
 // Sand-Pille am Spaltenende, rot erst beim Bestätigen. Bei laufender Wäsche stehen die letzten Durchgänge
 // links, die Programme rechts.
-// Erwartet (Casora hell, Desktop 1440 und Handy 393): Leiste 6 px hoch und so breit wie der Inhalt, kein
+// Erwartet (Hestara hell, Desktop 1440 und Handy 393): Leiste 6 px hoch und so breit wie der Inhalt, kein
 // Verlaufsblock, Prognose eine Zeile, Spalten am Desktop höchstens 1,5 Zeilen (95 px) auseinander (beim
 // Geschirrspüler steht „Verlauf“ seit Muster v2 rechts unter der kurzen Pflege), Pille letztes Element links, Pflege rechts; am Handy
 // einspaltig, Leiste volle Breite, kein Scrollen beim laufenden Geschirrspüler.
@@ -23,17 +23,17 @@
 // bar geometry and the column balance (left holds only the stage).
 // 01.11.2026 (owner): the car's tank/battery level stands in the dial only (ring + fact, orange at 15 % and below), the
 // printer's percent only as the ring, its text „Fertig um HH:MM Uhr“ (r446).
-import { open, casoraDashboards, dashboard, cards, fakeStates, check, need, finish } from './lib.mjs';
+import { open, hestaraDashboards, dashboard, cards, fakeStates, check, need, finish } from './lib.mjs';
 // Since 26.11.27 the test house also has a Tumble washer and dryer (no remaining time, no WashData entry); this
 // test is about the other laundry sources and skips their tiles (entities sensor.tumble_…).
 
-const all = await casoraDashboards();
+const all = await hestaraDashboards();
 const has = (d, t) => JSON.stringify(d.config).includes('"' + t + '"');
-const desk = all.find((d) => !d.mobile && has(d, 'casora_geschirrspueler') && has(d, 'casora_waschmaschine'));
+const desk = all.find((d) => !d.mobile && has(d, 'hestara_geschirrspueler') && has(d, 'hestara_waschmaschine'));
 const phone = desk && all.find((d) => d.mobile && d.url === desk.url + '-mobile');
 await need('Dashboard mit Geschirrspüler und Waschmaschine (Desktop + Handy)', desk && phone, all.map((d) => d.url));
 
-const TPL = { dish: 'casora_geschirrspueler', wash: 'casora_waschmaschine', dry: 'casora_trockner' };
+const TPL = { dish: 'hestara_geschirrspueler', wash: 'hestara_waschmaschine', dry: 'hestara_trockner' };
 
 // Entitäten der Kachel über die Module auflösen (keine festen IDs), dann „läuft“ nur im Browser unterschieben.
 const runningPatch = (pg, tpl) => pg.evaluate((t) => {
@@ -44,8 +44,8 @@ const runningPatch = (pg, tpl) => pg.evaluate((t) => {
   const ent = cfg.entity ? h.states[cfg.entity] : null;
   const V = cfg.variables || {};
   const p = {};
-  if (t === 'casora_geschirrspueler') {
-    const c = window._casoraDish.resolve(ent, V, h.states, h);
+  if (t === 'hestara_geschirrspueler') {
+    const c = window._hestaraDish.resolve(ent, V, h.states, h);
     p[c.st] = { state: 'run' };
     if (c.progress) p[c.progress] = { state: '25.0' };
     if (c.remaining) p[c.remaining] = { state: '1.2' };
@@ -55,12 +55,12 @@ const runningPatch = (pg, tpl) => pg.evaluate((t) => {
     if (c.stop) p[c.stop] = { state: 'unknown' };
     return { p, stop: !!c.stop, estimates: !!(c.energyEst || c.waterEst) };
   }
-  const c = window._casoraLaundry.resolve(ent, V, h.states, h);
+  const c = window._hestaraLaundry.resolve(ent, V, h.states, h);
   p[c.st] = { state: 'running' };
-  if (c.progress) p[c.progress] = { state: t === 'casora_trockner' ? '64.0' : '58' };
-  if (c.remaining) p[c.remaining] = { state: t === 'casora_trockner' ? '23' : '41' };
-  if (c.program) p[c.program] = { state: t === 'casora_trockner' ? 'Baumwolle Schranktrocken' : 'Baumwolle 40' };
-  if (c.phase) p[c.phase] = { state: t === 'casora_trockner' ? 'drying' : 'Rinse' };
+  if (c.progress) p[c.progress] = { state: t === 'hestara_trockner' ? '64.0' : '58' };
+  if (c.remaining) p[c.remaining] = { state: t === 'hestara_trockner' ? '23' : '41' };
+  if (c.program) p[c.program] = { state: t === 'hestara_trockner' ? 'Baumwolle Schranktrocken' : 'Baumwolle 40' };
+  if (c.phase) p[c.phase] = { state: t === 'hestara_trockner' ? 'drying' : 'Rinse' };
   if (c.running) p[c.running] = { state: 'on' };
   return { p, stop: !!(c.official && c.stop), washdata: c.source === 'washdata' || !!c.entry };
 }, tpl);
@@ -71,7 +71,7 @@ const findTile = async (pg, tpl) => {
   const skip = await pg.evaluate(() => window.__pierce('button-card').map((b, i) => (/^sensor\.tumble_/.test(String((b._config || {}).entity || '')) ? i : -1)).filter((i) => i >= 0));
   return (await cards(pg, tpl)).filter((c) => !skip.includes(c.i))[0] || null;
 };
-const offen = (pg) => pg.evaluate(() => !!(window.casoraPopup && window.casoraPopup.surface)).catch(() => false);
+const offen = (pg) => pg.evaluate(() => !!(window.hestaraPopup && window.hestaraPopup.surface)).catch(() => false);
 const openPopup = async (pg, tpl, mobile) => {
   let t = await findTile(pg, tpl);
   for (let i = 0; i < 4 && t && !(await offen(pg)); i++) {
@@ -82,11 +82,11 @@ const openPopup = async (pg, tpl, mobile) => {
   await pg.waitForTimeout(2600);   // nachgeladene Platten (Durchgänge, Pflege)
   return offen(pg);
 };
-const closePopup = async (pg) => { await pg.evaluate(() => { try { window.casoraPopup && window.casoraPopup.close(); } catch (e) { /* zu */ } }); await pg.keyboard.press('Escape'); await pg.waitForTimeout(700); };
+const closePopup = async (pg) => { await pg.evaluate(() => { try { window.hestaraPopup && window.hestaraPopup.close(); } catch (e) { /* zu */ } }); await pg.keyboard.press('Escape'); await pg.waitForTimeout(700); };
 
 // Maße des offenen Popups: Kopf, Leiste, Spalten, Verlaufsblock, Prognose, Pille, Pflege-Liste.
 const measure = (pg) => pg.evaluate(() => {
-  const pop = window.__pierce('casora-popup').find((p) => { const r = p.getBoundingClientRect(); return r.width > 0 && r.height > 0; });
+  const pop = window.__pierce('hestara-popup').find((p) => { const r = p.getBoundingClientRect(); return r.width > 0 && r.height > 0; });
   if (!pop) return null;
   const root = pop.shadowRoot || pop;
   const vis = (e) => { const r = e.getBoundingClientRect(); return r.width > 0 && r.height > 0; };
@@ -144,17 +144,17 @@ const measure = (pg) => pg.evaluate(() => {
   });
   out.careLabel = out.labels['NACHFÜLLEN & PFLEGE'] || null;
   // v3 stage (S4 dial): box, ring level (data-pct), text of its middle and under it.
-  const st = window.__pierce('[data-casora-stage="S4"]', root).filter(vis)[0];
+  const st = window.__pierce('[data-hestara-stage="S4"]', root).filter(vis)[0];
   if (st) {
     const dl = st.querySelector('.hui-dl[role="progressbar"]');
-    out.stage = { ...box(st), dial: st.getAttribute('data-casora-dial'), pct: dl ? Number(dl.getAttribute('aria-valuenow')) : null,
+    out.stage = { ...box(st), dial: st.getAttribute('data-hestara-dial'), pct: dl ? Number(dl.getAttribute('aria-valuenow')) : null,
       text: [...st.querySelectorAll('*')].filter((e) => e.children.length === 0 && vis(e)).map((e) => e.textContent.trim()).filter(Boolean).join(' | ') };
   }
   // Any v3 stage (the car is S7): code, ring colour (--dl-col of the dial) and the text in the dial.
-  const sa = window.__pierce('[data-casora-stage]', root).filter(vis)[0];
+  const sa = window.__pierce('[data-hestara-stage]', root).filter(vis)[0];
   if (sa) {
     const dla = sa.querySelector('.hui-dl');
-    out.anyStage = { code: sa.getAttribute('data-casora-stage'), dial: sa.getAttribute('data-casora-dial'),
+    out.anyStage = { code: sa.getAttribute('data-hestara-stage'), dial: sa.getAttribute('data-hestara-dial'),
       col: dla ? (dla.getAttribute('style') || '').replace(/^.*--dl-col:\s*([^;]+);?.*$/, '$1') : null,
       text: [...sa.querySelectorAll('*')].filter((e) => e.children.length === 0 && vis(e)).map((e) => e.textContent.trim()).filter(Boolean).join(' | ') };
   }
@@ -166,7 +166,7 @@ const red = (rgb) => { const m = String(rgb).match(/(\d+)\D+(\d+)\D+(\d+)/); ret
 
 // ── Desktop ────────────────────────────────────────────────────────────────
 {
-  const { page } = await open({ width: 1440, height: 900, scale: 1, theme: 'Casora', dark: false });
+  const { page } = await open({ width: 1440, height: 900, scale: 1, theme: 'Hestara', dark: false });
   for (const dev of ['dish', 'wash', 'dry']) {
     const tpl = TPL[dev];
     const view = (desk.config.views || []).find((v) => v.path !== 'home' && JSON.stringify(v).includes('"' + tpl + '"')) || desk.config.views.find((v) => JSON.stringify(v).includes('"' + tpl + '"'));
@@ -221,22 +221,22 @@ const red = (rgb) => { const m = String(rgb).match(/(\d+)\D+(\d+)\D+(\d+)/); ret
 
   // ── Auto: Tank als Leiste, Warn-Ton ab 15 % ──
   // Das Auto steht nicht in jedem Prüf-Dashboard (qa-arbeit hat keins) – dann ein anderes Desktop-Dashboard mit Auto nehmen.
-  const carDesk = has(desk, 'casora_car') ? desk : all.find((d) => !d.mobile && has(d, 'casora_car'));
-  const carView = carDesk && ((carDesk.config.views || []).find((v) => v.path !== 'home' && JSON.stringify(v).includes('"casora_car"')) || carDesk.config.views.find((v) => JSON.stringify(v).includes('"casora_car"')));
+  const carDesk = has(desk, 'hestara_car') ? desk : all.find((d) => !d.mobile && has(d, 'hestara_car'));
+  const carView = carDesk && ((carDesk.config.views || []).find((v) => v.path !== 'home' && JSON.stringify(v).includes('"hestara_car"')) || carDesk.config.views.find((v) => JSON.stringify(v).includes('"hestara_car"')));
   if (carView) {
     await dashboard(page, carDesk.url + '/' + (carView.path || '0'), 3);
     await closePopup(page);
     const tankId = await page.evaluate(() => {
-      const b = window.__pierce('button-card').find((x) => [].concat((x._config || {}).template || []).includes('casora_car') && x.getBoundingClientRect().width > 20);
-      if (!b || !window._casoraCar) return null;
+      const b = window.__pierce('button-card').find((x) => [].concat((x._config || {}).template || []).includes('hestara_car') && x.getBoundingClientRect().width > 20);
+      if (!b || !window._hestaraCar) return null;
       const cfg = b._config || {}, p = (cfg.variables || {}).car || cfg.entity || null;
-      return window._casoraCar.id(p, 'tankfullstand', 'sensor') || window._casoraCar.id(p, 'akku', 'sensor');
+      return window._hestaraCar.id(p, 'tankfullstand', 'sensor') || window._hestaraCar.id(p, 'akku', 'sensor');
     });
     await need('Auto: Tank-Entität', tankId, tankId);
     for (const [v, warn] of [['40', false], ['12', true]]) {
       await fakeStates(page, { [tankId]: { state: v } }, { sticky: true });
       await page.waitForTimeout(800);
-      await check('Auto ' + v + ' %: Popup offen', await openPopup(page, 'casora_car', false));
+      await check('Auto ' + v + ' %: Popup offen', await openPopup(page, 'hestara_car', false));
       const m = await measure(page);
       // v3 (owner, 01.11.2026): range and fill level live in the dial only, the list no longer repeats them – the
       // level fills the ring and stands as a fact („Tank 40 %“) in the dial; at 15 % and below the ring is orange.
@@ -249,17 +249,17 @@ const red = (rgb) => { const m = String(rgb).match(/(\d+)\D+(\d+)\D+(\d+)/); ret
   } else console.log('  info   Auto: kein Dashboard mit Auto-Kachel in diesem Testhaus – Auto-Leiste nicht geprüft (Auto-Popup prüft r89)');
 
   // ── 3D-Drucker: Restzeit im Kopf, Leiste mit Prozent und „Fertig gegen“ ──
-  const prView = (desk.config.views || []).find((v) => v.path !== 'home' && JSON.stringify(v).includes('"casora_3d_printer"')) || desk.config.views.find((v) => JSON.stringify(v).includes('"casora_3d_printer"'));
+  const prView = (desk.config.views || []).find((v) => v.path !== 'home' && JSON.stringify(v).includes('"hestara_3d_printer"')) || desk.config.views.find((v) => JSON.stringify(v).includes('"hestara_3d_printer"'));
   if (prView) {
     await dashboard(page, desk.url + '/' + (prView.path || '0'), 3);
     await closePopup(page);
     const pp = await page.evaluate(() => {
-      const b = window.__pierce('button-card').find((x) => [].concat((x._config || {}).template || []).includes('casora_3d_printer') && x.getBoundingClientRect().width > 20);
-      if (!b || !window._casoraPrint) return null;
+      const b = window.__pierce('button-card').find((x) => [].concat((x._config || {}).template || []).includes('hestara_3d_printer') && x.getBoundingClientRect().width > 20);
+      if (!b || !window._hestaraPrint) return null;
       const h = document.querySelector('home-assistant').hass, cfg = b._config || {};
       // Vorlagen-Variablen kommen hier unausgewertet („[[[ … ]]]“) – die lässt resolve() dann selbst finden.
       const vars = Object.fromEntries(Object.entries(cfg.variables || {}).filter(([, x]) => !(typeof x === 'string' && x.trim().startsWith('[[['))));
-      const c = window._casoraPrint.resolve(cfg.entity ? h.states[cfg.entity] : null, vars, h.states, h);
+      const c = window._hestaraPrint.resolve(cfg.entity ? h.states[cfg.entity] : null, vars, h.states, h);
       const p = {};
       if (c.status) p[c.status] = { state: 'running' };
       if (c.progress) p[c.progress] = { state: '42' };
@@ -269,7 +269,7 @@ const red = (rgb) => { const m = String(rgb).match(/(\d+)\D+(\d+)\D+(\d+)/); ret
     await need('Drucker: Status, Fortschritt, Restzeit', pp, pp);
     await fakeStates(page, pp, { sticky: true });
     await page.waitForTimeout(800);
-    await check('Drucker: Popup offen', await openPopup(page, 'casora_3d_printer', false));
+    await check('Drucker: Popup offen', await openPopup(page, 'hestara_3d_printer', false));
     const m = await measure(page);
     await check('Drucker: Restzeit groß auf der Bühne', m && m.stage && /Std\. übrig/.test(m.stage.text), m && m.stage);
     await check('Drucker: Fortschritt 42 als Ring der Bühne', m && m.stage && m.stage.dial === 'level' && Math.abs(m.stage.pct - 42) <= 1, m && m.stage);
@@ -283,8 +283,8 @@ const red = (rgb) => { const m = String(rgb).match(/(\d+)\D+(\d+)\D+(\d+)/); ret
 
 // ── Handy ──────────────────────────────────────────────────────────────────
 {
-  const { page } = await open({ width: 393, height: 852, mobile: true, scale: 2, theme: 'Casora', dark: false });
-  await page.context().addInitScript(() => { try { localStorage.setItem('casora_mobile_filter', 'all'); } catch (e) { /* egal */ } });
+  const { page } = await open({ width: 393, height: 852, mobile: true, scale: 2, theme: 'Hestara', dark: false });
+  await page.context().addInitScript(() => { try { localStorage.setItem('hestara_mobile_filter', 'all'); } catch (e) { /* egal */ } });
   await dashboard(page, phone.url + '/' + ((phone.config.views[0] || {}).path || '0'), 3);
   // Die Handy-Leiste kennt ihre Räume erst nach dem Aufbau – darauf warten (unter Last war die Liste
   // sonst leer und der Test rot: „Kachel am Handy – []“, 09.10.2026).
@@ -297,7 +297,7 @@ const red = (rgb) => { const m = String(rgb).match(/(\d+)\D+(\d+)\D+(\d+)/); ret
     let t = await findTile(page, tpl);
     for (const k of keys) {
       if (t) break;
-      await page.evaluate((x) => window._casoraFilter && window._casoraFilter.set(x), k);
+      await page.evaluate((x) => window._hestaraFilter && window._hestaraFilter.set(x), k);
       for (const t0 = Date.now(); !t && Date.now() - t0 < 6000;) { await page.waitForTimeout(500); t = await findTile(page, tpl); }
     }
     await need(dev + ': Kachel am Handy', t, keys);

@@ -1,14 +1,14 @@
 // Lamps that come to Home Assistant after the setup also go on the Lights badge (Studio, 19.10.2026): the badge
 // lists the room's lights (light_entity_1…10) as "Start fresh" found them, and a lamp added later through
 // "What should go on the dashboard?" or the Device Assistant got a tile, but never showed on the badge.
-// Uses the test house (dev/casora_mock): the dimmer channel "Wandlicht Garten" comes later.
+// Uses the test house (dev/hestara_mock): the dimmer channel "Wandlicht Garten" comes later.
 //   node dev/unit/light_badge_later.mjs
 import assert from 'node:assert/strict';
 import { testhaus, loadPanel } from './lib/testhaus.mjs';
 
 const full = testhaus({ publicOnly: true });
 const { P, I } = await loadPanel();
-const B = window.casoraBasis;
+const B = window.hestaraBasis;
 const NEW = 'light.wandlicht_garten';
 
 // The house at setup time: without the second dimmer channel.
@@ -46,7 +46,7 @@ const panel = (rooms, ri) => {
   const wg = rooms[2];
   assert.deepEqual(listed(wg.variables), ['light.palmenleuchte'], 'badge at setup: the Hue lamp');
   // The test house (no fixture) has no HA group over all lights: the house badge follows the rooms (24.10.2026),
-  // no slots of its own – a lamp added to a room reaches it through the room (casoraBasis.houseLights).
+  // no slots of its own – a lamp added to a room reaches it through the room (hestaraBasis.houseLights).
   const H = rooms[0].variables;
   assert.equal(H.light_rooms_auto, true, 'house badge follows the rooms');
   assert.deepEqual(listed(H), [], 'house badge has no slots of its own');
@@ -87,14 +87,14 @@ const panel = (rooms, ri) => {
   console.log('ok device list: switched off, group and full badge stay');
 }
 
-// ── Device Assistant: the same rule (casoraBasis.addLight) ───────────────────
+// ── Device Assistant: the same rule (hestaraBasis.addLight) ───────────────────
 {
-  assert.equal(typeof B.addLight, 'function', 'casoraBasis.addLight');
+  assert.equal(typeof B.addLight, 'function', 'hestaraBasis.addLight');
   const rooms = fresh();
   const changed = B.addLight(full, rooms, rooms[2], NEW);
   assert.deepEqual(listed(rooms[2].variables), ['light.palmenleuchte', NEW]);
   assert.ok(changed.includes(rooms[2]));
-  const src = (await import('node:fs')).readFileSync(new URL('../../custom_components/casora/panel/casora-panel-assist.js', import.meta.url), 'utf8');
+  const src = (await import('node:fs')).readFileSync(new URL('../../custom_components/hestara/panel/hestara-panel-assist.js', import.meta.url), 'utf8');
   assert.ok(/addLight\(/.test(src), 'the Device Assistant adds new lamps to the badge, too');
   console.log('ok assistant: same rule');
 }

@@ -1,4 +1,4 @@
-// Weather station tile and popup (card request 383, scripts/local/56-weather-station.js, casoraWeatherStationFind in
+// Weather station tile and popup (card request 383, scripts/local/56-weather-station.js, hestaraWeatherStationFind in
 // 00-finder.js): the sensors' roles by what they measure (never the entity id), stations over one device and over a base
 // with modules, what is no station, circular means and the arc of the last hour, Beaufort in every unit, rain from every
 // kind of counter (daily, yearly, reset, restart, gap, rolling sums), dew point, pressure trend, the three tile states,
@@ -13,9 +13,9 @@ const read = (p) => fs.readFileSync(new URL(p, ROOT), 'utf8');
 const win = { innerWidth: 1440 };
 const box = { window: win, document: { querySelector: () => null }, setTimeout, console, Intl, Date, localStorage: { getItem: () => null }, customElements: { get: () => null }, encodeURIComponent };
 vm.createContext(box);
-vm.runInContext(read('custom_components/casora/scripts/casora-time.js'), box);
-for (const f of ['00-finder.js', '56-weather-station.js']) vm.runInContext(read('custom_components/casora/scripts/local/' + f), box);
-const W = win._casoraWeatherStation, F = win.casoraWeatherStationFind;
+vm.runInContext(read('custom_components/hestara/scripts/hestara-time.js'), box);
+for (const f of ['00-finder.js', '56-weather-station.js']) vm.runInContext(read('custom_components/hestara/scripts/local/' + f), box);
+const W = win._hestaraWeatherStation, F = win.hestaraWeatherStationFind;
 const eq = (a, b, msg) => assert.deepEqual(JSON.parse(JSON.stringify(a ?? null)), b, msg);
 const near = (a, b, d, msg) => assert.ok(a != null && Math.abs(a - b) <= d, `${msg || ''} ${a} ≠ ${b}`);
 let n = 0;
@@ -167,10 +167,10 @@ const sum = (l) => Math.round(l.reduce((a, x) => a + x.mm, 0) * 1000) / 1000;
   near(r.total, 1.9, 1e-6, 'what fell before the 24 hours does not count');
   assert.equal(r.whole, true); assert.equal(r.vals.length, 25);
   near(r.vals[24], 0.2, 1e-6); near(r.vals[13] + r.vals[14], 1.7, 1e-6);
-  assert.ok(r.starts.slice(1).every((t) => win.casoraWall(t, hass).minute === 0), 'whole hours');
+  assert.ok(r.starts.slice(1).every((t) => win.hestaraWall(t, hass).minute === 0), 'whole hours');
   // A zone with half an hour: the columns still start at its full hours.
   const india = house({}, { config: { time_zone: 'Asia/Kolkata' } });
-  assert.ok(W.rain24([{ t: now - 25 * HH, v: 1 }], now, india).starts.slice(1).every((t) => win.casoraWall(t, india).minute === 0));
+  assert.ok(W.rain24([{ t: now - 25 * HH, v: 1 }], now, india).starts.slice(1).every((t) => win.hestaraWall(t, india).minute === 0));
   const late = W.rain24([{ t: now - 3 * HH, v: 10 }, { t: now - HH, v: 11 }], now, hass);
   assert.equal(late.whole, false); assert.equal(late.vals[10], null); near(late.total, 1, 1e-9);
   const tk = W.rainTicks(r.starts, hass);
@@ -253,9 +253,9 @@ const tile = (h, id, vars) => { const t = W.tile(h.states[windOf(h, id)], h, h.s
 // ── Popup ─────────────────────────────────────────────────────────────────────────────────────────────────────────
 {
   const calls = [];
-  win._casoraUI = { soft: () => true, esc: (x) => String(x).replace(/</g, '&lt;'), label: (t) => `[${t}]`, line: (a, b) => `LINE ${[a].concat(b).join(' · ')}`, group: (r, t) => { calls.push({ t, r }); return `GROUP ${t}`; }, stage: (k, o) => { calls.push(o); return 'STAGE'; } };
-  win._casoraSoftKit = { secCard: (w, c) => ({ w, c }), layout: (o) => o };
-  win._casoraTempRange = (lo, hi) => ({ min: lo ?? -10, max: hi ?? 35, band: lo == null ? null : [lo, hi] });
+  win._hestaraUI = { soft: () => true, esc: (x) => String(x).replace(/</g, '&lt;'), label: (t) => `[${t}]`, line: (a, b) => `LINE ${[a].concat(b).join(' · ')}`, group: (r, t) => { calls.push({ t, r }); return `GROUP ${t}`; }, stage: (k, o) => { calls.push(o); return 'STAGE'; } };
+  win._hestaraSoftKit = { secCard: (w, c) => ({ w, c }), layout: (o) => o };
+  win._hestaraTempRange = (lo, hi) => ({ min: lo ?? -10, max: hi ?? 35, band: lo == null ? null : [lo, hi] });
   const t = Date.now() / 1000;
   const withHist = (h, map) => { h.callWS = async (m) => { assert.equal(m.type, 'history/history_during_period'); return Object.fromEntries(m.entity_ids.map((x) => [x, map[nameOf(h, x).replace(/^\S+ (Demo )?/, '')] || []])); }; return h; };
   const part = async (h, p, id, vars) => { id = windOf(h, id); const c = { id, vars: vars || {} }; W.sec(p, c, h.states, h, null); await new Promise((r) => setTimeout(r, 5)); calls.length = 0; return W.sec(p, c, h.states, h, null); };
@@ -299,18 +299,18 @@ const tile = (h, id, vars) => { const t = W.tile(h.states[windOf(h, id)], h, h.s
 
 // ── Wiring ────────────────────────────────────────────────────────────────────────────────────────────────────────
 {
-  assert.match(read('custom_components/casora/scripts/casora-local.js'), /'56-weather-station'/);
-  const tpl = JSON.parse(read('dashboards/casora/button_card_templates.json'));
-  const vars = tpl.casora_weather_station.variables;
+  assert.match(read('custom_components/hestara/scripts/hestara-local.js'), /'56-weather-station'/);
+  const tpl = JSON.parse(read('dashboards/hestara/button_card_templates.json'));
+  const vars = tpl.hestara_weather_station.variables;
   for (const k of Object.keys(W.FIELDS)) assert.ok(k in vars, k);
-  const types = read('custom_components/casora/panel/casora-panel-types.js'), block = types.slice(types.indexOf('id: "casora_weather_station"'), types.indexOf('// Velair (community card, issue #32): a climate Velair'));
+  const types = read('custom_components/hestara/panel/hestara-panel-types.js'), block = types.slice(types.indexOf('id: "hestara_weather_station"'), types.indexOf('// Velair (community card, issue #32): a climate Velair'));
   for (const [k, r] of Object.entries(W.FIELDS)) assert.ok(block.includes(`key: "${k}"`) && block.includes(`weatherstation: "${r}"`), k);
-  assert.ok(fs.existsSync(new URL('custom_components/casora/assets/icons/weather-station.svg', ROOT)));
+  assert.ok(fs.existsSync(new URL('custom_components/hestara/assets/icons/weather-station.svg', ROOT)));
   for (const lang of ['en', 'es', 'fr', 'it', 'nb', 'nl', 'pl', 'pt', 'sk']) {
-    const ex = JSON.parse(read(`custom_components/casora/translations/dashboard/phrases/${lang}.json`)).exact;
+    const ex = JSON.parse(read(`custom_components/hestara/translations/dashboard/phrases/${lang}.json`)).exact;
     for (const w of ['Wetterstation', 'Schwache Brise', 'Orkanartiger Sturm', 'Südwest', 'Kompass SW', 'Kompass O', 'Böen', 'Böen bis', 'Windstill', 'Luftdruck fällt', 'Fällt seit 3 Std.', 'Höchstwert heute', 'Diese Stunde', 'Verlauf · 24 Std.']) assert.ok(ex[w], lang + ' ' + w);
   }
-  const it = JSON.parse(read('custom_components/casora/translations/dashboard/phrases/it.json')).exact;
+  const it = JSON.parse(read('custom_components/hestara/translations/dashboard/phrases/it.json')).exact;
   eq(['Kompass SW', 'Kompass O', 'Kompass W'].map((k) => it[k]), ['SO', 'E', 'O']);
   ok('module, templates, Studio fields, symbol, phrases');
 }

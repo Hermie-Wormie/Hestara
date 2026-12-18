@@ -1,20 +1,20 @@
 // Updates popup: available updates grouped by kind (owner, 05.11.2026). Home Assistant (platform hassio), Marketplace
 // (marketplace, older HA: hacs), Geräte (everything else: firmware, a router's network app, ...), in that order, each
-// heading with its count; headings only when more than one kind has entries. Without a browser: _casoraUpdX from
-// 03-popups.js and the Casora look's list (_casoraSoftUpd.sec('list'), 08-weich-kompakt.js) with a stub UI.
+// heading with its count; headings only when more than one kind has entries. Without a browser: _hestaraUpdX from
+// 03-popups.js and the Hestara look's list (_hestaraSoftUpd.sec('list'), 08-weich-kompakt.js) with a stub UI.
 //   node dev/unit/updates_groups.mjs
 import fs from 'node:fs';
 import assert from 'node:assert/strict';
 
-const read = (f) => fs.readFileSync(new URL('../../custom_components/casora/scripts/local/' + f, import.meta.url), 'utf8');
+const read = (f) => fs.readFileSync(new URL('../../custom_components/hestara/scripts/local/' + f, import.meta.url), 'utf8');
 const block = (src, start) => { const i = src.indexOf(start); assert.ok(i >= 0, start); return src.slice(i, src.indexOf('\n})();', i) + 6); };
 const doc = { querySelector: () => null, addEventListener: () => {} };
 const w = { addEventListener: () => {}, document: doc };
 w.window = w;
 const run = (code) => new Function('window', 'document', 'setTimeout', code)(w, doc, () => 0);
-run(block(read('03-popups.js'), '(function () {\n  if (window._casoraUpdX) return;'));
-run(block(read('08-weich-kompakt.js'), '(function () {\n  if (window._casoraSoftBat) return;'));
-const X = w._casoraUpdX, U = w._casoraSoftUpd;
+run(block(read('03-popups.js'), '(function () {\n  if (window._hestaraUpdX) return;'));
+run(block(read('08-weich-kompakt.js'), '(function () {\n  if (window._hestaraSoftBat) return;'));
+const X = w._hestaraUpdX, U = w._hestaraSoftUpd;
 assert.ok(X && U, 'both blocks loaded');
 
 // The motivating case: the router's firmware and the Marketplace integration for that router.
@@ -51,10 +51,10 @@ assert.deepEqual(X.groups(['update.drive', 'update.router_firmware'], hass).map(
   [[null, ['update.drive', 'update.router_firmware']]], 'one kind: no heading');
 assert.deepEqual(X.groups(['update.core', 'update.drive'], hass).map((g) => g.label), ['Home Assistant', 'Geräte'], 'empty kinds left out');
 
-// ── The Casora look's list (v3) ──
+// ── The Hestara look's list (v3) ──
 const UI = { soft: () => true, group: (rows, label) => '[' + (label || '-') + ':' + rows.map((r) => r.label).join('|') + ']',
   more: (id, html, o) => '{' + o.label + html + '}' };
-w._casoraUI = UI;
+w._hestaraUI = UI;
 const list = (st, h) => U.sec('list', {}, st, h).replace(/<div style="height:[^"]*"><\/div>/g, '');
 assert.equal(list(states, hass),
   '[Home Assistant · 2:Home Assistant Core|Mosquitto broker][Marketplace · 2:Old Card|UniFi Dream Router 7][Geräte · 2:Dream Router 7|UniFi Drive]');

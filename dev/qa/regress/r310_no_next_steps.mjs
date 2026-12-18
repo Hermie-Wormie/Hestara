@@ -1,16 +1,16 @@
 // @zustand: arbeit
 // @parallel: ui
-// @deckt: custom_components/casora/panel/casora-panel-b-ux.js
+// @deckt: custom_components/hestara/panel/hestara-panel-b-ux.js
 // Asked for: the "Next steps" card in Content (own photo, first scene, open on the phone) is removed.
-// Expected: no such card, also for a browser that still has it switched on (casora.studio.next = "on").
+// Expected: no such card, also for a browser that still has it switched on (hestara.studio.next = "on").
 import { open, usePage, studio, studioDashboard, check, need, finish } from './lib.mjs';
 
 const dash = await studioDashboard();
-await need('Casora dashboard for the Studio', dash);
+await need('Hestara dashboard for the Studio', dash);
 for (const [name, o] of [['desktop', { width: 1440, height: 900 }], ['phone', { width: 390, height: 844, mobile: true }]]) {
   const { page, context } = await open(o);
   usePage(page);
-  await context.addInitScript(() => { localStorage.setItem('casora.studio.next', 'on'); localStorage.removeItem('casora.studio.next.done'); });
+  await context.addInitScript(() => { localStorage.setItem('hestara.studio.next', 'on'); localStorage.removeItem('hestara.studio.next.done'); });
   await studio(page, dash);
   // Content with nothing selected: where the card used to sit.
   await page.evaluate(() => { const p = window.__panel(); p._sel = null; p._bOpen = true; p._renderForm(); });

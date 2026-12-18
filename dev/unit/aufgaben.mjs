@@ -9,10 +9,10 @@ const read = (p) => fs.readFileSync(new URL('../../' + p, import.meta.url), 'utf
 const ctx = { console, setTimeout: () => 0, localStorage: { getItem: () => null, setItem() {} }, document: { querySelector: () => null } };
 ctx.window = ctx; ctx.window.addEventListener = () => {};
 loadDayWord(ctx);
-ctx.window._casoraShopping = { onChange() {}, items() { return null; } };
+ctx.window._hestaraShopping = { onChange() {}, items() { return null; } };
 vm.createContext(ctx);
-vm.runInContext(read('custom_components/casora/scripts/local/43-aufgaben.js'), ctx);
-const T = ctx._casoraTasks;
+vm.runInContext(read('custom_components/hestara/scripts/local/43-aufgaben.js'), ctx);
+const T = ctx._hestaraTasks;
 const S = { 'todo.b': { state: '2', attributes: { friendly_name: 'Bravo' } }, 'todo.a': { state: '1', attributes: { friendly_name: 'Alpha' } }, 'todo.off': { state: 'unavailable', attributes: {} }, 'light.x': { state: 'on', attributes: {} } };
 const ids = (v) => Array.from(T.ids(S, v));
 assert.deepEqual(ids({}), ['todo.a', 'todo.b'], 'no list set: every reachable to-do list, by name');
@@ -46,9 +46,9 @@ assert.equal(T.addPick(FS, L3, 'all', 'todo.c'), 'todo.c', 'the last used one');
 assert.equal(T.addPick(FS, L3, 'all', 'todo.gone'), 'todo.b', 'one that takes a note');
 assert.equal(T.addPick({ 'todo.a': { attributes: { supported_features: 1 } } }, ['todo.a'], 'all', null), 'todo.a');
 
-const tpl = JSON.parse(read('dashboards/casora/button_card_templates.json'));
-assert.deepEqual(tpl.casora_tasks.template, ['casora_entity', 'casora_popup_tasks']);
-assert.equal(tpl.casora_popup_tasks.tap_action.casora_popup.variant, 'v3');
-assert.ok(read('custom_components/casora/scripts/casora-local.js').includes("'43-aufgaben'"), 'module in MODULES');
-assert.ok(fs.existsSync(new URL('../../custom_components/casora/assets/icons/tasks.svg', import.meta.url)), 'icon');
+const tpl = JSON.parse(read('dashboards/hestara/button_card_templates.json'));
+assert.deepEqual(tpl.hestara_tasks.template, ['hestara_entity', 'hestara_popup_tasks']);
+assert.equal(tpl.hestara_popup_tasks.tap_action.hestara_popup.variant, 'v3');
+assert.ok(read('custom_components/hestara/scripts/hestara-local.js').includes("'43-aufgaben'"), 'module in MODULES');
+assert.ok(fs.existsSync(new URL('../../custom_components/hestara/assets/icons/tasks.svg', import.meta.url)), 'icon');
 console.log('ok aufgaben');

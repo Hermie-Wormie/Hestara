@@ -1,6 +1,6 @@
 // @zustand: stress
 // @parallel: allein   (öffnet das Studio)
-// @deckt: scripts/local/00-finder.js panel/casora-panel.js
+// @deckt: scripts/local/00-finder.js panel/hestara-panel.js
 // Gemeldet (25.10.2026, Haus mit einigen hundert Geräten, ohne Kühlschrank-Integration): „Kachel hinzufügen“ →
 // Kühlschrank ließ das Studio hängen, Mähroboter lud spürbar. Die Suche fragte den Kühlschrank-Finder (alle Geräte,
 // jedes über alle Entitäten) einmal je Entität. Erwartet: Kachel bzw. Rückfrage nach höchstens 2 s, die Suche für
@@ -14,7 +14,7 @@ await studio(page, dash);
 
 // 1) Search for every tile kind, in the overview and in a room with an area.
 const times = await page.evaluate(() => {
-  const p = window.__panel(), I = window.__casoraPanelInternals || {};
+  const p = window.__panel(), I = window.__hestaraPanelInternals || {};
   const rooms = p._state.compact.rooms;
   const withArea = rooms.find((r) => p._roomArea(r)) || rooms[0];
   const out = [];
@@ -32,9 +32,9 @@ await check('Suche je Kachelart unter 500 ms', !slow.length, slow.map((x) => x.j
 
 // 2) Through the menu as the user does: "Add a tile" → the kind → tile added or the question shown.
 const addVia = async (id) => page.evaluate(async (id) => {
-  const p = window.__panel(), I = window.__casoraPanelInternals || {};
+  const p = window.__panel(), I = window.__hestaraPanelInternals || {};
   const type = (I.TILE_TYPES || []).find((t) => t.id === id);
-  const tr = (s) => (window.casoraI18n ? window.casoraI18n.t(s) : s);
+  const tr = (s) => (window.hestaraI18n ? window.hestaraI18n.t(s) : s);
   const label = type ? tr(type.label) : id;
   const room = p._state.compact.rooms[p._room];
   const before = (room.tiles || []).length;
@@ -56,7 +56,7 @@ const addVia = async (id) => page.evaluate(async (id) => {
   if ((room.tiles || []).length > before) { room.tiles.splice(before); p._renderForm(); }
   return { ms, got, label };
 }, id);
-for (const id of ['casora_fridge', 'casora_lawn_mower']) {
+for (const id of ['hestara_fridge', 'hestara_lawn_mower']) {
   const r = await addVia(id);
   await need(`${id}: im Menü`, !r.err, r.err);
   await check(`${r.label}: ${r.got || 'nichts'} nach höchstens 2 s`, !!r.got && r.ms <= 2000, r.ms + ' ms');

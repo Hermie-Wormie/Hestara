@@ -3,11 +3,11 @@
   uv run --python 3.14 --with homeassistant python dev/unit/kachelart_test.py
 
 1. Die KI-Antwort (Op-Liste) wird auf die Vorlage angewandt; Änderungen an „template“
-   (der Erbfolge) verwirft Casora, kaputte Pfade werden abgelehnt.
+   (der Erbfolge) verwirft Hestara, kaputte Pfade werden abgelehnt.
 2. Der Prompt enthält Wunsch, Name, Vorlage und geerbte Vorlagen (gekürzt).
-3. Die Test-KI (dev/casora_mock) liefert eine gültige, sichtbare Änderung am Ende von styles.
+3. Die Test-KI (dev/hestara_mock) liefert eine gültige, sichtbare Änderung am Ende von styles.
 4. Auffrischen nach einem Update (template_refresh → refresh_dashboard) lässt own_-Vorlagen
-   unberührt, frischt aber ihre Casora-Grundlage auf.
+   unberührt, frischt aber ihre Hestara-Grundlage auf.
 """
 
 from __future__ import annotations
@@ -21,7 +21,7 @@ ROOT = os.path.dirname(os.path.dirname(os.path.dirname(os.path.abspath(__file__)
 sys.path.insert(0, ROOT)
 sys.path.insert(0, os.path.join(ROOT, "dev"))
 
-from custom_components.casora import kachelart, template_print as tp  # noqa: E402
+from custom_components.hestara import kachelart, template_print as tp  # noqa: E402
 
 FAILS: list[str] = []
 
@@ -32,19 +32,19 @@ def check(cond, msg):
         print("FEHLER:", msg)
 
 
-with open(os.path.join(ROOT, "custom_components/casora/panel/casora-templates.json"), encoding="utf-8") as fh:
+with open(os.path.join(ROOT, "custom_components/hestara/panel/hestara-templates.json"), encoding="utf-8") as fh:
     BUNDLE = json.load(fh)["templates"]
-BASE = BUNDLE["casora_camera"]
+BASE = BUNDLE["hestara_camera"]
 
 # 1. Antwort anwenden
 n_name = len(BASE.get("styles", {}).get("name", []))
-red = {"color": "var(--casora-color-red, #FF453A)"}
+red = {"color": "var(--hestara-color-red, #FF453A)"}
 res = {"ops": json.dumps([{"op": "set", "path": f"styles/name/{n_name}", "value": red},
-                          {"op": "set", "path": "template", "value": "casora_light"}]),
+                          {"op": "set", "path": "template", "value": "hestara_light"}]),
        "changes": "Der Name ist rot."}
 out, notes, n = kachelart.tile_type_result(BASE, res)
 check(out["styles"]["name"][-1] == red, "Stil angehängt")
-check(out["template"] == BASE["template"], "template bleibt (Erbfolge bestimmt Casora)")
+check(out["template"] == BASE["template"], "template bleibt (Erbfolge bestimmt Hestara)")
 check(notes == ["Der Name ist rot."] and n == 1, "Hinweise und Anzahl")
 check(BASE["styles"]["name"][-1] != red, "Vorlage selbst unverändert")
 for bad in ({"ops": "kein json"}, {"ops": json.dumps([{"op": "set", "path": "styles/name/99/x", "value": 1}])},
@@ -57,12 +57,12 @@ for bad in ({"ops": "kein json"}, {"ops": json.dumps([{"op": "set", "path": "sty
 
 # 2. Prompt
 parents = {k: BUNDLE[k] for k in BASE["template"] if k in BUNDLE}
-prompt = kachelart.tile_type_prompt("casora_camera", BASE, "Name rot", "Kamera rot", parents, "Deutsch")
+prompt = kachelart.tile_type_prompt("hestara_camera", BASE, "Name rot", "Kamera rot", parents, "Deutsch")
 check('"Name rot"' in prompt and "„Kamera rot“" in prompt, "Wunsch und Name im Prompt")
 check(prompt.rstrip().endswith(json.dumps(BASE, ensure_ascii=False)), "Vorlage am Ende")
-check("GEERBT" in prompt and "casora_entity" in prompt, "geerbte Vorlagen zur Information")
+check("GEERBT" in prompt and "hestara_entity" in prompt, "geerbte Vorlagen zur Information")
 check(len(prompt) < len(json.dumps(BASE)) + kachelart.MAX_PARENT_CHARS + 6000, "geerbte Vorlagen gekürzt")
-check(kachelart.is_own("own_x") and not kachelart.is_own("casora_camera"), "is_own")
+check(kachelart.is_own("own_x") and not kachelart.is_own("hestara_camera"), "is_own")
 
 # 3. Test-KI
 try:
@@ -75,23 +75,23 @@ try:
             setattr(_mod, _n, type(_n, (), {"GENERATE_DATA": 1, "SUPPORT_ATTACHMENTS": 2}))
         sys.modules[_m] = _mod
     import importlib.util as _iu
-    _spec = _iu.spec_from_file_location("mock_ai_task", os.path.join(ROOT, "dev/casora_mock/ai_task.py"))
+    _spec = _iu.spec_from_file_location("mock_ai_task", os.path.join(ROOT, "dev/hestara_mock/ai_task.py"))
     mock = _iu.module_from_spec(_spec)
     _spec.loader.exec_module(mock)
     for wish, key in (("Der Name soll rot sein", "name"), ("eckiger", "card"), ("irgendwas", "card")):
-        p = kachelart.tile_type_prompt("casora_camera", BASE, wish, "", {}, "Deutsch")
-        ans = mock._canned("Casora Kachelart: Vorlage anpassen", p)
+        p = kachelart.tile_type_prompt("hestara_camera", BASE, wish, "", {}, "Deutsch")
+        ans = mock._canned("Hestara Kachelart: Vorlage anpassen", p)
         o2, nt, _n = kachelart.tile_type_result(BASE, ans)
         check(len(o2["styles"][key]) == len(BASE["styles"].get(key, [])) + 1 and nt, f"Test-KI: {wish}")
 except ImportError as err:  # ohne HA-Komponenten
     print("Test-KI übersprungen:", err)
 
 # 4. Auffrischen nach Update
-own = {"template": "casora_camera", "styles": {"name": [red]},
-       "variables": {"casora_tile": {"label": "Kamera rot", "base": "casora_camera", "wishes": []}}}
+own = {"template": "hestara_camera", "styles": {"name": [red]},
+       "variables": {"hestara_tile": {"label": "Kamera rot", "base": "hestara_camera", "wishes": []}}}
 old_cam = copy.deepcopy(BASE)
 old_cam["styles"]["card"] = old_cam["styles"].get("card", [])[:-1] or [{"padding": "1px"}]
-old_bundle = {**BUNDLE, "casora_camera": old_cam}
+old_bundle = {**BUNDLE, "hestara_camera": old_cam}
 cfg = {"views": [{"cards": [{"type": "custom:button-card", "template": "own_kamera_rot", "entity": "camera.x"}]}],
        "button_card_templates": {**copy.deepcopy(old_bundle), "own_kamera_rot": copy.deepcopy(own)},
        tp.FINGERPRINT_KEY: tp.fingerprint_of(old_bundle)}
@@ -99,7 +99,7 @@ new_cfg, r = tp.refresh_dashboard(cfg, BUNDLE, mobile=True)
 check(new_cfg is not None, "Auffrischen hatte etwas zu tun")
 if new_cfg:
     check(new_cfg["button_card_templates"]["own_kamera_rot"] == own, "eigene Vorlage unverändert")
-    check(new_cfg["button_card_templates"]["casora_camera"] == BUNDLE["casora_camera"], "Grundlage aufgefrischt")
+    check(new_cfg["button_card_templates"]["hestara_camera"] == BUNDLE["hestara_camera"], "Grundlage aufgefrischt")
     check("own_kamera_rot" not in new_cfg[tp.FINGERPRINT_KEY], "kein Fingerabdruck für eigene Vorlage")
     check(new_cfg["views"] == cfg["views"], "Ansichten unverändert")
 check("own_kamera_rot" in r["foreign"], "als eigene Vorlage erkannt")

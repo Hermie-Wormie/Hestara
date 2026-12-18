@@ -6,8 +6,8 @@
 import fs from 'node:fs';
 import assert from 'node:assert/strict';
 
-const src = fs.readFileSync(new URL('../../custom_components/casora/scripts/local/03-popups.js', import.meta.url), 'utf8');
-const a = src.indexOf('(function () {\n  if (window._casoraCar) return;');
+const src = fs.readFileSync(new URL('../../custom_components/hestara/scripts/local/03-popups.js', import.meta.url), 'utf8');
+const a = src.indexOf('(function () {\n  if (window._hestaraCar) return;');
 const b = src.indexOf('\n})();', a);
 const block = src.slice(a, b + 6);
 
@@ -34,7 +34,7 @@ function setup(withKeys) {
   const window = {};
   const document = { querySelector: () => ({ hass: { entities, states } }) };
   new Function('window', 'document', block)(window, document);
-  return { C: window._casoraCar, states };
+  return { C: window._hestaraCar, states };
 }
 
 for (const withKeys of [true, false]) {

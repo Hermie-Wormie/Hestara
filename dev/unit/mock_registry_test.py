@@ -1,4 +1,4 @@
-"""Registry values of the test house's entities (dev/casora_mock/registry_rules.py) without HA.
+"""Registry values of the test house's entities (dev/hestara_mock/registry_rules.py) without HA.
 
   python3 dev/unit/mock_registry_test.py
 
@@ -18,11 +18,11 @@ import unittest
 
 ROOT = os.path.dirname(os.path.dirname(os.path.dirname(os.path.abspath(__file__))))
 _spec = importlib.util.spec_from_file_location(
-    "mock_registry_rules", os.path.join(ROOT, "dev", "casora_mock", "registry_rules.py"))
+    "mock_registry_rules", os.path.join(ROOT, "dev", "hestara_mock", "registry_rules.py"))
 rules = importlib.util.module_from_spec(_spec)
 _spec.loader.exec_module(rules)
 _haus_spec = importlib.util.spec_from_file_location(
-    "mock_haus", os.path.join(ROOT, "dev", "casora_mock", "haus.py"))
+    "mock_haus", os.path.join(ROOT, "dev", "hestara_mock", "haus.py"))
 haus = importlib.util.module_from_spec(_haus_spec)
 _haus_spec.loader.exec_module(haus)
 
@@ -133,20 +133,20 @@ class OldPlatformEntryTest(unittest.TestCase):
         entity = {"entity_id": "calendar.naam", "registry_platform": "local_calendar",
                   "unique_id": "own", "events": []}
         registry = FakeRegistry({"calendar.naam": ("local_calendar", "foreign")})
-        rules.clear_old_platform_entry(registry, entity, "calendar", "casora_mock")
+        rules.clear_old_platform_entry(registry, entity, "calendar", "hestara_mock")
         self.assertEqual(registry.entries, {"calendar.naam": ("local_calendar", "foreign")})
 
     def test_own_old_entry_is_removed_even_if_renamed(self):
         entity = {"entity_id": "calendar.naam", "registry_platform": "local_calendar",
                   "unique_id": "own", "events": []}
         registry = FakeRegistry({"calendar.renamed": ("local_calendar", "own")})
-        rules.clear_old_platform_entry(registry, entity, "calendar", "casora_mock")
+        rules.clear_old_platform_entry(registry, entity, "calendar", "hestara_mock")
         self.assertEqual(registry.entries, {})
 
     def test_missing_unique_id_uses_entity_id(self):
         entity = {"entity_id": "calendar.naam", "registry_platform": "local_calendar", "events": []}
         registry = FakeRegistry({"calendar.naam": ("local_calendar", "calendar.naam")})
-        rules.clear_old_platform_entry(registry, entity, "calendar", "casora_mock")
+        rules.clear_old_platform_entry(registry, entity, "calendar", "hestara_mock")
         self.assertEqual(registry.entries, {})
 
 
@@ -191,7 +191,7 @@ class CalendarPlatformDriftTest(unittest.TestCase):
             eid = shape["entity_id"]
             domain = eid.split(".", 1)[0]
             with self.subTest(entity=eid):
-                expected = rules.registry_platform_for(shape, domain, "casora_mock")
+                expected = rules.registry_platform_for(shape, domain, "hestara_mock")
                 self.assertEqual(entities[eid]["platform"], expected)
 
 
@@ -218,7 +218,7 @@ class SnapshotSkipTest(unittest.TestCase):
         self.assertEqual(self.ids(["platform:example_integration"]), {"sensor.test_lamp"})
 
     def test_platform_line_for_the_mocks_own_entities(self):
-        self.assertEqual(self.ids(["platform:casora_mock"]), {"sensor.test_example"})
+        self.assertEqual(self.ids(["platform:hestara_mock"]), {"sensor.test_example"})
 
 
 if __name__ == "__main__":

@@ -1,6 +1,6 @@
 // dashfix (06.10.2026): Beleuchtung-Sammel-Badge und Licht-Chips.
 // - Halten auf „Beleuchtung“ öffnete ohne browser_mod HAs Dialog der Hilfsentität
-//   („Expanded Badge Row / lights / none“) → jetzt Casora-Licht-Popup oder nichts.
+//   („Expanded Badge Row / lights / none“) → jetzt Hestara-Licht-Popup oder nichts.
 // - Das Licht-Popup aus dem Sammel-Badge listete die Hilfsentität als Leuchte („Aus“, obwohl der
 //   Badge „An“ sagte) → Lichter kommen aus den Badge-Variablen, nie eine Nicht-Licht-Entität.
 // - Licht-Chips (Gruppe je Raum) reagierten auf Tippen nicht (fire-dom-event ohne Popup-Inhalt).
@@ -8,29 +8,29 @@
 import fs from 'node:fs';
 import assert from 'node:assert/strict';
 // Quelle statt Paket: das Paket ist seit 1.3 ohne Einrückung/Kommentare (tools/js_schlank.py).
-const T = JSON.parse(fs.readFileSync(new URL('../../dashboards/casora/button_card_templates.json', import.meta.url), 'utf8'));
+const T = JSON.parse(fs.readFileSync(new URL('../../dashboards/hestara/button_card_templates.json', import.meta.url), 'utf8'));
 
-const hold = T.casora_badge_light_group.hold_action;
+const hold = T.hestara_badge_light_group.hold_action;
 assert.ok(!('browser_mod' in hold), 'kein browser_mod-Altpfad mehr');
-assert.ok(/casoraPopupAction\(\) === 'fire-dom-event' \? 'fire-dom-event' : 'none'/.test(hold.action), 'Halten: Casora-Popup oder nichts');
+assert.ok(/hestaraPopupAction\(\) === 'fire-dom-event' \? 'fire-dom-event' : 'none'/.test(hold.action), 'Halten: Hestara-Popup oder nichts');
 assert.ok(!/more-info/.test(hold.action), 'Halten: nie more-info der Hilfsentität');
 
-const chip = T.casora_badge_light;
-assert.deepEqual([].concat(chip.template), ['casora_badge_base', 'casora_popup_light'], 'Chip erbt den Popup-Inhalt');
-assert.ok(T.casora_popup_light.tap_action.casora_popup, 'casora_popup_light liefert casora_popup');
+const chip = T.hestara_badge_light;
+assert.deepEqual([].concat(chip.template), ['hestara_badge_base', 'hestara_popup_light'], 'Chip erbt den Popup-Inhalt');
+assert.ok(T.hestara_popup_light.tap_action.hestara_popup, 'hestara_popup_light liefert hestara_popup');
 
-const lpc = T.casora_popup_light.custom_fields.lpc_init;
-// Review 2 (E08): the badge's lights are resolved in window._casoraLightScope (01-basis.js), shared by tile, badge,
+const lpc = T.hestara_popup_light.custom_fields.lpc_init;
+// Review 2 (E08): the badge's lights are resolved in window._hestaraLightScope (01-basis.js), shared by tile, badge,
 // popup and Studio; the popup calls it.
-assert.ok(lpc.includes('window._casoraLightScope(entity, states, hass, variables)'), 'LPC uses the shared scope');
+assert.ok(lpc.includes('window._hestaraLightScope(entity, states, hass, variables)'), 'LPC uses the shared scope');
 globalThis.window = globalThis;
 globalThis.document = { querySelector: () => null };
-const basis = fs.readFileSync(new URL('../../custom_components/casora/scripts/local/01-basis.js', import.meta.url), 'utf8');
-const b0 = basis.indexOf('window._casoraLightScope = function');
-new Function(basis.slice(b0, basis.indexOf('window.casoraRoomTempOf = function', b0)))();
-window._casoraHouseLights = () => ({ rooms: [], ids: [], subs: [] });
-const norm = (entity, vars) => window._casoraLightScope(entity, {}, null, vars).variables;
-const sel = { entity_id: 'input_select.casora_expanded_row', state: 'none' };
+const basis = fs.readFileSync(new URL('../../custom_components/hestara/scripts/local/01-basis.js', import.meta.url), 'utf8');
+const b0 = basis.indexOf('window._hestaraLightScope = function');
+new Function(basis.slice(b0, basis.indexOf('window.hestaraRoomTempOf = function', b0)))();
+window._hestaraHouseLights = () => ({ rooms: [], ids: [], subs: [] });
+const norm = (entity, vars) => window._hestaraLightScope(entity, {}, null, vars).variables;
+const sel = { entity_id: 'input_select.hestara_expanded_row', state: 'none' };
 // #80 (26.10.63): lamps picked in the badge win over its HA group; the group alone still shows the group.
 assert.equal(norm(sel, { light_group_entity: 'light.alle', entity_1: 'light.a', lights: [] }).popup_group, 'light.a', 'picked lamp before the group');
 assert.equal(norm(sel, { light_group_entity: 'light.alle', lights: [] }).popup_group, 'light.alle', 'group alone');
@@ -43,7 +43,7 @@ assert.ok(basis.includes("if (!lightIds.length && groupId && S[groupId] && Strin
   'nie eine Nicht-Licht-Entität als Leuchte');
 
 // One count: always lamps (owner, 01.11.2026 – a room's badge and tile said „2 Räume an“; the house counted rooms
-// too). Badge, tile, popup status line and the Studio preview all go through casoraLightTally.
+// too). Badge, tile, popup status line and the Studio preview all go through hestaraLightTally.
 {
   const on = (id) => ({ entity_id: id, state: 'on', attributes: { brightness: 255 } });
   const off = (id) => ({ entity_id: id, state: 'off', attributes: {} });
@@ -59,8 +59,8 @@ assert.ok(basis.includes("if (!lightIds.length && groupId && S[groupId] && Strin
     'light.bad_decke': grp('light.bad_decke', ['light.bad_d1', 'light.bad_d2'], 'on'), 'light.bad_spiegel': grp('light.bad_spiegel', ['light.bad_s1'], 'off'),
     'light.bad': grp('light.bad', ['light.bad_decke', 'light.bad_spiegel', 'light.bad_x'], 'on'),
   };
-  const T1 = (e, v) => window.casoraLightTally(e, S, null, v);
-  const W = window.casoraLightTallyText;
+  const T1 = (e, v) => window.hestaraLightTally(e, S, null, v);
+  const W = window.hestaraLightTallyText;
   // The house over a group of room groups: its lamps, 3 of 5.
   assert.deepEqual(T1(S['light.haus'], { group_rooms: true }), { kind: 'lamps', tot: 5, on: 3 });
   assert.equal(W(T1(S['light.haus'], { group_rooms: true })), '3 an');
@@ -90,18 +90,18 @@ assert.ok(basis.includes("if (!lightIds.length && groupId && S[groupId] && Strin
   assert.equal(W({ kind: 'lamps', tot: 3, on: 3 }), 'Alle an');
   assert.equal(W({ kind: 'lamps', tot: 1, on: 1 }), 'An');
   // Tile and badge templates use it; the popup's house line counts lamps, no room words anywhere.
-  assert.ok(T.casora_light.state_display.includes('window.casoraLightTally('), 'tile');
-  assert.ok(T.casora_badge_light_group.name.includes('window.casoraLightTally('), 'badge');
-  const pop = fs.readFileSync(new URL('../../custom_components/casora/scripts/local/03-popups.js', import.meta.url), 'utf8');
+  assert.ok(T.hestara_light.state_display.includes('window.hestaraLightTally('), 'tile');
+  assert.ok(T.hestara_badge_light_group.name.includes('window.hestaraLightTally('), 'badge');
+  const pop = fs.readFileSync(new URL('../../custom_components/hestara/scripts/local/03-popups.js', import.meta.url), 'utf8');
   assert.ok(!/\b(Räumen|Räume|Raum) an\b/.test(pop), 'popup: no room counts');
   assert.ok(!/\b(Räume|Raum) an\b/.test(basis), 'tally: no room words');
-  const studio = fs.readFileSync(new URL('../../custom_components/casora/panel/casora-panel.js', import.meta.url), 'utf8');
-  assert.ok(studio.includes('window.casoraLightTally(ent, states || {}, hass, V)') && !/rooms on/.test(studio), 'Studio preview');
+  const studio = fs.readFileSync(new URL('../../custom_components/hestara/panel/hestara-panel.js', import.meta.url), 'utf8');
+  assert.ok(studio.includes('window.hestaraLightTally(ent, states || {}, hass, V)') && !/rooms on/.test(studio), 'Studio preview');
 console.log('ok one light count');
   // V4 (owner, 14.11.2026): the room badge said „Aus“, the tile „Alle aus“ for the same two lamps. The badge words its
-  // tally like the tile (casoraLightTallyText), also when every lamp is on.
-  const nm = T.casora_badge_light_group.name;
-  const a = nm.indexOf('const _t = window.casoraLightTally'), b = nm.indexOf('\n\n', a);
+  // tally like the tile (hestaraLightTallyText), also when every lamp is on.
+  const nm = T.hestara_badge_light_group.name;
+  const a = nm.indexOf('const _t = window.hestaraLightTally'), b = nm.indexOf('\n\n', a);
   const badgeSub = new Function('window', 'entity', 'hass', 'variables', 'eids', 'onCount', nm.slice(a, b) + '\nreturn sub;');
   const bs = (S2, ids) => badgeSub(window, sel, { states: S2 }, { entity_1: ids[0], entity_2: ids[1] }, ids,
     ids.filter((x) => S2[x] && S2[x].state === 'on').length);
@@ -112,11 +112,11 @@ console.log('ok one light count');
   assert.equal(bs({ 'light.a': on('light.a'), 'light.b': off('light.b') }, ['light.a', 'light.b']), '1 an');
   assert.equal(bs({ 'light.a': off('light.a') }, ['light.a']), 'Aus', 'badge: one lamp');
   for (const [S2, ids] of [[twoOff, ['light.a', 'light.b']], [twoOn, ['light.a', 'light.b']]]) {
-    assert.equal(bs(S2, ids), W(window.casoraLightTally(sel, S2, null, { entity_1: ids[0], entity_2: ids[1] })), 'badge = tile');
+    assert.equal(bs(S2, ids), W(window.hestaraLightTally(sel, S2, null, { entity_1: ids[0], entity_2: ids[1] })), 'badge = tile');
   }
   // The Studio preview's light badge says the same (All off / All on, one lamp On/Off).
   assert.ok(/text: tot <= 1 \? \(lit \? "On" : "Off"\) : !lit \? "All off" : lit === tot \? "All on" : lit \+ " on"/.test(studio), 'Studio badge words');
   console.log('ok badge says what the tile says');
 }
-assert.ok(/window\._casoraLPCv !== (\d+)/.test(lpc) && Number(lpc.match(/window\._casoraLPCv !== (\d+)/)[1]) >= 79, 'LPC-Version erhöht');
+assert.ok(/window\._hestaraLPCv !== (\d+)/.test(lpc) && Number(lpc.match(/window\._hestaraLPCv !== (\d+)/)[1]) >= 79, 'LPC-Version erhöht');
 console.log('ok licht_sammelbadge');

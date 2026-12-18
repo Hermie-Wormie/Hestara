@@ -1,17 +1,17 @@
 // @zustand: arbeit
 // @parallel: ui
-// @deckt: custom_components/casora/panel/casora-panel.js
+// @deckt: custom_components/hestara/panel/hestara-panel.js
 // Reported: the day/night switch above the Studio preview only swapped the room photo – tiles, badges, chrome
 // and popups kept Home Assistant's light/dark mode. And the player at the wave was the old 05.10 list, not
 // the dashboard's cover stage and cover strips.
-// Expected (Casora look): with the switch on day the preview looks the same whether HA is light or dark, and
+// Expected (Hestara look): with the switch on day the preview looks the same whether HA is light or dark, and
 // likewise on night; day and night differ. A playing player shows as the dashboard draws it
 // (09-weich-wiedergabe.js): on the desktop the wave's window with the cover stage, on the phone cover strips,
 // dark only on night. Nothing is saved; the player is faked in the browser.
 import { open, usePage, studio, studioDashboard, fakeStates, check, need, finish } from './lib.mjs';
 
 const dash = await studioDashboard();
-await need('Casora dashboard for the Studio', dash);
+await need('Hestara dashboard for the Studio', dash);
 
 const PLAYER = 'media_player.qa_preview_speaker';
 const playing = { [PLAYER]: { state: 'playing', attributes: { friendly_name: 'QA Speaker', media_title: 'QA Song',
@@ -36,7 +36,7 @@ for (const dark of [true, false]) {
   const { page } = await open({ dark, width: 1440, height: 900 });
   usePage(page);
   await studio(page, dash);
-  await need(`HA ${dark ? 'dark' : 'light'}: Casora look in the preview`, (await colors(page)).soft);
+  await need(`HA ${dark ? 'dark' : 'light'}: Hestara look in the preview`, (await colors(page)).soft);
   for (const m of ['day', 'night']) {
     await setMode(page, m);
     await page.waitForTimeout(900);

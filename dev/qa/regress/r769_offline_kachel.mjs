@@ -1,20 +1,20 @@
 // @zustand: arbeit
-// @deckt: custom_components/casora/scripts/casora-core.js#casoraTileOffline,casoraOfflineHtml,casora-ago
+// @deckt: custom_components/hestara/scripts/hestara-core.js#hestaraTileOffline,hestaraOfflineHtml,hestara-ago
 // Wanted (V2, 14.11.2026, everyday-use round): a device that is unavailable looked exactly like „Aus“ (camera
 // „Offline“ grey beside Apple TV „Aus“, PlayStation „Nicht verfügbar“ the same). Now every device tile that is
 // unavailable shows „Offline · seit 2 Std.“ in the warning colour with a dashed rim and no switch; an „Aus“ tile stays
 // as it was. Desktop and phone. The states are only changed in the browser.
-import { open, usePage, casoraDashboard, dashboard, fakeStates, check, need, finish } from './lib.mjs';
+import { open, usePage, hestaraDashboard, dashboard, fakeStates, check, need, finish } from './lib.mjs';
 
-const dash = await casoraDashboard((d) => JSON.stringify(d.config).includes('"casora_media"'));
-await need('Casora-Dashboard mit Medien-Kacheln', dash);
+const dash = await hestaraDashboard((d) => JSON.stringify(d.config).includes('"hestara_media"'));
+await need('Hestara-Dashboard mit Medien-Kacheln', dash);
 const has = (v, t) => JSON.stringify(v).includes(`"${t}"`);
-const view = dash.config.views.find((v) => has(v, 'casora_media') && has(v, 'casora_light')) || dash.config.views.find((v) => has(v, 'casora_media'));
+const view = dash.config.views.find((v) => has(v, 'hestara_media') && has(v, 'hestara_light')) || dash.config.views.find((v) => has(v, 'hestara_media'));
 
 const read = (pg) => pg.evaluate(() => window.__pierce('button-card').filter((b) => {
   const c = b._config || {}; const r = b.getBoundingClientRect();
   return r.width > 0 && typeof c.entity === 'string' && /^(light|media_player|switch|fan|climate|cover)\./.test(c.entity)
-    && [].concat(c.template || []).some((t) => /^casora_(light|media|switch|fan|air_purifier|thermostat|cover)$/.test(t));
+    && [].concat(c.template || []).some((t) => /^hestara_(light|media|switch|fan|air_purifier|thermostat|cover)$/.test(t));
 }).map((b) => {
   const sr = b.shadowRoot; const card = sr.querySelector('ha-card'); const st = sr.querySelector('#state'); const tg = sr.querySelector('#toggle');
   const cs = getComputedStyle(card);
@@ -30,7 +30,7 @@ for (const mobile of [false, true]) {
     await need('Handy-Dashboard', dash.phone);
     await dashboard(page, dash.phone.url + '/' + (dash.phone.config.views[0].path || '0'), 3);
     const room = 'room_' + (view.path || '');
-    await page.evaluate((f) => window.dispatchEvent(new CustomEvent('ll-custom', { detail: { casora_filter: f } })), room);
+    await page.evaluate((f) => window.dispatchEvent(new CustomEvent('ll-custom', { detail: { hestara_filter: f } })), room);
     await page.waitForTimeout(2000);
   } else await dashboard(page, dash.url + '/' + (view.path || '0'));
   const before = await read(page);

@@ -18,8 +18,8 @@ sys.path.insert(0, os.path.join(ROOT, "tools"))
 
 import i18n_patterns  # noqa: E402
 
-OUT = os.path.join(ROOT, "custom_components/casora/scripts/i18n")
-SRC = os.path.join(ROOT, "custom_components/casora/translations/dashboard/phrases")
+OUT = os.path.join(ROOT, "custom_components/hestara/scripts/i18n")
+SRC = os.path.join(ROOT, "custom_components/hestara/translations/dashboard/phrases")
 
 fails: list[str] = []
 

@@ -5,25 +5,25 @@
 import fs from 'node:fs';
 import assert from 'node:assert/strict';
 
-const tpl = JSON.parse(fs.readFileSync(new URL('../../custom_components/casora/panel/casora-templates.json', import.meta.url), 'utf8'));
-const lock = JSON.stringify((tpl.templates || {}).casora_popup_lock);
-assert.ok(lock, 'casora_popup_lock gebaut');
+const tpl = JSON.parse(fs.readFileSync(new URL('../../custom_components/hestara/panel/hestara-templates.json', import.meta.url), 'utf8'));
+const lock = JSON.stringify((tpl.templates || {}).hestara_popup_lock);
+assert.ok(lock, 'hestara_popup_lock gebaut');
 assert.ok(lock.includes("off === tot ? 'Offline'"), 'Kopf: alle offline → Offline');
 assert.ok(lock.includes('offAll ||'), 'Tippen: offline → kein Dienst');
 assert.ok(lock.includes("? 'unavailable'"), 'Schalter bekommt den Zustand unavailable');
 
-const src = fs.readFileSync(new URL('../../custom_components/casora/scripts/local/08-weich-kompakt.js', import.meta.url), 'utf8');
-const a = src.indexOf('  window._casoraSoftLock = function (s, one) {');
+const src = fs.readFileSync(new URL('../../custom_components/hestara/scripts/local/08-weich-kompakt.js', import.meta.url), 'utf8');
+const a = src.indexOf('  window._hestaraSoftLock = function (s, one) {');
 const b = src.indexOf('\n  };', a);
-const win = { casoraIconUrl: (n) => '/i/' + n + '.svg' };
+const win = { hestaraIconUrl: (n) => '/i/' + n + '.svg' };
 const esc = (s) => String(s);
 new Function('window', 'esc', src.slice(a, b + 4))(win, esc);
-const off = win._casoraSoftLock('unavailable', true);
+const off = win._hestaraSoftLock('unavailable', true);
 assert.ok(off.includes('>Offline<') && !/Entriegelt|Tippen/.test(off), 'Schalter offline: ' + off.replace(/<[^>]+>/g, ' '));
-const un = win._casoraSoftLock('unlocked', true);
+const un = win._hestaraSoftLock('unlocked', true);
 assert.ok(un.includes('>Entriegelt<') && un.includes('Tippen zum Verriegeln'), 'entriegelt wie bisher');
 
-const panel = fs.readFileSync(new URL('../../custom_components/casora/panel/casora-panel.js', import.meta.url), 'utf8');
+const panel = fs.readFileSync(new URL('../../custom_components/hestara/panel/hestara-panel.js', import.meta.url), 'utf8');
 const c = panel.indexOf('placeholder: "type: custom:my-card');
 const v = panel.slice(c, c + 800);
 assert.ok(/validate: \(v\) => \{ try \{ parsePasted\(v\);/.test(v), 'Eigene Karte: Prüfung lässt Vorlagen zu');

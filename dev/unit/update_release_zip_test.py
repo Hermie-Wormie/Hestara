@@ -1,10 +1,10 @@
-"""Release package casora.zip for HACS (hacs.json zip_release) without HA core.
+"""Release package hestara.zip for HACS (hacs.json zip_release) without HA core.
 
   python3 dev/unit/update_release_zip_test.py
 
-- tools/build-release-zip.py builds the root layout HACS extracts into custom_components/casora
+- tools/build-release-zip.py builds the root layout HACS extracts into custom_components/hestara
   (manifest.json at the zip root, no folder prefix, no path traversal), byte-identical on rebuild.
-- Casora itself downloads no release (no self-updater, hacs/default#12143): see
+- Hestara itself downloads no release (no self-updater, hacs/default#12143): see
   dev/unit/update_report_only_test.py.
 """
 
@@ -30,7 +30,7 @@ def check(name, cond, info=""):
 
 def test_build_script():
     out = tempfile.mkdtemp()
-    a, b = os.path.join(out, "a", "casora.zip"), os.path.join(out, "b", "casora.zip")
+    a, b = os.path.join(out, "a", "hestara.zip"), os.path.join(out, "b", "hestara.zip")
     for path in (a, b):
         subprocess.run([sys.executable, os.path.join(ROOT, "tools", "build-release-zip.py"), path],
                        check=True, capture_output=True, text=True)
@@ -38,9 +38,9 @@ def test_build_script():
         names = zf.namelist()
         manifest = json.loads(zf.read("manifest.json")) if "manifest.json" in names else {}
     check("build-release-zip: manifest.json at the root, no folder prefix",
-          "manifest.json" in names and not any(n.startswith(("casora/", "custom_components/")) for n in names),
+          "manifest.json" in names and not any(n.startswith(("hestara/", "custom_components/")) for n in names),
           repr(names[:3]))
-    check("build-release-zip: manifest is Casora's", manifest.get("domain") == "casora", repr(manifest)[:80])
+    check("build-release-zip: manifest is Hestara's", manifest.get("domain") == "hestara", repr(manifest)[:80])
     check("build-release-zip: no absolute or parent paths",
           not any(n.startswith("/") or ".." in n.split("/") for n in names))
     check("build-release-zip: deterministic", open(a, "rb").read() == open(b, "rb").read())

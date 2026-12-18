@@ -1,8 +1,8 @@
-// Studio → ⋯ → Help → "Copy diagnostics…" (casora-panel-diagnostics.js) without a browser.
+// Studio → ⋯ → Help → "Copy diagnostics…" (hestara-panel-diagnostics.js) without a browser.
 // A made-up house full of "private" names (pets, people, rooms, street, hosts, a custom integration, an own
 // theme): none of them may reach the text, only counts, domains, known integrations and versions. The counts
 // come from the real panel filters (_rankedEntityList, _tileCandidates, listCategory) – issue #25 would have
-// read "device_tracker 3 all, 3 diag" with the lists that Casora leaves.
+// read "device_tracker 3 all, 3 diag" with the lists that Hestara leaves.
 // Also: wiring (help menu, search, loader in __init__.py) and the German texts.
 // Energy (#78/#79): HA's energy settings as counts, the energy badges per dashboard (automatic or by hand, sensors
 // per room against what the room's area has), never an entity id or a name.
@@ -29,22 +29,22 @@ globalThis.innerWidth = 1400;
 globalThis.innerHeight = 900;
 Object.defineProperty(globalThis, 'localStorage', { value: { getItem: () => null, setItem: noop, removeItem: noop }, configurable: true });
 globalThis.customElements = { get: () => Panel, define: (n, c) => { Panel = c; }, whenDefined: () => new Promise(noop) };
-const fix = (s) => s.replace(/import\.meta\.url/g, '"http://x/casora-panel.js?v=0"');
+const fix = (s) => s.replace(/import\.meta\.url/g, '"http://x/hestara-panel.js?v=0"');
 const info = console.info;
 console.info = noop;
 globalThis.document = stub();
-new Function(fix(read('custom_components/casora/panel/casora-panel-types.js')))();
-new Function(fix(read('custom_components/casora/panel/casora-panel.js')))();
+new Function(fix(read('custom_components/hestara/panel/hestara-panel-types.js')))();
+new Function(fix(read('custom_components/hestara/panel/hestara-panel.js')))();
 assert.ok(Panel, 'panel class');
 globalThis.customElements.whenDefined = () => Promise.resolve();
-new Function(fix(read('custom_components/casora/panel/casora-panel-diagnostics.js')))();
+new Function(fix(read('custom_components/hestara/panel/hestara-panel-diagnostics.js')))();
 await new Promise((r) => setImmediate(r));
 console.info = info;
 const P = Panel.prototype;
-const DG = window.casoraDiagnostics;
+const DG = window.hestaraDiagnostics;
 assert.ok(DG && DG.collect && DG.format, 'pure part');
 assert.equal(typeof P._diagShow, 'function', 'dialog on the panel');
-const I = window.__casoraPanelInternals;
+const I = window.__hestaraPanelInternals;
 assert.ok(I.TILE_MAIN_FIND && I.tileMissingEntity && I.tileEntityGone, 'helpers exported for the diagnostics');
 
 // ── A made-up house with private names everywhere ───────────────────────────
@@ -101,19 +101,19 @@ const hass = {
   themes: { default_theme: 'Moonbeam theme', darkMode: true }, selectedTheme: { theme: 'Moonbeam theme', dark: true },
   user: { name: 'Quixtenberg', id: 'xn-secret-token-123' }, auth: { data: { access_token: 'xn-secret-token-123', hassUrl: 'http://10.77.12.9:8123' } },
   callWS: async (m) => {
-    if (m.type === 'casora/version') return { version: '26.10.43' };
+    if (m.type === 'hestara/version') return { version: '26.10.43' };
     if (m.type === 'config/entity_registry/list') return fullRegistry;
     throw new Error('unexpected ' + m.type);
   },
 };
-window.casoraCommunityOn = new Set(['casora_pet', 'Fluffyquill']);
+window.hestaraCommunityOn = new Set(['hestara_pet', 'Fluffyquill']);
 // Offline: the finder (battery twins) cannot be loaded here – the diagnostics go on without it.
-window.casoraImportScript = () => Promise.reject(new Error('offline'));
-window.__casoraVersion = '';
+window.hestaraImportScript = () => Promise.reject(new Error('offline'));
+window.__hestaraVersion = '';
 const tile = (o) => ({ type: 'custom:button-card', ...o });
 const rooms = [
-  { path: 'home', name: 'Villa Kumquat', tiles: [tile({ template: 'casora_light', entity: LIGHT })], variables: {} },
-  { path: 'wobbleshire', name: 'Wobbleshire', tiles: [tile({ template: 'casora_pet', entity: TA }), tile({ template: 'casora_light', entity: 'light.gone_quixtenberg' })], variables: {} },
+  { path: 'home', name: 'Villa Kumquat', tiles: [tile({ template: 'hestara_light', entity: LIGHT })], variables: {} },
+  { path: 'wobbleshire', name: 'Wobbleshire', tiles: [tile({ template: 'hestara_pet', entity: TA }), tile({ template: 'hestara_light', entity: 'light.gone_quixtenberg' })], variables: {} },
 ];
 const panel = () => {
   const p = Object.create(P);
@@ -137,12 +137,12 @@ const PREFS = {
     { stat_consumption: 'sensor.gristlewood_kwh' },
   ],
 };
-window.casoraEnergyPrefs = Object.assign(() => PREFS, { load: async () => PREFS, tried: true });
-window.casoraEnergyHouse = (h, pr) => (pr === PREFS ? { ids: ['sensor.fluffyquill_grid_power'], power: 'sensor.fluffyquill_grid_power' } : null);
-new Function(read('custom_components/casora/panel/casora-panel-basis.js'))();
-rooms[0].variables = { energy_power_entity: 'sensor.fluffyquill_grid_power', casora_energy_auto: 'prefs' };
+window.hestaraEnergyPrefs = Object.assign(() => PREFS, { load: async () => PREFS, tried: true });
+window.hestaraEnergyHouse = (h, pr) => (pr === PREFS ? { ids: ['sensor.fluffyquill_grid_power'], power: 'sensor.fluffyquill_grid_power' } : null);
+new Function(read('custom_components/hestara/panel/hestara-panel-basis.js'))();
+rooms[0].variables = { energy_power_entity: 'sensor.fluffyquill_grid_power', hestara_energy_auto: 'prefs' };
 rooms[1].variables = { energy_entities: ['sensor.plumtwist_disabled_power', 'sensor.wobbleshire_w'], energy_exclude: ['sensor.zorvanka_plug'],
-  casora_energy_auto: false };
+  hestara_energy_auto: false };
 const UA = 'Mozilla/5.0 (Macintosh; Intel Mac OS X 10_15_7) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/141.0.0.0 Safari/537.36';
 Object.defineProperty(globalThis, 'navigator', { value: { userAgent: UA }, configurable: true });
 
@@ -161,13 +161,13 @@ assert.ok(/^[A-Za-z0-9 _.,:()=+·–\-\n`/*?]+$/.test(text), 'unexpected charact
 console.log('ok diagnostics: no private data');
 
 // Shape and numbers
-assert.ok(text.startsWith('```text\nCasora-Diagnose · '), 'code block with header');
+assert.ok(text.startsWith('```text\nHestara-Diagnose · '), 'code block with header');
 assert.ok(text.endsWith('\n```\n'), 'closed code block');
-assert.ok(text.includes('Casora 26.10.43 · Home Assistant 2026.10.2 · language de'), 'versions and language');
+assert.ok(text.includes('Hestara 26.10.43 · Home Assistant 2026.10.2 · language de'), 'versions and language');
 assert.ok(text.includes('theme other (dark)'), 'own theme only as "other"');
 assert.ok(text.includes('Studio previous · desktop · browser · Chrome on macOS · 1400x900'), 'device line: ' + text.split('\n')[3]);
-assert.ok(text.includes('dashboards: 2 Casora (1 phone layout) · this one: 2 rooms, 3 tiles, 1 without device'), 'dashboards');
-assert.ok(text.includes('community cards added: casora_pet\n'), 'community ids only (no stray names)');
+assert.ok(text.includes('dashboards: 2 Hestara (1 phone layout) · this one: 2 rooms, 3 tiles, 1 without device'), 'dashboards');
+assert.ok(text.includes('community cards added: hestara_pet\n'), 'community ids only (no stray names)');
 assert.ok(text.includes('entities: 12 · disabled 1 · hidden 1 · no state 1'), 'totals');
 const row = (d) => (text.split('\n').find((l) => l.startsWith(d + ' ')) || '').trim().split(/\s+/);
 // device_tracker: 3 all, 3 diag, 0 config, 0 hidden, 0 disabled, 2 without area (hwA has one), 0 no state,
@@ -177,7 +177,7 @@ assert.deepEqual(row('device_tracker'), ['device_tracker', '3', '3', '0', '0', '
 assert.deepEqual(row('light'), ['light', '3', '0', '1', '1', '0', '1', '0', '2', '1'], 'light row');
 // sensor: battery (diagnostic, but sensors stay in lists; no tile suggestion), the disabled one, one without state.
 assert.deepEqual(row('sensor'), ['sensor', '3', '1', '0', '0', '1', '2', '1', '1', '0'], 'sensor row');
-assert.ok(/\ncasora_pet +2\n/.test(text), 'pet tile finds both trackers');
+assert.ok(/\nhestara_pet +2\n/.test(text), 'pet tile finds both trackers');
 assert.ok(/\ntractive +3  device_tracker 2, sensor 1\n/.test(text), 'known integration with domains');
 assert.ok(text.includes('other integrations: 3 (7 entities)'), 'custom integrations only counted');
 console.log('ok diagnostics: counts from the real filters');
@@ -193,9 +193,9 @@ assert.ok(text.includes('energy settings (HA): set up · grid 1 (power 1) · sol
 // The pure part: every mode, phone halves never counted twice, unknown settings.
 {
   const e = DG.energyOf(null, null, [{ current: false, rooms: [
-    { home: true, vars: { energy_entities: ['a', 'b'], casora_energy_auto: 2, casora_energy_rooms: true } },
-    { vars: { energy_entities: ['a', 'x'], energy_exclude: ['x'], casora_energy_auto: 2 }, found: 2 },
-    { vars: { energy_power_entity: 'b', casora_energy_auto: true }, found: 1 },
+    { home: true, vars: { energy_entities: ['a', 'b'], hestara_energy_auto: 2, hestara_energy_rooms: true } },
+    { vars: { energy_entities: ['a', 'x'], energy_exclude: ['x'], hestara_energy_auto: 2 }, found: 2 },
+    { vars: { energy_power_entity: 'b', hestara_energy_auto: true }, found: 1 },
     { vars: { show_energy: false, energy_entities: ['c'] }, found: 1 },
     { vars: {}, found: 3 },
     { vars: { energy_cost_month: 'm' }, found: null },
@@ -203,7 +203,7 @@ assert.ok(text.includes('energy settings (HA): set up · grid 1 (power 1) · sol
   assert.equal(e.prefs, 'unknown');
   assert.deepEqual(e.dashboards[0], { current: false, rooms: 5, badges: 3, home: 'rooms-chosen', auto: 2, manual: 0, left: 1,
     per: ['1:2', '1:1', 'off', '0:3', '0:x'] });
-  assert.deepEqual(['prefs', 'house', 2, false, undefined].map((m) => DG.energyBadge({ energy_power_entity: 'p', casora_energy_auto: m }, true).mode),
+  assert.deepEqual(['prefs', 'house', 2, false, undefined].map((m) => DG.energyBadge({ energy_power_entity: 'p', hestara_energy_auto: m }, true).mode),
     ['settings', 'name', 'rooms', 'manual', 'manual']);
   assert.equal(DG.energyBadge({}, true).mode, 'none');
   const legacy = DG.energyOf({ energy_sources: [{ type: 'grid', flow_from: [], power: [{ stat_rate: 'g' }] }, { type: 'battery', power_config: { stat_rate: 'b' } }, { type: 'wind' }] }, false, []);
@@ -246,8 +246,8 @@ console.log('ok diagnostics: batteries and dashboard code');
 assert.equal(DG.cleanVersion('2026.10.2'), '2026.10.2');
 assert.equal(DG.cleanVersion('http://10.77.12.9'), '?');
 assert.equal(DG.cleanWord('Fluffyquill'), '?');
-assert.equal(DG.cleanTheme('Casora Nebel'), 'Casora Nebel');
-assert.equal(DG.cleanTheme('Casora Glas'), 'Casora Glas');
+assert.equal(DG.cleanTheme('Hestara Nebel'), 'Hestara Nebel');
+assert.equal(DG.cleanTheme('Hestara Glas'), 'Hestara Glas');
 assert.equal(DG.cleanTheme('Moonbeam theme'), 'other');
 assert.deepEqual(DG.envOf('Mozilla/5.0 (iPhone; CPU iPhone OS 18_0 like Mac OS X) AppleWebKit/605.1.15 (KHTML, like Gecko) Mobile/15E148 Home Assistant/2025.9'),
   { app: 'app', os: 'iOS', browser: 'Safari' });
@@ -257,15 +257,15 @@ console.log('ok diagnostics: cleaning');
 
 // ── Wiring ───────────────────────────────────────────────────────────────────
 {
-  const panelSrc = read('custom_components/casora/panel/casora-panel.js');
+  const panelSrc = read('custom_components/hestara/panel/hestara-panel.js');
   assert.ok(/\{ id: "issue", label: "Report a problem"[^\n]*\n[^\n]*\n\s*\.\.\.\(typeof this\._diagShow === "function" \? \[\{ id: "diag", label: "Copy diagnostics…"/.test(panelSrc),
     'help menu: right after "Report a problem"');
   assert.ok(/if \(id === "diag"\) return this\._diagShow\(\);/.test(panelSrc), 'help menu opens the dialog');
-  const mehr = read('custom_components/casora/panel/casora-panel-b-mehr.js');
+  const mehr = read('custom_components/hestara/panel/hestara-panel-b-mehr.js');
   assert.ok(/A\("diag", "Copy diagnostics…", "diagnose[^"]*github/.test(mehr), 'findable in the Studio search');
-  const sv = read('custom_components/casora/scripts_view.py');
-  assert.equal((sv.match(/"casora-panel-diagnostics\.js"/g) || []).length, 1, 'in STUDIO_MODULES (stamp + loader, scripts_view.py)');
-  const de = JSON.parse(read('custom_components/casora/translations/panel/de.json')).exact;
+  const sv = read('custom_components/hestara/scripts_view.py');
+  assert.equal((sv.match(/"hestara-panel-diagnostics\.js"/g) || []).length, 1, 'in STUDIO_MODULES (stamp + loader, scripts_view.py)');
+  const de = JSON.parse(read('custom_components/hestara/translations/panel/de.json')).exact;
   for (const k of ['Copy diagnostics…', 'Diagnostics', 'Copy', 'Copied', 'Close', 'Report a problem',
     'Paste it into your GitHub issue. It contains only counts, versions and integrations – no names of devices, rooms or people, no addresses.',
     'The diagnostics could not be collected.', 'Copying is not possible here. The text is selected – copy it by hand.',

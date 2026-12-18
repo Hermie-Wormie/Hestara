@@ -1,17 +1,17 @@
 // @zustand: arbeit
 // @parallel: ui
-// @deckt: custom_components/casora/scripts/casora-core.js#casora-nav-bar,casoraNotify, custom_components/casora/scripts/smart-row.js
+// @deckt: custom_components/hestara/scripts/hestara-core.js#hestara-nav-bar,hestaraNotify, custom_components/hestara/scripts/smart-row.js
 // Wanted (V1, 14.11.2026, everyday-use round): on touch every target reaches 44 × 44 px where a finger meets it. Measured
 // before: phone badges 40 high, bell „Alles gelesen“/„Alle entfernen“ 32 high, tablet page dots 18 × 18, room bar
-// arrows 30 × 30 (the phone bar's bell/assist/⋯ already reached 48 through --casora-chrome-hit). Invisible rims keep the
+// arrows 30 × 30 (the phone bar's bell/assist/⋯ already reached 48 through --hestara-chrome-hit). Invisible rims keep the
 // look; only the page dots sit wider apart on touch (44 each, they cannot grow without overlapping). The mouse keeps
 // the old sizes. The page dots fill the row's bottom padding down to the screen edge but never reach up over the tiles:
 // 44 high dots took the bottom 12 px of the tiles above them (14.11.2026, r30: a swipe stack's own dots went dead). Measured as a finger meets it: how far from the centre elementFromPoint (through shadow roots) still
 // lands on the element.
-import { open, usePage, dashboard, casoraDashboards, check, need, finish } from './lib.mjs';
+import { open, usePage, dashboard, hestaraDashboards, check, need, finish } from './lib.mjs';
 
 const IPAD = 'Mozilla/5.0 (iPad; CPU OS 18_5 like Mac OS X) AppleWebKit/605.1.15 (KHTML, like Gecko) Version/18.5 Mobile/15E148 Safari/604.1';
-const all = await casoraDashboards();
+const all = await hestaraDashboards();
 const phone = all.find((d) => d.mobile);
 const desk = all.find((d) => !d.mobile && d.config.views.length > 3);
 await need('Handy- und Desktop-Dashboard', phone && desk);
@@ -38,18 +38,18 @@ const fmt = (xs) => xs.map((x) => `${x.n} ${x.w}×${x.h} (sichtbar ${x.vis.join(
 
 // Phone: bar tools, badges, bell actions.
 {
-  const { page } = await open({ width: 393, height: 852, mobile: true, dark: false, theme: 'Casora' });
+  const { page } = await open({ width: 393, height: 852, mobile: true, dark: false, theme: 'Hestara' });
   usePage(page);
   await dashboard(page, phone.url + '/' + (phone.config.views[0].path || '0'), 3);
   await page.evaluate(HIT);
-  const tools = await page.evaluate(() => window.__pierce('button-card').filter((b) => /casora_(notifications|assist|settings)_button/.test([].concat((b._config || {}).template || []).join(' '))
+  const tools = await page.evaluate(() => window.__pierce('button-card').filter((b) => /hestara_(notifications|assist|settings)_button/.test([].concat((b._config || {}).template || []).join(' '))
     && b.getBoundingClientRect().width > 0 && b.getBoundingClientRect().top > window.innerHeight / 2)
     .map((b) => ({ n: [].concat(b._config.template).join('+'), ...window.__hitBox(b) })));
   await need('Handy-Leiste mit Glocke', tools.length >= 2, tools.length);
   await check('Handy-Leiste: Glocke, Sprechblase, ⋯ mindestens 44 × 44', tools.every((x) => x.w >= 44 && x.h >= 44), fmt(tools));
   const badges = await page.evaluate(() => window.__pierce('button-card').filter((b) => {
     const t = [].concat((b._config || {}).template || []).join(' '); const r = b.getBoundingClientRect();
-    return /casora_badge_/.test(t) && r.height > 30 && r.height < 60 && r.left >= 0 && r.right <= window.innerWidth && r.top < 200;
+    return /hestara_badge_/.test(t) && r.height > 30 && r.height < 60 && r.left >= 0 && r.right <= window.innerWidth && r.top < 200;
   }).map((b) => ({ n: [].concat(b._config.template).join('+'), ...window.__hitBox(b) })));
   await need('Handy-Badges sichtbar', badges.length >= 2, badges.length);
   await check('Handy-Badges: Trefferfläche mindestens 44 hoch', badges.every((x) => x.h >= 44), fmt(badges));
@@ -57,11 +57,11 @@ const fmt = (xs) => xs.map((x) => `${x.n} ${x.w}×${x.h} (sichtbar ${x.vis.join(
 
   const bell = tools.find((x) => /notifications/.test(x.n));
   if (bell) {
-    const p = await page.evaluate(() => { const b = window.__pierce('button-card').find((x) => [].concat((x._config || {}).template || []).includes('casora_notifications_button')
+    const p = await page.evaluate(() => { const b = window.__pierce('button-card').find((x) => [].concat((x._config || {}).template || []).includes('hestara_notifications_button')
       && x.getBoundingClientRect().width > 0 && x.getBoundingClientRect().top > window.innerHeight / 2); const r = b.getBoundingClientRect(); return { x: r.x + r.width / 2, y: r.y + r.height / 2 }; });
     await page.touchscreen.tap(p.x, p.y);
     await page.waitForTimeout(1800);
-    const acts = await page.evaluate(() => [...document.querySelectorAll('.casora-notify-read')].filter((b) => b.getBoundingClientRect().width > 0)
+    const acts = await page.evaluate(() => [...document.querySelectorAll('.hestara-notify-read')].filter((b) => b.getBoundingClientRect().width > 0)
       .map((b) => ({ n: b.textContent.trim(), ...window.__hitBox(b) })));
     if (acts.length) {
       await check('Glocke: „Alles gelesen“/„Alle entfernen“ mindestens 44 hoch', acts.every((x) => x.h >= 44 && x.w >= 44), fmt(acts));
@@ -73,7 +73,7 @@ const fmt = (xs) => xs.map((x) => `${x.n} ${x.w}×${x.h} (sichtbar ${x.vis.join(
 // Tablet (touch): page dots of the tile row and the room bar arrows.
 const room = desk.config.views.map((v) => v.path).find((p) => /wohnzimmer/.test(p || '')) || desk.config.views[1].path;
 const measureTablet = async (touch) => {
-  const { page } = await open({ width: 1180, height: 820, dark: false, theme: 'Casora', touch, userAgent: touch ? IPAD : undefined });
+  const { page } = await open({ width: 1180, height: 820, dark: false, theme: 'Hestara', touch, userAgent: touch ? IPAD : undefined });
   usePage(page);
   await dashboard(page, desk.url + '/' + room);
   await page.evaluate(HIT);
@@ -84,7 +84,7 @@ const measureTablet = async (touch) => {
       // Above the padding (over the tile) the tile must take the tap, not the dot.
       return { n: 'Punkt ' + (i + 1), ...hb, edge: R.bottom >= innerHeight - 1, overTile: window.__hits(R.x + R.width / 2, top - 3) };
     });
-    const arrows = window.__pierce('casora-nav-bar').flatMap((nb) => [...(nb.shadowRoot ? nb.shadowRoot.querySelectorAll('.more') : [])])
+    const arrows = window.__pierce('hestara-nav-bar').flatMap((nb) => [...(nb.shadowRoot ? nb.shadowRoot.querySelectorAll('.more') : [])])
       .filter((b) => b.getBoundingClientRect().width > 0 && getComputedStyle(b).pointerEvents !== 'none' && getComputedStyle(b).visibility !== 'hidden')
       .map((b) => ({ n: b.className, ...window.__hitBox(b) }));
     return { dots, arrows, coarse: matchMedia('(pointer: coarse)').matches };

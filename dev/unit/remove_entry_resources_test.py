@@ -1,10 +1,10 @@
-"""async_remove_entry without a running HA: Casora's script resources leave with it.
+"""async_remove_entry without a running HA: Hestara's script resources leave with it.
 
   uv run --python 3.14 --with homeassistant python dev/unit/remove_entry_resources_test.py
 
-Report 10/2026: after removing Casora the Lovelace resources under /casora_scripts/ stayed,
-so the mobile app kept its cached casora-core.js (dialog offset) until reinstalled.
-Checks: /casora_scripts/ entries removed, everything else stays, yaml mode is left alone,
+Report 10/2026: after removing Hestara the Lovelace resources under /hestara_scripts/ stayed,
+so the mobile app kept its cached hestara-core.js (dialog offset) until reinstalled.
+Checks: /hestara_scripts/ entries removed, everything else stays, yaml mode is left alone,
 and a failing resource list does not stop the removal.
 """
 
@@ -18,7 +18,7 @@ from types import SimpleNamespace
 ROOT = os.path.dirname(os.path.dirname(os.path.dirname(os.path.abspath(__file__))))
 sys.path.insert(0, ROOT)
 
-import custom_components.casora as casora_init  # noqa: E402
+import custom_components.hestara as hestara_init  # noqa: E402
 
 fails = []
 
@@ -72,33 +72,33 @@ async def main():
     import tempfile
 
     urls = [
-        "/casora_scripts/casora-core.js?v=1",
-        "/casora_scripts/casora-local.js?v=2",
+        "/hestara_scripts/hestara-core.js?v=1",
+        "/hestara_scripts/hestara-local.js?v=2",
         "/hacsfiles/button-card/button-card.js",
         "/local/my-module.js",
-        "/local/casora_scripts/not-casora.js",
+        "/local/hestara_scripts/not-hestara.js",
     ]
     with tempfile.TemporaryDirectory() as tmp:
         res = Resources(urls, loaded=False)
-        await casora_init.async_remove_entry(make_hass(tmp, res), None)
+        await hestara_init.async_remove_entry(make_hass(tmp, res), None)
         left = [i["url"] for i in res.items]
-        check("Casora resources removed", not any(u.startswith("/casora_scripts/") for u in left))
+        check("Hestara resources removed", not any(u.startswith("/hestara_scripts/") for u in left))
         check("other resources stay", left == urls[2:])
         check("list loaded before reading", res.loaded)
 
         yaml = YamlResources(urls)
-        await casora_init.async_remove_entry(make_hass(tmp, yaml), None)
+        await hestara_init.async_remove_entry(make_hass(tmp, yaml), None)
         check("yaml mode untouched", [i["url"] for i in yaml.items] == urls)
 
         try:
-            await casora_init.async_remove_entry(make_hass(tmp, BrokenResources(urls)), None)
+            await hestara_init.async_remove_entry(make_hass(tmp, BrokenResources(urls)), None)
             check("broken resource list does not raise", True)
         except Exception:  # noqa: BLE001
             check("broken resource list does not raise", False)
 
         hass = make_hass(tmp, None)
         hass.data = {}
-        await casora_init.async_remove_entry(hass, None)
+        await hestara_init.async_remove_entry(hass, None)
         check("no Lovelace data: nothing to do", True)
 
 

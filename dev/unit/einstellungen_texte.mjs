@@ -1,4 +1,4 @@
-// @deckt: custom_components/casora/panel/casora-panel.js#SECTIONS,custom_components/casora/translations/panel/de.json
+// @deckt: custom_components/hestara/panel/hestara-panel.js#SECTIONS,custom_components/hestara/translations/panel/de.json
 // Settings texts from the Prüfrunde 26.11.2026: the clock's „Suffix“ was a bare technical word without a note (u03-07),
 // the German Studio wrote „Wand-Tablet“ and „Wandtablet“ side by side (u03-11, the word list says Wandtablet), and the
 // bell's Home Assistant switch explained itself with the service name persistent_notification.create (u04-12).
@@ -7,8 +7,8 @@ import assert from 'node:assert/strict';
 import fs from 'node:fs';
 
 const read = (p) => fs.readFileSync(new URL('../../' + p, import.meta.url), 'utf8');
-const panel = read('custom_components/casora/panel/casora-panel.js');
-const de = JSON.parse(read('custom_components/casora/translations/panel/de.json'));
+const panel = read('custom_components/hestara/panel/hestara-panel.js');
+const de = JSON.parse(read('custom_components/hestara/translations/panel/de.json'));
 
 // u03-07: the field says what goes there and has a note with an example.
 const suffix = panel.split('\n').find((l) => l.includes('"time_suffix"') && l.includes('T('));

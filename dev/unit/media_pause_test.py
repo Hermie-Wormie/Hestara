@@ -17,7 +17,7 @@ from datetime import datetime, timedelta, timezone
 ROOT = os.path.dirname(os.path.dirname(os.path.dirname(os.path.abspath(__file__))))
 sys.path.insert(0, ROOT)
 
-from custom_components.casora.media_pause import PauseTracker, is_contact, media_key, next_entry, next_open  # noqa: E402
+from custom_components.hestara.media_pause import PauseTracker, is_contact, media_key, next_entry, next_open  # noqa: E402
 
 FAILS: list[str] = []
 
@@ -129,12 +129,12 @@ async def main():
                   "new_state": St(EID, "paused", "I'm On Fire", later + timedelta(seconds=9))}))
     check(tr2.players[EID]["since"] == t0.isoformat(), "Ausfall: alter Zeitpunkt bleibt")
 
-    # Neustart, bei dem der Player erst nach Casora kommt.
+    # Neustart, bei dem der Player erst nach Hestara kommt.
     h3 = Hass([St(EID, "unavailable", None, later)])
     tr3 = PauseTracker(h3, FakeStore(disk))
     await tr3.async_start()
     h3.bus.cb(Ev({"entity_id": EID, "old_state": None, "new_state": St(EID, "paused", "I'm On Fire", later)}))
-    check(tr3.players[EID]["since"] == t0.isoformat(), "Player kommt nach Casora: alter Zeitpunkt")
+    check(tr3.players[EID]["since"] == t0.isoformat(), "Player kommt nach Hestara: alter Zeitpunkt")
 
     # Anderer Titel nach Neustart: neuer Zeitpunkt.
     h4 = Hass([St(EID, "paused", "Born to Run", later)])
@@ -162,7 +162,7 @@ async def main():
     tc2 = PauseTracker(hc2, FakeStore(cdisk))
     await tc2.async_start()
     check(tc2.contacts[win]["since"] == t0.isoformat(), "Kontakt nach Neustart: alter Zeitpunkt")
-    # Neustart, Kontakt kommt erst nach Casora (unavailable → on).
+    # Neustart, Kontakt kommt erst nach Hestara (unavailable → on).
     hc3 = Hass([Contact(win, "unavailable", later)])
     tc3 = PauseTracker(hc3, FakeStore(cdisk))
     await tc3.async_start()

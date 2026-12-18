@@ -1,31 +1,31 @@
 // #331: the sensors of a solar inverter or battery are no household consumers.
 //   node dev/unit/energy_source_devices.mjs
 // A hybrid inverter brings power sensors whose names say nothing of solar or battery ("R Power", the output on one
-// phase; "Live Charge Rate"), so the name rules of window._casoraAutoConsumers (casora-core.js) let them through and
+// phase; "Live Charge Rate"), so the name rules of window._hestaraAutoConsumers (hestara-core.js) let them through and
 // the energy popup listed them under "Verbraucher". Now a sensor that is a solar or battery source (the popup's own
 // fields, or HA's energy settings) takes its whole device out of the search; a grid sensor only itself.
-// @deckt: custom_components/casora/scripts/casora-core.js#_casoraAutoConsumers, custom_components/casora/scripts/local/05-weich-mehr.js#_casoraSoftEnergy
+// @deckt: custom_components/hestara/scripts/hestara-core.js#_hestaraAutoConsumers, custom_components/hestara/scripts/local/05-weich-mehr.js#_hestaraSoftEnergy
 import fs from 'node:fs';
 import assert from 'node:assert/strict';
 
 const rd = (p) => fs.readFileSync(new URL('../../' + p, import.meta.url), 'utf8');
 globalThis.window = globalThis;
-const core = rd('custom_components/casora/scripts/casora-core.js');
+const core = rd('custom_components/hestara/scripts/hestara-core.js');
 for (const [from, to] of [['// 06.10.2026: Leistung eines Raums', '})();'], ['// 07.10.2026: Größte Verbraucher', '// ── Performance mode']]) {
   const a = core.indexOf(from), b = core.indexOf(to, a);
   assert.ok(a > 0 && b > a, 'core part missing: ' + from);
   new Function(core.slice(a, b + (to === '})();' ? 5 : 0)))();
 }
 globalThis.document = { querySelector: () => null };
-new Function(rd('custom_components/casora/scripts/local/00-finder.js').split('// ── Is this entity a plant?')[0])();
+new Function(rd('custom_components/hestara/scripts/local/00-finder.js').split('// ── Is this entity a plant?')[0])();
 const groups = [];
-window._casoraUI = {
+window._hestaraUI = {
   label: (t) => '[' + t + ']', group: (rows) => { groups.push(rows); return 'G' + rows.length; },
   more: (id, html, o) => 'M(' + (o && o.label) + ')', hero: () => 'H', soft: () => false,
 };
-window.casoraVisibleIdsNow = (ids) => ids;
-new Function(rd('custom_components/casora/scripts/local/05-weich-mehr.js'))();
-const E = window._casoraSoftEnergy, pick = window._casoraAutoConsumers;
+window.hestaraVisibleIdsNow = (ids) => ids;
+new Function(rd('custom_components/hestara/scripts/local/05-weich-mehr.js'))();
+const E = window._hestaraSoftEnergy, pick = window._hestaraAutoConsumers;
 
 // An inverter and its storage unit as two devices (the search lists one sensor per device, the report had two).
 const house = () => {
@@ -87,11 +87,11 @@ const render = (card, hass) => {
     { type: 'solar', stat_energy_from: 'sensor.hybrid_today' },
     { type: 'battery', stat_energy_from: 'sensor.b_out', stat_energy_to: 'sensor.b_in', stat_rate: 'sensor.hybrid_bat_power' },
   ], device_consumption: [] });
-  await window.casoraEnergyPrefs.load(hass, true);
+  await window.hestaraEnergyPrefs.load(hass, true);
   assert.deepEqual(top(hass, {}), ['sensor.wallbox_power', 'sensor.washer_power']);
   // Settings without sources again: as before.
   hass.callWS = () => Promise.resolve({ energy_sources: [], device_consumption: [] });
-  await window.casoraEnergyPrefs.load(hass, true);
+  await window.hestaraEnergyPrefs.load(hass, true);
   assert.ok(INVERTER.every((id) => top(hass, {}).includes(id)));
 }
 
@@ -102,9 +102,9 @@ const render = (card, hass) => {
   const ctx = (v, more) => Object.assign({ hass, states: hass.states, variables: v, powerId: 'sensor.hybrid_load_power' }, more);
   const chosen = { power_entities: ['sensor.wallbox_power'] };
   assert.equal(E.build(ctx(chosen, { only: 'top' })), null, 'Standard look: no searched list, the template keeps its own rows');
-  const soft = (v, fields) => { window._casoraUI.soft = () => true; try { return E.build(ctx(v, { fields: fields || {} })); } finally { window._casoraUI.soft = () => false; } };
+  const soft = (v, fields) => { window._hestaraUI.soft = () => true; try { return E.build(ctx(v, { fields: fields || {} })); } finally { window._hestaraUI.soft = () => false; } };
   const txt = (card) => JSON.stringify(card);
-  assert.ok(!/sensor\.washer_power|sensor\.hybrid_r_power/.test(txt(soft(chosen))), 'Casora look: nothing searched while the chosen ones are idle');
+  assert.ok(!/sensor\.washer_power|sensor\.hybrid_r_power/.test(txt(soft(chosen))), 'Hestara look: nothing searched while the chosen ones are idle');
   // The wallbox charges: the template's rows are the list, as before.
   assert.ok(/WALLBOX-ROWS/.test(txt(soft(chosen, { top: 'WALLBOX-ROWS' }))));
   // Nothing chosen: the search as before.
@@ -113,7 +113,7 @@ const render = (card, hass) => {
   hass.ent('sensor.dryer_power', null, 700, 'Trockner Power');
   hass.ent('sensor.dryer_energy', null, 3, 'Trockner Energy', { device_class: 'energy', unit_of_measurement: 'kWh' });
   hass.callWS = () => Promise.resolve({ energy_sources: [], device_consumption: [{ stat_consumption: 'sensor.dryer_energy', stat_rate: 'sensor.dryer_power' }] });
-  await window.casoraEnergyPrefs.load(hass, true);
+  await window.hestaraEnergyPrefs.load(hass, true);
   assert.ok(/sensor\.dryer_power/.test(txt(soft({}))), "HA's devices without a chosen list");
   assert.ok(!/sensor\.dryer_power/.test(txt(soft(chosen))), "a chosen list stays the list");
 }

@@ -1,6 +1,6 @@
 // @zustand: arbeit
 // @parallel: ui
-// @deckt: custom_components/casora/panel/casora-panel-settings.js custom_components/casora/panel/casora-panel-personal.js custom_components/casora/panel/casora-panel-live.js
+// @deckt: custom_components/hestara/panel/hestara-panel-settings.js custom_components/hestara/panel/hestara-panel-personal.js custom_components/hestara/panel/hestara-panel-live.js
 // Settings tiles share one grid (owner, 04.11.2026: "the menus are inconsistent … wider, narrower, overlapping … looks
 // cheap"). For every tile, "Advanced" open, at 1440, 1180, 820 and 393 px:
 //   - every block's heading, its sentence, every plate (flow list, dashboard section, part of a grouped section) and
@@ -68,20 +68,20 @@ for (const [tag, opts] of SIZES) {
   usePage(page);
   await studio(page, dash);
   const P = (src, a) => page.evaluate(([src, a]) => new Function('p', 'arg', 'return (async () => {' + src + '})()')(window.__panel(), a), [src, a]);
-  const tiles = await P('return window.casoraSettingsMap.tiles.map((t) => t.id);');
+  const tiles = await P('return window.hestaraSettingsMap.tiles.map((t) => t.id);');
   await need(tag + ': neun Kacheln', tiles.length === 9, tiles);
   for (const t of tiles) {
     await P(`p._bOpen = true; await p._csShow('n-${t}');`);
     await page.waitForTimeout(1300);
     await P(`p.shadowRoot.querySelectorAll('.cn-fold:not(.open) > .cn-bhead').forEach((h) => h.click());
       const d = p.shadowRoot.querySelector('.cn-adv'); if (d && !d.open) d.open = true; await new Promise((r) => setTimeout(r, 1100));
-      for (const x of [...p.shadowRoot.querySelectorAll('.cn-block .adv:not(.open) > .advsum, .cn-block .frow.casora-pmore:not(.open)')]) { x.click(); await new Promise((r) => setTimeout(r, 250)); }
+      for (const x of [...p.shadowRoot.querySelectorAll('.cn-block .adv:not(.open) > .advsum, .cn-block .frow.hestara-pmore:not(.open)')]) { x.click(); await new Promise((r) => setTimeout(r, 250)); }
       await new Promise((r) => setTimeout(r, 600));`);
     const g = await P(GEO);
     const lead = await P(`const R = p.shadowRoot; const vis = (e) => e.getClientRects().length && e.getBoundingClientRect().width > 0;
       const b = [...R.querySelectorAll('.cn-block')].find(vis); if (!b) return null; const L = b.getBoundingClientRect().left;
-      const tile = window.casoraSettingsMap.tiles.find((x) => x.id === arg);
-      const lab = window.casoraI18n && window.casoraI18n.t ? window.casoraI18n.t(tile.label) : tile.label;
+      const tile = window.hestaraSettingsMap.tiles.find((x) => x.id === arg);
+      const lab = window.hestaraI18n && window.hestaraI18n.t ? window.hestaraI18n.t(tile.label) : tile.label;
       const title = [...R.querySelectorAll('h1, h2, h3')].filter(vis).find((h) => h.textContent.trim() === lab);
       const tx = (e) => { const g = document.createRange(); g.selectNodeContents(e); return g.getBoundingClientRect().left; };
       return [...R.querySelectorAll('.cs-lede, .cs-hubback, .cn-adv > summary')].filter(vis).map((e) => Math.round(e.getBoundingClientRect().left - L))

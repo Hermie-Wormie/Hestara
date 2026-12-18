@@ -6,7 +6,7 @@
 // „Einzeln anzeigen“ in der Badge-Einstellung Sicherheit, Vorschau wie das Dashboard.
 // Legt neutrale Beispiel-Entitäten (REST-Zustand) und das Dashboard qa-sicherheit-inline an
 // und räumt beides wieder ab.
-import { open, usePage, shot, studio, casoraDashboard, dashboard, cards, check, need, finish } from './lib.mjs';
+import { open, usePage, shot, studio, hestaraDashboard, dashboard, cards, check, need, finish } from './lib.mjs';
 
 const URL_PATH = 'qa-sicherheit-inline';
 const ENT = {
@@ -15,9 +15,9 @@ const ENT = {
   'camera.kamera_beispiel': { state: 'idle', attributes: { friendly_name: 'Kamera' } },
 };
 
-const src = await casoraDashboard();
-await need('Casora-Dashboard als Vorlage', src);
-const roomView = src.config.views.find((v, i) => i > 0 && ((v.cards || [])[0] || {}).template === 'casora_room');
+const src = await hestaraDashboard();
+await need('Hestara-Dashboard als Vorlage', src);
+const roomView = src.config.views.find((v, i) => i > 0 && ((v.cards || [])[0] || {}).template === 'hestara_room');
 await need('Raumansicht', roomView);
 
 const { page } = await open({ width: 1440, height: 900 });
@@ -63,14 +63,14 @@ const save = (cfg) => H(async ([u, c]) => {
 }, [URL_PATH, cfg]);
 
 // #209: the detectors and motion sub-badges belong to Security too.
-const SECT = /^casora_badge_(security_group|security|lock_group|camera_group|contact_group|security_covers|security_detectors|security_motion)$/;
+const SECT = /^hestara_badge_(security_group|security|lock_group|camera_group|contact_group|security_covers|security_detectors|security_motion)$/;
 const row = async () => {
   const all = await cards(page);
-  const top = all.filter((c) => c.t.some((t) => /^casora_badge_/.test(t)));
+  const top = all.filter((c) => c.t.some((t) => /^hestara_badge_/.test(t)));
   if (!top.length) return [];
   const y0 = Math.min(...top.map((c) => c.y));
   return top.filter((c) => c.y - y0 < 20).sort((a, b) => a.x - b.x)
-    .map((c) => ({ t: c.t.find((t) => /^casora_badge_/.test(t)), text: c.text }));
+    .map((c) => ({ t: c.t.find((t) => /^hestara_badge_/.test(t)), text: c.text }));
 };
 
 // 1) Ohne Schalter: Sammel-Badge
@@ -78,7 +78,7 @@ await save(build(false));
 await dashboard(page, URL_PATH + '/raum', 3);
 const aus = await row();
 const ausSec = aus.filter((b) => SECT.test(b.t));
-await check('ohne Schalter: eine Sammel-Badge „Sicherheit“', ausSec.length === 1 && ausSec[0].t === 'casora_badge_security_group'
+await check('ohne Schalter: eine Sammel-Badge „Sicherheit“', ausSec.length === 1 && ausSec[0].t === 'hestara_badge_security_group'
   && /Sicherheit/.test(ausSec[0].text), aus);
 console.log('  📸', await shot('aus_dunkel'));
 
@@ -87,13 +87,13 @@ await save(build(true));
 await dashboard(page, URL_PATH + '/raum', 3);
 const an = await row();
 const anSec = an.filter((b) => SECT.test(b.t));
-await check('einzeln: keine Sammel-Badge', !anSec.some((b) => b.t === 'casora_badge_security_group'), an);
-await check('einzeln: Fenster · Geschlossen', anSec.some((b) => b.t === 'casora_badge_contact_group' && /Fenster/.test(b.text)
+await check('einzeln: keine Sammel-Badge', !anSec.some((b) => b.t === 'hestara_badge_security_group'), an);
+await check('einzeln: Fenster · Geschlossen', anSec.some((b) => b.t === 'hestara_badge_contact_group' && /Fenster/.test(b.text)
   && /Geschlossen/.test(b.text)), anSec);
 await check('einzeln: Terrassentür · Geöffnet', anSec.some((b) => /Terrassentür/.test(b.text) && /Geöffnet|Offen/.test(b.text)), anSec);
-await check('einzeln: Kamera', anSec.some((b) => b.t === 'casora_badge_camera_group'), anSec);
+await check('einzeln: Kamera', anSec.some((b) => b.t === 'hestara_badge_camera_group'), anSec);
 await check('einzeln: Reihenfolge Kontakte vor Kameras', anSec.map((b) => b.t).filter((t) => !/security_(covers|detectors|motion)$/.test(t)).join(',')
-  === 'casora_badge_contact_group,casora_badge_contact_group,casora_badge_camera_group', anSec.map((b) => b.t));
+  === 'hestara_badge_contact_group,hestara_badge_contact_group,hestara_badge_camera_group', anSec.map((b) => b.t));
 const first = an.findIndex((b) => SECT.test(b.t));
 const last = an.length - 1 - [...an].reverse().findIndex((b) => SECT.test(b.t));
 await check('einzeln: zusammen an der Sicherheits-Stelle (vorn, wie Standard-Reihenfolge)',
@@ -143,5 +143,5 @@ await light.page.evaluate(async () => {
 console.log('  📸', await shot('studio_hell'));
 usePage(page);
 
-if (!process.env.CASORA_QA_KEEP) await cleanup();
+if (!process.env.HESTARA_QA_KEEP) await cleanup();
 await finish();

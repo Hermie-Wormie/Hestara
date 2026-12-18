@@ -8,18 +8,18 @@ import assert from 'node:assert/strict';
 const body = (s) => String(s).replace(/^\s*\[\[\[/, '').replace(/\]\]\]\s*$/, '');
 const run = (src, ctx) => new Function('entity', 'states', 'variables', 'hass', body(src))(ctx.entity, ctx.states, ctx.variables, ctx.hass);
 
-globalThis.window = { casoraIconUrl: (n) => 'icon:' + n, casoraStateFit: (t) => t };
+globalThis.window = { hestaraIconUrl: (n) => 'icon:' + n, hestaraStateFit: (t) => t };
 globalThis.getComputedStyle = () => ({ getPropertyValue: () => '' });
 globalThis.document = { documentElement: {} };
 
-for (const f of ['../../dashboards/casora/button_card_templates.json', '../../custom_components/casora/panel/casora-templates.json']) {
+for (const f of ['../../dashboards/hestara/button_card_templates.json', '../../custom_components/hestara/panel/hestara-templates.json']) {
   const raw = JSON.parse(fs.readFileSync(new URL(f, import.meta.url), 'utf8'));
   const T = raw.templates || raw;
-  for (const name of ['casora_camera', 'casora_badge_camera_group', 'casora_badge_security_group', 'casora_room']) {
+  for (const name of ['hestara_camera', 'hestara_badge_camera_group', 'hestara_badge_security_group', 'hestara_room']) {
     const j = JSON.stringify(T[name]);
     assert.ok(!/privacy|Privatsph/i.test(j), `${f}: ${name} ohne Privatsphäre`);
   }
-  const cam = T.casora_camera;
+  const cam = T.hestara_camera;
   assert.ok(!JSON.stringify(cam).includes('toggle_entity'), f + ': Kamera-Kachel kennt keinen toggle_entity mehr');
   assert.equal(cam.variables.show_toggle, false, f + ': kein Schalter auf der Kamera-Kachel');
 
@@ -37,11 +37,11 @@ for (const f of ['../../dashboards/casora/button_card_templates.json', '../../cu
   assert.equal(run(cam.state[0].value, { entity: mk('off'), states, variables }), false, f + ': aus = inaktiv');
 
   // Kamera-Gruppe: eine nicht erreichbare Kamera ist offline, auch wenn früher ein Schalter „an“ war.
-  const grp = T.casora_badge_camera_group;
+  const grp = T.hestara_badge_camera_group;
   const gStates = { 'camera.a': { state: 'unavailable', attributes: {} }, 'switch.alt_schalter': { state: 'on' } };
   const gVars = { cameras: ['camera.a'], privacy_entities: ['switch.alt_schalter'] };
   const html = run(grp.name, { entity: null, states: gStates, variables: gVars, hass: { states: gStates } });
   assert.ok(html.includes('Offline'), f + ': Kamera-Gruppe zeigt Offline');
-  assert.ok(String(run(grp.styles.card[1]['--casora-badge-icon-color'], { states: gStates, variables: gVars })).includes('alert'), f + ': Kamera-Gruppe warnt');
+  assert.ok(String(run(grp.styles.card[1]['--hestara-badge-icon-color'], { states: gStates, variables: gVars })).includes('alert'), f + ': Kamera-Gruppe warnt');
 }
 console.log('ok kamera_ohne_privatsphaere');

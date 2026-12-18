@@ -1,6 +1,6 @@
 // @zustand: arbeit
 // @parallel: ui
-// @deckt: custom_components/casora/panel/casora-panel-personal.js
+// @deckt: custom_components/hestara/panel/hestara-panel-personal.js
 // Gefunden im Studio-Audit (d-studio, 10.10.2026), Handy 393 (WebKit), Einstellungen › Glocke & Meldungen:
 //   ds-07 Zeilen mit zwei Textfeldern + ✕ (Zonen-Formulierung „Büro → im Büro“): das ✕ rutschte allein in eine
 //         eigene Zeile unter die Felder (links), weil die Grundbreite der Felder (130 + 160 + 44) breiter war als
@@ -8,7 +8,7 @@
 import { open, usePage, studio, studioDashboard, check, need, finish } from './lib.mjs';
 
 const dash = await studioDashboard();
-await need('Casora-Dashboard fürs Studio', dash);
+await need('Hestara-Dashboard fürs Studio', dash);
 const { page } = await open({ width: 393, height: 852, mobile: true, safari: true, dark: false });
 usePage(page);
 await studio(page, dash);
@@ -16,9 +16,9 @@ await page.evaluate(async () => { const p = window.__panel(); p._bOpen = true; a
 await page.waitForTimeout(2000);
 const rows = await page.evaluate(() => {
   const p = window.__panel();
-  return [...p.shadowRoot.querySelectorAll('.casora-pctl')].map((c) => {
+  return [...p.shadowRoot.querySelectorAll('.hestara-pctl')].map((c) => {
     const k = [...c.children].filter((x) => x.getBoundingClientRect().width > 0);
-    return { kinds: k.map((x) => x.tagName.toLowerCase() + (x.classList.contains('casora-x') ? '.x' : '')).join('+'),
+    return { kinds: k.map((x) => x.tagName.toLowerCase() + (x.classList.contains('hestara-x') ? '.x' : '')).join('+'),
       tops: k.map((x) => Math.round(x.getBoundingClientRect().top + x.getBoundingClientRect().height / 2)) };
   }).filter((r) => r.kinds === 'input+input+button.x');
 });

@@ -1,15 +1,15 @@
 // Drucker-Kachel: alte Vorlage (feste IDs, Haupt-Dashboard) vs. neue (Finder, Test-Dashboard).
 import { open, call, PIERCE, shot, HAUS, BASE } from './harness.mjs';
 const { browser, page, errors, token } = await open();
-console.log('Szenario:', await call(token, 'casora_mock', 'scenario', { name: process.env.SZENARIO || 'drucker_druckt' }));
-await page.goto(BASE + '/casora-studio', { waitUntil: 'domcontentloaded' });
+console.log('Szenario:', await call(token, 'hestara_mock', 'scenario', { name: process.env.SZENARIO || 'drucker_druckt' }));
+await page.goto(BASE + '/hestara-studio', { waitUntil: 'domcontentloaded' });
 await page.waitForFunction(() => !!document.querySelector('home-assistant')?.hass, null, { timeout: 30000 });
 // Test-Dashboard: Drucker-Kachel auf den Helfer setzen (wie im eigenen Dashboard)
 await page.evaluate(async (E) => {
   const h = document.querySelector('home-assistant').hass;
   const c = await h.callWS({ type: 'lovelace/config', url_path: 'test-neu' });
-  const row = c.views[0].cards.find((x) => x.type === 'custom:casora-smart-row');
-  const t = row.cards.find((x) => [].concat(x.template || []).includes('casora_3d_printer'));
+  const row = c.views[0].cards.find((x) => x.type === 'custom:hestara-smart-row');
+  const t = row.cards.find((x) => [].concat(x.template || []).includes('hestara_3d_printer'));
   t.entity = E; delete t.name;
   await h.callWS({ type: 'lovelace/config/save', url_path: 'test-neu', config: c });
 }, HAUS.drucker_kachel);
@@ -18,7 +18,7 @@ const tile = async (url) => {
   await page.addScriptTag({ content: PIERCE });
   await page.waitForTimeout(10000);
   return page.evaluate(() => {
-    const b = window.__pierce('button-card').find((x) => x._config && [].concat(x._config.template || []).includes('casora_3d_printer'));
+    const b = window.__pierce('button-card').find((x) => x._config && [].concat(x._config.template || []).includes('hestara_3d_printer'));
     if (!b) return null;
     const v = b._evaluatedVariables || {};
     const vk = Object.keys(b).filter((k) => /var/i.test(k));

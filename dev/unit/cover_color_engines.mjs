@@ -1,9 +1,9 @@
-// @deckt: custom_components/casora/scripts/casora-core.js#casoraCoverPixels, custom_components/casora/scripts/local/09-weich-wiedergabe.js#pickColor, custom_components/casora/scripts/local/46-screensaver.js#coverColor,dominant
+// @deckt: custom_components/hestara/scripts/hestara-core.js#hestaraCoverPixels, custom_components/hestara/scripts/local/09-weich-wiedergabe.js#pickColor, custom_components/hestara/scripts/local/46-screensaver.js#coverColor,dominant
 // Cover colour per browser (Hemma 2.6.4 idea, 10.12.2026): the Now Playing tint (09 pickColor) and the screensaver
 // tint (46 coverColor) drew the cover straight onto a 24×24 canvas, so the downscale filter was the engine's.
 // WebKit interpolates from a few source pixels (bilinear), Chromium averages the area: a cover with fine detail
 // (1 px purple lines on brown) came out purple in one and mauve in the other (hue 288 vs 316, measured with
-// Playwright). Both now sample through casoraCoverPixels. Here two fake canvas engines, one bilinear (WebKit-like)
+// Playwright). Both now sample through hestaraCoverPixels. Here two fake canvas engines, one bilinear (WebKit-like)
 // and one area-averaging (Chromium-like), must give the same colour, and that colour must match the exact average.
 //   node dev/unit/cover_color_engines.mjs
 import assert from 'node:assert/strict';
@@ -11,9 +11,9 @@ import fs from 'node:fs';
 import vm from 'node:vm';
 
 const read = (p) => fs.readFileSync(new URL('../../' + p, import.meta.url), 'utf8');
-const core = read('custom_components/casora/scripts/casora-core.js');
-const src09 = read('custom_components/casora/scripts/local/09-weich-wiedergabe.js');
-const src46 = read('custom_components/casora/scripts/local/46-screensaver.js');
+const core = read('custom_components/hestara/scripts/hestara-core.js');
+const src09 = read('custom_components/hestara/scripts/local/09-weich-wiedergabe.js');
+const src46 = read('custom_components/hestara/scripts/local/46-screensaver.js');
 
 // ── Fake canvas: pixels as RGBA arrays, drawImage scales with the engine's filter ──
 const pixelsOf = (s) => s._px;
@@ -78,14 +78,14 @@ function env(engine) {
     parseFloat, isFinite, isNaN, parseInt, setInterval: () => 0, clearInterval() {}, location: { search: '', pathname: '/' } };
   win.window = win;
   vm.createContext(box);
-  const a = core.indexOf('  window.casoraCoverPixels = function'), b = core.indexOf('\n  };\n', a);
-  assert.ok(a > 0 && b > a, 'casoraCoverPixels found in casora-core.js');
+  const a = core.indexOf('  window.hestaraCoverPixels = function'), b = core.indexOf('\n  };\n', a);
+  assert.ok(a > 0 && b > a, 'hestaraCoverPixels found in hestara-core.js');
   vm.runInContext(core.slice(a, b + 5), box);
   const p0 = src09.indexOf('  function pickColor(img)'), p1 = src09.indexOf('  // Farbe zum Bild');
   assert.ok(p0 > 0 && p1 > p0, 'pickColor found in 09');
   const pickColor = vm.runInContext('(function () {' + src09.slice(p0, p1) + '\nreturn pickColor; })()', box);
   vm.runInContext(src46, box);
-  return { img, pickColor, S: win._casoraSaver, win };
+  return { img, pickColor, S: win._hestaraSaver, win };
 }
 
 const hsl = (s) => s.match(/-?\d+/g).map(Number);
@@ -93,8 +93,8 @@ const near = (a, b, tol, what) => a.forEach((v, i) => assert.ok(Math.abs(v - b[i
 
 const wk = env('bilinear'), cr = env('area');
 // The shared sampler: block averages, the same in both engines and equal to the exact average.
-near(Array.from(wk.win.casoraCoverPixels(wk.img, 24)), Array.from(exact), 2, 'bilinear engine vs exact average');
-near(Array.from(cr.win.casoraCoverPixels(cr.img, 24)), Array.from(exact), 2, 'area engine vs exact average');
+near(Array.from(wk.win.hestaraCoverPixels(wk.img, 24)), Array.from(exact), 2, 'bilinear engine vs exact average');
+near(Array.from(cr.win.hestaraCoverPixels(cr.img, 24)), Array.from(exact), 2, 'area engine vs exact average');
 
 // Now Playing tint (09).
 const tW = wk.pickColor(wk.img), tC = cr.pickColor(cr.img);
@@ -111,9 +111,9 @@ near(hsl(sC), wk.S.dominant(exact), 2, 'screensaver tint vs exact average');
 
 // Small pictures (below the halving size) and a non-square one still work.
 const small = { naturalWidth: 10, naturalHeight: 7, _px: new Uint8ClampedArray(10 * 7 * 4).fill(200) };
-const sp = wk.win.casoraCoverPixels(small, 24);
+const sp = wk.win.hestaraCoverPixels(small, 24);
 assert.equal(sp.length, 24 * 24 * 4);
 assert.ok(sp.every((v) => v === 200), 'a picture smaller than 24 px is spread, not left black');
-assert.equal(wk.win.casoraCoverPixels({ naturalWidth: 0, naturalHeight: 0 }, 24), null);
+assert.equal(wk.win.hestaraCoverPixels({ naturalWidth: 0, naturalHeight: 0 }, 24), null);
 
 console.log('ok: cover colour identical with bilinear and area downscale (' + tW + ', ' + sW + ')');

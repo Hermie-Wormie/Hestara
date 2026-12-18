@@ -1,15 +1,15 @@
 // @zustand: arbeit
 // @parallel: ui
-// @deckt: custom_components/casora/theme_weich.yaml,dashboards/casora/button_card_templates.json#casora_3d_printer,custom_components/casora/scripts/casora-core.js#_paintSoft,ringFor
+// @deckt: custom_components/hestara/theme_weich.yaml,dashboards/hestara/button_card_templates.json#hestara_3d_printer,custom_components/hestara/scripts/hestara-core.js#_paintSoft,ringFor
 // User test 07.11.2026, dark design: a failed 3D printer wrote „Fehlgeschlagen“ in the light red for dark rows
 // (#F08A7E) on the light sand plate of the active tile – 1,8 : 1. Its popup then drew the switches that are on
 // (camera, power) in the error red as well, so „on“ looked like an error. Expected: the state text keeps ≥ 4,5 : 1
 // on the active plate (light and dark), and the popup accent (switches) stays the device colour while the head
 // ring and the stage show the error.
-import { open, casoraDashboard, dashboard, check, need, finish, fakeStates, stable, usePage } from './lib.mjs';
+import { open, hestaraDashboard, dashboard, check, need, finish, fakeStates, stable, usePage } from './lib.mjs';
 
-const dash = await casoraDashboard((d) => !d.mobile && JSON.stringify(d.config).includes('casora_3d_printer'));
-await need('ein Casora-Dashboard mit 3D-Drucker', dash);
+const dash = await hestaraDashboard((d) => !d.mobile && JSON.stringify(d.config).includes('hestara_3d_printer'));
+await need('ein Hestara-Dashboard mit 3D-Drucker', dash);
 
 for (const dark of [false, true]) {
   const mode = dark ? 'dunkel' : 'hell';
@@ -19,7 +19,7 @@ for (const dark of [false, true]) {
   for (const v of (dash.config.views || []).map((x, i) => x.path || String(i))) {
     await dashboard(page, dash.url + '/' + v, 3);
     hit = await page.evaluate(() => {
-      const b = window.__pierce('button-card').find((x) => [].concat((x._config || {}).template || []).includes('casora_3d_printer')
+      const b = window.__pierce('button-card').find((x) => [].concat((x._config || {}).template || []).includes('hestara_3d_printer')
         && x.getBoundingClientRect().width > 40);
       if (!b) return null;
       b.scrollIntoView({ block: 'center' });
@@ -32,7 +32,7 @@ for (const dark of [false, true]) {
 
   // Contrast of the state line against the tile plate (composited over the page background).
   const tile = await stable(page, () => {
-    const b = window.__pierce('button-card').find((x) => [].concat((x._config || {}).template || []).includes('casora_3d_printer')
+    const b = window.__pierce('button-card').find((x) => [].concat((x._config || {}).template || []).includes('hestara_3d_printer')
       && x.getBoundingClientRect().width > 40);
     const st = b && b.shadowRoot && b.shadowRoot.querySelector('#state');
     const card = b && b.shadowRoot && b.shadowRoot.querySelector('ha-card');
@@ -60,18 +60,18 @@ for (const dark of [false, true]) {
 
   // Popup: switches in the device colour, not in the error red; the head ring keeps the error.
   await page.evaluate(() => {
-    const b = window.__pierce('button-card').find((x) => [].concat((x._config || {}).template || []).includes('casora_3d_printer')
+    const b = window.__pierce('button-card').find((x) => [].concat((x._config || {}).template || []).includes('hestara_3d_printer')
       && x.getBoundingClientRect().width > 40);
     b.shadowRoot.querySelector('ha-card').click();
   });
   const pop = await stable(page, () => {
-    const p = window.__pierce('casora-popup').find((x) => x.hasAttribute('open'));
+    const p = window.__pierce('hestara-popup').find((x) => x.hasAttribute('open'));
     if (!p) return null;
     const probe = document.createElement('span');
     p.shadowRoot.appendChild(probe);
     const colOf = (v) => { probe.style.color = v; return getComputedStyle(probe).color; };
-    const out = { accent: colOf('var(--casora-popup-accent)'), red: colOf('var(--casora-color-red)'),
-      ring: colOf(p.style.getPropertyValue('--casora-popup-accent') ? 'var(--casora-popup-accent)' : 'transparent') };
+    const out = { accent: colOf('var(--hestara-popup-accent)'), red: colOf('var(--hestara-color-red)'),
+      ring: colOf(p.style.getPropertyValue('--hestara-popup-accent') ? 'var(--hestara-popup-accent)' : 'transparent') };
     const hr = p.shadowRoot.querySelector('[style*="--ring"]');
     out.ringHue = hr ? colOf(hr.style.getPropertyValue('--ring')) : null;
     probe.remove();

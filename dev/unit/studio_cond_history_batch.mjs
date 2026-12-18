@@ -2,7 +2,7 @@
 // on its own (test house: nine history requests in a row when the Studio opened). Entities asked for in the
 // same task now go out as one request; each caller still gets its own answer.
 //   node dev/unit/studio_cond_history_batch.mjs
-// @deckt: custom_components/casora/panel/casora-panel.js#condLoadSeen,condStates
+// @deckt: custom_components/hestara/panel/hestara-panel.js#condLoadSeen,condStates
 import assert from 'node:assert/strict';
 import { loadPanel } from './lib/testhaus.mjs';
 

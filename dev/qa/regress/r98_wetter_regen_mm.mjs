@@ -3,10 +3,10 @@
 // Gemeldet (1.2.2): Im Wetter-Popup waren die Regenmengen („mm“) unten minimal abgeschnitten.
 // Erwartet: Mit Regen-Vorhersage (Stunden nur Menge, ohne Wahrscheinlichkeit) liegt jeder mm-Text
 // vollständig innerhalb seines scrollenden Kastens, am Desktop (1440) und am Handy (393, WebKit), hell.
-import { open, casoraDashboards, dashboard, check, need, finish, usePage } from './lib.mjs';
+import { open, hestaraDashboards, dashboard, check, need, finish, usePage } from './lib.mjs';
 
-const all = await casoraDashboards();
-const desk = all.find((d) => !d.mobile && JSON.stringify(d.config).includes('"casora_weather"'));
+const all = await hestaraDashboards();
+const desk = all.find((d) => !d.mobile && JSON.stringify(d.config).includes('"hestara_weather"'));
 await need('Dashboard mit Wetter-Kachel', desk);
 
 // Vorhersage mit Regenmengen in die Popup-Felder einsetzen (gleiche Renderer wie der Abo-Rückruf).
@@ -34,7 +34,7 @@ const measure = () => window.__pierce('.hw-hr, .hw-dr').filter((el) => /mm/.test
   el.scrollIntoView({ block: 'center', inline: 'nearest', behavior: 'instant' });
   const r = el.getBoundingClientRect();
   let worst = 0, n = el.parentElement || (el.getRootNode() && el.getRootNode().host);
-  while (n && n.tagName !== 'CASORA-POPUP') {
+  while (n && n.tagName !== 'HESTARA-POPUP') {
     const cs = getComputedStyle(n);
     if (/hidden|clip/.test(cs.overflowY)) {
       const p = n.getBoundingClientRect();
@@ -72,7 +72,7 @@ async function run(label, opts, url, pick) {
   await check(label + ': mm-Texte nicht abgeschnitten', !bad.length, bad.slice(0, 4));
 }
 
-await run('Desktop', { width: 1440, height: 900 }, desk.url + '/' + (desk.config.views[0].path || '0'), 'casora_weather');
+await run('Desktop', { width: 1440, height: 900 }, desk.url + '/' + (desk.config.views[0].path || '0'), 'hestara_weather');
 const phone = all.find((d) => d.url === desk.url + '-mobile');
-if (phone) await run('Handy', { width: 393, height: 852, mobile: true, safari: true }, phone.url + '/' + (phone.config.views[0].path || '0'), 'casora_weather');
+if (phone) await run('Handy', { width: 393, height: 852, mobile: true, safari: true }, phone.url + '/' + (phone.config.views[0].path || '0'), 'hestara_weather');
 await finish();

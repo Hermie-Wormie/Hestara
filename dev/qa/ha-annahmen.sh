@@ -10,7 +10,7 @@
 # dazu das passende Frontend-Paket (package_constraints.txt), damit auch die hass.entities-Zuordnung geprüft wird.
 # Ist gerade keine Beta draußen (neueste Version ohne „b“), wird „beta“ übersprungen.
 # Rückgabe ≠ 0, wenn eine Annahme bei einer Version rot ist. Rote Annahme: Test-Docstring sagt, welche
-# Casora-Stelle betroffen ist; Liste und Begründung in docs/ha-annahmen.md.
+# Hestara-Stelle betroffen ist; Liste und Begründung in docs/ha-annahmen.md.
 set -u
 REPO="$(cd "$(dirname "$0")/../.." && pwd)"
 HAV="$REPO/tools/ha-venv.sh"

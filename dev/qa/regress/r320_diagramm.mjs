@@ -1,9 +1,9 @@
 // @zustand: arbeit
-// @deckt: custom_components/casora/scripts/local/27-chart.js
-// Community-Karte Diagramm (#50) am erfundenen „Testserver“ (dev/casora_mock/testserver.py, System-Monitor-artig):
-//   1. Kachel: Wert mit Einheit („23 %“), kleine 24-h-Kurve (casora-chart als Sparkline) sichtbar – am Handy nicht (Pille).
+// @deckt: custom_components/hestara/scripts/local/27-chart.js
+// Community-Karte Diagramm (#50) am erfundenen „Testserver“ (dev/hestara_mock/testserver.py, System-Monitor-artig):
+//   1. Kachel: Wert mit Einheit („23 %“), kleine 24-h-Kurve (hestara-chart als Sparkline) sichtbar – am Handy nicht (Pille).
 //   2. Popup: Zeitraum-Segmente 24 Std. · 7 Tage · 30 Tage · Jahr (24 Std. aktiv), daneben Linie · Balken (Messwert: Linie
-//      aktiv), Casoras Diagramm mit Linie (Verlauf aus dem Recorder), zweite Linie (RAM, gleiche Einheit) mit Legende,
+//      aktiv), Hestaras Diagramm mit Linie (Verlauf aus dem Recorder), zweite Linie (RAM, gleiche Einheit) mit Legende,
 //      Bereich „Linien“, Statistik „Letzte 24 Std.“ mit Höchster/Tiefster Wert/Durchschnitt aus recorder/statistics_during_period.
 //   3. Tipp auf „7 Tage“: Segment wechselt, das Diagramm zeichnet 7 Tage, die Statistik heißt „Letzte 7 Tage“.
 //   4. Tipp auf „Balken“: Balken je Tag, beide Reihen nebeneinander mit Legende; „24 Std.“ → Balken je Stunde (die Wahl
@@ -12,17 +12,17 @@
 //      Tag mit „Ø pro Tag“; Jahr → Balken je Monat mit „Dieser Monat“, „Letzte 12 Monate“, „Ø pro Monat“.
 //   6. Nicht verfügbar (nur im Browser): Kachel „Offline“ (V2), Popup „Nicht verfügbar“, wirft nicht.
 // Nichts wird gespeichert: die Kacheln entstehen nur im Browser. DIAGRAMM_BILDER=<ordner>: Bilder ablegen.
-import { open, casoraDashboard, dashboard, check, need, finish, stable, fakeStates } from './lib.mjs';
+import { open, hestaraDashboard, dashboard, check, need, finish, stable, fakeStates } from './lib.mjs';
 
 const ID = 'sensor.testserver_processor_use';
 const RAM = 'sensor.testserver_memory_use_percent';
 const ENERGY = 'sensor.testserver_energy';
-const dash = await casoraDashboard();
-await need('ein Casora-Dashboard', dash);
+const dash = await hestaraDashboard();
+await need('ein Hestara-Dashboard', dash);
 const OUT = process.env.DIAGRAMM_BILDER;
 
 const popupInfo = () => {
-  const pop = window.__pierce('casora-popup').find((p) => p.hasAttribute('open'));
+  const pop = window.__pierce('hestara-popup').find((p) => p.hasAttribute('open'));
   if (!pop) return null;
   const parts = [];
   const walk = (n) => n.childNodes.forEach((c) => {
@@ -32,24 +32,24 @@ const popupInfo = () => {
     walk(c);
   });
   walk(pop.shadowRoot);
-  const ch = window.__pierce('casora-chart', pop.shadowRoot).filter((c) => c.getBoundingClientRect().width > 0)[0];
+  const ch = window.__pierce('hestara-chart', pop.shadowRoot).filter((c) => c.getBoundingClientRect().width > 0)[0];
   const seg = (attr) => window.__pierce('[' + attr + ']', pop.shadowRoot).map((s) => (s.className.includes(' on') ? '*' : '') + s.textContent.trim());
   return { txt: parts.join(' ').replace(/\s+/g, ' ').slice(0, 900), chart: !!ch, span: ch && ch._c ? ch._c.span : null,
     kind: ch && ch._c ? ch._c.kind : null, period: ch && ch._c ? ch._c.period || null : null,
     paths: ch && ch.shadowRoot ? ch.shadowRoot.querySelectorAll('svg path').length : 0,
     legend: ch && ch.shadowRoot ? ch.shadowRoot.querySelectorAll('.lg span').length : 0,
-    segs: seg('data-casora-cspan'), shapes: seg('data-casora-cshape') };
+    segs: seg('data-hestara-cspan'), shapes: seg('data-hestara-cshape') };
 };
 
 const run = async (view, dark, first) => {
-  const { page } = await open(Object.assign({ theme: 'Casora', dark }, view));
+  const { page } = await open(Object.assign({ theme: 'Hestara', dark }, view));
   await dashboard(page, dash.url, 3);
   await need('Testserver im Testhaus (Mock)', await page.evaluate((id) => !!document.querySelector('home-assistant').hass.states[id], ID));
   // Kachel im Browser erzeugen (nicht gespeichert) und hass weiterreichen, solange sie lebt.
   const makeTile = (cls, entity, name, variables, col) => page.evaluate(async ([cls, entity, name, variables, col]) => {
     const ha = document.querySelector('home-assistant');
     const h = await window.loadCardHelpers();
-    const el = h.createCardElement({ type: 'custom:button-card', template: 'casora_chart', entity, name, variables });
+    const el = h.createCardElement({ type: 'custom:button-card', template: 'hestara_chart', entity, name, variables });
     el.classList.add(cls);
     el.hass = ha.hass;
     const phone = window.innerWidth < 600;
@@ -63,7 +63,7 @@ const run = async (view, dark, first) => {
     const sr = el && el.shadowRoot;
     if (!sr || !sr.querySelector('ha-card')) return null;
     const st = sr.querySelector('#state');
-    const spark = window.__pierce('casora-chart', sr)[0];
+    const spark = window.__pierce('hestara-chart', sr)[0];
     const r = spark && spark.getBoundingClientRect();
     return { state: st ? st.textContent.trim() : '', spark: !!(r && r.width > 20),
       path: !!(spark && spark.shadowRoot && spark.shadowRoot.querySelector('svg path')) };
@@ -84,7 +84,7 @@ const run = async (view, dark, first) => {
     return stable(page, popupInfo, null, { max: 15000, quiet: 2000, until });
   };
   const close = async () => {
-    await page.evaluate(() => window.__pierce('casora-popup').forEach((p) => p.hasAttribute('open') && p.close()));
+    await page.evaluate(() => window.__pierce('hestara-popup').forEach((p) => p.hasAttribute('open') && p.close()));
     await page.waitForTimeout(600);
   };
   const tag = (view.mobile ? 'Handy' : 'Desktop') + (dark ? ' dunkel' : ' hell');
@@ -92,7 +92,7 @@ const run = async (view, dark, first) => {
 
   let t = await tile();
   await check(tag + ': Kachel zeigt den Wert mit Einheit', t && /^\d+\s?%$/.test(t.state), t);
-  // Am Handy (Pille, 62 hoch) blendet casora_entity jede Sparkline aus – wie Energie- und Pflanzen-Kachel.
+  // Am Handy (Pille, 62 hoch) blendet hestara_entity jede Sparkline aus – wie Energie- und Pflanzen-Kachel.
   if (view.mobile) await check(tag + ': Kachel ohne Sparkline (Pille)', t && !t.spark, t);
   else await check(tag + ': Kachel mit Sparkline (Verlauf vorhanden)', t && t.spark && t.path, t);
   await shot('1-kachel');
@@ -106,9 +106,9 @@ const run = async (view, dark, first) => {
   // v3: the value is big on the dial, the average stands in the statistics; the header line never repeats the value
   // of the stage (§3) and says since when instead.
   // The frame swaps a repeated value for „Seit …“ shortly after the stage has drawn (_dedupeHead): wait for it.
-  await page.waitForFunction(() => { const pop = window.__pierce('casora-popup').find((x) => x.hasAttribute('open'));
+  await page.waitForFunction(() => { const pop = window.__pierce('hestara-popup').find((x) => x.hasAttribute('open'));
     return pop && pop._headerStatus && /^Seit\b/.test(pop._headerStatus.textContent.trim()); }, null, { timeout: 2500 }).catch(() => {});
-  const head = await page.evaluate(() => { const pop = window.__pierce('casora-popup').find((x) => x.hasAttribute('open')); const l = pop && pop._headerStatus;
+  const head = await page.evaluate(() => { const pop = window.__pierce('hestara-popup').find((x) => x.hasAttribute('open')); const l = pop && pop._headerStatus;
     const n = window.__pierce('.hui-stage .hui-st-n').find((x) => x.getBoundingClientRect().height > 0);
     return { line: l ? l.textContent.replace(/\s+/g, ' ').trim() : '', value: n ? n.textContent.trim() : '' }; });
   await check(tag + ': Wert groß im Rad, Durchschnitt in der Statistik', p && /^\d+$/.test(head.value) && /Durchschnitt \d+\s?%/.test(p.txt), { head, txt: p && p.txt });
@@ -118,23 +118,23 @@ const run = async (view, dark, first) => {
     && (head.line === '' || /^(Seit|Vor|Gerade)\b/.test(head.line)), head);
   await shot('2-popup');
   if (first) {
-    const p7 = await seg('data-casora-cspan', '7d', (x) => x && x.span === '7d' && /Letzte 7 Tage Höchster/.test(x.txt));
+    const p7 = await seg('data-hestara-cspan', '7d', (x) => x && x.span === '7d' && /Letzte 7 Tage Höchster/.test(x.txt));
     await check(tag + ': „7 Tage“ – Segment aktiv, Diagramm 7 Tage, Statistik „Letzte 7 Tage“',
       p7 && p7.segs.join('|') === '24 Std.|*7 Tage|30 Tage|Jahr' && p7.span === '7d' && p7.paths >= 2 && /Letzte 7 Tage Höchster Wert/.test(p7.txt), p7);
     await shot('3-popup-7-tage');
     // Umschalter: Messwerte als Balken je Tag, beide Reihen nebeneinander; die Wahl bleibt beim Zeitraumwechsel.
-    const pb = await seg('data-casora-cshape', 'bar', (x) => x && x.kind === 'bar' && x.span === '7d' && x.paths >= 8);
+    const pb = await seg('data-hestara-cshape', 'bar', (x) => x && x.kind === 'bar' && x.span === '7d' && x.paths >= 8);
     await check(tag + ': „Balken“ – Segment aktiv, Balken je Tag über 7 Tage, beide Reihen mit Legende',
       pb && pb.shapes.join('|') === 'Linie|*Balken|Heatmap' && pb.kind === 'bar' && pb.period === 'day' && pb.paths >= 8 && pb.legend === 2, pb);
     await shot('4-popup-balken-7-tage');
-    const ph = await seg('data-casora-cspan', '24h', (x) => x && x.kind === 'bar' && x.span === '24h' && x.paths > 0);
+    const ph = await seg('data-hestara-cspan', '24h', (x) => x && x.kind === 'bar' && x.span === '24h' && x.paths > 0);
     await check(tag + ': „24 Std.“ bleibt bei Balken – je Stunde', ph && ph.kind === 'bar' && ph.period === 'hour' && ph.paths >= 12 && ph.shapes.join('|') === 'Linie|*Balken|Heatmap', ph);
     await shot('5-popup-balken-24-std');
-    const py = await seg('data-casora-cspan', '1y', (x) => x && x.span === '1y' && x.kind === 'bar' && x.paths > 0 && /Letzte 12 Monate Höchster/.test(x.txt));
+    const py = await seg('data-hestara-cspan', '1y', (x) => x && x.span === '1y' && x.kind === 'bar' && x.paths > 0 && /Letzte 12 Monate Höchster/.test(x.txt));
     await check(tag + ': „Jahr“ – Balken je Monat, Statistik „Letzte 12 Monate“ mit Höchster/Tiefster Wert',
       py && py.segs.join('|') === '24 Std.|7 Tage|30 Tage|*Jahr' && py.period === 'month' && py.paths >= 10 && /Letzte 12 Monate Höchster Wert .*Tiefster Wert .*Durchschnitt/.test(py.txt), py);
     await shot('6-popup-balken-jahr');
-    const pl = await seg('data-casora-cshape', 'line', (x) => x && x.kind === 'line' && x.span === '1y' && x.paths > 0);
+    const pl = await seg('data-hestara-cshape', 'line', (x) => x && x.kind === 'line' && x.span === '1y' && x.paths > 0);
     await check(tag + ': zurück auf „Linie“ – Jahr als Linie aus Monatsmitteln', pl && pl.kind === 'line' && pl.period === 'month' && pl.paths >= 2 && pl.shapes.join('|') === '*Linie|Balken|Heatmap', pl);
     await shot('7-popup-linie-jahr');
     await close();
@@ -146,11 +146,11 @@ const run = async (view, dark, first) => {
     await check(tag + ': Zähler – automatisch Balken je Stunde, 24 Std., „Heute“ in der Statistik',
       pe && pe.shapes.join('|') === 'Linie|*Balken|Heatmap' && pe.kind === 'bar' && pe.period === 'hour' && pe.span === '24h' && pe.paths >= 12 && /Letzte 24 Std\. Heute [\d,.]+\s?kWh/.test(pe.txt), pe);
     await shot('8-energie-balken-24-std');
-    const pe7 = await seg('data-casora-cspan', '7d', (x) => x && x.span === '7d' && x.paths > 0 && /Ø pro Tag/.test(x.txt));
+    const pe7 = await seg('data-hestara-cspan', '7d', (x) => x && x.span === '7d' && x.paths > 0 && /Ø pro Tag/.test(x.txt));
     await check(tag + ': Zähler 7 Tage – Balken je Tag, „Heute“, „Letzte 7 Tage“, „Ø pro Tag“',
       pe7 && pe7.kind === 'bar' && pe7.period === 'day' && pe7.paths >= 6 && /Heute [\d,.]+\s?kWh Letzte 7 Tage [\d,.]+\s?kWh .*Ø pro Tag/.test(pe7.txt), pe7);
     await shot('9-energie-balken-7-tage');
-    const pey = await seg('data-casora-cspan', '1y', (x) => x && x.span === '1y' && x.paths > 0 && /Ø pro Monat/.test(x.txt));
+    const pey = await seg('data-hestara-cspan', '1y', (x) => x && x.span === '1y' && x.paths > 0 && /Ø pro Monat/.test(x.txt));
     await check(tag + ': Zähler Jahr – Balken je Monat, „Dieser Monat“, „Letzte 12 Monate“, „Ø pro Monat“',
       pey && pey.kind === 'bar' && pey.period === 'month' && pey.paths >= 10 && /Dieser Monat [\d,.]+\s?kWh Letzte 12 Monate [\d,.]+\s?kWh .*Ø pro Monat/.test(pey.txt), pey);
     await shot('10-energie-balken-jahr');
@@ -158,7 +158,7 @@ const run = async (view, dark, first) => {
     // Nicht verfügbar nur im Browser: Kachel sagt es, das Popup bleibt ruhig.
     await fakeStates(page, { [ID]: { state: 'unavailable' } }, { sticky: true });
     t = await tile();
-    // Since V2 (26.11.28b2) an unavailable tile reads „Offline · seit …“ (casora_offline) instead of „Nicht verfügbar“.
+    // Since V2 (26.11.28b2) an unavailable tile reads „Offline · seit …“ (hestara_offline) instead of „Nicht verfügbar“.
     await check(tag + ': nicht verfügbar → „Offline“ auf der Kachel', t && /^Offline/.test(t.state), t);
     p = await stable(page, popupInfo, null, { max: 8000, quiet: 1500 });
     await tapTile();

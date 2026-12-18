@@ -1,11 +1,11 @@
 // Energy flow (E1): do the dots lie on their lines? Helper for r9737 and, run by itself, the big matrix (#308, not
 // part of the gate): browsers x widths x device scales, each cell freshly opened and after resizing the open popup.
 //
-//   CASORA_URL=http://localhost:<port> CASORA_TOKENS="$(node dev/qa/token.mjs)" node dev/qa/energiefluss-punkte.mjs
+//   HESTARA_URL=http://localhost:<port> HESTARA_TOKENS="$(node dev/qa/token.mjs)" node dev/qa/energiefluss-punkte.mjs
 //     [--engines webkit,chromium] [--scales 1,2,3] [--widths 320,344,…] [--no-cqw] [--perf] [--shots <dir>]
 //   --no-cqw   a browser without container query units: the cqw declarations and the size container are taken out
 //              of the flow's styles in the page (what remains is the percent fallback)
-//   --perf     with Casora's performance mode on (localStorage casora_perf)
+//   --perf     with Hestara's performance mode on (localStorage hestara_perf)
 // Output: one line per cell and a table, the largest distance in px between a dot's centre and its line over a full
 // animation cycle (every dot of every line, also the lines without power: their dots run hidden).
 // The sensors exist only in the browser (invented ids), nothing is saved.
@@ -31,7 +31,7 @@ export async function openFlow(page, ID, { touch = true } = {}) {
     const root = document.querySelector('home-assistant').shadowRoot;
     root.querySelectorAll('.qa-flow-tile').forEach((x) => x.remove());
     const h = await window.loadCardHelpers();
-    const el = h.createCardElement({ type: 'custom:button-card', template: 'casora_energy', entity: I.home,
+    const el = h.createCardElement({ type: 'custom:button-card', template: 'hestara_energy', entity: I.home,
       variables: { entity_solar_power: I.solar, entity_battery_soc: I.soc, entity_netz_power: I.grid,
         entity_battery_charge: I.chg, entity_battery_discharge: I.dis } });
     el.classList.add('qa-flow-tile');
@@ -47,8 +47,8 @@ export async function openFlow(page, ID, { touch = true } = {}) {
   let n = 0;
   for (let i = 0; i < 40 && !n; i++) {
     await page.waitForTimeout(300);
-    n = await page.evaluate(() => { const pop = window.__pierce('casora-popup').find((p) => p.hasAttribute('open'));
-      return pop ? window.__pierce('[data-casora-kind="e1"] [data-e1-dot]', pop.shadowRoot).length : 0; });
+    n = await page.evaluate(() => { const pop = window.__pierce('hestara-popup').find((p) => p.hasAttribute('open'));
+      return pop ? window.__pierce('[data-hestara-kind="e1"] [data-e1-dot]', pop.shadowRoot).length : 0; });
   }
   // The tile lay over the popup only to be tapped; the sheet has come to rest.
   await page.evaluate(() => document.querySelector('home-assistant').shadowRoot.querySelectorAll('.qa-flow-tile').forEach((x) => { x.style.display = 'none'; }));
@@ -56,15 +56,15 @@ export async function openFlow(page, ID, { touch = true } = {}) {
   return n;
 }
 export async function closeFlow(page) {
-  await page.evaluate(() => window.casoraPopup && window.casoraPopup.close && window.casoraPopup.close());
+  await page.evaluate(() => window.hestaraPopup && window.hestaraPopup.close && window.hestaraPopup.close());
   await page.waitForTimeout(700);
 }
 
 // In the page: every dot of every line at `steps` moments of its cycle (the animation is held and set to that
 // moment), its centre's distance to the line on screen. { stage, lines, dots, samples, max, worst, perLine, shown }.
 const MEASURE = (steps) => {
-  const pop = window.__pierce('casora-popup').find((p) => p.hasAttribute('open'));
-  const box = pop ? window.__pierce('[data-casora-kind="e1"]', pop.shadowRoot)[0] : null;
+  const pop = window.__pierce('hestara-popup').find((p) => p.hasAttribute('open'));
+  const box = pop ? window.__pierce('[data-hestara-kind="e1"]', pop.shadowRoot)[0] : null;
   if (!box) return null;
   const r2 = (v) => Math.round(v * 100) / 100;
   const out = { stage: r2(box.querySelector('[data-e1-stage]').getBoundingClientRect().width), lines: [], dots: 0, samples: 0, max: 0, worst: null, perLine: {},
@@ -102,8 +102,8 @@ export const measureFlow = (page, steps = 16) => page.evaluate(MEASURE, steps);
 
 // A browser without container query units: no cqw declarations, no size container (in the open popup's flow).
 export const dropCqw = (page) => page.evaluate(() => {
-  const pop = window.__pierce('casora-popup').find((p) => p.hasAttribute('open'));
-  const box = pop ? window.__pierce('[data-casora-kind="e1"]', pop.shadowRoot)[0] : null;
+  const pop = window.__pierce('hestara-popup').find((p) => p.hasAttribute('open'));
+  const box = pop ? window.__pierce('[data-hestara-kind="e1"]', pop.shadowRoot)[0] : null;
   if (!box) return 0;
   let n = 0;
   box.querySelectorAll('style').forEach((s) => {
@@ -111,10 +111,10 @@ export const dropCqw = (page) => page.evaluate(() => {
     if (t === s.textContent) return;
     // A new style element under new animation names, so the running animations take the keyframes without cqw.
     const fresh = document.createElement('style');
-    fresh.textContent = t.replace(/casora-flow-dot-/g, 'casora-flow-dot-nocqw-');
+    fresh.textContent = t.replace(/hestara-flow-dot-/g, 'hestara-flow-dot-nocqw-');
     s.replaceWith(fresh);
   });
-  if (n) box.querySelectorAll('[data-e1-dot] i').forEach((d) => { d.style.animationName = d.style.animationName.replace('casora-flow-dot-', 'casora-flow-dot-nocqw-'); });
+  if (n) box.querySelectorAll('[data-e1-dot] i').forEach((d) => { d.style.animationName = d.style.animationName.replace('hestara-flow-dot-', 'hestara-flow-dot-nocqw-'); });
   const st = box.querySelector('[data-e1-stage]');
   if (st) st.style.containerType = 'normal';
   return n;
@@ -122,7 +122,7 @@ export const dropCqw = (page) => page.evaluate(() => {
 
 // ── The matrix (run by itself) ─────────────────────────────────────────────
 if (import.meta.url === pathToFileURL(process.argv[1] || '').href) {
-  const { open, casoraDashboard, dashboard, fakeStates } = await import('./regress/lib.mjs');
+  const { open, hestaraDashboard, dashboard, fakeStates } = await import('./regress/lib.mjs');
   const arg = (k, d) => { const i = process.argv.indexOf('--' + k); return i > -1 ? process.argv[i + 1] : d; };
   const flag = (k) => process.argv.includes('--' + k);
   const engines = arg('engines', 'webkit,chromium').split(',');
@@ -130,7 +130,7 @@ if (import.meta.url === pathToFileURL(process.argv[1] || '').href) {
   // Phones upright, two phones turned (667x375, 852x393), a tablet and a desktop.
   const widths = arg('widths', '320,344,360,375,390,392,393,414,430,667x375,852x393,768,1440').split(',');
   const shots = arg('shots', null), noCqw = flag('no-cqw'), perf = flag('perf');
-  const dash = await casoraDashboard();
+  const dash = await hestaraDashboard();
   const ID = flowIds('fm');
   const size = (w) => { const [a, b] = String(w).split('x').map(Number); return { width: a, height: b || (a >= 768 ? (a >= 1000 ? 900 : 1024) : 760) }; };
   const table = {};
@@ -141,7 +141,7 @@ if (import.meta.url === pathToFileURL(process.argv[1] || '').href) {
       if (!group.length) continue;
       const mobile = size(group[0]).width < 768 || /x/.test(group[0]);
       const { page, browser, context } = await open({ ...size(group[0]), mobile, scale, safari: engine === 'webkit' });
-      if (perf) await context.addInitScript(() => localStorage.setItem('casora_perf', 'on'));
+      if (perf) await context.addInitScript(() => localStorage.setItem('hestara_perf', 'on'));
       await dashboard(page, dash.url, 3);
       await fakeStates(page, flowStates(ID), { sticky: true });
       let prev = null;

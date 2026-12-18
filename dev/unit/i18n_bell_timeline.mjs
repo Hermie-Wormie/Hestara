@@ -2,15 +2,15 @@
 // outside UI.group, which translates the rows; it showed „Aus“, „Aktiv · Zuhause“, „Gestern“, „vor 2 Std.“.
 // Every text the bell shows in English has to be translated already: tr(text) === text.
 //   node dev/unit/i18n_bell_timeline.mjs
-// @deckt: custom_components/casora/scripts/casora-core.js#_casoraNotify,tlEntries,tlTexts,tlHtml,ago custom_components/casora/scripts/casora-time.js#casoraUse12
+// @deckt: custom_components/hestara/scripts/hestara-core.js#_hestaraNotify,tlEntries,tlTexts,tlHtml,ago custom_components/hestara/scripts/hestara-time.js#hestaraUse12
 import fs from 'node:fs';
 import assert from 'node:assert/strict';
 import { loadSaverClock } from './lib/core_clock.mjs';
 import { phrases } from './lib/i18n_phrases.mjs';
 
-const core = fs.readFileSync(new URL('../../custom_components/casora/scripts/casora-core.js', import.meta.url), 'utf8');
-const i18n = fs.readFileSync(new URL('../../custom_components/casora/scripts/casora-i18n.js', import.meta.url), 'utf8');
-const start = core.indexOf('(function () {\n  if (window._casoraNotify) return;');
+const core = fs.readFileSync(new URL('../../custom_components/hestara/scripts/hestara-core.js', import.meta.url), 'utf8');
+const i18n = fs.readFileSync(new URL('../../custom_components/hestara/scripts/hestara-i18n.js', import.meta.url), 'utf8');
+const start = core.indexOf('(function () {\n  if (window._hestaraNotify) return;');
 assert.ok(start > 0, 'bell module found');
 const mod = core.slice(start, core.indexOf('\n})();', start) + 6);
 
@@ -38,17 +38,17 @@ globalThis.addEventListener = () => {};
 globalThis.dispatchEvent = () => true;
 globalThis.Event = class { constructor(t) { this.type = t; } };
 globalThis.setInterval = () => 0;
-window.__casoraI18nPhrases = phrases();
+window.__hestaraI18nPhrases = phrases();
 try { new Function('customElements', 'MutationObserver', i18n)({ whenDefined: () => new Promise(() => {}), get: () => null }, class { observe() {} }); } catch (e) { /* DOM watcher without a browser */ }
-const tr = window.casoraTr;
+const tr = window.hestaraTr;
 assert.ok(tr && tr('Aus') === 'Off', 'English phrase table loaded');
 
-window.casoraSecurityIcon = () => 'shield';
-window.casoraWatchRestarts = () => {};
-loadSaverClock(window);   // the real casoraUse12
-window.casoraNeedsRestart = () => false;
-window.casoraClockText = (h, use12, d) => ((d.getHours() % 12) || 12) + ':' + String(d.getMinutes()).padStart(2, '0') + ' ' + (d.getHours() >= 12 ? 'PM' : 'AM');
-window.CASORA_NOTIFY_EXTENSIONS = [];
+window.hestaraSecurityIcon = () => 'shield';
+window.hestaraWatchRestarts = () => {};
+loadSaverClock(window);   // the real hestaraUse12
+window.hestaraNeedsRestart = () => false;
+window.hestaraClockText = (h, use12, d) => ((d.getHours() % 12) || 12) + ':' + String(d.getMinutes()).padStart(2, '0') + ' ' + (d.getHours() >= 12 ? 'PM' : 'AM');
+window.HESTARA_NOTIFY_EXTENSIONS = [];
 
 // The alarm of the report: armed home and off in turns, today and yesterday evening.
 const ev = (state, ms) => ({ entity_id: ALARM, state, when: ms / 1000 });
@@ -60,19 +60,19 @@ log.sort((a, b) => a.when - b.when);
 hass.callWS = (msg) => Promise.resolve(msg.type === 'logbook/get_events' ? log : null);
 hass.connection = {
   sendMessagePromise: () => Promise.resolve(null),
-  subscribeMessage: (cb, m) => { if (m.type === 'casora/notify_hidden/subscribe') cb({ all: 0, rows: {} }); return Promise.resolve(() => {}); },
+  subscribeMessage: (cb, m) => { if (m.type === 'hestara/notify_hidden/subscribe') cb({ all: 0, rows: {} }); return Promise.resolve(() => {}); },
 };
 
 async function timelineOf(soft) {
-  delete window._casoraNotify;
-  window._casoraSoft = () => soft;
-  // Weich: the words of tile, badge and popup (casoraSecurityWord), as in the report.
-  window.casoraSecurityWord = soft ? (id, s) => (s === 'disarmed' ? 'Aus' : s === 'armed_home' ? 'Aktiv · Zuhause' : null) : undefined;
+  delete window._hestaraNotify;
+  window._hestaraSoft = () => soft;
+  // Weich: the words of tile, badge and popup (hestaraSecurityWord), as in the report.
+  window.hestaraSecurityWord = soft ? (id, s) => (s === 'disarmed' ? 'Aus' : s === 'armed_home' ? 'Aktiv · Zuhause' : null) : undefined;
   const realTimeout = globalThis.setTimeout;
   globalThis.setTimeout = () => 0;
   new Function(mod)();
   globalThis.setTimeout = realTimeout;
-  const n = window._casoraNotify;
+  const n = window._hestaraNotify;
   n.configureFrom({});
   const rows = await n.refresh();
   const card = rows.find((r) => r.entity === ALARM && r.count > 1);
@@ -95,7 +95,7 @@ for (const soft of [false, true]) {
 }
 
 // The bell window hangs on <body>, outside the watched tiles and popups: it carries the window mark, so a text
-// that skips tr is still translated (casora-i18n.js, dev/unit/i18n_body_windows.mjs).
+// that skips tr is still translated (hestara-i18n.js, dev/unit/i18n_body_windows.mjs).
 const om = core.slice(core.indexOf('  function openMenu(anchor) {'), core.indexOf('    fade();\n    paint(body);'));
-assert.match(om, /menu\.setAttribute\('data-casora-window', ''\); document\.body\.appendChild\(menu\);/, 'bell window marked');
+assert.match(om, /menu\.setAttribute\('data-hestara-window', ''\); document\.body\.appendChild\(menu\);/, 'bell window marked');
 console.log('ok   bell window marked for the dashboard translation');

@@ -4,7 +4,7 @@
 //   node dev/unit/alarm_modus_zeilen.mjs
 import fs from 'node:fs';
 import assert from 'node:assert/strict';
-const src = fs.readFileSync(new URL('../../custom_components/casora/scripts/local/07-weich-spezial.js', import.meta.url), 'utf8');
+const src = fs.readFileSync(new URL('../../custom_components/hestara/scripts/local/07-weich-spezial.js', import.meta.url), 'utf8');
 const m = src.match(/  AL\.spec = function \(sp\) \{[\s\S]*?\n  \};\n/);
 assert.ok(m, 'AL.spec fehlt');
 const AL = {};

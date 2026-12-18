@@ -11,15 +11,15 @@
 //  - jeder Eintrag in den Menüs des neuen Studios hat ein Symbol (wie die Seitenleiste des
 //    bisherigen Studios, wo jede Zeile eins hat).
 // Es wird nichts gespeichert.
-import { open, studio, casoraDashboard, check, need, finish, usePage } from './lib.mjs';
+import { open, studio, hestaraDashboard, check, need, finish, usePage } from './lib.mjs';
 
-const dash = await casoraDashboard();
-await need('Casora-Dashboard', dash);
+const dash = await hestaraDashboard();
+await need('Hestara-Dashboard', dash);
 
 // In der Seite: Symbole der sichtbaren Studio-Oberfläche prüfen. menus = Menüs müssen Symbole haben.
 const AUDIT = async (menus) => {
   const p = window.__panel(); const R = p.shadowRoot;
-  const I = window.__casoraPanelInternals || {};
+  const I = window.__hestaraPanelInternals || {};
   const fallback = I.iconUrl ? I.iconUrl('default') : null;
   const vis = (e) => { const r = e.getBoundingClientRect(); if (!(r.width > 1 && r.height > 1)) return false;
     if (r.bottom < 0 || r.top > innerHeight || r.right < 0 || r.left > innerWidth) return false;
@@ -122,9 +122,9 @@ async function run(o, tag, phone) {
   }
 }
 
-const d = await open({ width: 1440, height: 900, dark: false, studio: 'b', theme: 'Casora Weich' });
+const d = await open({ width: 1440, height: 900, dark: false, studio: 'b', theme: 'Hestara Weich' });
 await run(d, 'Desktop', false);
 await d.browser.close();
-const m = await open({ width: 390, height: 844, mobile: true, scale: 2, dark: true, studio: 'b', theme: 'Casora Weich', safari: true });
+const m = await open({ width: 390, height: 844, mobile: true, scale: 2, dark: true, studio: 'b', theme: 'Hestara Weich', safari: true });
 await run(m, 'Handy WebKit', true);
 await finish();

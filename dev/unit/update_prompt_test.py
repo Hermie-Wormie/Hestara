@@ -1,11 +1,11 @@
-"""Dashboard update prompt: what casora/updates/prompt hands the dashboard.
+"""Dashboard update prompt: what hestara/updates/prompt hands the dashboard.
 
   uv run --python 3.14 --with homeassistant python dev/unit/update_prompt_test.py
 
 Checks updates.prompt_lines (2-3 short lines from the release notes), updates.prompt_intro / prompt_items
 (tagline + up to 4 items with a short line, from the real CHANGELOG sections 26.11.12 and 26.11.13, German and
 English) and updates.prompt_payload
-(the newest offered version from casora/updates/list, install only through HACS' entry, nothing while
+(the newest offered version from hestara/updates/list, install only through HACS' entry, nothing while
 a restart is pending) without HA's core.
 """
 
@@ -17,8 +17,8 @@ import sys
 ROOT = os.path.dirname(os.path.dirname(os.path.dirname(os.path.abspath(__file__))))
 sys.path.insert(0, ROOT)
 
-from custom_components.casora.release_notes import parse_changelog  # noqa: E402
-from custom_components.casora.updates import prompt_intro, prompt_items, prompt_lines, prompt_payload  # noqa: E402
+from custom_components.hestara.release_notes import parse_changelog  # noqa: E402
+from custom_components.hestara.updates import prompt_intro, prompt_items, prompt_lines, prompt_payload  # noqa: E402
 
 fails: list[str] = []
 
@@ -117,11 +117,11 @@ check("a long plain item ends at a clause, not mid-sentence", not t.endswith("�
 
 def overview(**kw):
     base = {
-        "installed": "26.11.5", "latest": "26.11.6", "update_available": True, "entity_id": "update.casora_update",
+        "installed": "26.11.5", "latest": "26.11.6", "update_available": True, "entity_id": "update.hestara_update",
         "via": "hacs", "hacs": True, "hacs_url": "/hacs/repository/1", "pending_restart": None,
-        "repo_url": "https://github.com/OWNER/casora/releases",
-        "groups": [{"kind": "casora", "releases": [
-            {"version": "26.11.6", "notes_md": "- **New thing:** text", "url": "https://github.com/OWNER/casora/releases/tag/v26.11.6",
+        "repo_url": "https://github.com/OWNER/hestara/releases",
+        "groups": [{"kind": "hestara", "releases": [
+            {"version": "26.11.6", "notes_md": "- **New thing:** text", "url": "https://github.com/OWNER/hestara/releases/tag/v26.11.6",
              "prerelease": False},
             {"version": "26.11.5", "notes_md": "- **Old thing**"},
         ]}],
@@ -138,13 +138,13 @@ check("release url of that version", p["release_url"].endswith("/v26.11.6"), p)
 check("items of the offered version", p["items"] == [{"title": "New thing", "text": "Text"}], p)
 check("no tagline: empty intro", p["intro"] == "", p)
 
-p = prompt_payload(overview(notes_lang="de", groups=[{"kind": "casora", "releases": [
+p = prompt_payload(overview(notes_lang="de", groups=[{"kind": "hestara", "releases": [
     {"version": "26.11.6", "notes_md": DE12, "notes_lang": "de", "prerelease": False}]}]))
 check("payload: intro + items in the notes' language, lines kept for older dashboards",
       p["intro"].startswith("Küche und Wäsche") and p["items"][0]["title"] == "Backofen" and p["notes_lang"] == "de"
       and p["lines"] == ["Backofen", "Waschmaschine und Trockner", "Pflege der Kaffeemaschine"], p)
 
-p = prompt_payload(overview(hacs=False, via="casora"))
+p = prompt_payload(overview(hacs=False, via="hestara"))
 check("own entity cannot install (no INSTALL feature)", p["can_install"] is False and p["available"] is True, p)
 
 p = prompt_payload(overview(pending_restart="26.11.6"))
@@ -153,10 +153,10 @@ check("pending restart: nothing offered", p["available"] is False, p)
 p = prompt_payload(overview(update_available=False, latest="26.11.5"))
 check("up to date: nothing offered", p["available"] is False, p)
 
-p = prompt_payload(overview(latest="26.11.7b1", groups=[{"kind": "casora", "releases": [
+p = prompt_payload(overview(latest="26.11.7b1", groups=[{"kind": "hestara", "releases": [
     {"version": "26.11.7b1", "notes_md": "- **Beta**", "prerelease": True}]}]))
 check("beta channel: offered version is passed through as is", p["version"] == "26.11.7b1" and p["prerelease"] is True, p)
-check("no url on the release: repo page", p["release_url"] == "https://github.com/OWNER/casora/releases", p)
+check("no url on the release: repo page", p["release_url"] == "https://github.com/OWNER/hestara/releases", p)
 
 if fails:
     print(f"\n{len(fails)} failed")

@@ -37,12 +37,12 @@ const START = RealDate.now();
 const clock = () => FIX + (RealDate.now() - START) + fakeNow;
 globalThis.Date = class extends RealDate { constructor(...a) { super(...(a.length ? a : [clock()])); } static now() { return clock(); } };
 globalThis.window = globalThis;
-// Sprache wie im Dashboard aus HA (casoraLocale) – sonst nähme Intl die Systemsprache (CI: Englisch, 12-h-Uhr).
-globalThis.casoraLocale = () => 'de-DE';
+// Sprache wie im Dashboard aus HA (hestaraLocale) – sonst nähme Intl die Systemsprache (CI: Englisch, 12-h-Uhr).
+globalThis.hestaraLocale = () => 'de-DE';
 globalThis.document = { querySelector: () => null };
-const src = (p) => fs.readFileSync(new URL('../../custom_components/casora/scripts/local/' + p, import.meta.url), 'utf8');
+const src = (p) => fs.readFileSync(new URL('../../custom_components/hestara/scripts/local/' + p, import.meta.url), 'utf8');
 new Function(src('23-frigate.js'))();
-const F = window._casoraFrigate;
+const F = window._hestaraFrigate;
 const n = (x) => (x == null ? x : String(x).replace(/\u00a0/g, ' '));
 assert.ok(F && F.find && F.status && F.tileText && F.hold, 'Modul geladen');
 
@@ -86,7 +86,7 @@ const ID = 'camera.gartentor';
 // Frigate-Kamera erkennen
 assert.equal(F.is(hass, ID), true);
 assert.equal(F.is(hass, 'camera.andere'), false, 'fremde Kamera');
-entities[ID].platform = 'casora_mock';
+entities[ID].platform = 'hestara_mock';
 assert.equal(F.is(hass, ID), true, 'auch ohne Plattform über camera_name + client_id (Test-HA)');
 entities[ID].platform = 'frigate';
 assert.equal(F.of(states['camera.andere'], hass, states), null);
@@ -176,9 +176,9 @@ states[ID].state = 'recording';
 assert.equal(n(F.ago(NOW - 30000, NOW)), 'gerade eben'); assert.equal(n(F.ago(NOW - 90 * 60000, NOW)), 'vor 2 Std.');
 assert.equal(n(F.ago(NOW - 5 * 60000, NOW, true)), '5 Min.', 'Kurzform ohne „vor“'); assert.ok(/vor\u00a05\u00a0Min\./.test(F.ago(NOW - 5 * 60000, NOW)), 'geschützte Leerzeichen');
 assert.equal(F.label('license_plate'), 'Kennzeichen'); assert.equal(F.label('garbage_truck'), 'Garbage truck', 'unbekannt lesbar');
-window.casoraLocale = () => 'en';
+window.hestaraLocale = () => 'en';
 assert.equal(F.label('car'), 'Car', 'Englisch: Frigates Label, nicht „Auto“'); assert.equal(F.label('license_plate'), 'License plate');
-delete window.casoraLocale;
+delete window.hestaraLocale;
 
 // Ereignisse der Integration (JSON-Text, Zeit in Sekunden)
 const raw = JSON.stringify([
@@ -202,7 +202,7 @@ assert.equal(F.media({ config: { components: ['media_source'] } }), null);
 
 // Popup-Bereiche (UI-Bausteine als Platzhalter)
 // Switch rows (UI.row.toggle, issue 105): the stub shows the switch's state as „An“/„Aus“; the real markup is checked in popup_switch_rows.mjs.
-window._casoraUI = {
+window._hestaraUI = {
   row: { toggle: (o) => Object.assign({}, o, { value: o.disabled ? undefined : o.on ? 'An' : 'Aus', sub: o.disabled && o.reason ? o.reason : o.sub }) },
   esc: (t) => String(t), tokens: {},
   line: (m, r) => '<line>' + m + '|' + [].concat(r || []).join(';') + '</line>',
@@ -258,20 +258,20 @@ F.sec('ev', c, states, okWs);
 await advance(10);
 let evh = n(F.sec('ev', c, states, okWs));
 assert.equal((evh.match(/@frigate-ev:/g) || []).length, 8, evh);
-assert.ok(/data-casora-mi="frigate-more:camera\.gartentor"[^>]*>.*Mehr anzeigen/.test(evh) && /Person=Live~/.test(evh), evh);
+assert.ok(/data-hestara-mi="frigate-more:camera\.gartentor"[^>]*>.*Mehr anzeigen/.test(evh) && /Person=Live~/.test(evh), evh);
 // Ohne Reviews (die Antwort hat kein „severity“ – ältere Frigate-Version): Ereignisliste, nur die Pille „Filter“ (zu).
-assert.ok(/<label Letzte Erkennungen>/.test(evh) && /data-casora-mi="frigate-fx:camera\.gartentor"/.test(evh) && /aria-expanded="false"/.test(evh)
+assert.ok(/<label Letzte Erkennungen>/.test(evh) && /data-hestara-mi="frigate-fx:camera\.gartentor"/.test(evh) && /aria-expanded="false"/.test(evh)
   && !/kind\|/.test(evh) && !/frigate-flt:/.test(evh), 'Ereignis-Modus: Pille „Filter“ ohne Art-Chips, Bereich zu');
-const hook = (id) => window._casoraMiHooks.some((fn) => fn(id));
+const hook = (id) => window._hestaraMiHooks.some((fn) => fn(id));
 assert.ok(hook('frigate-fx:camera.gartentor'));
 evh = n(F.sec('ev', c, states, okWs));
 assert.ok(/aria-expanded="true"/.test(evh) && /<div class="frig-fl">Zeitraum<\/div>/.test(evh) && /range\|today/.test(evh) && /fav\|/.test(evh)
-  && /<div class="frig-fl">Objekte<\/div>/.test(evh) && /data-casora-mi="frigate-flt:camera\.gartentor\|car"/.test(evh), 'Filter aufgeklappt: Zeitraum, Favoriten, Objekte je eine Reihe');
+  && /<div class="frig-fl">Objekte<\/div>/.test(evh) && /data-hestara-mi="frigate-flt:camera\.gartentor\|car"/.test(evh), 'Filter aufgeklappt: Zeitraum, Favoriten, Objekte je eine Reihe');
 assert.ok(hook('frigate-more:camera.gartentor'));
 assert.equal((n(F.sec('ev', c, states, okWs)).match(/@frigate-ev:/g) || []).length, 10, 'Mehr: alle');
 assert.ok(hook('frigate-flt:camera.gartentor|person'));
 evh = n(F.sec('ev', c, states, okWs));
-assert.ok(/aria-pressed="true" data-casora-mi="frigate-flt:camera\.gartentor\|person"/.test(evh) && !/Auto=/.test(evh), evh);
+assert.ok(/aria-pressed="true" data-hestara-mi="frigate-flt:camera\.gartentor\|person"/.test(evh) && !/Auto=/.test(evh), evh);
 assert.ok(/1 Filter aktiv/.test(evh) && /frigate-f:camera\.gartentor\|clear\|/.test(evh) && /Filter · 1/.test(evh), 'gesetzter Filter sichtbar: „1 Filter aktiv · Zurücksetzen“, Pille mit Zähler');
 assert.ok(/Person=[^;]*@frigate-flt:camera\.gartentor\|person/.test(n(F.sec('objs', c, states, okWs))), 'Objekt-Zeile filtert');
 assert.ok(hook('frigate-flt:camera.gartentor|person'));
@@ -293,17 +293,17 @@ F.forget('camera.gartentor');
 const el = { isConnected: true };
 let release, kicks = 0;
 const slow = Object.assign({}, hass, { callWS: (m) => (m.type === 'auth/sign_path' ? Promise.resolve({ path: m.path }) : new Promise((r) => { release = () => r('[]'); })) });
-window.casoraKick = (w) => { if (w === el) kicks++; };
+window.hestaraKick = (w) => { if (w === el) kicks++; };
 F.events(slow, c, el); F.events(slow, c, el); F.events(slow, c, el);
 release(); await advance(10);
 assert.equal(kicks, 1, 'jede Karte einmal neu zeichnen');
-delete window.casoraKick;
+delete window.hestaraKick;
 // Kopf: Ruhe = Sand, Erkennung = Rot; Hauptschalter = Objekterkennung in Bedien-Farbe mit Rückfrage beim Ausschalten (D7).
-const tsrc = { _config: { template: ['casora_frigate'] }, _stateObj: states[ID] };
+const tsrc = { _config: { template: ['hestara_frigate'] }, _stateObj: states[ID] };
 window.document.querySelector = (q) => (q === 'home-assistant' ? { hass } : null);
-const hue = window._casoraRingHueHooks.map((f) => f(tsrc, 'casora_frigate camera.gartentor')).find(Boolean);
+const hue = window._hestaraRingHueHooks.map((f) => f(tsrc, 'hestara_frigate camera.gartentor')).find(Boolean);
 assert.deepEqual(hue, { off: true }, 'Ruhe: Sand');
-const hs = window._casoraHeadSwitchHooks.map((f) => f(tsrc, hass)).find((x) => x != null);
+const hs = window._hestaraHeadSwitchHooks.map((f) => f(tsrc, hass)).find((x) => x != null);
 assert.deepEqual(hs.entities, ['switch.gartentor_detect']); assert.equal(hs.label, 'Objekterkennung'); assert.ok(/ui-action/.test(hs.color));
 
 // ── Frigate 2: Reviews, Filter, Gesehen, Behalten, Rückfälle ──────────────
@@ -482,7 +482,7 @@ await advance(20);
 assert.deepEqual(subLog, ['+frigate/reviews/subscribe'], 'Popup offen: Abo');
 assert.ok(F.subOn('frigate'));
 let kicked = 0;
-window.casoraKick = (w) => { if (w === pop) kicked++; };
+window.hestaraKick = (w) => { if (w === pop) kicked++; };
 const nGet0 = calls.filter((m) => m.type === 'frigate/reviews/get' && m.reviewed == null).length;
 F.sec('ev', c, states, subWs, pop); await advance(20);
 assert.equal(calls.filter((m) => m.type === 'frigate/reviews/get' && m.reviewed == null).length, nGet0, 'mit Abo: kein Abfrage-Takt');
@@ -518,7 +518,7 @@ await advance(20);
 host.isConnected = false; F.sweep();
 assert.equal(F._dbg().tiles, 0, 'Kachel weg: aufgeräumt'); assert.equal(F._dbg().holders, 0); assert.ok(!host._frig);
 assert.equal(F._dbg().timer, false);
-delete window.casoraKick;
+delete window.hestaraKick;
 
 // ── Frigate 2, Fix-Runde ───────────────────────────────────────────────────
 // A1: HLS – Master selbst laden, die Unter-Liste pfadgenau signieren (die Signatur des Masters gilt dort nicht).
@@ -589,10 +589,10 @@ assert.equal(F.recDefault(dd, null).h, 16); assert.equal(F.recDefault(dd, 9).h, 
 // B8: Stunden ohne führende Null.
 assert.equal(n(F.hourName('2026-10-15', 9)), '9 Uhr');
 assert.equal(n(F.hourRange(new Date(2026, 9, 15, 10).getTime() / 1000, new Date(2026, 9, 15, 11).getTime() / 1000)), '10–11 Uhr');
-window.casoraLocale = () => 'en-US';
+window.hestaraLocale = () => 'en-US';
 assert.equal(F.hourName('2026-10-15', 9), '9 AM');
 assert.equal(n(F.hourRange(new Date(2026, 9, 15, 10).getTime() / 1000, new Date(2026, 9, 15, 11).getTime() / 1000)), '10–11 AM');
-delete window.casoraLocale;
+delete window.hestaraLocale;
 // A11/A12: Zeitumstellung – doppelte Stunde zusammengelegt und 2 Std. lang; sub_only-Stunden weg.
 {
   const sum2 = F.parseSummary(JSON.stringify([{ day: '2026-10-25', events: 3, hours: [{ hour: '02', duration: 3600, events: 1 }, { hour: '02', duration: 3000, events: 2 },
@@ -684,9 +684,9 @@ delete window.casoraLocale;
 // C1: Halten „Letzte Erkennung“ öffnet die Review (nicht nur das Ereignis) und markiert sie gesehen; mit Weg zurück.
 {
   const opened = [];
-  window.casoraPopup = { _cur: null, open(cfg) { this._cur = cfg; opened.push(cfg); }, close() { this._cur = null; }, get current() { return this._cur; } };
-  window._casoraSoftKit = { layout: (o) => ({ type: 'layout', fields: o.fields }), bare: () => ({}) };
-  window._casoraTapTile = (id, done) => done(true);
+  window.hestaraPopup = { _cur: null, open(cfg) { this._cur = cfg; opened.push(cfg); }, close() { this._cur = null; }, get current() { return this._cur; } };
+  window._hestaraSoftKit = { layout: (o) => ({ type: 'layout', fields: o.fields }), bare: () => ({}) };
+  window._hestaraTapTile = (id, done) => done(true);
   window.document.querySelector = (q) => (q === 'home-assistant' ? { hass: rvWs } : null);
   F.forget(ID);
   calls.length = 0;
@@ -708,9 +708,9 @@ delete window.casoraLocale;
   // Geschlossen, bevor die Daten da sind: nichts öffnet sich später (A8).
   F.forget(ID); opened.length = 0;
   F.hold(rvWs, ID).find((x) => x.t === 'Letzte Erkennung').fn();
-  window.casoraPopup.close();
+  window.hestaraPopup.close();
   await advance(300);
   assert.equal(opened.length, 1, 'kein spätes Popup');
-  delete window.casoraPopup; delete window._casoraTapTile;
+  delete window.hestaraPopup; delete window._hestaraTapTile;
 }
 console.log('frigate: ok');

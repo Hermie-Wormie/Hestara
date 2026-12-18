@@ -5,14 +5,14 @@ import assert from 'node:assert/strict';
 import vm from 'node:vm';
 
 const read = (p) => fs.readFileSync(new URL('../../' + p, import.meta.url), 'utf8');
-const studio = read('custom_components/casora/panel/casora-panel-personal.js');
+const studio = read('custom_components/hestara/panel/hestara-panel-personal.js');
 const phrase = 'Abfallkalender: Die Begrüßungszeile lässt ihn aus.';
-assert.match(studio, /casoraWasteCalendar\(hass, c\.entity, S\.waste && S\.waste\.calendar\)/, 'the warning uses the shared rule and the draft setting');
+assert.match(studio, /hestaraWasteCalendar\(hass, c\.entity, S\.waste && S\.waste\.calendar\)/, 'the warning uses the shared rule and the draft setting');
 assert.match(studio, /calRow\.appendChild\(w\)/, 'the warning is attached to the picked calendar row');
 assert.match(studio, /S\.calendars\.forEach/, 'picked calendar rows remain listed');
 assert.match(studio, /ent\(c\.entity, \["calendar"\], \(v\) => \{ c\.entity = v; refreshWarning\(\); scanWasteCalendars\(\); redrawCalendar\(\); \}\)/, 'changing the picked calendar scans its new entity');
 for (const lang of ['de', 'en', 'es', 'fr', 'it', 'nl', 'nb', 'pl', 'pt']) {
-  const json = JSON.parse(read(`custom_components/casora/translations/panel/${lang}.json`));
+  const json = JSON.parse(read(`custom_components/hestara/translations/panel/${lang}.json`));
   assert.ok(json.exact && json.exact[phrase], `${lang} has the warning`);
 }
 
@@ -45,9 +45,9 @@ const Panel = function () {};
 const proto = Panel.prototype;
 let waste = false, previewDraws = 0, settingsRedraws = 0;
 const window = {
-  casoraWasteCalendar: (_hass, id) => waste && id === 'calendar.mock_waste',
+  hestaraWasteCalendar: (_hass, id) => waste && id === 'calendar.mock_waste',
   scanIds: [],
-  casoraWasteScan: (_hass, ids) => { window.scanIds.push(ids.slice()); return Promise.resolve().then(() => { waste = true; return true; }); },
+  hestaraWasteScan: (_hass, ids) => { window.scanIds.push(ids.slice()); return Promise.resolve().then(() => { waste = true; return true; }); },
 };
 const context = { window, document, customElements: { whenDefined: () => Promise.resolve(), get: () => Panel }, console };
 vm.runInNewContext(studio, context);
@@ -76,23 +76,23 @@ const panel = {
 };
 const host = new Element('main');
 const settings = { calendars: [{ entity: 'calendar.mock_waste', name: 'Waste' }], calendar_options: {} };
-proto._casoraPersonalGroups.call(panel, host, settings, ['calendars'], () => { settingsRedraws++; });
-const firstRow = elements.find((el) => el.classList.contains('casora-calrow'));
+proto._hestaraPersonalGroups.call(panel, host, settings, ['calendars'], () => { settingsRedraws++; });
+const firstRow = elements.find((el) => el.classList.contains('hestara-calrow'));
 assert.ok(firstRow, 'the calendar settings row is rendered');
 await new Promise((resolve) => setImmediate(resolve));
-assert.ok(firstRow.children.some((el) => el.className === 'casora-pwarn'), 'the scan updates the existing row hint in place');
+assert.ok(firstRow.children.some((el) => el.className === 'hestara-pwarn'), 'the scan updates the existing row hint in place');
 assert.equal(previewDraws, 1, 'a changed verdict refreshes the preview');
 assert.equal(settingsRedraws, 0, 'updating the verdict does not rebuild focused settings rows');
 
 panel.comboChanges[0]('calendar.other');
-assert.equal(firstRow.children.some((el) => el.className === 'casora-pwarn'), false, 'changing the picked calendar updates its hint in place');
+assert.equal(firstRow.children.some((el) => el.className === 'hestara-pwarn'), false, 'changing the picked calendar updates its hint in place');
 await new Promise((resolve) => setImmediate(resolve));
 assert.deepEqual(Array.from(window.scanIds.at(-1)), ['calendar.other'], 'the newly picked calendar is scanned');
 assert.equal(window.scanIds.length, 2, 'one changed picker starts one scan');
 assert.equal(settingsRedraws, 0, 'changing the picked calendar does not rebuild the settings group');
 
-window.casoraWasteScan = () => Promise.resolve(false);
-proto._casoraPersonalGroups.call(panel, host, settings, ['calendars'], () => { settingsRedraws++; });
+window.hestaraWasteScan = () => Promise.resolve(false);
+proto._hestaraPersonalGroups.call(panel, host, settings, ['calendars'], () => { settingsRedraws++; });
 await new Promise((resolve) => setImmediate(resolve));
 assert.equal(previewDraws, 3, 'an unchanged verdict does not redraw the preview after the picked calendar scan');
 assert.equal(settingsRedraws, 0, 'an unchanged verdict still does not rebuild settings rows');

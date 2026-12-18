@@ -1,6 +1,6 @@
 // Studio phone preview: a phone tile opens the tile of its own room (gate 23.10.2026, rb18).
 // Without an HA light group for all lamps, "Start fresh" gives Home a "Lights" tile on the first room's light
-// (casoraBasis groupTile: entity = first lamp, list in variables.lights). That room's own light tile has the
+// (hestaraBasis groupTile: entity = first lamp, list in variables.lights). That room's own light tile has the
 // same kind + entity (tileTwinKey). _wideTwinOf took the first hit from the top, so the room's light tile in
 // the phone preview pointed to Home: tapping it jumped to Home and opened the wrong tile, and the room's tile
 // counted as hidden. Expected: the section's own room first, other rooms only when it has no twin.
@@ -12,7 +12,7 @@ import { testhaus, loadPanel } from './lib/testhaus.mjs';
 
 const hass = testhaus({ publicOnly: true });
 const { P, I } = await loadPanel();
-const B = window.casoraBasis;
+const B = window.hestaraBasis;
 const clone = (x) => JSON.parse(JSON.stringify(x));
 
 // "Start fresh" with the lamps behind hubs (Garage, Garten), no HA light group in the public house.
@@ -20,7 +20,7 @@ const plan = B.plan(hass, ['Garage', 'Garten'], Object.assign({}, B.DEFAULTS));
 const { tiles } = B.tilesOf(plan, hass);
 const rooms = [{ name: 'Home', path: 'home', tiles: tiles.Home }]
   .concat(['Garage', 'Garten'].map((n) => ({ name: n, path: n.toLowerCase(), tiles: tiles[n] })));
-const isLight = (t) => [].concat(t.template || []).includes('casora_light');
+const isLight = (t) => [].concat(t.template || []).includes('hestara_light');
 const homeLight = rooms[0].tiles.find(isLight);
 const garageLight = rooms[1].tiles.find((t) => isLight(t) && I.tileTwinKey(t) === I.tileTwinKey(homeLight || {}));
 assert.ok(homeLight && (homeLight.variables || {}).lights, 'precondition: Home has a Lights tile with a list (no HA group)');
@@ -58,18 +58,18 @@ assert.equal(tw.roomIndex, 0, 'no twin in its own room: falls back to the first 
 // Without a section (older callers): first hit from the top.
 assert.equal(wide._wideTwinOf(sections[1].tiles.find(sameKey)).roomIndex, 0);
 // Phone-only tile: nothing to open.
-assert.equal(wide._wideTwinOf({ template: 'casora_light', entity: 'light.only_on_the_phone' }, sections[1]), null);
+assert.equal(wide._wideTwinOf({ template: 'hestara_light', entity: 'light.only_on_the_phone' }, sections[1]), null);
 // Editing the phone layout itself: the section is the room.
 const mob = panel({ surface: 'mobile', compact: { rooms: sections } }, null);
 tw = mob._wideTwinOf(sections[1].tiles.find(sameKey), sections[1]);
 assert.equal(tw.roomIndex, 1, 'phone layout: own section');
 // The phone preview passes the section it paints.
-const src = (await import('node:fs')).readFileSync(new URL('../../custom_components/casora/panel/casora-panel.js', import.meta.url), 'utf8');
+const src = (await import('node:fs')).readFileSync(new URL('../../custom_components/hestara/panel/hestara-panel.js', import.meta.url), 'utf8');
 assert.match(src, /this\._wideTwinOf\(tile, sec\)/, 'tileRow passes its section');
 console.log('ok phone preview: tile of its own room');
 
 // Test house of the gate (private fixture): every lamp of the house is in one HA light group of room groups, so
-// "Start fresh" gives Home that group (badge and Lights tile). The hub lamps (dev/casora_mock/hubs.py) once stood
+// "Start fresh" gives Home that group (badge and Lights tile). The hub lamps (dev/hestara_mock/hubs.py) once stood
 // outside it; the checks of the house light popup (r69, r73, r174, r270) need it.
 const full = testhaus();
 if (full._fixture) {

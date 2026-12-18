@@ -18,7 +18,7 @@ from types import SimpleNamespace
 ROOT = os.path.dirname(os.path.dirname(os.path.dirname(os.path.abspath(__file__))))
 sys.path.insert(0, ROOT)
 
-from custom_components.casora import fonts  # noqa: E402
+from custom_components.hestara import fonts  # noqa: E402
 
 fails: list[str] = []
 
@@ -69,7 +69,7 @@ class Hass:
 
 async def main():
     hass = Hass(tempfile.mkdtemp())
-    view = fonts.CasoraFontsView()
+    view = fonts.HestaraFontsView()
     path = fonts._dir(hass)
     await view.post(Req(hass, [Part("family", b"Marke"), Part("file", b"MARKE", "Regular.woff2")]))
     await view.post(Req(hass, [Part("family", b"Titel"), Part("file", b"TITEL", "Regular.woff2")]))

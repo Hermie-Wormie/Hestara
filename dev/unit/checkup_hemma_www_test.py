@@ -23,13 +23,13 @@ from types import SimpleNamespace
 ROOT = os.path.dirname(os.path.dirname(os.path.dirname(os.path.abspath(__file__))))
 sys.path.insert(0, ROOT)
 
-from custom_components.casora import hemma_cleanup as hc  # noqa: E402
-from custom_components.casora import hemma_package as pkg  # noqa: E402
-from custom_components.casora import update as casora_update  # noqa: E402
+from custom_components.hestara import hemma_cleanup as hc  # noqa: E402
+from custom_components.hestara import hemma_package as pkg  # noqa: E402
+from custom_components.hestara import update as hestara_update  # noqa: E402
 
 # No HACS device for Hemma in the registry.
-casora_update.dr = SimpleNamespace(async_get=lambda h: SimpleNamespace(devices={}))
-casora_update.er = SimpleNamespace(async_get=lambda h: SimpleNamespace(async_get_entity_id=lambda *a: None))
+hestara_update.dr = SimpleNamespace(async_get=lambda h: SimpleNamespace(devices={}))
+hestara_update.er = SimpleNamespace(async_get=lambda h: SimpleNamespace(async_get_entity_id=lambda *a: None))
 
 fails: list[str] = []
 
@@ -124,12 +124,12 @@ HEMMA_CFG = {"views": [{"cards": [{"template": "hemma_room", "variables": {"imag
 
 
 def base(tmp):
-    """Hemma mit einem Raumfoto, das schon gleich in www/casora liegt (Umzug erledigt)."""
+    """Hemma mit einem Raumfoto, das schon gleich in www/hestara liegt (Umzug erledigt)."""
     write(os.path.join(tmp, "custom_components/hemma/__init__.py"), "# hemma")
     write(os.path.join(tmp, "www/hemma/rooms/kueche.jpg"), "kueche")
-    write(os.path.join(tmp, "casora_photos/kueche.jpg"), "kueche")
+    write(os.path.join(tmp, "hestara_photos/kueche.jpg"), "kueche")
     write(os.path.join(tmp, "www/hemma/scripts/hemma-core.js"), "js")
-    os.makedirs(os.path.join(tmp, "custom_components/casora/assets"), exist_ok=True)
+    os.makedirs(os.path.join(tmp, "custom_components/hestara/assets"), exist_ok=True)
 
 
 def step(out, name):

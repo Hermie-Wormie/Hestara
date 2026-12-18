@@ -1,18 +1,18 @@
 // @zustand: arbeit
 // @parallel: ui
 // Gewünscht (07.10.2026): Das Energie-Popup zeigt die größten Verbraucher (bis 5, nach Watt) auch
-// ohne Zuordnung im Studio – Casora sucht sie selbst. Erwartet im Casora-Look (Desktop 1600×1000,
+// ohne Zuordnung im Studio – Hestara sucht sie selbst. Erwartet im Hestara-Look (Desktop 1600×1000,
 // hell): Abschnitt „Verbraucher“ (automatische Liste seit #44: „Top N Verbraucher“) mit 1–5 Zeilen, absteigend nach Leistung, ohne den Haus-Sensor der
 // Kachel; sind Verbraucher zugeordnet, stehen genau diese (höchstens 5) drin.
-import { open, casoraDashboards, dashboard, fakeStates, check, need, finish } from './lib.mjs';
+import { open, hestaraDashboards, dashboard, fakeStates, check, need, finish } from './lib.mjs';
 
-const all = (await casoraDashboards()).filter((d) => !d.mobile && /"casora_energy"/.test(JSON.stringify(d.config)));
-await need('Casora-Dashboard mit Energie-Kachel', all.length);
-const { page } = await open({ width: 1600, height: 1000, dark: false, theme: 'Casora' });
-const findTile = () => window.__pierce('button-card').find((x) => [].concat((x._config || {}).template || []).join(',') === 'casora_energy' && x.getBoundingClientRect().width > 0);
+const all = (await hestaraDashboards()).filter((d) => !d.mobile && /"hestara_energy"/.test(JSON.stringify(d.config)));
+await need('Hestara-Dashboard mit Energie-Kachel', all.length);
+const { page } = await open({ width: 1600, height: 1000, dark: false, theme: 'Hestara' });
+const findTile = () => window.__pierce('button-card').find((x) => [].concat((x._config || {}).template || []).join(',') === 'hestara_energy' && x.getBoundingClientRect().width > 0);
 let tile = null;
 for (const d of all) {
-  for (const v of d.config.views.filter((x) => /"casora_energy"/.test(JSON.stringify(x)))) {
+  for (const v of d.config.views.filter((x) => /"hestara_energy"/.test(JSON.stringify(x)))) {
     await dashboard(page, d.url + '/' + (v.path || String(d.config.views.indexOf(v))), 3);
     await page.evaluate((f) => { const b = new Function('return ' + f)()(); if (b) b.scrollIntoView({ block: 'center', inline: 'center' }); }, findTile.toString());
     await page.waitForTimeout(1200);
@@ -54,20 +54,20 @@ const res = await page.evaluate(() => {
     return q.width > 0 && q.top > L.bottom && q.top < stop && Math.abs(q.left - L.left) < 40; });
   const st = document.querySelector('home-assistant').hass.states;
   const w = (id) => { const s = st[id]; if (!s) return null; const n = parseFloat(s.state); const u = s.attributes.unit_of_measurement; return u === 'kW' ? n * 1000 : n; };
-  const ids = rows.map((r) => r.getAttribute('data-casora-mi') || (r._casoraRow && r._casoraRow.entity) || '').filter(Boolean);
+  const ids = rows.map((r) => r.getAttribute('data-hestara-mi') || (r._hestaraRow && r._hestaraRow.entity) || '').filter(Boolean);
   return { label: true, n: rows.length, ids, w: ids.map(w) };
 });
-// Was Casora für diese Kachel finden müsste (Raum-Popup: nur der Bereich des Raums).
+// Was Hestara für diese Kachel finden müsste (Raum-Popup: nur der Bereich des Raums).
 let haList = false;
 const want = await page.evaluate(({ id, url }) => {
   const h = document.querySelector('home-assistant').hass;
-  const b = window.__pierce('button-card').find((x) => [].concat((x._config || {}).template || []).join(',') === 'casora_energy' && x.getBoundingClientRect().width > 0);
+  const b = window.__pierce('button-card').find((x) => [].concat((x._config || {}).template || []).join(',') === 'hestara_energy' && x.getBoundingClientRect().width > 0);
   const v = (b && b._config.variables) || {};
-  const area = window._casoraSoftEnergy.autoArea({ hass: h, states: h.states, powerId: id }, v);
+  const area = window._hestaraSoftEnergy.autoArea({ hass: h, states: h.states, powerId: id }, v);
   // #44: a house sensor (no area) lists the "individual devices" of HA's energy dashboard when it has any.
-  const ha = !area && window.casoraEnergyConsumers ? window.casoraEnergyConsumers(h) : null;
+  const ha = !area && window.hestaraEnergyConsumers ? window.hestaraEnergyConsumers(h) : null;
   if (ha) return { ha: true, ids: ha.map((x) => x.power || x.id) };
-  return { ha: false, ids: window._casoraAutoConsumers(h, h.states, { exclude: [id], area }).top.map((x) => x.id) };
+  return { ha: false, ids: window._hestaraAutoConsumers(h, h.states, { exclude: [id], area }).top.map((x) => x.id) };
 }, { id: tile.entity }).then((r) => { haList = r.ha; return r.ids; });
 if (!want.length && !tile.assigned.length) {
   await check('ohne passende Verbraucher kein leerer Abschnitt', !res.label, res);

@@ -4,22 +4,22 @@
 //   2. whether a key is set was asked once per page load: entered while the dashboard stayed open (wall tablet, the
 //      app), it counted only after a reload.
 // All ids made up.   node dev/unit/charging_row_when.mjs
-// @deckt: custom_components/casora/scripts/local/03-popups.js#_casoraCar, custom_components/casora/scripts/local/45-charging.js#check
+// @deckt: custom_components/hestara/scripts/local/03-popups.js#_hestaraCar, custom_components/hestara/scripts/local/45-charging.js#check
 import fs from 'node:fs';
 import assert from 'node:assert/strict';
 
 const read = (f) => fs.readFileSync(new URL('../../' + f, import.meta.url), 'utf8');
-const src = read('custom_components/casora/scripts/local/03-popups.js');
-const a = src.indexOf('(function () {\n  if (window._casoraCar) return;');
+const src = read('custom_components/hestara/scripts/local/03-popups.js');
+const a = src.indexOf('(function () {\n  if (window._hestaraCar) return;');
 const block = src.slice(a, src.indexOf('\n})();', a) + 6);
 
 const ROW = { icon: 'mdi:ev-station', label: 'Ladesäulen' };
 function car(ids) {
   const entities = Object.fromEntries(ids.map((id) => [id, { entity_id: id, device_id: 'car', translation_key: null, platform: 'x' }]));
-  const window = { _casoraUI: { stage: (t, o) => o, line: (f, r) => [f].concat(r || []), group: (rows, label) => ({ label, rows }) },
-    _casoraCharge: { item: () => ROW } };
+  const window = { _hestaraUI: { stage: (t, o) => o, line: (f, r) => [f].concat(r || []), group: (rows, label) => ({ label, rows }) },
+    _hestaraCharge: { item: () => ROW } };
   new Function('window', 'document', block)(window, { querySelector: () => ({ hass: { entities } }) });
-  return window._casoraCar;
+  return window._hestaraCar;
 }
 const st = (pairs) => Object.fromEntries(pairs.map(([id, s, u]) => [id, { entity_id: id, state: s, attributes: u ? { unit_of_measurement: u } : {} }]));
 const rows = (C, S) => { const g = C.sec('tank_s', null, S, {}); return g && g.rows ? g.rows.map((r) => r.label) : []; };
@@ -43,13 +43,13 @@ assert.equal(car([]).read('qa_diesel', { ...PRE, ...st([['sensor.qa_diesel_akku'
   'prefix, charge sensor asleep: a battery');
 
 // 2. The key: asked again (at most once a minute) while none is set.
-const charging = read('custom_components/casora/scripts/local/45-charging.js');
+const charging = read('custom_components/hestara/scripts/local/45-charging.js');
 let answer = false, calls = 0, now = 1e6;
 const hass = { callWS: () => { calls++; return { then: (ok) => ok({ ready: answer }) }; } };
-const w = { navigator: {}, casoraEsc: null };
+const w = { navigator: {}, hestaraEsc: null };
 const D = { querySelector: () => ({ hass }) };
 new Function('window', 'document', 'Date', charging)(w, D, { now: () => now });
-const X = w._casoraCharge;
+const X = w._hestaraCharge;
 assert.equal(X.item('car', {}), null, 'no key: no row');
 assert.equal(calls, 1);
 X.item('car', {});

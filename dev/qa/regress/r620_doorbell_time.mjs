@@ -1,14 +1,14 @@
 // @zustand: arbeit
 // @parallel: allein
-// @deckt: custom_components/casora/scripts/local/24-klingel.js#KL.status,KL.ago,KL.tileText,KL.hot,KL.timeCheck,KL.of,KL.sec,KL.drawSec,HOLD,FRESH
+// @deckt: custom_components/hestara/scripts/local/24-klingel.js#KL.status,KL.ago,KL.tileText,KL.hot,KL.timeCheck,KL.of,KL.sec,KL.drawSec,HOLD,FRESH
 // Visible output ages without camera images or camera state changes.
-import { open, casoraDashboard, dashboard, check, need, finish, atFinish } from './lib.mjs';
+import { open, hestaraDashboard, dashboard, check, need, finish, atFinish } from './lib.mjs';
 import { OUT } from '../../e2e/harness.mjs';
 
 const started = Date.now(), id = 'camera.testklingel_sub';
-const dash = await casoraDashboard();
-await need('a Casora dashboard', dash);
-const { page } = await open({ width: 1440, height: 1000, theme: 'Casora', lang: 'nl' });
+const dash = await hestaraDashboard();
+await need('a Hestara dashboard', dash);
+const { page } = await open({ width: 1440, height: 1000, theme: 'Hestara', lang: 'nl' });
 let blocked = 0;
 const historyIds = new Set(), replies = new Set();
 let latestHistoryEnd = 0;
@@ -42,7 +42,7 @@ await page.evaluate(async (id) => {
   const ha = document.querySelector('home-assistant');
   const helpers = await window.loadCardHelpers();
   const tile = helpers.createCardElement({ type: 'custom:button-card',
-    template: 'casora_reolink_doorbell', entity: id, name: 'Testklingel' });
+    template: 'hestara_reolink_doorbell', entity: id, name: 'Testklingel' });
   tile.classList.add('qa-doorbell-time');
   tile.style.cssText = 'position:fixed;left:400px;top:300px;width:360px;height:220px;z-index:100;';
   tile.hass = ha.hass;
@@ -57,18 +57,18 @@ atFinish(() => page.evaluate(() => {
   const q = window.__doorbellTime;
   if (q.realNow) Date.now = q.realNow;
   clearInterval(q.forward); q.unsubscribe?.(); q.tile.remove();
-  window.casoraPopup?.close(); delete window.__doorbellTime;
+  window.hestaraPopup?.close(); delete window.__doorbellTime;
 }));
 // The doorbell moment (52-klingel-moment.js, 26.11.2026) would open the camera popup on this test ring and cover the
 // tile below; this test is about the tile's time text, so the moment is switched off here as the Studio switch would.
-await page.evaluate(() => window._casoraNotify && window._casoraNotify.configureFrom(Object.assign({}, window._casoraNotifyCfg || {}, { notify_doorbell_front: false })));
+await page.evaluate(() => window._hestaraNotify && window._hestaraNotify.configureFrom(Object.assign({}, window._hestaraNotifyCfg || {}, { notify_doorbell_front: false })));
 await page.evaluate(() => document.querySelector('home-assistant').hass.callService(
-  'casora_mock', 'klingel_druecken', { dauer: 2, person: 2 }));
+  'hestara_mock', 'klingel_druecken', { dauer: 2, person: 2 }));
 await page.waitForFunction(() => ['visitor', 'person', 'motion'].every((k) =>
   document.querySelector('home-assistant').hass.states['binary_sensor.testklingel_' + k]?.state === 'off'));
 await page.screenshot({ path: OUT + '/before-tile-nl.png' });
 await page.locator('button-card.qa-doorbell-time').click();
-await page.waitForFunction(() => window.__pierce('casora-popup').some((p) => p.hasAttribute('open')));
+await page.waitForFunction(() => window.__pierce('hestara-popup').some((p) => p.hasAttribute('open')));
 // Both the initial recorder request and its delayed retry must have completed.
 const recorderDeadline = Date.now() + 20000;
 const releasedAt = await page.evaluate(() => Date.parse(document.querySelector('home-assistant').hass.states['binary_sensor.testklingel_visitor'].last_changed));
@@ -91,11 +91,11 @@ await page.evaluate(async (id) => {
 }, id);
 const words = await page.evaluate(() => ['Hat geklingelt', 'Geklingelt · vor 2 Min.',
   'Geklingelt · vor 9 Min.', 'vor 2 Min.', 'vor 9 Min.', 'vor 10 Min.', 'Neu', 'Kein Bild']
-  .map((s) => (window.casoraTr ? window.casoraTr(s) : s).replace(/\s+/g, ' ').trim()));
+  .map((s) => (window.hestaraTr ? window.hestaraTr(s) : s).replace(/\s+/g, ' ').trim()));
 const read = () => {
   const q = window.__doorbellTime, norm = (s) => (s || '').replace(/\s+/g, ' ').trim();
   const state = q.tile.shadowRoot.querySelector('#state');
-  const pop = window.__pierce('casora-popup').find((p) => p.hasAttribute('open'));
+  const pop = window.__pierce('hestara-popup').find((p) => p.hasAttribute('open'));
   const cards = window.__pierce('button-card').filter((b) => {
     let n = b; while (n) { if (n === pop) return true; n = n.parentNode || n.host; } return false;
   });
@@ -109,7 +109,7 @@ const read = () => {
       what: norm(row.children[2]?.children[0]?.textContent),
       age: norm(row.children[2]?.children[1]?.textContent),
       mark: norm(row.children[3]?.textContent)
-    })), ringClock: norm(new Date(q.rangAt).toLocaleTimeString(window.casoraLocale?.(), { hour: 'numeric', minute: '2-digit' })) };
+    })), ringClock: norm(new Date(q.rangAt).toLocaleTimeString(window.hestaraLocale?.(), { hour: 'numeric', minute: '2-digit' })) };
 };
 const ringRow = (v) => v.rows.find((r) => r.clock === v.ringClock && r.what === words[0]);
 await page.screenshot({ path: OUT + '/before-popup-nl.png' });
@@ -147,8 +147,8 @@ for (const [minutes, tileWord, ago, hot] of [[2.5, words[1], words[3], true],
   console.log('  observation', JSON.stringify({ minutes, ...value, elapsedMs: Date.now() - started }));
   await page.screenshot({ path: OUT + '/after-' + minutes + '-popup-nl.png' });
 }
-await page.evaluate(() => window.casoraPopup.close());
-await page.waitForFunction(() => !window.__pierce('casora-popup').some((p) => p.hasAttribute('open')));
+await page.evaluate(() => window.hestaraPopup.close());
+await page.waitForFunction(() => !window.__pierce('hestara-popup').some((p) => p.hasAttribute('open')));
 await page.screenshot({ path: OUT + '/after-tile-nl.png' });
 await check('camera images blocked from start', blocked > 0, { blocked });
 await check('clock redraws reuse history within 15 minutes', historyIds.size === requestsBefore, { before: requestsBefore, after: historyIds.size });

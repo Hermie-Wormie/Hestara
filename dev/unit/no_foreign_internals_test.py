@@ -1,18 +1,18 @@
-"""Casora uses no other integration's internals (static scan of custom_components/casora/*.py, no HA needed).
+"""Hestara uses no other integration's internals (static scan of custom_components/hestara/*.py, no HA needed).
 
   python3 dev/unit/no_foreign_internals_test.py
 
-HACS review (hacs/default#12143, point 5) objected to Casora using other integrations' objects. This scan
+HACS review (hacs/default#12143, point 5) objected to Hestara using other integrations' objects. This scan
 fails on any of:
 
-  1. hass.data[...] / .get / .setdefault / .pop / `in hass.data` with a key Casora does not own
-     (own: DOMAIN, or a literal/constant starting with "casora").
-  2. `.runtime_data` (another integration's config entry data; Casora keeps none of its own there).
+  1. hass.data[...] / .get / .setdefault / .pop / `in hass.data` with a key Hestara does not own
+     (own: DOMAIN, or a literal/constant starting with "hestara").
+  2. `.runtime_data` (another integration's config entry data; Hestara keeps none of its own there).
   3. Imports of underscore names from homeassistant, or of submodules of another component
      (`from homeassistant.components.<x>.<sub> import ...`), except the allowlist below.
   4. `inspect.unwrap`, `__self__`, `__wrapped__` (reaching into decorated handlers), assignments to attributes
      of imported homeassistant modules (monkeypatching).
-  5. Another integration's storage: Store(..., key) with a key not owned by Casora, or a ".storage" path.
+  5. Another integration's storage: Store(..., key) with a key not owned by Hestara, or a ".storage" path.
 
 What remains is in ANYWHERE/ALLOWED, each with its reason (the single per-line list; docs/ha-annahmen.md
 "Fremde Interna" only summarises the kinds).
@@ -26,10 +26,10 @@ import os
 import sys
 
 ROOT = os.path.dirname(os.path.dirname(os.path.dirname(os.path.abspath(__file__))))
-PKG = os.path.join(ROOT, "custom_components", "casora")
+PKG = os.path.join(ROOT, "custom_components", "hestara")
 
-# Allowed in any Casora module (finding -> reason): Lovelace has no public Python API for dashboards, only websocket
-# commands that need a browser; reading dashboards through LOVELACE_DATA is what Casora does in many places.
+# Allowed in any Hestara module (finding -> reason): Lovelace has no public Python API for dashboards, only websocket
+# commands that need a browser; reading dashboards through LOVELACE_DATA is what Hestara does in many places.
 ANYWHERE = {
     "import homeassistant.components.lovelace.const.LOVELACE_DATA": "Lovelace dashboards (no public Python API)",
     "hass.data.get(LOVELACE_DATA)": "Lovelace dashboards (no public Python API)",
@@ -59,21 +59,21 @@ ALLOWED = {
     ("raumklima.py", "import homeassistant.components.energy.data.async_get_manager"):
         "energy prefs, read only",
     # Lovelace has no public Python API for dashboards and resources; only its websocket commands, which need
-    # a browser connection. Casora reads/writes dashboards at start (template refresh after an update), for
+    # a browser connection. Hestara reads/writes dashboards at start (template refresh after an update), for
     # its phone badges (non-admins too) and keeps its script resources registered. Accessed defensively,
     # read through LovelaceData's dashboards/resources only.
     ("__init__.py", "hass.data.get('lovelace')"):
-        "Lovelace resources: register/repoint/remove Casora's script resources (no public Python API)",
+        "Lovelace resources: register/repoint/remove Hestara's script resources (no public Python API)",
     ("live_activity.py", "hass.data.get('lovelace')"):
         "Lovelace dashboards, read only: find the phone dashboard as tap target (no public Python API)",
     ("room_icons.py", "hass.data.get('lovelace')"):
         "Lovelace dashboards, read only: which dashboards use an icon, admins only (no public Python API)",
     ("hemma_cleanup.py", "hass.data.get('lovelace')"):
         "Lovelace dashboards/resources: removing the predecessor Hemma (admin action in the Studio)",
-    # UI helpers: HA offers no Python API to create storage helpers; Casora uses the collection behind
+    # UI helpers: HA offers no Python API to create storage helpers; Hestara uses the collection behind
     # <domain>/create (what Settings > Helpers uses), found via the registered websocket handler.
     ("helfer.py", "hass.data['websocket_api']"):
-        "UI helpers: create Casora's helpers at start (no public Python API for storage helpers)",
+        "UI helpers: create Hestara's helpers at start (no public Python API for storage helpers)",
     ("helfer.py", "inspect.unwrap"):
         "as above (handler -> its storage collection)",
     ("helfer.py", "__self__"):
@@ -89,7 +89,7 @@ ALLOWED = {
         "as above",
     ("hemma_cleanup.py", "hass.data.get(key)"):
         "Hemma removal: was Hemma's theme HA's default theme (frontend_default_theme / _dark_theme)?",
-    # One-time migration of the design choice from the HA theme era (Casora <= 26.10.59): reads HA's saved
+    # One-time migration of the design choice from the HA theme era (Hestara <= 26.10.59): reads HA's saved
     # default theme once and leaves each user a one-time notice in their frontend user data. Remove with the
     # migration (theme._migrate / _write_notices) once every install has run it.
     ("theme.py", "import homeassistant.components.frontend.storage.async_user_store"):
@@ -98,7 +98,7 @@ ALLOWED = {
         "one-time theme migration: reads HA's saved default theme once, never writes it",
 }
 
-OWN_PREFIX = "casora"
+OWN_PREFIX = "hestara"
 # Names that are submodules of a component when imported with `from homeassistant.components.<x> import ...`.
 SUBMODULES = {"history", "statistics", "const", "data", "storage", "auth", "dashboard", "resources", "websocket"}
 fails: list[str] = []
@@ -246,16 +246,16 @@ def f(hass, entry):
     e = inspect.unwrap(x).__self__
     s = Store(hass, 1, "hacs.repositories")
     ok = hass.data.setdefault(DOMAIN, {})
-    ok2 = hass.data.get("casora_x")
+    ok2 = hass.data.get("hestara_x")
     p = os.path.join(d, ".storage", "hacs.repositories")
-    own = os.path.join(d, ".storage", "casora.x")
+    own = os.path.join(d, ".storage", "hestara.x")
 ''')
 probe, fails[:] = fails[:], saved
 want = ["hass.data['lovelace']", "hass.data.get(LOVELACE_DATA)", "hass.data.get('hacs')", "runtime_data",
         "inspect.unwrap", "__self__", "Store key 'hacs.repositories'", "import homeassistant.components.lovelace.const",
         "'hacs.repositories')"]
 missing = [w for w in want if not any(w in p for p in probe)]
-if missing or any("casora_x" in p or "DOMAIN" in p or "casora.x" in p for p in probe):
+if missing or any("hestara_x" in p or "DOMAIN" in p or "hestara.x" in p for p in probe):
     fails.append(f"scanner self-check: missing {missing}, got {probe}")
 
 stale = sorted(set(ALLOWED) - seen_allowed)

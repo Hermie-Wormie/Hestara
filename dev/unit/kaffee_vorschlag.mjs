@@ -1,4 +1,4 @@
-// A new coffee tile suggests only coffee machines: the anchors of casora-panel-b-ux.js coffeeAnchors (Home Connect,
+// A new coffee tile suggests only coffee machines: the anchors of hestara-panel-b-ux.js coffeeAnchors (Home Connect,
 // De'Longhi, Jura …, and the power-curve integrations delonghi/krups found by their keys learning + last_program).
 // Before, any sensor, switch or select was a candidate (555 in the test house) and "Which device should the tile show?"
 // offered temperature sensors and plugs. Without a coffee machine there is nothing to suggest.
@@ -25,21 +25,21 @@ globalThis.innerWidth = 1400;
 globalThis.innerHeight = 900;
 Object.defineProperty(globalThis, 'localStorage', { value: { getItem: () => null, setItem: noop, removeItem: noop }, configurable: true });
 globalThis.customElements = { get: () => Panel, define: (n, c) => { Panel = c; }, whenDefined: () => new Promise(noop) };
-const fix = (s) => s.replace(/import\.meta\.url/g, '"http://x/casora-panel.js?v=0"');
+const fix = (s) => s.replace(/import\.meta\.url/g, '"http://x/hestara-panel.js?v=0"');
 const info = console.info;
 console.info = noop;
 globalThis.document = stub();
-new Function(fix(read('custom_components/casora/panel/casora-panel-types.js')))();
-new Function(fix(read('custom_components/casora/panel/casora-panel.js')))();
+new Function(fix(read('custom_components/hestara/panel/hestara-panel-types.js')))();
+new Function(fix(read('custom_components/hestara/panel/hestara-panel.js')))();
 assert.ok(Panel, 'panel class');
 // The device list ("What should go on the dashboard?") extends the panel once it is defined.
 globalThis.customElements.whenDefined = () => Promise.resolve();
-new Function(fix(read('custom_components/casora/panel/casora-panel-b-ux.js')))();
+new Function(fix(read('custom_components/hestara/panel/hestara-panel-b-ux.js')))();
 await new Promise((r) => setImmediate(r));
 console.info = info;
 const P = Panel.prototype;
 assert.equal(typeof P._uxDevices, 'function', 'device list loaded');
-const I = window.__casoraPanelInternals;
+const I = window.__hestaraPanelInternals;
 
 // Minimal DOM for the AI helper row.
 const mk = (tag) => {
@@ -81,7 +81,7 @@ const devices = { dl: { id: 'dl', name: 'Machine One' }, kr: { id: 'kr', name: '
   wash: { id: 'wash', name: 'Washer' } };
 Object.keys(entities).forEach((id) => { const d = entities[id].device_id; if (!devices[d]) devices[d] = { id: d, name: d }; });
 const hass = { states, entities, devices, areas: {}, language: 'en' };
-window.casoraCommunityOn = new Set(['casora_coffee']);
+window.hestaraCommunityOn = new Set(['hestara_coffee']);
 const room = { path: 'kitchen', name: 'Kitchen', tiles: [], variables: {} };
 const panel = (h) => {
   const p = Object.create(P);
@@ -90,12 +90,12 @@ const panel = (h) => {
   p._room = 1;
   return p;
 };
-const coffee = I.TILE_TYPES.find((t) => t.id === 'casora_coffee');
+const coffee = I.TILE_TYPES.find((t) => t.id === 'hestara_coffee');
 assert.ok(coffee, 'coffee tile type');
 
 // ── Suggestions: the three coffee machines, nothing else ─────────────────────
 {
-  assert.equal(typeof window.__casoraCoffeeAnchors, 'function', 'coffee anchors shared with the panel');
+  assert.equal(typeof window.__hestaraCoffeeAnchors, 'function', 'coffee anchors shared with the panel');
   const c = P._tileCandidates.call(panel(hass), coffee, room);
   assert.deepEqual(c.map((x) => x.id).sort(),
     ['sensor.machine_one_status', 'sensor.machine_three_operation_state', 'sensor.machine_two_status'],

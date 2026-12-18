@@ -3,14 +3,14 @@
 // in parallel, so with ip_ban enabled the device of a family member got banned before the first 401
 // could stop the rest. Expected: only an admin's browser asks; a non-admin (or an unknown user) never.
 //   node dev/unit/scene_cfg_admin_only.mjs
-// @deckt: dashboards/casora/button_card_templates.json#casora_scene_core
+// @deckt: dashboards/hestara/button_card_templates.json#hestara_scene_core
 import fs from 'node:fs';
 import assert from 'node:assert/strict';
 
 const root = new URL('../../', import.meta.url);
-const T = JSON.parse(fs.readFileSync(new URL('dashboards/casora/button_card_templates.json', root), 'utf8'));
+const T = JSON.parse(fs.readFileSync(new URL('dashboards/hestara/button_card_templates.json', root), 'utf8'));
 const body = (s) => s.replace(/^\s*\[\[\[/, '').replace(/\]\]\]\s*$/, '');
-const CORE = body(T.casora_scene_core.variables.casora_scene_core_guard.value);
+const CORE = body(T.hestara_scene_core.variables.hestara_scene_core_guard.value);
 
 const ids = ['scene.sleep_bedroom', 'scene.office_off', 'scene.downstairs_off'];
 const run = async (user) => {
@@ -39,7 +39,7 @@ const run = async (user) => {
   const localStorage = { getItem: (k) => store[k] || null, setItem: (k, v) => { store[k] = v; } };
   new Function('window', 'document', 'localStorage', 'states', 'hass', 'variables', 'entity', CORE)(
     window, document, localStorage, states, hass, {}, null);
-  const SC = window._casoraSC;
+  const SC = window._hestaraSC;
   SC.prefetch(ids, states);
   ids.forEach((id) => SC.isActive(id, states));
   await new Promise((r) => setTimeout(r, 0));

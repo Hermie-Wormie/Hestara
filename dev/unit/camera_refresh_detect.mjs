@@ -1,4 +1,4 @@
-// @deckt: custom_components/casora/scripts/casora-core.js#casoraCamRefresh,casoraCamMode,casoraCamDetectIds,casoraCamDetectAt,casoraCamShouldFetch
+// @deckt: custom_components/hestara/scripts/hestara-core.js#hestaraCamRefresh,hestaraCamMode,hestaraCamDetectIds,hestaraCamDetectAt,hestaraCamShouldFetch
 // #399 (maintainer's decision): the doorbell tile's „Bild auffrischen“ gets „Nur bei Erkennung“ next to „Nie“. The
 // tile keeps its picture like „Nie“ and fetches one new still when a detection of the doorbell's device comes in.
 // Checks the decision fetch or not for interval / never / on detection, the detection entities and moments, and
@@ -7,14 +7,14 @@ import fs from 'node:fs';
 import assert from 'node:assert/strict';
 
 const root = new URL('../../', import.meta.url);
-const core = fs.readFileSync(new URL('custom_components/casora/scripts/casora-core.js', root), 'utf8');
-const a = core.indexOf('// casora-cam-still:start'), b = core.indexOf('// casora-cam-still:end');
-assert.ok(a > 0 && b > a, 'block casora-cam-still');
+const core = fs.readFileSync(new URL('custom_components/hestara/scripts/hestara-core.js', root), 'utf8');
+const a = core.indexOf('// hestara-cam-still:start'), b = core.indexOf('// hestara-cam-still:end');
+assert.ok(a > 0 && b > a, 'block hestara-cam-still');
 const window = {};
 new Function('window', core.slice(a, b))(window);
-const { casoraCamRefresh: every, casoraCamMode: mode, casoraCamShouldFetch: should, casoraCamDetectIds: ids, casoraCamDetectAt: detAt } = window;
-assert.equal(typeof mode, 'function', 'casoraCamMode');
-assert.equal(typeof should, 'function', 'casoraCamShouldFetch');
+const { hestaraCamRefresh: every, hestaraCamMode: mode, hestaraCamShouldFetch: should, hestaraCamDetectIds: ids, hestaraCamDetectAt: detAt } = window;
+assert.equal(typeof mode, 'function', 'hestaraCamMode');
+assert.equal(typeof should, 'function', 'hestaraCamShouldFetch');
 
 // Modes: the default and „Nie“ unchanged, „detect“ has no interval.
 assert.equal(mode({}), 'interval');
@@ -56,19 +56,19 @@ assert.equal(detAt(S, ['event.d_ring']), T + 2000);
 assert.equal(detAt(S, ['binary_sensor.d_visitor', 'binary_sensor.d_gone', 'binary_sensor.nope']), 0);
 
 // Detection entities: the doorbell's own (visitor, motion, AI detections), else the camera timeline's sources.
-window._casoraKlingel = { is: (h, id) => id === 'camera.bell', find: () => ({ visitor: 'binary_sensor.v', motion: 'binary_sensor.m', det: { person: 'binary_sensor.p', pet: 'binary_sensor.m' } }) };
-window._casoraCamTimeline = { sources: (h, id) => (id === 'camera.yard' ? [{ id: 'binary_sensor.y', kind: 'motion' }, { id: 'event.y', kind: 'ring' }] : []) };
+window._hestaraKlingel = { is: (h, id) => id === 'camera.bell', find: () => ({ visitor: 'binary_sensor.v', motion: 'binary_sensor.m', det: { person: 'binary_sensor.p', pet: 'binary_sensor.m' } }) };
+window._hestaraCamTimeline = { sources: (h, id) => (id === 'camera.yard' ? [{ id: 'binary_sensor.y', kind: 'motion' }, { id: 'event.y', kind: 'ring' }] : []) };
 assert.deepEqual(ids({}, 'camera.bell'), ['binary_sensor.v', 'binary_sensor.m', 'binary_sensor.p']);
 assert.deepEqual(ids({}, 'camera.yard'), ['binary_sensor.y', 'event.y']);
 assert.deepEqual(ids({}, 'camera.none'), []);
 
 // Template and Studio use them; the doorbell field offers the choice after „Nie“, the camera field too.
-const tpl = JSON.parse(fs.readFileSync(new URL('dashboards/casora/button_card_templates.json', root), 'utf8'));
-const bg = tpl.casora_camera.styles.card.find((x) => x['background-image'])['background-image'];
-assert.ok(/casoraCamMode\(variables\)/.test(bg) && /casoraCamShouldFetch\(mode, \{ hasPic: !!host\._hcBlob, urlChanged: true \}\)/.test(bg), 'template: address change through the decision');
-assert.ok(/mode === 'detect'/.test(bg) && /casoraCamDetectAt\(/.test(bg) && /casoraCamShouldFetch\('detect'/.test(bg), 'template: watches detections');
-const types = fs.readFileSync(new URL('custom_components/casora/panel/casora-panel-types.js', root), 'utf8');
-const bell = types.slice(types.indexOf('id: "casora_reolink_doorbell"'));
+const tpl = JSON.parse(fs.readFileSync(new URL('dashboards/hestara/button_card_templates.json', root), 'utf8'));
+const bg = tpl.hestara_camera.styles.card.find((x) => x['background-image'])['background-image'];
+assert.ok(/hestaraCamMode\(variables\)/.test(bg) && /hestaraCamShouldFetch\(mode, \{ hasPic: !!host\._hcBlob, urlChanged: true \}\)/.test(bg), 'template: address change through the decision');
+assert.ok(/mode === 'detect'/.test(bg) && /hestaraCamDetectAt\(/.test(bg) && /hestaraCamShouldFetch\('detect'/.test(bg), 'template: watches detections');
+const types = fs.readFileSync(new URL('custom_components/hestara/panel/hestara-panel-types.js', root), 'utf8');
+const bell = types.slice(types.indexOf('id: "hestara_reolink_doorbell"'));
 assert.ok(/key: "refresh_s"[^}]*options: \["5", "", "30", "60", "0", "detect"\]/.test(bell), 'doorbell: „Only on detection“ after „Never“');
 assert.ok(/"detect": "Only on detection"/.test(bell));
 assert.equal(types.split("\"0\", \"detect\"]").length - 1, 3, "camera, Frigate and doorbell tile offer it");

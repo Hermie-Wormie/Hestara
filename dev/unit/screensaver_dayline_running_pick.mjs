@@ -1,4 +1,4 @@
-// @deckt: custom_components/casora/scripts/local/46-screensaver.js#S.dayLine,DRAW.linie
+// @deckt: custom_components/hestara/scripts/local/46-screensaver.js#S.dayLine,DRAW.linie
 // Day line headline with the calendar pick loaded. Before: when the pick named an appointment that was also in the
 // Day line's own list, the list copy (no `on` field) replaced it, so a running appointment counted as the next one:
 // "in -12 Min." at 14:12 for 14:00–15:00, and in other languages the German text, as no pattern matches a minus.
@@ -12,7 +12,7 @@ import { loadDayWordIn } from './lib/day_word.mjs';
 import { loadCalendarWindowIn } from './lib/calendar_window.mjs';
 import { loadSaverClock } from './lib/core_clock.mjs';
 
-const read = (p) => fs.readFileSync(new URL(`../../custom_components/casora/scripts/local/${p}`, import.meta.url), 'utf8');
+const read = (p) => fs.readFileSync(new URL(`../../custom_components/hestara/scripts/local/${p}`, import.meta.url), 'utf8');
 const pad = (n) => String(n).padStart(2, '0');
 const stamp = (t) => { const d = new Date(t); return d.getFullYear() + '-' + pad(d.getMonth() + 1) + '-' + pad(d.getDate()) + ' ' + pad(d.getHours()) + ':' + pad(d.getMinutes()) + ':00'; };
 
@@ -25,19 +25,19 @@ class ClockDate extends Date {
 const states = {};
 const hass = { states, locale: { language: 'de', time_format: '24' }, themes: { darkMode: false }, callApi: () => new Promise(() => {}) };
 const ha = { hass, shadowRoot: { querySelectorAll: () => [] } };
-const win = { casoraSettings: () => ({}), addEventListener() {}, casoraKickAll() {}, matchMedia: () => ({ matches: false }) };
+const win = { hestaraSettings: () => ({}), addEventListener() {}, hestaraKickAll() {}, matchMedia: () => ({ matches: false }) };
 loadSaverClock(win);
 loadCalendars(win);
 const ctx = vm.createContext({ window: win, document: { querySelector: () => ha }, Date: ClockDate, Intl, setTimeout: () => 0,
   setInterval: () => 0, clearInterval() {}, console, location: { search: '', pathname: '/' } });
-loadDayWordIn(ctx);   // casoraDayWord (#301), used by 06-kalender.js and the screensaver
+loadDayWordIn(ctx);   // hestaraDayWord (#301), used by 06-kalender.js and the screensaver
 loadCalendarWindowIn(ctx);
 vm.runInContext(read('06a-kalender-filter.js'), ctx);
 vm.runInContext(read('06-kalender.js'), ctx);
-vm.runInContext(finderSrc.slice(finderSrc.indexOf('// casora-home-next:start'), finderSrc.indexOf('// casora-home-next:end')), ctx);
+vm.runInContext(finderSrc.slice(finderSrc.indexOf('// hestara-home-next:start'), finderSrc.indexOf('// hestara-home-next:end')), ctx);
 vm.runInContext(read('46-screensaver.js'), ctx);
-const S = win._casoraSaver;
-assert.ok(win._casoraCalendar && win._casoraCalendar.next, 'the calendar pick is loaded: the Day line asks it');
+const S = win._hestaraSaver;
+assert.ok(win._hestaraCalendar && win._hestaraCalendar.next, 'the calendar pick is loaded: the Day line asks it');
 
 // The calendar's state names the appointment (as HA does), and the Day line's list holds the same one.
 const headline = (title, start, mins, now) => {
@@ -58,7 +58,7 @@ assert.deepEqual(headline('Tandarts', at(14), 60, at(14, 12)), ['Tandarts', 'noc
 // 2. The sweep: every minute from 24 h before the start to 7 days after it, for a short, an hour-long and an
 //    overnight appointment. Never a minus; while it runs it leads as running; before it, it counts down; and every
 //    headline text has a translation in each language (a text no pattern matches shows in German).
-const langs = fs.readdirSync(new URL('../../custom_components/casora/scripts/i18n/', import.meta.url))
+const langs = fs.readdirSync(new URL('../../custom_components/hestara/scripts/i18n/', import.meta.url))
   .filter((f) => f.endsWith('.json')).map((f) => f.slice(0, -5));
 const tables = Object.fromEntries(langs.map((l) => [l, phraseTable(l)]));
 const translates = (lang, s) => {

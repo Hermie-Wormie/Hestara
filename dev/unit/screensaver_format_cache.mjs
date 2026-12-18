@@ -1,4 +1,4 @@
-// @deckt: custom_components/casora/scripts/local/46-screensaver.js#html,context,use12,zoneHM,dateText,hm,shownDayName,spanText custom_components/casora/scripts/casora-core.js#casoraClockText,casoraClockDate
+// @deckt: custom_components/hestara/scripts/local/46-screensaver.js#html,context,use12,zoneHM,dateText,hm,shownDayName,spanText custom_components/hestara/scripts/hestara-core.js#hestaraClockText,hestaraClockDate
 // The screensaver redraws every few seconds; a new Intl.DateTimeFormat per redraw holds native ICU memory that V8
 // frees late (a browser renderer peaked at 1.2 GB over 50000 redraws, 0.2 GB with one object per locale and options).
 // After the first redraw no format object may be built again, and a language change must still switch the text.
@@ -17,7 +17,7 @@ class CountingDateTimeFormat extends Intl.DateTimeFormat {
 }
 const CountingIntl = Object.create(Intl, { DateTimeFormat: { value: CountingDateTimeFormat } });
 let locale = 'de-DE';
-const win = { matchMedia: () => ({ matches: false }), casoraLocale: () => locale };
+const win = { matchMedia: () => ({ matches: false }), hestaraLocale: () => locale };
 loadSaverClock(win, { intl: CountingIntl });
 const S = loadSaver(win, { intl: CountingIntl });
 let now = new Date(2026, 10, 26, 8, 13);
@@ -25,7 +25,7 @@ const sun = { rise: +new Date(2026, 10, 26, 6, 44), set: +new Date(2026, 10, 26,
 let hass = { states: {}, locale: { language: 'de' }, language: 'de' };
 const events = [{ cal: 'a', title: 'x', start: +new Date(2026, 10, 26, 9, 0), end: +new Date(2026, 10, 26, 10, 0) }];
 const ctx = (vars) => S.context({ hass, now, vars, sun, rooms: [], cals: ['a'], events, bins: [], daily: [], hourly: [], media: null, energy: null, bell: [], people: [], cams: [], wx: null });
-const draw = () => [S.html('himmel', ctx({})), S.html('kalender', ctx({})), S.html('kalender', ctx({ casora_screensaver_calendar_range: '2w' }))];
+const draw = () => [S.html('himmel', ctx({})), S.html('kalender', ctx({})), S.html('kalender', ctx({ hestara_screensaver_calendar_range: '2w' }))];
 
 const first = draw();
 const after = built;
@@ -34,7 +34,7 @@ for (let i = 0; i < 50; i++) draw();
 assert.equal(built, after, 'no new format object after the first redraw (' + (built - after) + ' more in 50 redraws)');
 assert.deepEqual(draw(), first, 'the cache leaves the output as it was');
 
-// The zone's wall clock (casora-time.js) is read by formatToParts, the dearest call there is: a redraw of the same
+// The zone's wall clock (hestara-time.js) is read by formatToParts, the dearest call there is: a redraw of the same
 // instant asks for none, and a redraw one second later only for that second (the day starts and ticks stay cached).
 parsed = 0;
 for (let i = 0; i < 20; i++) draw();
@@ -71,12 +71,12 @@ assert.equal(built, afterServer, 'server profile: no new format object after the
 assert.deepEqual(draw(), serverFirst, 'server profile: the cache leaves the output as it was');
 
 // The header clock and its date line (core) cache their formatters too, on profile "server".
-const coreWin = { casoraLocale: () => 'de-DE' };
+const coreWin = { hestaraLocale: () => 'de-DE' };
 loadCoreClock(coreWin, { querySelector: () => null }, { env: { Intl: CountingIntl } });
-const clockCall = () => [coreWin.casoraClockText(hass, false, now), coreWin.casoraClockText(hass, true, now), coreWin.casoraClockDate(hass, now)];
+const clockCall = () => [coreWin.hestaraClockText(hass, false, now), coreWin.hestaraClockText(hass, true, now), coreWin.hestaraClockDate(hass, now)];
 const clockFirst = clockCall();
 assert.deepEqual(clockFirst, ['16:13', '4:13 PM', 'Donnerstag, 26. November'], 'server profile: Tokyo clock text and date');
 const afterClock = built;
 for (let i = 0; i < 50; i++) clockCall();
-assert.equal(built, afterClock, 'casoraClockText / casoraClockDate: no new format object per call (' + (built - afterClock) + ' more in 50 calls)');
+assert.equal(built, afterClock, 'hestaraClockText / hestaraClockDate: no new format object per call (' + (built - afterClock) + ' more in 50 calls)');
 console.log('ok screensaver_format_cache');

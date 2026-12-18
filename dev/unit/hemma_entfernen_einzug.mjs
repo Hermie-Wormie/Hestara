@@ -6,7 +6,7 @@ import fs from 'node:fs';
 import os from 'node:os';
 import path from 'node:path';
 import assert from 'node:assert/strict';
-const src = fs.readFileSync(new URL('../../custom_components/casora/panel/casora-panel-settings.js', import.meta.url), 'utf8');
+const src = fs.readFileSync(new URL('../../custom_components/hestara/panel/hestara-panel-settings.js', import.meta.url), 'utf8');
 assert.match(src, /title: t\("Remove Hemma\?"\)[\s\S]{0,400}el\("div", "chr-list chr-mix"\)/, 'Rückfrage nutzt die Liste mit Ankreuz-Ausgleich');
 const css = [...src.matchAll(/\+ ("\.chr-(?:[^"\\]|\\.)*")/g)].map((m) => JSON.parse(m[1])).join('');
 assert.ok(css.includes('.chr-item>input'), 'chr-CSS gefunden');
