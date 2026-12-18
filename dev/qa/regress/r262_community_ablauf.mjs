@@ -166,7 +166,7 @@ await check('GitHub-Link „Kartenwunsch: Prüfgerät QA“ mit Vorschau-Text', 
 await check('Wunsch ohne Geräte-ID, mit Kennung', wBody && wBody.indexOf(ent) < 0 && /sensor\.<geraet>/.test(wBody) && /<!-- casora-id:[a-z0-9]+ -->/.test(wBody), wBody && wBody.slice(-300));
 
 // Stand des eigenen Wunschs: GitHub meldet ihn als gebaut.
-suche = { total_count: 1, items: [{ number: 7, state: 'closed', html_url: 'https://github.com/SH1FT-W/casora/issues/7', comments: 0,
+suche = { total_count: 1, items: [{ number: 7, state: 'closed', html_url: 'https://github.com/Hermie-Wormie/Hestara/issues/7', comments: 0,
   labels: [{ name: 'kartenwunsch' }, { name: 'gebaut' }] }] };
 s = await community();
 await wait(1500);

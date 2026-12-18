@@ -962,7 +962,7 @@
           }, { fixed: true, labels: { task: t("AI task"), [MCP]: t("Your own assistant (MCP)") } }).wrap]);
         if (mcp) {
           this._flowRow(g, { title: t("How it works"), chevron: true, onTap: () => window.open(
-            "https://github.com/SH1FT-W/casora/blob/main/docs/guide.md#use-your-own-assistant-for-casoras-ai-features",
+            "https://github.com/Hermie-Wormie/Hestara/blob/main/docs/guide.md#use-your-own-assistant-for-casoras-ai-features",
             "_blank", "noopener") });
         } else {
           ctlRow(this, g, t("AI for coaches, camera and plants"), t("Which AI writes the coaches' tips and checks camera pictures and plants."), [entPick(this, cs, "ai_task_entity", ["ai_task"])]);

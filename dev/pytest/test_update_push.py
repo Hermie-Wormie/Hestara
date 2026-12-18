@@ -54,11 +54,12 @@ def _notify(hass: HomeAssistant, name: str = "mobile_app_testphone") -> list[Ser
 
 
 def _state(hass, eid, latest, installed, state=None, **attrs):
+    from custom_components.casora.const import UPDATE_REPO  # noqa: PLC0415
     from custom_components.casora.release_notes import newer  # noqa: PLC0415
 
     hass.states.async_set(eid, state or ("on" if newer(latest, installed) else "off"),
                           {"latest_version": "v" + latest, "installed_version": "v" + installed,
-                           "in_progress": False, "release_url": "https://github.com/SH1FT-W/casora/releases/v" + latest,
+                           "in_progress": False, "release_url": f"https://github.com/{UPDATE_REPO}/releases/v{latest}",
                            **attrs})
 
 

@@ -4,11 +4,10 @@ import json
 from pathlib import Path
 
 DOMAIN = "casora"
-# Casoras öffentliches Repo – Updates und Karten-Updates kommen anonym aus dessen
-# Releases (update_source.py).
-UPDATE_REPO = "SH1FT-W/casora"
+# Our public repo: updates come anonymously from its releases (update_source.py).
+UPDATE_REPO = "Hermie-Wormie/Hestara"
 # Its GitHub id: HACS keys the repository's device and update entity by it (update.hacs_repo_id).
-UPDATE_REPO_ID = "1404244036"
+UPDATE_REPO_ID = "1501958619"
 
 # manifest.json is the single source of truth: HACS reads it.
 VERSION = json.loads(

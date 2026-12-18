@@ -1,6 +1,6 @@
 # Contributing to Casora
 
-Bug reports and ideas are welcome in the [issue tracker](https://github.com/SH1FT-W/casora/issues). Please include your Home Assistant version, your Casora version and, if something looks wrong, a screenshot.
+Bug reports and ideas are welcome in the [issue tracker](https://github.com/Hermie-Wormie/Hestara/issues). Please include your Home Assistant version, your Casora version and, if something looks wrong, a screenshot.
 
 ## Pull requests
 

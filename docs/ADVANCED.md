@@ -606,7 +606,7 @@ my_tank_level:
 
 Your template follows `casora_entity`, so it picks up changes to that base. The `window.casora*` helpers are Casora's internals, not a stable interface, so check your cards after an update if you use them.
 
-Built something others could use? Show it in [Discussions](https://github.com/SH1FT-W/casora/discussions) under **Show and tell**.
+Built something others could use? Show it in an [issue](https://github.com/Hermie-Wormie/Hestara/issues).
 
 ### :pencil2: Additional Customization
 

@@ -1167,7 +1167,7 @@
           el("span", "", mcp, "Already have an assistant connected to Home Assistant over MCP? It can sort your devices into areas.");
           mcp.appendChild(document.createTextNode(" "));
           const a = el("a", "", mcp, "How it works");
-          a.href = "https://github.com/SH1FT-W/casora/blob/main/docs/guide.md#set-up-with-your-own-assistant-over-mcp";
+          a.href = "https://github.com/Hermie-Wormie/Hestara/blob/main/docs/guide.md#set-up-with-your-own-assistant-over-mcp";
           a.target = "_blank"; a.rel = "noopener";
         }
       } else showBest();
