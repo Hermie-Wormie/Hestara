@@ -1078,7 +1078,7 @@
     window.addEventListener("focus", recheck);
   };
 
-  customElements.whenDefined("hestara-panel").then(() => {
+  void customElements.whenDefined("hestara-panel").then(() => {
     const P = customElements.get("hestara-panel").prototype;
     if (P._fillStep) return;
     const el = (tag, cls, parent, text) => { const e = document.createElement(tag); if (cls) e.className = cls; if (text != null) e.textContent = text; if (parent) parent.appendChild(e); return e; };
@@ -1205,7 +1205,7 @@
           p = await this._fillAi(p);
           note.textContent = "";
         } catch (e) {
-          note.textContent = tr("AI didn't work: ") + ((e && e.message) || e) + " – " + tr("showing the automatic setup.");
+          note.textContent = tr("AI didn't work: " + ((e && e.message) || e)) + " – " + tr("showing the automatic setup.");
         }
       }
       const grid = el("div", "bs-grid", s.body);

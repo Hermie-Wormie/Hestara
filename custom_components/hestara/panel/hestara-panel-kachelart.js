@@ -247,7 +247,7 @@
   };
   const tintOf = (t) => (I().TILE_COLOR || {})[t.id] || "var(--hestara-color-teal, #00C3D0)";
 
-  customElements.whenDefined("hestara-panel").then(() => {
+  void customElements.whenDefined("hestara-panel").then(() => {
     const P = customElements.get("hestara-panel").prototype;
 
     // Alle eigenen Kachelarten dieses Dashboards: {name, tpl, meta}.
@@ -501,7 +501,7 @@
       clearInterval(tick);
       if (!s.box.isConnected) return;
       if (err) {
-        a.error = tr("AI didn't work: ") + err;
+        a.error = tr("AI didn't work: " + err);
         return a.current ? this._kaPreview(a) : this._kaName(a);
       }
       a.error = null;

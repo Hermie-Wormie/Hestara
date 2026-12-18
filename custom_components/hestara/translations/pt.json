@@ -391,6 +391,12 @@
       },
       "timers": {
         "name": "Hestara Temporizadores"
+      },
+      "fuel_home": {
+        "name": "Preço mais baixo {fuel} em casa"
+      },
+      "fuel_car": {
+        "name": "{car} preço mais baixo {fuel}"
       }
     },
     "binary_sensor": {

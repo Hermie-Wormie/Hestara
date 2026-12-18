@@ -216,7 +216,9 @@ def parse_list(data: Any) -> list[dict[str, Any]]:
     if not isinstance(data, dict):
         raise TankenError("bad_answer", "Unerwartete Antwort")
     if not data.get("ok"):
-        raise TankenError("api", str(data.get("message") or "Tankerkönig meldet einen Fehler"))
+        if not data.get("message"):
+            raise TankenError("bad_answer", "Unerwartete Antwort")
+        raise TankenError("api", str(data["message"]))
     out = []
     for s in data.get("stations") or []:
         if not isinstance(s, dict):
@@ -467,7 +469,7 @@ class Tanken:
         except TankenError as err:
             self.status = {"at": dt_util.utcnow().isoformat(), "ok": False, "error": err.message, "code": err.code,
                            "count": None}
-            _LOGGER.warning("Hestara Tanken: Abruf fehlgeschlagen: %s", scrub(err.message, key))
+            _LOGGER.warning("Hestara fuel prices: request failed: %s", scrub(err.message, key))
         slot["due"] = now + TARGET_INTERVAL + self._rnd.uniform(0, JITTER)
 
     async def async_test(self, key: str | None) -> dict[str, Any]:
@@ -768,7 +770,7 @@ class Tanken:
         if "key" in msg:
             k = (msg.get("key") or "").strip()
             if k and not valid_key(k):
-                raise TankenError("format", "Der Schlüssel hat nicht das richtige Format.")
+                raise TankenError("format", "The key doesn't have the right format.")
             if (k or None) != self.cfg.get("key"):
                 self.cfg["key"] = k or None
                 changed_key = True
@@ -801,7 +803,7 @@ class TankenSensor(SensorEntity):
     """Günstigster offener Preis je Auto und Kraftstoff (Verlauf im Recorder)."""
 
     _attr_should_poll = False
-    _attr_has_entity_name = False
+    _attr_has_entity_name = True  # name from translations/*.json (entity.sensor.fuel_home / fuel_car)
     _attr_icon = "mdi:gas-station"
     _attr_native_unit_of_measurement = "€/L"
     _attr_state_class = SensorStateClass.MEASUREMENT
@@ -816,10 +818,12 @@ class TankenSensor(SensorEntity):
         self.target = target
         self._attr_unique_id = uid
         if target.get("home"):
-            self._attr_name = f"Zuhause günstigster Preis {HOME_LABEL[target['fuel']]}"
+            self._attr_translation_key = "fuel_home"
+            self._attr_translation_placeholders = {"fuel": HOME_LABEL[target["fuel"]]}
             self.entity_id = f"sensor.hestara_tanken_zuhause_{target['fuel']}"
         else:
-            self._attr_name = f"{target['name']} günstigster Preis {FUEL_LABEL[target['fuel']]}"
+            self._attr_translation_key = "fuel_car"
+            self._attr_translation_placeholders = {"car": target["name"], "fuel": FUEL_LABEL[target["fuel"]]}
             self.entity_id = f"sensor.hestara_tanken_{slugify(target['name'])}_{target['fuel']}"
         self._data: dict[str, Any] = {}
 

@@ -105,7 +105,7 @@ def make_hass(d, states):
     hass = SimpleNamespace(
         data={}, state=CoreState.running,
         config=SimpleNamespace(config_dir=d, path=lambda *p: os.path.join(d, *p),
-                               units=SimpleNamespace(temperature_unit="°C")),
+                               language="en", units=SimpleNamespace(temperature_unit="°C")),
         states=SimpleNamespace(get=lambda e: states.get(e)),
         services=SimpleNamespace(async_call=async_call, has_service=lambda *a: False),
         bus=SimpleNamespace(async_listen=lambda *a, **k: (lambda: None), async_listen_once=lambda *a: (lambda: None)),
@@ -181,7 +181,7 @@ with tempfile.TemporaryDirectory() as d:
           "configuration.yaml and scripts.yaml unchanged")
     check(not issues, f"fresh install: no repair notice ({issues})")
     created = [c for c in calls if c[0] == "persistent_notification" and c[1] == "create"]
-    check(created and "Helfer" in created[0][2]["message"] and "scripts.yaml" not in created[0][2]["message"],
+    check(created and "input_boolean.hestara_dashboard_redirect" in created[0][2]["message"] and "scripts.yaml" not in created[0][2]["message"],
           "notice names the missing helpers only")
     check(FakeStore.saved.get("hestara.theme") == {"design": None, "migrated": True}, "design not chosen yet")
 

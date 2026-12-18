@@ -49,7 +49,7 @@ from homeassistant.helpers.script import Script, async_validate_actions_config
 from homeassistant.util import dt as dt_util
 from homeassistant.util.yaml import load_yaml
 
-from .ai_jobs import AI_MCP, jobs_for
+from .ai_jobs import AI_MCP, CANCELLED, FULL, GONE, LOST, TIMEOUT, jobs_for
 from .const import DOMAIN
 from .update_notes import notes_for_updates
 
@@ -86,6 +86,23 @@ LEGACY_UPDATE_EVENTS = ("hemma_update_ai_prune", "hemma_update_ai_ack")
 
 SEQUENCES = ("kamera", "pflanzen", "update", "rezept")
 NO_AI = "Keine KI eingerichtet (Einstellungen → KI-Aufgaben)"
+# The messages of NO_AI and the AI jobs are German for the dashboard (phrases/*.json). The Studio is written in
+# English and translates from there (translations/panel/*.json).
+STUDIO_ERRORS = {
+    NO_AI: "No AI set up (Settings → AI tasks)",
+    TIMEOUT: "Your assistant did not answer in time",
+    FULL: "Too many open jobs for your assistant",
+    CANCELLED: "The job for your assistant was canceled",
+    GONE: "Hestara was removed, the job was lost",
+    LOST: "Restart: the job for your assistant was lost",
+}
+
+
+def studio_error(err: Exception) -> str:
+    """Message of a failed AI call for the Studio; messages of other integrations stay as they are."""
+    return STUDIO_ERRORS.get(str(err), str(err))
+
+
 OUTDOOR = re.compile(r"outdoor|aussen|außen|outside|draussen|draußen", re.I)
 # An area that is outside the house (#54): garden, terrace, balcony … – its sensors are no room climate.
 # Only for area names; entity names keep the narrower OUTDOOR rule (a "Gartenlampe" is not a sensor).
@@ -738,7 +755,7 @@ async def run_energy(hass: HomeAssistant, entry: ConfigEntry) -> None:
             raise ValueError("Keine Antwort der KI")
         hass.bus.async_fire(ev, {"status": "done", "result": data})
     except Exception as err:  # noqa: BLE001
-        _LOGGER.warning("Energie-Coach: %s", err)
+        _LOGGER.warning("Hestara energy coach: %s", err)
         hass.bus.async_fire(ev, {"status": "error", "error": str(err)})
 
 
@@ -865,7 +882,7 @@ async def run_heating(hass: HomeAssistant, entry: ConfigEntry, only_season: bool
             raise ValueError("Keine Antwort der KI")
         hass.bus.async_fire(ev, {"status": "done", "result": data})
     except Exception as err:  # noqa: BLE001
-        _LOGGER.warning("Heizungs-Coach: %s", err)
+        _LOGGER.warning("Hestara heating coach: %s", err)
         hass.bus.async_fire(ev, {"status": "error", "error": str(err)})
 
 
@@ -970,7 +987,7 @@ async def run_vent(hass: HomeAssistant, entry: ConfigEntry) -> None:
             raise ValueError("Keine Antwort der KI")
         hass.bus.async_fire(ev, {"status": "done", "result": data})
     except Exception as err:  # noqa: BLE001
-        _LOGGER.warning("Lüftungs-Coach: %s", err)
+        _LOGGER.warning("Hestara ventilation coach: %s", err)
         hass.bus.async_fire(ev, {"status": "error", "error": str(err)})
 
 
@@ -1076,7 +1093,7 @@ async def run_aquarium(hass: HomeAssistant, entry: ConfigEntry, data: dict) -> N
             raise ValueError("Keine Antwort der KI")
         hass.bus.async_fire(ev, {**key, "status": "done", "result": result})
     except Exception as err:  # noqa: BLE001
-        _LOGGER.warning("Aquarium-Doktor: %s", err)
+        _LOGGER.warning("Hestara aquarium check: %s", err)
         hass.bus.async_fire(ev, {**key, "status": "error", "error": str(err)})
 
 
@@ -1128,7 +1145,7 @@ async def run_ebike(hass: HomeAssistant, entry: ConfigEntry, data: dict) -> None
             raise ValueError("Keine Antwort der KI")
         hass.bus.async_fire(ev, {"status": "done", "result": result})
     except Exception as err:  # noqa: BLE001
-        _LOGGER.warning("Rad-Check: %s", err)
+        _LOGGER.warning("Hestara e-bike check: %s", err)
         hass.bus.async_fire(ev, {"status": "error", "error": str(err)})
 
 
@@ -1178,7 +1195,7 @@ class KiRunner:
         try:
             self.seq = await _load_sequences(hass)
         except Exception as err:  # noqa: BLE001
-            _LOGGER.error("KI-Abläufe konnten nicht geladen werden: %s", err)
+            _LOGGER.error("Hestara: AI flows could not be loaded: %s", err)
         for name, seq in self.seq.items():
             self.scripts[name] = Script(hass, seq, f"Hestara {name}", DOMAIN,
                                         script_mode="parallel", max_runs=10, logger=_LOGGER)
@@ -1288,7 +1305,7 @@ class KiRunner:
     async def _run(self, name: str, variables: dict) -> None:
         script = self.scripts.get(name)
         if not script:
-            raise ValueError(f"Ablauf {name} nicht geladen")
+            raise ValueError(f"AI flow {name} not loaded")
         # Antwortsprache wie Home Assistant (ki/*.yaml: „Antworte auf {{ sprache }}“).
         await script.async_run(run_variables={"sprache": answer_language(self.hass), **variables}, context=Context())
 
@@ -1370,4 +1387,4 @@ class KiRunner:
                 await self.hass.services.async_call("todo", "add_item", {"item": str(item)},
                                                     target={"entity_id": target}, blocking=True)
             except Exception as err:  # noqa: BLE001
-                _LOGGER.debug("Zutat %s nicht übernommen: %s", item, err)
+                _LOGGER.debug("Hestara: ingredient %s not added: %s", item, err)

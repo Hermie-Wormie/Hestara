@@ -191,13 +191,13 @@ async def _sync_script_resources(hass: HomeAssistant, scripts_dir: str, keep_hem
         try:
             await async_keep_own_modules(hass, res, [i for i in items if is_own_module(i.get("url"))])
         except Exception:  # noqa: BLE001 - nie den Start aufhalten
-            _LOGGER.exception("Hestara: eigene Module nicht umgestellt")
+            _LOGGER.exception("Hestara: own modules not changed over")
     for item in legacy + gone:
         try:
             await res.async_delete_item(item["id"])
-            _LOGGER.info("Hestara: alte Ressource %s entfernt", item.get("url"))
+            _LOGGER.info("Hestara: old resource %s removed", item.get("url"))
         except Exception:  # noqa: BLE001
-            _LOGGER.exception("Hestara: konnte %s nicht entfernen", item.get("url"))
+            _LOGGER.exception("Hestara: could not remove %s", item.get("url"))
     items = list(res.async_items())
     by_url = {str(i.get("url", "")): i for i in items}
 
@@ -266,7 +266,7 @@ async def async_migrate_entry(hass: HomeAssistant, entry: ConfigEntry) -> bool:
         from .ki import migrate_options
 
         hass.config_entries.async_update_entry(entry, options=migrate_options(dict(entry.options)), minor_version=2)
-        _LOGGER.info("Hestara: KI-Zeitpläne aus ki_auto übernommen")
+        _LOGGER.info("Hestara: AI schedules taken over from ki_auto")
     return entry.version == 1
 
 

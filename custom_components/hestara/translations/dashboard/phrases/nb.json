@@ -2832,6 +2832,16 @@
     "Zu viele offene Aufträge für deinen Assistenten": "For mange åpne oppdrag for assistenten din",
     "Der Auftrag für deinen Assistenten wurde abgebrochen": "Oppdraget til assistenten din ble avbrutt",
     "Neustart: der Auftrag für deinen Assistenten ist verfallen": "Omstart: oppdraget til assistenten din gikk tapt",
+    "Hestara wurde entfernt, der Auftrag ist verfallen": "Hestara ble fjernet, oppdraget gikk tapt",
+    "Keine Antwort der KI": "Ingen svar fra KI-en",
+    "Keine Thermostate gefunden": "Ingen termostater funnet",
+    "Keine Feuchtesensoren in Bereichen gefunden": "Ingen fuktighetssensorer funnet i områdene",
+    "Keine Werte des E-Bikes gefunden": "Ingen verdier funnet for elsykkelen",
+    "Im Energie-Dashboard ist kein Netzbezug eingerichtet.": "Det er ikke satt opp noe nettforbruk i energidashbordet.",
+    "Keine Einkaufsliste gefunden": "Ingen handleliste funnet",
+    "Schlüssel abgelehnt": "Nøkkelen ble avvist",
+    "Zu viele Abfragen": "For mange forespørsler",
+    "Unerwartete Antwort": "Uventet svar",
     "Claude prüft das Rad …": "Claude sjekker sykkelen…",
     "Claude wertet die Heizwoche aus …": "Claude analyserer oppvarmingsuken…",
     "Claude wertet die letzten 7 Tage aus …": "Claude analyserer de siste 7 dagene…",
@@ -5067,6 +5077,10 @@
     [
       "^Umkreis (\\d+) km um das Auto$",
       "{1} km rundt bilen"
+    ],
+    [
+      "^Verbindung fehlgeschlagen \\((\\w+)\\)$",
+      "Tilkoblingen mislyktes ({=1})"
     ],
     [
       "^Tankerkönig antwortet gerade nicht: (.+)$",

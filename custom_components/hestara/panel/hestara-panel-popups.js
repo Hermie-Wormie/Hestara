@@ -78,7 +78,7 @@
   const clone = (x) => (x == null ? x : JSON.parse(JSON.stringify(x)));
   const tick = (ms) => new Promise((r) => setTimeout(r, ms));
 
-  customElements.whenDefined("hestara-panel").then(() => {
+  void customElements.whenDefined("hestara-panel").then(() => {
     const P = customElements.get("hestara-panel").prototype;
     if (P.__hestaraPopups) return;
     P.__hestaraPopups = true;
@@ -956,7 +956,7 @@
           if (bad) throw new Error(t("The AI returned broken code") + " (" + bad + ").");
         } catch (e) {
           btn.disabled = false;
-          say(t("AI didn't work: ") + ((e && e.message) || e), true);
+          say(t("AI didn't work: " + ((e && e.message) || e)), true);
           return;
         }
         btn.disabled = false;

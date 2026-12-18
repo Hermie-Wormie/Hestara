@@ -2847,6 +2847,16 @@
     "Zu viele offene Aufträge für deinen Assistenten": "Trop de tâches en attente pour ton assistant",
     "Der Auftrag für deinen Assistenten wurde abgebrochen": "La tâche pour ton assistant a été annulée",
     "Neustart: der Auftrag für deinen Assistenten ist verfallen": "Redémarrage : la tâche pour ton assistant est perdue",
+    "Hestara wurde entfernt, der Auftrag ist verfallen": "Hestara a été supprimé, la tâche est perdue",
+    "Keine Antwort der KI": "Aucune réponse de l'IA",
+    "Keine Thermostate gefunden": "Aucun thermostat trouvé",
+    "Keine Feuchtesensoren in Bereichen gefunden": "Aucun capteur d'humidité trouvé dans les pièces",
+    "Keine Werte des E-Bikes gefunden": "Aucune valeur trouvée pour le vélo électrique",
+    "Im Energie-Dashboard ist kein Netzbezug eingerichtet.": "Aucune consommation du réseau n'est configurée dans le tableau de bord Énergie.",
+    "Keine Einkaufsliste gefunden": "Aucune liste de courses trouvée",
+    "Schlüssel abgelehnt": "Clé refusée",
+    "Zu viele Abfragen": "Trop de requêtes",
+    "Unerwartete Antwort": "Réponse inattendue",
     "Claude prüft das Rad …": "Claude vérifie le vélo…",
     "Claude wertet die Heizwoche aus …": "Claude analyse la semaine de chauffage…",
     "Claude wertet die letzten 7 Tage aus …": "Claude analyse les 7 derniers jours…",
@@ -5074,6 +5084,10 @@
     [
       "^Umkreis (\\d+) km um das Auto$",
       "{1} km autour de la voiture"
+    ],
+    [
+      "^Verbindung fehlgeschlagen \\((\\w+)\\)$",
+      "Échec de la connexion ({=1})"
     ],
     [
       "^Tankerkönig antwortet gerade nicht: (.+)$",

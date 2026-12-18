@@ -119,7 +119,7 @@ async def _async_refresh_dashboards(hass: HomeAssistant) -> int:
 
     got = await hass.async_add_executor_job(_read_bundle, hass.config.config_dir)
     if got is None:
-        _LOGGER.debug("Hestara: kein Vorlagen-Bundle, nichts aufzufrischen")
+        _LOGGER.debug("Hestara: no template bundle, nothing to refresh")
         return 0
     bundle, digest = got
     test_ha = await hass.async_add_executor_job(os.path.isdir, hass.config.path(TEST_MARKER))
@@ -146,7 +146,7 @@ async def _async_refresh_dashboards(hass: HomeAssistant) -> int:
         if all(applied.get(u) == digest for u in urls):
             continue
         if test_ha and any(LOCKED.match(u) for u in urls):
-            _LOGGER.debug("Hestara: %s ist gesperrt, Vorlagen bleiben", ", ".join(urls))
+            _LOGGER.debug("Hestara: %s is locked, templates stay", ", ".join(urls))
             for u in urls:
                 applied[u] = digest
             continue
@@ -161,12 +161,12 @@ async def _async_refresh_dashboards(hass: HomeAssistant) -> int:
                 results[u] = await hass.async_add_executor_job(
                     lambda c=cfg, m=mobile: refresh_dashboard(c, bundle, mobile=m, home_vars=home if m else None))
         except Exception:  # noqa: BLE001 – ein kaputtes Dashboard darf den Start nicht aufhalten
-            _LOGGER.exception("Hestara: Vorlagen für %s nicht aufgefrischt", ", ".join(urls))
+            _LOGGER.exception("Hestara: templates of %s not refreshed", ", ".join(urls))
             continue
         todo = {u: r for u, r in results.items() if r[0] is not None}
         for u, (_cfg, res) in results.items():
             if res.get("skipped"):
-                _LOGGER.warning("Hestara: %s – Vorlagen nicht aufgefrischt (%s)", u, res["skipped"])
+                _LOGGER.warning("Hestara: %s – templates not refreshed (%s)", u, res["skipped"])
         if todo:
             head = desk or mob
             mobile_url = mob if desk else None
@@ -177,13 +177,13 @@ async def _async_refresh_dashboards(hass: HomeAssistant) -> int:
                     await dashes[u][0].async_save(new_cfg)
                 await _snap(hass, head, mobile_url, {"kind": "save", "summary": SUMMARY})
             except Exception:  # noqa: BLE001
-                _LOGGER.exception("Hestara: Vorlagen für %s nicht gespeichert", ", ".join(urls))
+                _LOGGER.exception("Hestara: templates of %s not saved", ", ".join(urls))
                 continue
             for u, (_cfg, res) in todo.items():
                 _LOGGER.info(
-                    "Hestara: Dashboard %s auf die neuen Vorlagen gebracht (%d erneuert, %d neu, "
-                    "%d selbst geänderte belassen%s)", u, res["updated"], res["added"], res["kept"],
-                    f", {len(res['unknown'])} ohne Fingerabdruck belassen" if res["unknown"] else "")
+                    "Hestara: dashboard %s moved to the new templates (%d renewed, %d new, "
+                    "%d changed by you kept%s)", u, res["updated"], res["added"], res["kept"],
+                    f", {len(res['unknown'])} without a fingerprint kept" if res["unknown"] else "")
             changed_names.append(head)
         for u in urls:
             applied[u] = digest
@@ -230,6 +230,6 @@ def async_setup_template_refresh(hass: HomeAssistant) -> None:
         try:
             await async_refresh_dashboards(hass)
         except Exception:  # noqa: BLE001 – nie den Start stören
-            _LOGGER.exception("Hestara: Auffrischen der Dashboard-Vorlagen fehlgeschlagen")
+            _LOGGER.exception("Hestara: refreshing the dashboard templates failed")
 
     async_at_started(hass, _run)

@@ -448,7 +448,7 @@
   };
   const PERS = () => window.hestaraPersonal || { normalize: clone, prune: (x) => x, fileSettings: async () => null, CSS: "" };
 
-  customElements.whenDefined("hestara-panel").then(() => {
+  void customElements.whenDefined("hestara-panel").then(() => {
     const P = customElements.get("hestara-panel").prototype;
     if (P.__hestaraSettings) return;
     P.__hestaraSettings = true;
@@ -1073,7 +1073,7 @@
       }
       const codes = { format: "The key doesn't have the right format.", key: "Open Charge Map doesn't accept this key.",
         wait: "Asked just now. Please try again in a moment.", timeout: "Open Charge Map doesn't answer right now.",
-        net: "No connection to Open Charge Map.", location: "Home Assistant has no home location yet.", limit: "Too many requests. Please try again later." };
+        net: "No connection to Open Charge Map.", bad_answer: "The service sent an unexpected answer.", location: "Home Assistant has no home location yet.", limit: "Too many requests. Please try again later." };
       return codes[r.code] ? t(codes[r.code]) : (t("Didn't work:") + " " + (r.message || r.code));
     };
     P._csFillCharging = function (host) {
@@ -1175,7 +1175,7 @@
       }
       const codes = { format: "The key doesn't have the right format.", key: "Tankerkönig doesn't accept this key.",
         wait: "Asked just now. Please try again in a moment.", timeout: "Tankerkönig doesn't answer right now.",
-        net: "No connection to Tankerkönig." };
+        net: "No connection to Tankerkönig.", bad_answer: "The service sent an unexpected answer." };
       return codes[r.code] ? t(codes[r.code]) : (t("Didn't work:") + " " + (r.message || r.code));
     };
     P._csFillTanken = function (host) {

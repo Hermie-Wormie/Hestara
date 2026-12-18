@@ -202,7 +202,7 @@ async def test_schluessel_nie_im_log_oder_zustand(hass: HomeAssistant, http, pan
     log = "\n".join(r.getMessage() for r in caplog.records if not r.name.startswith("pytest_homeassistant"))
     blob = repr([s.as_dict() for s in hass.states.async_all()]) + repr(got) + repr(test) + log
     assert KEY not in blob and OTHER not in blob
-    assert "Abruf fehlgeschlagen" in log
+    assert "request failed" in log
     # Auch die Einstellungen, die jeder Nutzer lesen darf, enthalten ihn nicht.
     assert KEY not in repr(await _ws(hass, settings.ws_get, {"type": "hestara/settings/get"}))
 

@@ -391,6 +391,12 @@
       },
       "timers": {
         "name": "Hestara Zeitschalter"
+      },
+      "fuel_home": {
+        "name": "Zuhause günstigster Preis {fuel}"
+      },
+      "fuel_car": {
+        "name": "{car} günstigster Preis {fuel}"
       }
     },
     "binary_sensor": {

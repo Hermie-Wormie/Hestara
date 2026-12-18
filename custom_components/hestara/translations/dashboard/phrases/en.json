@@ -2829,6 +2829,16 @@
     "Zu viele offene Aufträge für deinen Assistenten": "Too many open jobs for your assistant",
     "Der Auftrag für deinen Assistenten wurde abgebrochen": "The job for your assistant was canceled",
     "Neustart: der Auftrag für deinen Assistenten ist verfallen": "Restart: the job for your assistant was lost",
+    "Hestara wurde entfernt, der Auftrag ist verfallen": "Hestara was removed, the job was lost",
+    "Keine Antwort der KI": "No answer from the AI",
+    "Keine Thermostate gefunden": "No thermostats found",
+    "Keine Feuchtesensoren in Bereichen gefunden": "No humidity sensors found in any area",
+    "Keine Werte des E-Bikes gefunden": "No values found for the e-bike",
+    "Im Energie-Dashboard ist kein Netzbezug eingerichtet.": "No grid consumption is set up in the Energy dashboard.",
+    "Keine Einkaufsliste gefunden": "No shopping list found",
+    "Schlüssel abgelehnt": "Key rejected",
+    "Zu viele Abfragen": "Too many requests",
+    "Unerwartete Antwort": "Unexpected answer",
     "Claude prüft das Rad …": "Claude is checking the bike…",
     "Claude wertet die Heizwoche aus …": "Claude is analyzing the heating week…",
     "Claude wertet die letzten 7 Tage aus …": "Claude is analyzing the last 7 days…",
@@ -5056,6 +5066,10 @@
     [
       "^Umkreis (\\d+) km um das Auto$",
       "{1} km around the car"
+    ],
+    [
+      "^Verbindung fehlgeschlagen \\((\\w+)\\)$",
+      "Connection failed ({=1})"
     ],
     [
       "^Tankerkönig antwortet gerade nicht: (.+)$",

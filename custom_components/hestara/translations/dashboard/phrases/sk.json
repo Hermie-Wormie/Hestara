@@ -2847,6 +2847,16 @@
     "Zu viele offene Aufträge für deinen Assistenten": "Priveľa otvorených úloh pre tvojho asistenta",
     "Der Auftrag für deinen Assistenten wurde abgebrochen": "Úloha pre tvojho asistenta bola zrušená",
     "Neustart: der Auftrag für deinen Assistenten ist verfallen": "Reštart: úloha pre tvojho asistenta sa stratila",
+    "Hestara wurde entfernt, der Auftrag ist verfallen": "Hestara bola odstránená, úloha sa stratila",
+    "Keine Antwort der KI": "AI neodpovedala",
+    "Keine Thermostate gefunden": "Nenašli sa žiadne termostaty",
+    "Keine Feuchtesensoren in Bereichen gefunden": "V oblastiach sa nenašli žiadne senzory vlhkosti",
+    "Keine Werte des E-Bikes gefunden": "Nenašli sa žiadne hodnoty e-biku",
+    "Im Energie-Dashboard ist kein Netzbezug eingerichtet.": "V paneli Energia nie je nastavený odber zo siete.",
+    "Keine Einkaufsliste gefunden": "Nenašiel sa žiadny nákupný zoznam",
+    "Schlüssel abgelehnt": "Kľúč bol odmietnutý",
+    "Zu viele Abfragen": "Priveľa požiadaviek",
+    "Unerwartete Antwort": "Neočakávaná odpoveď",
     "Claude prüft das Rad …": "Claude kontroluje bicykel…",
     "Claude wertet die Heizwoche aus …": "Claude analyzuje týždeň kúrenia…",
     "Claude wertet die letzten 7 Tage aus …": "Claude analyzuje posledných 7 dní…",
@@ -5074,6 +5084,10 @@
     [
       "^Umkreis (\\d+) km um das Auto$",
       "{1} km okolo auta"
+    ],
+    [
+      "^Verbindung fehlgeschlagen \\((\\w+)\\)$",
+      "Spojenie zlyhalo ({=1})"
     ],
     [
       "^Tankerkönig antwortet gerade nicht: (.+)$",

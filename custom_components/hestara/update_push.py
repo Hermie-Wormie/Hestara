@@ -137,7 +137,7 @@ class UpdatePush:
                 await self.hass.services.async_call(
                     "notify", target, {"title": title, "message": msg, "data": data}, blocking=True)
             except Exception as err:  # noqa: BLE001 – ein kaputter Empfänger soll die anderen nicht stoppen
-                _LOGGER.warning("Update-Push an notify.%s fehlgeschlagen: %s", target, err)
+                _LOGGER.warning("Hestara update push to notify.%s failed: %s", target, err)
 
 
 async def async_start(hass: HomeAssistant, entry: ConfigEntry) -> UpdatePush:

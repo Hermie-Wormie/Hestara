@@ -341,7 +341,7 @@ class Charging:
         if "key" in msg:
             k = (msg.get("key") or "").strip()
             if k and not valid_key(k):
-                raise ChargingError("format", "Der Schlüssel hat nicht das richtige Format.")
+                raise ChargingError("format", "The key doesn't have the right format.")
             if (k or None) != self.cfg.get("key"):
                 self.cfg["key"] = k or None
                 self.slots = []

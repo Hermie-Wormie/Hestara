@@ -184,7 +184,7 @@ async def async_keep_own_modules(hass: HomeAssistant, res, items: list[dict]) ->
             await res.async_update_item(i["id"], {"url": to})
             moved.append({"url": url, "to": to})
         except Exception:  # noqa: BLE001 – dann bleibt sie, wie sie ist
-            _LOGGER.exception("Hestara: eigenes Modul %s nicht umgestellt", url)
+            _LOGGER.exception("Hestara: own module %s not changed over", url)
     return moved
 
 
@@ -250,7 +250,7 @@ async def _resource_items(hass: HomeAssistant) -> tuple[list[dict], bool]:
             res.loaded = True
         return [dict(i) for i in res.async_items()], writable
     except Exception:  # noqa: BLE001
-        _LOGGER.exception("Hestara: Ressourcenliste nicht lesbar")
+        _LOGGER.exception("Hestara: resource list not readable")
         return [], writable
 
 
@@ -864,7 +864,7 @@ async def _carry_values(hass: HomeAssistant) -> list[str]:
                 await hass.services.async_call(dom, "set_value", {"entity_id": eid, "value": v}, blocking=True)
             done.append(eid)
         except Exception:  # noqa: BLE001 – ein Helfer, der nicht passt, hält nichts auf
-            _LOGGER.debug("Hestara: Wert von %s nicht übernommen", k, exc_info=True)
+            _LOGGER.debug("Hestara: value of %s not taken over", k, exc_info=True)
     return done
 
 
@@ -1005,7 +1005,7 @@ async def async_remove(hass: HomeAssistant, remove_dashboards: list[str] | None,
                                               extra_files, storage_cfg)
         steps.append({"step": "backup", "ok": True, "path": backup, "files": n})
     except Exception as err:  # noqa: BLE001
-        _LOGGER.exception("Hestara: Hemma-Sicherung fehlgeschlagen")
+        _LOGGER.exception("Hestara: Hemma backup failed")
         steps.append({"step": "backup", "ok": False, "error": str(err)})
         return {"ok": False, "steps": steps, "backup": None, "restart_required": False}
 
@@ -1205,7 +1205,7 @@ async def async_remove(hass: HomeAssistant, remove_dashboards: list[str] | None,
     steps.append({"step": "own", "ok": True, **extras["own"],
                   "resources": [str(i.get("url")) for i in own_res], "moved": own_moved})
     ok = all(s["ok"] for s in steps)
-    _LOGGER.info("Hestara: Hemma entfernt (ok=%s), Sicherung %s", ok, backup)
+    _LOGGER.info("Hestara: Hemma removed (ok=%s), backup %s", ok, backup)
     # Merker für die Bestätigung nach dem Neustart (hestara/hemma/verify).
     try:
         await _removal_store(hass).async_save({
@@ -1217,7 +1217,7 @@ async def async_remove(hass: HomeAssistant, remove_dashboards: list[str] | None,
             "verified": False,
         })
     except Exception:  # noqa: BLE001 – ohne Merker eben keine Bestätigung
-        _LOGGER.exception("Hestara: Merker für Hemma-Bestätigung nicht gespeichert")
+        _LOGGER.exception("Hestara: marker for the Hemma confirmation not saved")
     return {"ok": ok, "steps": steps, "backup": backup, "restart_required": True}
 
 
@@ -1333,7 +1333,7 @@ async def ws_status(hass: HomeAssistant, connection: websocket_api.ActiveConnect
     try:
         connection.send_result(msg["id"], await async_status(hass))
     except Exception as err:  # noqa: BLE001
-        _LOGGER.exception("Hestara: Hemma-Status")
+        _LOGGER.exception("Hestara: Hemma status failed")
         connection.send_error(msg["id"], "status_failed", str(err))
 
 
@@ -1348,7 +1348,7 @@ async def ws_remove(hass: HomeAssistant, connection: websocket_api.ActiveConnect
     try:
         connection.send_result(msg["id"], await async_remove(hass, msg.get("remove_dashboards"), msg["keep_files"]))
     except Exception as err:  # noqa: BLE001
-        _LOGGER.exception("Hestara: Hemma entfernen")
+        _LOGGER.exception("Hestara: removing Hemma failed")
         connection.send_error(msg["id"], "remove_failed", str(err))
 
 
@@ -1362,7 +1362,7 @@ async def ws_move_files(hass: HomeAssistant, connection: websocket_api.ActiveCon
     try:
         connection.send_result(msg["id"], await async_move_files(hass, msg.get("dashboards")))
     except Exception as err:  # noqa: BLE001
-        _LOGGER.exception("Hestara: Dateien übernehmen")
+        _LOGGER.exception("Hestara: taking over files failed")
         connection.send_error(msg["id"], "move_failed", str(err))
 
 
@@ -1373,7 +1373,7 @@ async def ws_verify(hass: HomeAssistant, connection: websocket_api.ActiveConnect
     try:
         connection.send_result(msg["id"], await async_verify(hass))
     except Exception as err:  # noqa: BLE001
-        _LOGGER.exception("Hestara: Hemma-Bestätigung")
+        _LOGGER.exception("Hestara: Hemma confirmation failed")
         connection.send_error(msg["id"], "verify_failed", str(err))
 
 

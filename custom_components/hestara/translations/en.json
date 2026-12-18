@@ -391,6 +391,12 @@
       },
       "timers": {
         "name": "Hestara Timers"
+      },
+      "fuel_home": {
+        "name": "Cheapest {fuel} at home"
+      },
+      "fuel_car": {
+        "name": "{car} cheapest {fuel}"
       }
     },
     "binary_sensor": {

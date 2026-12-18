@@ -302,7 +302,7 @@ class TimerTracker:
         try:
             await self.hass.services.async_call(domain, service, {"entity_id": eid}, blocking=True)
         except Exception as err:  # noqa: BLE001
-            _LOGGER.warning("Zeitschalter für %s fehlgeschlagen (%s.%s): %s", eid, domain, service, err)
+            _LOGGER.warning("Hestara timer for %s failed (%s.%s): %s", eid, domain, service, err)
         if fire:
             # Nach dem Schalten, damit Automationen schon den neuen Zustand sehen.
             self._fire(eid, action, "expired")
