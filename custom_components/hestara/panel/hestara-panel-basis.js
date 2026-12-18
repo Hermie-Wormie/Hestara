@@ -1078,7 +1078,7 @@
     window.addEventListener("focus", recheck);
   };
 
-  customElements.whenDefined("hestara-panel").then(() => {
+  void customElements.whenDefined("hestara-panel").then(() => {
     const P = customElements.get("hestara-panel").prototype;
     if (P._fillStep) return;
     const el = (tag, cls, parent, text) => { const e = document.createElement(tag); if (cls) e.className = cls; if (text != null) e.textContent = text; if (parent) parent.appendChild(e); return e; };

@@ -4,6 +4,7 @@
 // @deckt: custom_components/hestara/panel/hestara-panel-i18n.js
 import fs from 'node:fs';
 import assert from 'node:assert/strict';
+import vm from 'node:vm';
 import { phrases } from './lib/i18n_phrases.mjs';
 
 const CC = '../../custom_components/hestara/';
@@ -38,7 +39,10 @@ for (const f of ['basis', 'kachelart', 'popups']) {
 // Dashboard: whole sentences as the tiles and popups build them.
 const win = { __hestaraI18nPhrases: phrases() };
 const doc = { querySelector: (q) => (q === 'home-assistant' ? { hass: { locale: { language: 'en' } } } : null), addEventListener() {} };
-try { new Function('window', 'document', 'customElements', 'MutationObserver', read('scripts/hestara-i18n.js'))(win, doc, { whenDefined: () => new Promise(() => {}), get: () => null }, class { observe() {} }); } catch (e) { /* no DOM here */ }
+try {
+  vm.runInNewContext(read('scripts/hestara-i18n.js'), { window: win, document: doc, console, setTimeout, clearTimeout,
+    customElements: { whenDefined: () => new Promise(() => {}), get: () => null }, MutationObserver: class { observe() {} } });
+} catch (e) { /* no DOM here */ }
 const EXPECT = [
   ['Keine Antwort der KI', 'No answer from the AI'],
   ['Keine Einkaufsliste gefunden', 'No shopping list found'],

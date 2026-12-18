@@ -448,7 +448,7 @@
   };
   const PERS = () => window.hestaraPersonal || { normalize: clone, prune: (x) => x, fileSettings: async () => null, CSS: "" };
 
-  customElements.whenDefined("hestara-panel").then(() => {
+  void customElements.whenDefined("hestara-panel").then(() => {
     const P = customElements.get("hestara-panel").prototype;
     if (P.__hestaraSettings) return;
     P.__hestaraSettings = true;
