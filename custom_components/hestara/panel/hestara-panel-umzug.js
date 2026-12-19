@@ -172,7 +172,8 @@
       // Hemma – auch eine umbenannte Kopie („zuhaus_room“ …): prefix sagt, unter welchem Namen.
       const prefix = /"hemma_room"/.test(JSON.stringify(raw.views || [])) ? "hemma"
         : (window.hestaraPrefixOf && window.hestaraPrefixOf(raw));
-      if (!prefix) continue;
+      // Casora has its own move (Settings → "Move from Casora"): everything comes along, not only rooms and tiles.
+      if (!prefix || prefix === "casora") continue;
       let rawMobile = null;
       if (list.some((x) => x.url_path === d.url_path + "-mobile")) {
         try { rawMobile = await hass.callWS({ type: "lovelace/config", url_path: d.url_path + "-mobile" }); } catch (e) { /* ohne Handy */ }

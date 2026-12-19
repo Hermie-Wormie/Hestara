@@ -15106,6 +15106,8 @@ class HestaraPanel extends HTMLElement {
     const tok = this._flowTok;
     const f = await found;
     if (this._flowTok !== tok || this._dashUrl) return;
+    // Casora first, before a look is chosen: its design comes along.
+    if (f.casora) return this._setupFoundStep({ ...f, early: true }, null, this._flowMode ? () => this._welcomeScreen() : null);
     if (f.moves.length || f.yaml.length || (f.broken || []).length) return this._firstRun(found);
     this._firstRunFound = null;
     this._firstRunGo = null;
@@ -15128,7 +15130,7 @@ class HestaraPanel extends HTMLElement {
       const f = await found;
       if (go) go.disabled = false;
       if (this._flowTok !== tok) return;
-      if (f.moves.length || f.yaml.length || (f.broken || []).length) return this._setupFoundStep(f, null, perf);
+      if (f.casora || f.moves.length || f.yaml.length || (f.broken || []).length) return this._setupFoundStep(f, null, perf);
       this._createForm({ back: perf, setup: true });
     };
     // E10: back where the assistant was before a reload, with what was chosen.
@@ -15147,7 +15149,14 @@ class HestaraPanel extends HTMLElement {
   async _setupExisting() {
     let moves = [];
     let wides = [];
+    let casora = null;
     await Promise.all([
+      (async () => {
+        try {
+          const c = typeof this._csCasoraLoad === "function" ? await this._csCasoraLoad() : null;
+          if (c && c.present && c.dashboards.length) casora = c;
+        } catch (e) { casora = null; }
+      })(),
       (async () => {
         try { moves = typeof this._hestaraMoveCandidates === "function" ? await this._hestaraMoveCandidates() : []; } catch (e) { moves = []; }
       })(),
@@ -15165,15 +15174,16 @@ class HestaraPanel extends HTMLElement {
     // Assistent erneut gestartet (es gibt schon Hestara): nur, was noch nicht umgezogen ist.
     if (this._homes(this._dashList || []).length) moves = moves.filter((m) => !m.done);
     const preview = moves.length ? "/" + moves[0].url_path + "/home" : yaml.length ? "/" + yaml[0].url_path : "";
-    return { moves, yaml, preview, broken };
+    return { moves, yaml, preview: casora ? "/" + casora.dashboards[0].url_path : preview, broken, casora };
   }
 
   // „Vorhandenes Dashboard gefunden“: mitnehmen (Hemma-Umzug oder YAML-Import) oder neu
   // beginnen. Karten wie bei der Look-Wahl, das Gefundene live als Vorschau.
   _setupFoundStep(f, pickIn, back) {
     const { moves, yaml } = f;
-    const many = moves.length + yaml.length > 1;
-    let pick = pickIn || (moves.length ? "move" : yaml.length ? "import" : "new");
+    const boards = f.casora ? f.casora.dashboards : [];
+    const many = boards.length + moves.length + yaml.length > 1;
+    let pick = pickIn || f.pick || (boards.length ? "casora" : moves.length ? "move" : yaml.length ? "import" : "new");
     const tr = (x) => (window.hestaraI18n ? window.hestaraI18n.t(x) : x);
     const s = this._flowScreen({
       full: true, icon: "import",
@@ -15222,6 +15232,10 @@ class HestaraPanel extends HTMLElement {
       this._livePreview(shot, url, 1440, 900);
     };
     const title = (d) => d.title || d.url_path;
+    if (boards.length) {
+      card("casora", "Move from Casora", "Copy your dashboards and settings from Casora. Casora stays as it is.",
+        boards.map(title), live("/" + boards[0].url_path));
+    }
     if (moves.length) {
       card("move", "Take Over an Existing Dashboard (e.g. Hemma)", "Rooms, tiles and phone layout come along. The original stays unchanged.",
         moves.map(title), live("/" + moves[0].url_path + "/home"));
@@ -15249,6 +15263,8 @@ class HestaraPanel extends HTMLElement {
     s.box.style.setProperty("--fcols", cards.length);
     paint();
     this._flowButton(s.acts, "Continue", () => {
+      if (pick === "casora") return this._hestaraCasoraCopy();
+      if (f.early) return this._firstRun(Promise.resolve({ ...f, casora: null, early: false, pick }));
       if (pick === "move") return this._hestaraUmzug({ list: Object.assign(moves.slice(), { broken: f.broken }), back: again, hideNotNow: true });
       if (pick === "import") return this._importForm({ back: again });
       // V17: starting from scratch over a found Hemma dashboard is a "not now" for the move: a week of quiet,

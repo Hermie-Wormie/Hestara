@@ -94,6 +94,15 @@ ALLOWED = {
     # migration (theme._migrate / _write_notices) once every install has run it.
     ("theme.py", "import homeassistant.components.frontend.storage.async_user_store"):
         "one-time theme migration (per-user notice), remove with the migration",
+    # Move from Casora (admin action): the bell's removed messages and card wishes are kept per user there.
+    ("casora_move.py", "import homeassistant.components.frontend.storage.async_user_store"):
+        "copy each user's own Hestara lists from Casora's keys (no public Python API for user data)",
+    ("casora_move.py", "Store key f'{ci.CASORA}.theme'"):
+        "reads Casora's chosen design for the copy, never writes it (Hestara is built on Casora, same format)",
+    ("casora_move.py", "Store key ci.STORES[name].format(DOMAIN)"):
+        "Hestara's own stores, addressed through the list that also names Casora's",
+    ("casora_move.py", "Store key key.format(ci.CASORA)"):
+        "reads Casora's settings for the copy, never writes them (dev/pytest/test_casora_move.py compares them)",
     ("theme.py", "Store key FRONTEND_THEME_STORE"):
         "one-time theme migration: reads HA's saved default theme once, never writes it",
 }

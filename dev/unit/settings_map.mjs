@@ -53,6 +53,7 @@ has((b) => b.page === 'design', 'design');
 has((b) => b.page === 'live', 'live activities');
 has((b) => b.fuel, 'fuel prices');
 has((b) => b.hemma, 'remove Hemma');
+has((b) => b.casora, 'move from Casora');
 has((b) => b.updates, 'updates');
 secs.forEach((s) => has((b) => b.sec === s, 'dashboard section ' + s));
 // Every field of the dashboard sections is in a block: by section, part (sub) and, where a part is split, field.

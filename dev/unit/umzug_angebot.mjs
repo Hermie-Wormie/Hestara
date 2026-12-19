@@ -38,3 +38,16 @@ assert.ok(Date.now() - Number(store.get('hestara.umzug.snooze')) < 5000, 'snooze
     'Start from Scratch snoozes the move offer before the room form');
 }
 console.log('ok umzug_angebot: Start from Scratch = Later');
+
+// A Casora dashboard looks like a renamed Hemma copy ("casora_room"). It is not moved by the Hemma importer but copied
+// by "Move from Casora" (casora_move.py), which also brings settings, photos and the untouched templates along.
+{
+  const room = (p) => ({ views: [{ cards: [{ type: 'custom:button-card', template: [p + '_room'] }] }], button_card_templates: { [p + '_room']: {} } });
+  const boards = { 'casora-home': room('casora'), 'zuhaus-home': room('zuhaus'), 'hemma-home': room('hemma') };
+  window.hestaraPrefixOf = (cfg) => Object.keys(cfg.button_card_templates)[0].split('_')[0];
+  const h = { callWS: async (m) => (m.type === 'lovelace/dashboards/list' ? Object.keys(boards).map((url_path) => ({ url_path, mode: 'storage' }))
+    : m.type === 'lovelace/config' ? boards[m.url_path] : { settings: {} }) };
+  const found = (await window.hestaraUmzug.candidates({ _hass: h }, { includeDone: true })).map((c) => c.url_path);
+  assert.deepEqual(new Set(found), new Set(['hemma-home', 'zuhaus-home']), 'Casora dashboards are left to their own move');
+}
+console.log('ok umzug_angebot: Casora is not offered as Hemma');
