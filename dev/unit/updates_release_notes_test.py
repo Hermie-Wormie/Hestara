@@ -67,7 +67,10 @@ check("changelog: Einleitung weg", all("Einleitung" not in e["notes_md"] for e i
 
 # Echte CHANGELOG des Repos und die mitgelieferte Kopie.
 real = rn.parse_changelog(open(os.path.join(ROOT, "CHANGELOG.md"), encoding="utf-8").read())
-check("echte CHANGELOG: 0.4.0 vorhanden", any(e["version"] == "0.4.0" and e["date"] == "2026-09-29" for e in real))
+check("real CHANGELOG: first Hestara version with date and notes",
+      any(e["version"] == "26.12.1b1" and e["date"] == "2026-12-19" and "Casora" in e["notes_md"] for e in real))
+# Casora's versions count higher (26.12.35): listed here, the Studio would mark them as new and offer to install them.
+check("real CHANGELOG: no Casora versions", not any(e["version"] == "26.12.35" for e in real))
 check("Kopie in der Integration aktuell",
       open(os.path.join(ROOT, "CHANGELOG.md"), encoding="utf-8").read()
       == open(os.path.join(ROOT, "custom_components/hestara/CHANGELOG.md"), encoding="utf-8").read())
