@@ -3,7 +3,7 @@
   uv run --python 3.14 --with homeassistant python dev/unit/update_prompt_test.py
 
 Checks updates.prompt_lines (2-3 short lines from the release notes), updates.prompt_intro / prompt_items
-(tagline + up to 4 items with a short line, from the real CHANGELOG sections 26.11.12 and 26.11.13, German and
+(tagline + up to 4 items with a short line, from real changelog sections (fixtures/changelog_*.md, Casora's) 26.11.12 and 26.11.13, German and
 English) and updates.prompt_payload
 (the newest offered version from hestara/updates/list, install only through HACS' entry, nothing while
 a restart is pending) without HA's core.
@@ -57,12 +57,12 @@ check("fallback sentence cut to width", len(prompt_lines("x" * 300)[0]) <= 110, 
 
 # ── Intro + items from the real release notes (owner 04.11.2026: "bisschen besser schreiben, was da neu ist") ──
 def section(fname, lang, version):
-    with open(os.path.join(ROOT, fname), encoding="utf-8") as fh:
+    with open(os.path.join(ROOT, "dev/unit/fixtures", fname), encoding="utf-8") as fh:
         return next(r["notes_md"] for r in parse_changelog(fh.read(), lang) if r["version"] == version)
 
 
-DE12, DE13 = section("CHANGELOG.de.md", "de", "26.11.12"), section("CHANGELOG.de.md", "de", "26.11.13")
-EN12, EN13 = section("CHANGELOG.md", "en", "26.11.12"), section("CHANGELOG.md", "en", "26.11.13")
+DE12, DE13 = section("changelog_de.md", "de", "26.11.12"), section("changelog_de.md", "de", "26.11.13")
+EN12, EN13 = section("changelog_en.md", "en", "26.11.12"), section("changelog_en.md", "en", "26.11.13")
 
 check("intro: tagline DE 26.11.12", prompt_intro(DE12).startswith("Küche und Wäsche mit echtem Inhalt,"), prompt_intro(DE12))
 check("intro: tagline EN 26.11.13", prompt_intro(EN13).startswith("Calmer tablets, a display diagnosis"), prompt_intro(EN13))
